@@ -76,4 +76,18 @@ class PureCallAnswerChangesTest < Minitest::Test
   def test_a_call_made_again_after_a_class_state_changed_answers_anew
     assert_equal '["Catalog::Item", :reset]', declarations(RUBY)["App.run"]
   end
+
+  def test_a_call_whose_answer_was_left_out_for_its_baseline_still_counts_in_the_declaration
+    rbs = RBS.sub("def self.lookup: (String entry) -> untyped", "def self.lookup: (String entry) -> :reset")
+
+    assert_equal '("Catalog::Item" | :reset)', declarations(RUBY, rbs)["Reader.label"]
+  end
+
+  def test_a_method_called_only_after_a_state_changed_declares_what_that_call_answers
+    ruby = RUBY.sub(/  def self\.run\n.*?\n  end\n/m, "  def self.run\n    Admin.clear\n    Reader.label\n  end\n").sub("App.run\n", "")
+
+    rbs = RBS.sub("def self.lookup: (String entry) -> untyped", "def self.lookup: (String entry) -> :reset")
+
+    assert_equal ":reset", declarations(ruby, rbs)["Reader.label"]
+  end
 end

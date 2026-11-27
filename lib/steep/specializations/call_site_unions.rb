@@ -53,10 +53,18 @@ module Steep
         def union(key)
           arguments = arguments_of(key) or return nil
           types = arguments.map do |each|
-            type = @store.call_return_type(key, each, factory: @factory)
+            type = @store.call_return_type(key, each, factory: @factory) || checked_return(key, each)
             type && !Specializations.answers_self?(type) ? type : (return nil)
           end
           AST::Types::Union.build(types: types)
+        end
+
+        # What the body answers checked for `arguments`, for a call whose answer
+        # the run left out for being what the body answers anyway.
+        def checked_return(key, arguments)
+          definition = @definitions[key] or return nil
+          typing = @check.call(key, arguments) or return nil
+          Returns.body_type(typing, definition[1])
         end
 
         # The `self` every call of `key` runs its body on (`CalleeSelf`), read

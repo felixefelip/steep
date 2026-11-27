@@ -501,7 +501,7 @@ module Steep
         reader = site_reader(context, store, definitions, callees, typings)
         @selves.merge!(tuples.each_key.filter_map { |key| (selves = reader.foreign_selves(key)) && [key, selves] }.to_h)
 
-        found.each_key.filter_map do |key|
+        (found.keys | tuples.keys).filter_map do |key|
           path, def_node = definitions.fetch(key)
           next if Collector.constructor?(key, def_node)
 
