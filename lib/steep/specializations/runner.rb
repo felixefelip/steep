@@ -116,10 +116,12 @@ module Steep
 
       def write(methods)
         exits = @exits.transform_values { |by_key| by_key.transform_values { |exit| Specializations.sidecar_exit(exit) } }.reject { |_, by_key| by_key.empty? }
-        if methods.empty? && @declarations.empty? && @selves.empty? && @receivers.empty? && exits.empty?
+        loaded = Specializations.sidecar_classes(@file_states.loaded)
+        entering = @file_states.entering.to_h { |path, classes| [path.to_s, Specializations.sidecar_classes(classes)] }.reject { |_, classes| classes.empty? }
+        if methods.empty? && @declarations.empty? && @selves.empty? && @receivers.empty? && exits.empty? && loaded.empty? && entering.empty?
           output_path.delete if output_path.file?
         else
-          Writer.write(output_path, methods, @declarations, @selves, @receivers.transform_keys { |site| @project.relative_path(Pathname(site)).to_s }, exits)
+          Writer.write(output_path, methods, @declarations, @selves, @receivers.transform_keys { |site| @project.relative_path(Pathname(site)).to_s }, exits, loaded: loaded, entering: entering)
         end
 
         if @evals.empty?

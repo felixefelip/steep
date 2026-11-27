@@ -468,6 +468,7 @@ module Steep
           TypeInference::TypeEnvBuilder::Command::ImportInstanceVariableAnnotations.new(annotations).merge!,
           TypeInference::TypeEnvBuilder::Command::ImportLocalVariableAnnotations.new(annotations)
         ).build(type_env)
+        specializations.resolve_persisted(subtyping.factory)
         type_env = type_env.update(class_states: specializations.entering_class_states(source.path))
 
         # Top-level constant narrowing (felixefelip/rbs_infer#25): a file

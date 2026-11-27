@@ -335,11 +335,28 @@ class CallSiteUnionsTest < Minitest::Test
   def test_the_sidecar_carries_the_declarations
     in_tmpdir do
       path = current_dir + "specializations.yml"
-      Steep::Specializations::Writer.write(path, {}, { "Tags.tag" => '("a!" | "b!")' }, {}, {}, {})
+      Steep::Specializations::Writer.write(path, {}, { "Tags.tag" => '("a!" | "b!")' }, {}, {}, {}, loaded: {}, entering: {})
       store = Steep::Specializations.load(current_dir, path: "specializations.yml")
 
       with_checker do |checker|
         assert_equal parse_type('"a!" | "b!"'), store.declaration_type("Tags.tag", factory: checker.factory)
+      end
+    end
+  end
+
+  def test_the_sidecar_carries_the_states_the_load_and_each_top_level_leave
+    with_checker("class Holder\n  self.@cache: Hash[Symbol, Integer]?\nend\n") do |checker|
+      states = { RBS::TypeName.parse("::Holder") => { :@cache => parse_type("{ a: 1 }") } }
+
+      in_tmpdir do
+        path = current_dir + "specializations.yml"
+        written = Steep::Specializations.sidecar_classes(states)
+        Steep::Specializations::Writer.write(path, {}, {}, {}, {}, {}, loaded: written, entering: { "app/a.rb" => written })
+        store = Steep::Specializations.load(current_dir, path: "specializations.yml")
+        store.resolve_persisted(checker.factory)
+
+        assert_equal states, store.loaded
+        assert_equal states, store.entering_class_states(Pathname("app/a.rb"))
       end
     end
   end
