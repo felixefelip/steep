@@ -53,10 +53,18 @@ module Steep
         def union(key)
           arguments = arguments_of(key) or return nil
           types = arguments.map do |each|
-            type = @store.call_return_type(key, each, factory: @factory)
+            type = @store.call_return_type(key, each, factory: @factory) || checked_return(key, each)
             type && !Specializations.answers_self?(type) ? type : (return nil)
           end
           AST::Types::Union.build(types: types)
+        end
+
+        # What the body answers checked for `arguments`, for a call whose answer
+        # the run left out for being what the body answers anyway.
+        def checked_return(key, arguments)
+          definition = @definitions[key] or return nil
+          typing = @check.call(key, arguments) or return nil
+          Returns.body_type(typing, definition[1])
         end
 
         # The `self` every call of `key` runs its body on (`CalleeSelf`), read
@@ -128,6 +136,8 @@ module Steep
 
             outer.filter_map do |each|
               typing = @check.call(enclosing, each)
+              next if untyped_receiver?(typing, node)
+
               ran = @runs.call(typing, node)
               next unless ran ? ran.intersect?(names_of(key)) : own
 
@@ -143,6 +153,14 @@ module Steep
         def constructor?(key)
           _, def_node = @definitions[key]
           def_node&.type == :def && def_node.children[0] == :initialize
+        end
+
+        # Under these arguments the call is made on `untyped`, which reaches no
+        # class: it is not a call of the body it ran under the declarations.
+        def untyped_receiver?(typing, node)
+          typing.call_of(node: node).is_a?(TypeInference::MethodCall::Untyped)
+        rescue Typing::UnknownNodeError
+          false
         end
 
         def callee_self(typing, node)

@@ -331,6 +331,12 @@ module Steep
         end
       end
 
+      # How the sidecar writes the class states a load or a file's top level
+      # leaves: each class's ivars, as `sidecar_exit` writes its `classes`.
+      def sidecar_classes(states)
+        states.to_h { |name, ivars| [name.to_s, ivars.to_h { |ivar, value| [ivar.to_s, sidecar_value(sidecar_writable(value))] }] }
+      end
+
       # How the sidecar writes what a body left its receiver holding
       # (`ObjectStates::Exit`).
       def sidecar_exit(exit)
@@ -1203,8 +1209,9 @@ module Steep
           [File.expand_path(site, base_dir.to_s), types] if site.is_a?(String) && types.is_a?(Array) && types.all?(String)
         end.to_h
         exits = ((raw && raw["exits"]) || {}).select { |key, entries| key.is_a?(String) && entries.is_a?(Hash) }
+        persisted = ((raw || {}).slice("loaded", "entering")).select { |_, states| states.is_a?(Hash) }
 
-        new(methods: methods, source: source, declarations: declarations, selves: selves, receivers: receivers, exits: exits, bodies: bodies)
+        new(methods: methods, source: source, declarations: declarations, selves: selves, receivers: receivers, exits: exits, bodies: bodies, persisted: persisted)
       end
 
       # `typed`: returns a run computed, as types, read ahead of `methods`.
@@ -1225,12 +1232,15 @@ module Steep
       # starts with where no call it is checked for says otherwise.
       # `reads`: where to record each question a check asks and the answer it
       # got (`Reads`).
+      # `persisted`: `loaded` and `entering` as a sidecar writes them, parsed
+      # once a check gives the store a factory (`resolve_persisted`).
       # `kept`: what `keep` computed, shared by every copy of this store. Only
       # valid while `receivers` and the constructor bindings stay as they are.
       # `keepers`: how `keep` computed each value, to compute it again once
       # `kept` is cleared.
-      def initialize(methods:, source:, active: {}, typed: {}, exits: {}, demand: nil, demanded: {}, class_exits: {}, declarations: {}, selves: {}, receivers:, bodies:, entering: {}, loaded: {}, reads: nil, kept: {}, keepers: {})
+      def initialize(methods:, source:, active: {}, typed: {}, exits: {}, demand: nil, demanded: {}, class_exits: {}, declarations: {}, selves: {}, receivers:, bodies:, entering: {}, loaded: {}, persisted: {}, reads: nil, kept: {}, keepers: {})
         @methods = methods
+        @persisted = persisted
         @selves = selves
         @kept = kept
         @keepers = keepers
@@ -1299,6 +1309,17 @@ module Steep
       def entering_class_states(path) = @entering.fetch(path, {})
 
       attr_reader :loaded
+
+      # The states a sidecar recorded for the program's load and for each
+      # file's top level, read as types. A store the run builds holds them
+      # already; one read from a sidecar, from the first check that uses it.
+      def resolve_persisted(factory)
+        return if @persisted.empty?
+
+        @loaded = persisted_classes(@persisted["loaded"], factory) if @loaded.empty?
+        @entering = (@persisted["entering"] || {}).to_h { |path, classes| [Pathname(path), persisted_classes(classes, factory)] } if @entering.empty?
+        @persisted = {}
+      end
 
       def loaded_classes(names)
         read(:loaded_classes, names) { FileStates.among(@loaded, names) }
@@ -1376,6 +1397,15 @@ module Steep
         nil
       end
 
+      def persisted_classes(raw, factory)
+        (raw || {}).filter_map do |name, ivars|
+          type_name = RBS::TypeName.parse(name)
+          key = "#{RelativeNames.of(type_name)}.__state__"
+          parsed = ivars.to_h { |ivar, value| [ivar.to_sym, parse(key, value, factory: factory) || (break nil)] } if ivars.is_a?(Hash)
+          [type_name, parsed] if parsed
+        end.to_h
+      end
+
       def parse_exit(method_key, raw, factory:)
         values = ->(written) { (written || {}).to_h { |name, value| [name.to_sym, parse(method_key, value, factory: factory) || (return nil)] } }
         classes = (raw["classes"] || {}).to_h { |name, written| [RBS::TypeName.parse(name), values.(written) || (return nil)] }
@@ -1440,7 +1470,7 @@ module Steep
       def with(active:, reads:)
         Store.new(
           methods: @methods, source: @source, active: active, typed: @typed, exits: @exits, demand: @demand, demanded: @demanded,
-          class_exits: @class_exits, declarations: @declarations, selves: @selves, receivers: @receivers, bodies: @bodies, entering: @entering, loaded: @loaded, reads: reads,
+          class_exits: @class_exits, declarations: @declarations, selves: @selves, receivers: @receivers, bodies: @bodies, entering: @entering, loaded: @loaded, persisted: @persisted, reads: reads,
           kept: @kept, keepers: @keepers
         )
       end
