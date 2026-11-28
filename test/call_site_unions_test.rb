@@ -392,6 +392,83 @@ class CallSiteUnionsTest < Minitest::Test
     RUBY
   end
 
+  def test_a_call_made_on_untyped_under_the_arguments_of_its_method_is_not_a_call_of_any_body
+    rbs = <<~RBS
+      class Example34
+        module Foo
+          @_bazingado_block: (^(*untyped) [self: singleton(Example34::Bar) | Module] -> :age)?
+          def include: (*singleton(::Example34::Baz) modules) -> Array[singleton(Example34::Baz)]
+          def included: (?(singleton(Example34::Bar) | Module)? base) ?{ (*untyped) [self: (singleton(Example34::Bar) | Module)] -> :age } -> (^(*untyped) [self: (singleton(Example34::Bar) | Module)] -> :age | nil | :age)
+        end
+        module Baz
+          extend ::Example34::Foo
+        end
+        class Bar
+          extend ::Example34::Foo
+          include ::Example34::Baz
+          def age: () -> 31
+        end
+      end
+      class Plain
+        def self.anything: () -> untyped
+      end
+      class Module
+        def include: (*(Module | singleton(::Example34::Baz)) modules) -> self | ...
+      end
+    RBS
+    ruby = <<~RUBY
+      class Module
+        def include(*modules)
+          modules.reverse_each do |mod|
+            mod.send(:append_features, self)
+            mod.send(:included, self)
+          end
+          self
+        end
+      end
+
+      class Example34
+        module Foo
+          def include(*modules)
+            modules.reverse_each do |mod|
+              mod.included(self)
+            end
+          end
+
+          def included(base=nil, &block)
+            if base.nil?
+              @_bazingado_block = block
+            else
+              base.class_eval(&@_bazingado_block) if @_bazingado_block
+            end
+          end
+        end
+
+        module Baz
+          extend Example34::Foo
+
+          included do
+            def age
+              31
+            end
+          end
+        end
+
+        class Bar
+          extend Example34::Foo
+
+          include(Example34::Baz)
+        end
+      end
+
+      class Plain
+        include(anything)
+      end
+    RUBY
+
+    assert_equal "(:age | nil | ^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age)", declarations(rbs, ruby)["Example34::Foo#included"]
+  end
+
   def test_a_call_in_an_initialize_is_read_under_each_new_that_runs_it
     assert_equal ":comments", built("")&.to_s
   end
