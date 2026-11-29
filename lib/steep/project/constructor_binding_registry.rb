@@ -41,7 +41,7 @@ module Steep
       # @return self
       def build(project)
         @postconditions = -> { project.postconditions }
-        @folded_evals = Specializations::Evals::Folds.read(project.base_dir)
+        @folded_evals = project.folded_evals
         loader = Services::FileLoader.new(base_dir: project.base_dir)
         paths = project.targets.flat_map { |target| loader.each_path_in_target(target).to_a }.uniq
         paths.each { |relative_path| ingest(project.absolute_path(relative_path)) }

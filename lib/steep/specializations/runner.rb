@@ -65,18 +65,7 @@ module Steep
 
       def initialize(project)
         @project = project
-        @evals = {} #: Hash[String, Array[String?]]
-        @exits = {} #: Hash[String, Hash[String, ObjectStates::Exit]]
-        @demand = nil
-        @demanding = Set[] #: Set[[String, String]]
-        @class_exits = {} #: Hash[RBS::TypeName, Hash[Symbol, AST::Types::t]]
-        @declarations = {} #: Hash[String, String]
-        @selves = {} #: Hash[String, Array[String]]
-        @defined_methods = {} #: Hash[String, Hash[String, String]]
-        @overrides = nil
-        @record = Receivers::Record.new
-        @receivers = @record.receivers
-        @pruned = {} #: Hash[[Pathname, Array[Integer]], Source]
+        start
       end
 
       # What each call site of a code-writing method defines there, by
@@ -95,19 +84,47 @@ module Steep
       def unrecorded_receivers = @record.unrecorded
 
       def run
+        previous = Evals::Folds.read(@project.base_dir, absent: nil)
+        assumed = previous ? Evals::Assumed.new(previous) : Evals::Assumed.all
+        seen = Set[assumed.state]
+        loop do
+          @project.assume_folded_evals!(assumed)
+          methods = run_assuming
+          folded = @folds.folded
+          following = assumed.next_from(folded)
+          if following.nil? || !seen.add?(following.state)
+            @project.assume_folded_evals!(Evals::Assumed.new(folded))
+            return methods
+          end
+          assumed = following
+        end
+      end
+
+      # Each run starts as a new runner would: what one leaves behind, kept,
+      # changes what the next one folds.
+      private def run_assuming
+        (instance_variables - [:@project]).each { |name| remove_instance_variable(name) }
+        start
         methods = {} #: Hash[String, Hash[String, String]]
-        @evals = {}
-        @folds = Evals::Folds.new
-        @exits = {}
-        @class_exits = {}
-        @file_states = FileStates.new
-        @declarations = {}
-        @selves = {}
-        @defined_methods = {}
-        @record = Receivers::Record.new
-        @receivers = @record.receivers
         @project.targets.each { |target| specialize_target(target, methods) }
         methods
+      end
+
+      private def start
+        @evals = {} #: Hash[String, Array[String?]]
+        @folds = Evals::Folds.new
+        @exits = {} #: Hash[String, Hash[String, ObjectStates::Exit]]
+        @demand = nil
+        @demanding = Set[] #: Set[[String, String]]
+        @class_exits = {} #: Hash[RBS::TypeName, Hash[Symbol, AST::Types::t]]
+        @file_states = FileStates.new
+        @declarations = {} #: Hash[String, String]
+        @selves = {} #: Hash[String, Array[String]]
+        @defined_methods = {} #: Hash[String, Hash[String, String]]
+        @overrides = nil
+        @record = Receivers::Record.new
+        @receivers = @record.receivers
+        @pruned = {} #: Hash[[Pathname, Array[Integer]], Source]
       end
 
       def output_path = @project.absolute_path(DEFAULT_OUTPUT_PATH)

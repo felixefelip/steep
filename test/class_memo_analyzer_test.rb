@@ -221,7 +221,7 @@ class ClassMemoAnalyzerTest < Minitest::Test
         def self.run = class_eval("settings.name = :x")
       end
     RUBY
-    folded = Set["#{File.expand_path("a.rb")}:2:17"]
+    folded = Set["#{File.expand_path("a.rb")}:class_eval(\"settings.name = :x\")"]
 
     assert_empty Steep::TypeInference::ClassMemoAnalyzer.uses(parse(source), names: Set[:settings], folded_evals: folded).fetch(:settings, [])
   end
