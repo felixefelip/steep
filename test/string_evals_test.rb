@@ -1910,7 +1910,7 @@ class StringEvalsTest < Minitest::Test
         end
       RUBY
 
-      assert_equal ["app/base.rb:3:4"], folded_of(setup_project)
+      assert_equal ['app/base.rb:class_eval "def #{name}; end"'], folded_of(setup_project)
     end
   end
 
@@ -1959,8 +1959,77 @@ class StringEvalsTest < Minitest::Test
         end
       RUBY
 
-      assert_equal ["app/base.rb:7:10"], folded_of(setup_project)
+      assert_equal ['app/base.rb:owner.module_eval "def #{name}?; end"'], folded_of(setup_project)
     end
+  end
+
+  def test_an_eval_keeps_its_fold_when_the_lines_above_it_move
+    in_tmpdir do
+      write("sig/base.rbs", <<~RBS)
+        module Core
+          module ClassMethods
+            @generated_association_methods: Module?
+            def generated_association_methods: () -> Module
+          end
+        end
+
+        class Base
+          extend Core::ClassMethods
+          def self.has_many: (Symbol name) -> untyped
+        end
+
+        class Post < Base
+        end
+
+        module Post::GeneratedAssociationMethods
+        end
+      RBS
+      source = <<~RUBY
+        module Core
+          module ClassMethods
+            def generated_association_methods
+              @generated_association_methods ||= begin
+                mod = const_set(:GeneratedAssociationMethods, Module.new)
+                include mod
+                mod
+              end
+            end
+          end
+        end
+
+        class Base
+          extend Core::ClassMethods
+
+          def self.has_many(name)
+            generated_association_methods.class_eval "def \#{name}; generated_association_methods; end"
+          end
+        end
+
+        class Post < Base
+          has_many :comments
+        end
+      RUBY
+      eval_site = 'app/base.rb:generated_association_methods.class_eval "def #{name}; generated_association_methods; end"'
+      write("app/base.rb", source)
+      assert_equal [eval_site], folded_of(setup_project)
+
+      write("app/base.rb", "# moved\n" * 3 + source)
+      project = setup_project
+
+      assert_equal [eval_site], folded_of(project)
+      assert project.constructor_binding_registry.folded_evals.include?(Specializations::Evals::Folds.expand(eval_site, current_dir))
+    end
+  end
+
+  def test_an_eval_folded_although_taken_as_unfolded_is_taken_before_any_is_dropped
+    assumed = Specializations::Evals::Assumed.new(Set["a"])
+    %w[a b].each { |site| assumed.include?(site) }
+
+    following = assumed.next_from(Set["b"])
+
+    assert following.include?("a")
+    assert following.include?("b")
+    refute following.next_from(Set["b"]).include?("a")
   end
 
   def test_an_eval_and_a_delegation_are_kept_in_source_order
@@ -2608,7 +2677,7 @@ class StringEvalsTest < Minitest::Test
       runner.write(runner.run)
 
       assert_equal(
-        { "version" => 3, "call_sites" => { "app/base.rb:8:2" => ["def content; end"] }, "folded" => ["app/base.rb:3:4"] },
+        { "version" => 4, "call_sites" => { "app/base.rb:8:2" => ["def content; end"] }, "folded" => ['app/base.rb:class_eval "def #{name}; end"'] },
         YAML.safe_load(runner.evals_output_path.read)
       )
     end

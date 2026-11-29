@@ -17,7 +17,7 @@ module Steep
       #           rich_text_content || build_rich_text_content
       #         end
       #     folded:
-      #     - app/models/concerns/rich_text.rb:3:4
+      #     - 'app/models/concerns/rich_text.rb:class_eval "def #{name}; end"'
       #
       # `folded` lists the evals placed at every call site (`Folds`).
       class Writer

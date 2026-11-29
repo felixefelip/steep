@@ -268,8 +268,8 @@ module Steep
 
           use = name == :alias_method && on_self?(node) ? alias_use(node) : ESCAPE
           arguments.each { |argument| @uses[argument.children[0].to_sym] << (METHOD_OBJECTS.include?(name) ? method_object_use(node, argument) : use) if named?(argument) }
-        elsif STRING_EVALS.include?(name) && !@folded_evals.include?(self.class.site(node))
-          arguments.each { |argument| each_string(argument) { |text| escape_mentioned(text) } }
+        elsif STRING_EVALS.include?(name)
+          arguments.each { |argument| each_string(argument) { |text| escape_mentioned(text, Specializations::Evals::Folds.site(node)) } }
         end
       end
 
@@ -585,9 +585,7 @@ module Steep
         end
       end
 
-      def named?(node)
-        %i[sym str].include?(node.type) && @names.include?(node.children[0].to_sym)
-      end
+      def named?(node) = %i[sym str].include?(node.type) && @names.include?(node.children[0].to_sym)
 
       def each_string(node, &block)
         return unless node.is_a?(::Parser::AST::Node)
@@ -596,8 +594,9 @@ module Steep
         node.children.each { |child| each_string(child, &block) }
       end
 
-      def escape_mentioned(text)
-        @names.each { |name| @uses[name] << ESCAPE if text.match?(/(?<![\w@])#{Regexp.escape(name.to_s)}(?!\w)/) }
+      def escape_mentioned(text, site)
+        mentioned = @names.select { |name| text.match?(/(?<![\w@])#{Regexp.escape(name.to_s)}(?!\w)/) }
+        mentioned.each { |name| @uses[name] << ESCAPE } unless mentioned.empty? || @folded_evals.include?(site)
       end
 
       def each_statement(body, &block)

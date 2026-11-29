@@ -30,8 +30,9 @@ module Steep
       # 2 lets a chunk name the class it lands on; 1 could only write the source
       # and leave the WHERE to the consumer, which can answer it for an eval on
       # the caller's own self and for nothing else (felixefelip/steep#175). 3
-      # says when that class is a module (felixefelip/steep#208).
-      SCHEMA_VERSION = 3
+      # says when that class is a module (felixefelip/steep#208). 4 keys `folded`
+      # by the eval as written rather than its line (felixefelip/steep#781).
+      SCHEMA_VERSION = 4
 
       # Bodies the call does not run: a lambda it returns, a block it stores, a
       # method it defines. `-> { class_eval "def #{name}; end" }` writes nothing

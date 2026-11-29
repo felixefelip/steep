@@ -88,6 +88,18 @@ module Steep
       @constructor_binding_registry = nil
     end
 
+    # The string evals the registry takes as folded: what the running
+    # `Specializations::Runner` assumes, or what the last run wrote.
+    def folded_evals
+      @folded_evals || Specializations::Evals::Folds.read(base_dir)
+    end
+
+    def assume_folded_evals!(assumed)
+      @folded_evals = assumed
+      invalidate_constructor_binding_registry!
+      invalidate_return_forwarding_registry!
+    end
+
     # Project-wide registry of return-forwarding methods (a getter returning
     # `Proxy.new(..., self)` forwards the proxy's `owner` reader to the
     # receiver), used by `TypeConstruction` to collapse `recv.getter.owner` to
