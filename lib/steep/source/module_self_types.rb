@@ -56,9 +56,11 @@ module Steep
     #         in: "::Example29::BazOther"
     #         implements: "::Example29::BarOther"
     #
-    # `anchor` is the leaf constant name; it locates the target scope so a
-    # comment for a nested module lands *inside* that module's body (a trailing
-    # end-of-file comment would bind to the enclosing scope instead).
+    # `anchor` is the module's name, its leaf or a longer tail of its path; it
+    # locates the target scope so a comment for a nested module lands *inside*
+    # that module's body (a trailing end-of-file comment would bind to the
+    # enclosing scope instead). A leaf two modules of the file share names the
+    # first of them, so a generator writes the path.
     #
     # `modules` is a LIST because one file can declare several, each with its own
     # self type: a framework transcription reopens `Token`, `Token::ControllerMethods`
@@ -111,11 +113,11 @@ module Steep
         # and nothing in RBS states that: the signature admits every pairing,
         # while the program only ever makes some. The generator reads which,
         # and this is where it says so.
-        def paths_of(entry, anchor, method_name)
+        def paths_of(entry, module_name, method_name)
           modules = Array(entry["modules"])
           modules = entry["anchor"] ? [entry] : [] if modules.empty?
 
-          mod = modules.find { |m| m["anchor"].to_s == anchor.to_s } or return nil
+          mod = modules.find { |m| names?(module_name, m["anchor"].to_s) } or return nil
           paths = mod["paths"] or return nil
           return nil unless paths.is_a?(Hash)
 
@@ -171,18 +173,17 @@ module Steep
         # `scope_annotations` and `Source.attach_scope_annotations`.
         def inject(source_code, annotations:, anchor:)
           missing = annotations.reject { |line| source_code.include?(line) }
-          return source_code if missing.empty?
-
           nodes = find_target_scopes(source_code, anchor)
-          if nodes.empty?
-            append_at_end(source_code, missing)
-          else
-            # Back to front, so an earlier insertion cannot shift a later one.
-            nodes.sort_by { |node| -node.location.start_offset }
-                 .reduce(source_code) { |code, node| insert_in_body(code, node, missing) }
+          return missing.empty? ? source_code : append_at_end(source_code, missing) if nodes.empty?
+
+          # Back to front, so an earlier insertion cannot shift a later one.
+          nodes.sort_by { |node| -node.location.start_offset }.reduce(source_code) do |code, node|
+            own = own_source(node)
+            lines = annotations.reject { |line| own.include?(line.b) }
+            lines.empty? ? code : insert_in_body(code, node, lines)
           end
         rescue StandardError
-          append_at_end(source_code, missing)
+          missing.empty? ? source_code : append_at_end(source_code, missing)
         end
 
         def scope_annotations(entry)
@@ -387,22 +388,29 @@ module Steep
           node.children.each { |child| scope_paths(child, nesting, paths) }
         end
 
-        # The DEEPEST `class`/`module` whose name is `anchor`: a name written in
+        # The DEEPEST `class`/`module` that `anchor` names: a name written in
         # two scopes is meant as the inner one, since that is the one a nested
         # declaration adds.
-        def deepest_scope_node(node, anchor, depth = 0, found = nil)
+        def deepest_scope_node(node, anchor, depth = 0, found = nil, nesting = nil)
           return found unless node.is_a?(Parser::AST::Node)
 
           if node.type == :class || node.type == :module
-            name = node.children[0]
-            if name.is_a?(Parser::AST::Node) && name.type == :const && name.children[1].to_s == anchor
-              found = [depth, node] if found.nil? || depth > found[0]
-            end
+            nesting = [nesting, node.children[0].loc.expression.source.delete_prefix("::")].compact.join("::")
+            found = [depth, node] if names?(nesting, anchor) && (found.nil? || depth > found[0])
           end
 
-          node.children.each { |child| found = deepest_scope_node(child, anchor, depth + 1, found) }
+          node.children.each { |child| found = deepest_scope_node(child, anchor, depth + 1, found, nesting) }
 
           depth.zero? ? found&.last : found
+        end
+
+        # Whether `anchor` names the scope at lexical `path`: the leaf alone
+        # (`ClassMethods`) names every scope ending in it, a path
+        # (`Reflection::ClassMethods`) only the ones ending in that path.
+        def names?(path, anchor)
+          path = path.delete_prefix("::")
+          anchor = anchor.to_s.delete_prefix("::")
+          path == anchor || path.end_with?("::#{anchor}")
         end
 
         # The innermost ModuleNode/ClassNode named `anchor`, or nil.
@@ -444,21 +452,20 @@ module Steep
 
           found = nil
           best_depth = -1
-          walk = lambda do |node, depth|
+          walk = lambda do |node, depth, nesting|
             return unless node.is_a?(Prism::Node)
 
             if node.is_a?(Prism::ModuleNode) || node.is_a?(Prism::ClassNode)
-              cpath = node.constant_path
-              name = cpath.respond_to?(:name) ? cpath.name.to_s : nil
-              if name == anchor && depth > best_depth
+              nesting = [*nesting, node.constant_path.slice].join("::")
+              if names?(nesting, anchor) && depth > best_depth
                 found = node
                 best_depth = depth
               end
             end
 
-            node.compact_child_nodes.each { |c| walk.call(c, depth + 1) }
+            node.compact_child_nodes.each { |c| walk.call(c, depth + 1, nesting) }
           end
-          walk.call(result.value, 0)
+          walk.call(result.value, 0, nil)
           found
         end
 
@@ -525,6 +532,23 @@ module Steep
         # self.x` is excluded: its `self` is the module object, which the
         # module-wide annotation already covers and which no invoker narrows.
         # Nested scopes have their own context and their own sidecar entry.
+        # The scope's source without the scopes nested in it, whose
+        # annotations are their own.
+        def own_source(node)
+          nested = node.compact_child_nodes.flat_map { |child| nested_scopes(child) }
+          nested.sort_by { |scope| -scope.location.start_offset }.reduce(node.slice.b) do |text, scope|
+            from = scope.location.start_offset - node.location.start_offset
+            text[from, scope.location.length] = "".b
+            text
+          end
+        end
+
+        def nested_scopes(node)
+          return [node] if node.is_a?(Prism::ModuleNode) || node.is_a?(Prism::ClassNode)
+
+          node.compact_child_nodes.flat_map { |child| nested_scopes(child) }
+        end
+
         def insert_in_body(source_code, node, annotation_lines)
           return append_at_end(source_code, annotation_lines) unless node.respond_to?(:end_keyword_loc) && node.end_keyword_loc
 
