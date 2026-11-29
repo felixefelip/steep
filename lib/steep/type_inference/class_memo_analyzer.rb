@@ -101,9 +101,11 @@ module Steep
       # How each call of one of `names` in `node` is made: `:replayed` on
       # `self` with a block a `yield` can check in place
       # (`ObjectStates::Yields`), `:blockless` with no block at all, `:other`
-      # for any other call or mention.
+      # for any other call or mention. `alias new old` mentions only `old`:
+      # `new` is another method, which only shares the name.
       def self.block_calls(node, names:, found: Hash.new { |hash, name| hash[name] = [] })
         return found unless node.is_a?(::Parser::AST::Node)
+        return block_calls(node.children[1], names: names, found: found) if node.type == :alias
 
         if Accumulators::LAMBDA_BODIES.include?(node.type) && names.include?(node.children[0].children[1])
           send = node.children[0]
@@ -202,7 +204,7 @@ module Steep
         when :ivar
           record(node.children[0], node, parent, in_statement) if !@calls && (@instance ? in_instance_method?(node, parent) : on_class)
         when :alias
-          node.children.each { |name| @uses[name.children[0].to_sym] << alias_use(node) if named?(name) }
+          node.children.each { |name| @uses[name.children[0].to_sym] << alias_use(node, name.children[0].to_sym) if named?(name) }
         end
 
         walk_children(node, statement: statement, on_class: on_class)
@@ -266,8 +268,8 @@ module Steep
         if REFLECTIVE.include?(name)
           return record_fresh_set(node, arguments[0]) if name == :instance_variable_set && fresh_value?(arguments[1])
 
-          use = name == :alias_method && on_self?(node) ? alias_use(node) : ESCAPE
-          arguments.each { |argument| @uses[argument.children[0].to_sym] << (METHOD_OBJECTS.include?(name) ? method_object_use(node, argument) : use) if named?(argument) }
+          aliased = name == :alias_method && on_self?(node)
+          arguments.each { |argument| @uses[argument.children[0].to_sym] << (METHOD_OBJECTS.include?(name) ? method_object_use(node, argument) : (aliased ? alias_use(node, argument.children[0].to_sym) : ESCAPE)) if named?(argument) }
         elsif STRING_EVALS.include?(name)
           arguments.each { |argument| each_string(argument) { |text| escape_mentioned(text, Specializations::Evals::Folds.site(node)) } }
         end
@@ -300,10 +302,10 @@ module Steep
 
       # A statement of a class body aliases a method of that class: only a
       # value of it may run the method under the new name.
-      def alias_use(node)
+      def alias_use(node, name)
         return ESCAPE unless @statements.include?(node) || in_class_statement?(node)
 
-        ESCAPE.dup.tap { |use| use.owner = owner_of(node) }
+        Use.new(:escape, name, Set[]).tap { |use| use.owner = owner_of(node) }
       end
 
       def record(name, node, parent, in_statement)
