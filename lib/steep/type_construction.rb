@@ -4068,7 +4068,7 @@ module Steep
     end
 
     # The paths the sidecar declares for the method being checked, or nil. Keyed
-    # by the file, the enclosing module's leaf name and the method name — the
+    # by the file, the enclosing module's anchor and the method name — the
     # same three things the generator wrote them under.
     def declared_paths
       return nil unless ENV["STEEP_MODULE_CONVENTION"]
@@ -4076,9 +4076,9 @@ module Steep
       method = method_context&.name or return nil
       path = node_path(source.node) or return nil
       entry = Source::ModuleSelfTypes.entry_for(path) or return nil
-      anchor = module_context&.module_type&.to_s&.split("::")&.last&.delete_suffix(")") or return nil
+      module_name = module_context&.module_type&.to_s&.delete_prefix("singleton(")&.delete_suffix(")") or return nil
 
-      Source::ModuleSelfTypes.paths_of(entry, anchor, method)
+      Source::ModuleSelfTypes.paths_of(entry, module_name, method)
     end
 
     def node_path(node)

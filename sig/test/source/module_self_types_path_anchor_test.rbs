@@ -1,0 +1,29 @@
+# Generated from test/source/module_self_types_path_anchor_test.rb with RBS::Inline
+
+# A file can declare two modules with one leaf name — `Reflection::ClassMethods`
+# and `Delegation::ClassMethods` — and a leaf anchor names the first of them.
+class Steep::Source::ModuleSelfTypesPathAnchorTest < Minitest::Test
+  include TestHelper
+
+  include FactoryHelper
+
+  M: untyped
+
+  HOMONYMS: ::String
+
+  def test_a_path_anchor_names_one_of_two_homonym_modules: () -> untyped
+
+  def test_inject_places_a_path_anchor_in_the_module_it_names: () -> untyped
+
+  def test_inject_gives_each_homonym_its_own_copy_of_one_annotation: () -> untyped
+
+  def test_inject_defs_places_a_path_anchor_in_the_module_it_names: () -> untyped
+
+  def test_paths_of_reads_the_module_a_path_anchor_names: () -> untyped
+
+  private
+
+  def with_sidecar: (untyped table) -> untyped
+
+  def parse_source: (untyped code, path: untyped) -> untyped
+end
