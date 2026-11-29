@@ -149,6 +149,19 @@ class ClassStateInForwardedHashTest < Minitest::Test
     assert_equal [nil], chunks(writer: READER, ruby: "#{RUBY}KEPT = proc { Other.add }\n")
   end
 
+  def test_an_alias_in_a_class_that_holds_no_method_of_the_closure_keeps_the_state
+    ruby = "#{RUBY}class Z\n  def model = 1\n  alias :inflections :model\nend\n"
+    app_rbs = "#{APP_RBS}class Z\n  def model: () -> Integer\n  alias inflections model\nend\n"
+
+    assert_equal ["def post_ids; []; end"], chunks(ruby: ruby, app_rbs: app_rbs)
+  end
+
+  def test_declines_an_alias_of_a_method_of_the_closure_in_its_own_class
+    ruby = "#{RUBY}module Inf\n  class Rules\n    class << self\n      alias :fresh :instance\n    end\n  end\nend\n"
+
+    assert_equal [nil], chunks(ruby: ruby)
+  end
+
   def test_declines_a_method_named_as_a_value
     assert_equal [nil], chunks(writer: READER, ruby: "#{RUBY}class Z\n  Other.method(:add)\nend\n")
   end
