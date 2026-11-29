@@ -164,6 +164,13 @@ class KeyedMemoAnswersItsValueTest < Minitest::Test
     refute_equal "[:en]", types(ruby, RBS.sub("    attr_reader defaults: Array[untyped]\n", "    attr_reader defaults: Array[untyped]\n    def default: (?untyped key) -> Array[untyped]\n")).fetch("en")
   end
 
+  def test_a_new_on_an_untyped_receiver_builds_none_of_the_memo_s_objects
+    ruby = RUBY + "module Factory\n  def build(klass) = klass.new\nend\n\nclass Maker\n  extend Factory\nend\nMaker.build(Other)\n"
+    rbs = RBS + "module Factory\n  def build: (untyped klass) -> untyped\nend\nclass Maker\n  extend Factory\nend\n"
+
+    assert_equal "[:en]", types(ruby, rbs).fetch("en")
+  end
+
   def test_a_type_refines_untyped_and_what_it_descends_from
     tuple = Steep::AST::Types::Tuple.new(types: [Steep::AST::Types::Literal.new(value: :en)])
     array_of = ->(element) { Steep::AST::Builtin::Array.instance_type(element) }
