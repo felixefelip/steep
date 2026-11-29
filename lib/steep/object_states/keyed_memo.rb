@@ -127,12 +127,16 @@ module Steep
 
         # Whether a call of `new` may build an object of `instance`'s class:
         # one of a class that descends from it, made on it or, bare, in it.
+        # A receiver typed `untyped` is taken as none of them, as
+        # `Specializations::Receivers.reaches?` takes it.
         def builds?(constr, call, instance)
           return true if call.kind == :escape
 
           classes =
             if call.at
               type = constr.specializations.receiver_type(call.at, factory: constr.checker.factory) or return true
+              return false if AST::Types::Union.used_as_untyped?(type)
+
               (type.is_a?(AST::Types::Union) ? type.types : [type]).map { |member| member.is_a?(AST::Types::Name::Singleton) ? member.name : (return true) }
             else
               return true if call.owner.to_s.empty?
