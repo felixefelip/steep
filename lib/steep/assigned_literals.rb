@@ -16,9 +16,11 @@ module Steep
     module_function
 
     # `constr` with what a loop or a block body may change widened: a String
-    # a call in it may change (`StringMutation`) and a literal it assigns.
+    # a call in it may change (`StringMutation`), a record it writes
+    # (`HashMutation.widen_written_in`) and a literal it assigns.
     def widen_changed_in(constr, node, shadowed: Set[])
-      widen_in(StringMutation.widen_mutated_in(constr, node, shadowed: shadowed), node, shadowed: shadowed)
+      constr = HashMutation.widen_written_in(StringMutation.widen_mutated_in(constr, node, shadowed: shadowed), node, shadowed: shadowed)
+      widen_in(constr, node, shadowed: shadowed)
     end
 
     def widen_in(constr, node, shadowed: Set[])
