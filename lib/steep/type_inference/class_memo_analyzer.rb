@@ -48,7 +48,7 @@ module Steep
       # `enclosing` is, or of a use on `self` inside blocks of a class
       # method's, `[[name, singleton], [[site, method], ...]]`: that method,
       # and each call whose block holds it, innermost first.
-      Use = Struct.new(:kind, :called, :element_calls, :within, :forwarded_by, :at, :direct, :key, :value, :enclosing, :singleton, :owner, :in_class_body, :on_self, :handed_to, :handed, :self_at, :on_ivar, :blocks, :key_local, :key_param) do
+      Use = Struct.new(:kind, :called, :element_calls, :within, :forwarded_by, :at, :direct, :key, :value, :enclosing, :singleton, :owner, :in_class_body, :on_self, :handed_to, :handed, :self_at, :on_ivar, :blocks, :key_local, :key_param, :on_param, :hands_self) do
         def each_forwarder(&block)
           yield forwarded_by if forwarded_by
           value&.each { |use| use.each_forwarder(&block) }
@@ -251,6 +251,8 @@ module Steep
             use.on_self = on_self
             use.self_at = ClassMemoAnalyzer.site(node) if on_self
             use.on_ivar = receiver.children[0] if receiver&.type == :ivar
+            use.on_param = LocalReach.parameter_index(@parents, node, receiver.children[0]) if receiver&.type == :lvar && use.enclosing
+            use.hands_self = node.children.drop(2).any? { |argument| argument.type == :self }
           end
         end
       end

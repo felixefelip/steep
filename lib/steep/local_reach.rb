@@ -35,6 +35,17 @@ module Steep
     module_function
 
     # Every node of `node`, stopping at a body of its own.
+    # The position of the parameter `name` of the method that makes `node`
+    # (`parents` maps each node to its parent), where nothing in the method
+    # assigns it.
+    def parameter_index(parents, node, name)
+      node = parents[node] until %i[def defs].include?(node.type)
+      args = node.type == :def ? node.children[1] : node.children[2]
+      index = args.children.index { |arg| arg.type == :arg && arg.children[0] == name } or return
+      each_node(node.children.last) { |each| return if each.type == :lvasgn && each.children[0] == name }
+      index
+    end
+
     def each_node(node, &block)
       return unless node.is_a?(Parser::AST::Node)
       return if SCOPES.include?(node.type)

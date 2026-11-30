@@ -46,9 +46,36 @@ module Steep
       end
 
       # The ivars the `inherited` hooks of a class's ancestors set on it
-      # (`param_births`).
+      # (`param_births`), and those a method that runs only while the class
+      # is created writes (`while_created?`).
       def self.births(constr, singleton)
-        ObjectStates.class_side_bodies(constr, singleton).flat_map { |_, name, body| name == :inherited && body&.param_births ? body.param_births.keys : [] }
+        ObjectStates.class_side_bodies(constr, singleton).flat_map do |_, name, body|
+          next [] unless body
+
+          (name == :inherited && body.param_births ? body.param_births.keys : []) + (while_created?(constr, singleton, name) ? body.writes.to_a : [])
+        end.uniq
+      end
+
+      # Whether `name` runs on a class only as that class is created: every
+      # call of it is made by an `inherited` hook on the class it is handed,
+      # or on `self` by a method that runs only so, and nothing calls the
+      # hook but Ruby and a `super`.
+      def self.while_created?(constr, singleton, name, visiting = Set[])
+        return false if name == :inherited || !visiting.add?(name) || hook_called?(constr)
+
+        calls = Specializations::Receivers.calls_on(constr, name, singleton)
+        !calls.empty? && calls.all? do |call|
+          (call.enclosing == :inherited && call.on_param == 0) || (call.on_self && !call.enclosing.nil? && while_created?(constr, singleton, call.enclosing, visiting))
+        end
+      end
+
+      # Whether a call of the hook may be other than Ruby's own: one an
+      # `initialize` makes handing `self`, the class it builds
+      # (`Class#initialize`), is the class being created.
+      def self.hook_called?(constr)
+        constr.constructor_bindings.calls_of(:inherited).any? do |call|
+          !(Project::ConstructorBindingRegistry::INITIALIZERS.include?(call.enclosing) && call.hands_self)
+        end
       end
 
       # The ivars a body sets on what its first parameter holds, with
