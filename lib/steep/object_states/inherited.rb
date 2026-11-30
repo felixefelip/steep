@@ -99,6 +99,32 @@ module Steep
         born
       end
 
+      # The methods a body calls on what its first parameter holds.
+      def self.param_sends(args_node, body)
+        param = args_node&.children&.first
+        return Set[] unless param&.type == :arg
+
+        sends = Set[] #: Set[Symbol]
+        LocalReach.each_node(body) do |node|
+          receiver = node.children[0] if node.type == :send
+          sends << node.children[1] if receiver&.type == :lvar && receiver.children[0] == param.children[0]
+        end
+        sends
+      end
+
+      # The ivars a body sets to an empty hash, `@x = {}` or `@x = local = {}`.
+      def self.hash_births(body)
+        born = Set[] #: Set[Symbol]
+        LocalReach.each_node(body) do |node|
+          next unless node.type == :ivasgn
+
+          value = node.children[1]
+          value = value.children[1] while value&.type == :lvasgn
+          born << node.children[0] if value&.type == :hash && value.children.empty?
+        end
+        born
+      end
+
       # `Superclass.send(:inherited, self)`, written where the superclass is.
       def self.hook_call(super_node)
         range = super_node.location.expression

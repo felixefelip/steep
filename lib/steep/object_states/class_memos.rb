@@ -360,8 +360,9 @@ module Steep
         end
 
         # Whether `call` may run a method of `singleton`'s that assigns `ivar`
-        # anew.
-        def may_rewrite?(constr, singleton, call, ivar) = !call.is_a?(TypeInference::MethodCall::Typed) || ObjectStates.class_side_bodies(constr, singleton).any? { |_, writer, body| (body.nil? || body.writes.include?(ivar)) && closure_runs?(constr, call, running_closure(constr, writer)) }
+        # anew: not one that runs only while the class is created, which its
+        # known state says is done.
+        def may_rewrite?(constr, singleton, call, ivar) = !call.is_a?(TypeInference::MethodCall::Typed) || ObjectStates.class_side_bodies(constr, singleton).any? { |_, writer, body| (body.nil? || body.writes.include?(ivar)) && !Inherited.while_created?(constr, singleton, writer) && closure_runs?(constr, call, running_closure(constr, writer)) }
 
         # Whether `call` may run a store into the hash a memo of `singleton`
         # keeps in `ivar` (`ConstructorBindingRegistry#storing_closure`).
