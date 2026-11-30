@@ -34,8 +34,11 @@ module Steep
                                                             block_body: block_body, block_type_hint: block_type_hint, decls: decls)
       return [followed ? let_go(constr, receiver_type) : constr, iterated] unless env
 
-      types = (unwidened || {}).keys.to_h { |name| [name, env.local_variable_types.fetch(name)[0]] }
-      constr = moved(constr.update_type_env { |current| current.refine_types(local_variable_types: types) }, env)
+      constr.typing.add_block_exit(node, env)
+      ivars, locals = (unwidened || {}).keys.partition { |name| name.start_with?("@") }
+      types = locals.to_h { |name| [name, env.local_variable_types.fetch(name)[0]] }
+      refined = ivars.to_h { |name| [name, env.instance_variable_types.fetch(name)] }
+      constr = moved(constr.update_type_env { |current| current.refine_types(local_variable_types: types, instance_variable_types: refined) }, env)
       returned = taken&.type == :return && taken
       returns_in(block_body).each { |left| left.equal?(returned) ? taken_return(constr, left, pass) : constr.typing.add_dead_clause(left) }
       [constr, returned ? AST::Builtin.bottom_type : iterated]
@@ -125,13 +128,14 @@ module Steep
 
     # The block's env with the method's locals unpinned — the runs are known,
     # so a write in one is what the next reads — and `overrides` in place of
-    # what they were entered with.
+    # what they, and the ivars among them, were entered with.
     def starting_env(constr, entry, overrides = {})
       env = entry.context.type_env
       outer = constr.context.type_env.local_variable_types
       unpinned = outer.select { |name, (type, enforced)| enforced.nil? && env.local_variable_types[name] == [type, type] }
       unpinned.merge!(overrides.slice(*unpinned.keys).transform_values { |type| [type, nil] })
-      env.merge(local_variable_types: unpinned)
+      ivars = overrides.select { |name, _| name.start_with?("@") }
+      env.merge(local_variable_types: unpinned).refine_types(instance_variable_types: ivars)
     end
 
     def jumps_other_than_break?(node)

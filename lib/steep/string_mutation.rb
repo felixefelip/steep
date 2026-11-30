@@ -191,6 +191,28 @@ module Steep
         watched_keys.select { |key| key.start_with?(prefix) }
       end
 
+      # Each call in `node` made on a local or an ivar, with whether it passes a
+      # block. A nested block rebinds its own parameters; a `def`, a class or a
+      # module opens a scope the outer locals do not reach.
+      def each_variable_call(node, shadowed, &block)
+        return unless node.is_a?(Parser::AST::Node)
+
+        case node.type
+        when :def, :defs, :class, :module, :sclass
+          return
+        when :block, :numblock, :itblock
+          send_node, params, body = node.children
+          yield_variable_call(send_node, shadowed, block: true, &block)
+          send_node.children.each { |child| each_variable_call(child, shadowed, &block) }
+          each_variable_call(body, shadowed + block_parameter_names(params), &block)
+          return
+        when :send, :csend
+          yield_variable_call(node, shadowed, block: false, &block)
+        end
+
+        node.children.each { |child| each_variable_call(child, shadowed, &block) }
+      end
+
       private
 
       # `type` widened, where the call may change the value it names; nil where
@@ -225,28 +247,6 @@ module Steep
         else
           constr
         end
-      end
-
-      # Each call in `node` made on a local or an ivar, with whether it passes a
-      # block. A nested block rebinds its own parameters; a `def`, a class or a
-      # module opens a scope the outer locals do not reach.
-      def each_variable_call(node, shadowed, &block)
-        return unless node.is_a?(Parser::AST::Node)
-
-        case node.type
-        when :def, :defs, :class, :module, :sclass
-          return
-        when :block, :numblock, :itblock
-          send_node, params, body = node.children
-          yield_variable_call(send_node, shadowed, block: true, &block)
-          send_node.children.each { |child| each_variable_call(child, shadowed, &block) }
-          each_variable_call(body, shadowed + block_parameter_names(params), &block)
-          return
-        when :send, :csend
-          yield_variable_call(node, shadowed, block: false, &block)
-        end
-
-        node.children.each { |child| each_variable_call(child, shadowed, &block) }
       end
 
       def yield_variable_call(node, shadowed, block:)
