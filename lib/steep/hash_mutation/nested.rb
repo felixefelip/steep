@@ -126,8 +126,9 @@ module Steep
       end
 
       def entered_ivar?(constr, name)
-        def_node = constr.method_context&.node
-        !def_node.nil? && (constr.specialization_arguments(def_node)&.self_ivars&.key?(name) || false)
+        def_node = constr.method_context&.node or return false
+        arguments = constr.specialization_arguments(def_node) or return false
+        ObjectStates::Exits.followed?(constr.context.type_env, arguments, name)
       end
 
       # A reader answering what an object's state, or an ivar of `self` the

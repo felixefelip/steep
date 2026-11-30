@@ -53,14 +53,19 @@ module Steep
         ).nil?
       end
 
-      # Whether `receiver` reads an ivar whose contents the body was entered
-      # with. Its tuple or record is then what it holds: every call that may
-      # change it widens it or folds onto it.
+      # Whether `receiver` reads an ivar whose contents the body follows
+      # (`ObjectStates::Exits.followed?`). Its tuple or record is then what it
+      # holds: every call that may change it widens it or folds onto it.
       def entered_with?(constr, receiver)
         return false unless receiver&.type == :ivar
 
         def_node = constr.method_context&.node or return false
-        constr.specialization_arguments(def_node)&.self_ivars&.key?(receiver.children[0]) || false
+        arguments = constr.specialization_arguments(def_node) or return false
+        ObjectStates::Exits.followed?(constr.context.type_env, arguments, receiver.children[0])
+      end
+
+      def followed_record?(constr, node)
+        entered_with?(constr, node) && constr.context.type_env[node.children[0]].is_a?(AST::Types::Record)
       end
 
       # Each argument's type as an operand, or nil where one is not typed.

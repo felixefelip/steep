@@ -12,12 +12,13 @@ module Steep
         AST::Types::ObjectState.new(back_type: self_type, ivars: ivars) unless ivars.empty?
       end
 
-      # An ivar the body was entered with holds the value assigned as
-      # written: a hash as the record it writes, a literal as itself.
+      # An ivar of a body checked under its receiver's contents holds the
+      # value assigned as written: a hash as the record it writes, a literal
+      # as itself.
       def self.assigned(pair, ivar, value)
         constr = pair.constr
         def_node = constr.method_context&.node
-        return pair unless def_node && constr.specialization_arguments(def_node)&.self_ivars&.key?(ivar)
+        return pair unless def_node && constr.specialization_arguments(def_node)
 
         operand = Specializations::Arguments.written_record(value, constr.typing, nil) || handed_value(constr, def_node, value) ||
                   Specializations::Arguments.written_array(value, constr.typing) || constr.literal_operand_type(value, pair.type)
