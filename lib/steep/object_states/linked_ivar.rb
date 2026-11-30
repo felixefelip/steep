@@ -16,7 +16,7 @@ module Steep
       def ivar_of(constr, name) = (constr.method_context&.held_locals&.linked_ivar(name) if specialized?(constr))
 
       # Whether `node` is the value a linked local is assigned.
-      def value?(constr, node) = !ivar_of(constr, constr.method_context.held_locals.held_name(node)).nil?
+      def value?(constr, node) = specialized?(constr) && constr.method_context.held_locals.linked_value?(node)
 
       def local_of(constr, ivar) = (constr.method_context&.held_locals&.linked_local(ivar) if specialized?(constr))
 

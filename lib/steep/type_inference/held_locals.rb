@@ -66,7 +66,7 @@ module Steep
         @before_calls_on_it = Set[].compare_by_identity #: Set[::Parser::AST::Node]
         @values = {}.compare_by_identity #: Hash[::Parser::AST::Node, Symbol]
         @returned_parameters = Set[] #: Set[Symbol]
-        @links = {} #: Hash[Symbol, Symbol]
+        @links = {} #: Hash[Symbol, [Symbol, ::Parser::AST::Node]]
         @reassigned = reassigned
         analyze(def_node) if def_node
       end
@@ -75,12 +75,16 @@ module Steep
         @names.include?(name)
       end
 
-      # The ivar a held local is assigned to in the same statement it is
-      # assigned in, `@cache = cache = {}`, where the body assigns the ivar
-      # nowhere else: one object under both names (`ObjectStates::LinkedIvar`).
-      def linked_ivar(name) = (@links[name] if held?(name))
+      # The ivar a local is assigned to in the one statement that assigns the
+      # local, `@cache = cache = {}`, where the body assigns the ivar nowhere
+      # else and every other mention of the local is the receiver of a call:
+      # one object under both names (`ObjectStates::LinkedIvar`).
+      def linked_ivar(name) = @links[name]&.first
 
-      def linked_local(ivar) = @links.key(ivar).then { |name| name if name && held?(name) }
+      def linked_local(ivar) = @links.find { |_, (linked, _)| linked == ivar }&.first
+
+      # Whether `node` is the value a linked local is assigned.
+      def linked_value?(node) = @links.each_value.any? { |_, value| value.equal?(node) }
 
       # `HeldLocals.decided` over this body.
       def decided(typing)
@@ -148,7 +152,7 @@ module Steep
         [args, body].each { |root| walk(root, [], detached: false) { |node, parents, detached| visit(node, parents, detached) } }
         parameters = parameters(args)
         @kept.each { |mention| @escaped << mention.children[0] if parameters.include?(mention.children[0]) || LocalReach.mentions_after?(body, mention) }
-        @links.select! { |_, ivar| LocalReach.enum_for(:each_node, body).count { |node| node.type == :ivasgn && node.children[0] == ivar } == 1 }
+        @links.select! { |name, (ivar, _)| linkable?(body, name, ivar) }
 
         @escaped.merge(@returned_names - parameters)
         register(parameters, @assignments, @forwards ? @escaped | parameters : @escaped)
@@ -161,7 +165,7 @@ module Steep
         when :lvasgn
           name = node.children[0]
           node.children[1] && !detached ? (@assignments[name] ||= []) << node : @escaped << name
-          @links[name] = parents.last.children[0] if !detached && parents.last&.type == :ivasgn
+          @links[name] = [parents.last.children[0], node.children[1]] if !detached && parents.last&.type == :ivasgn
         when :lvar
           name = node.children[0]
           return if !detached && handed?(node, parents)
@@ -173,6 +177,14 @@ module Steep
         when :zsuper
           hand_on_parameters(node, parents, detached)
         end
+      end
+
+      def linkable?(body, name, ivar)
+        return false unless LocalReach.enum_for(:each_node, body).count { |node| node.type == :ivasgn && node.children[0] == ivar } == 1
+
+        mentions = enum_for(:each_mention, body, name, nil).to_a
+        mentions.count { |mention, _| mention.type == :lvasgn } == 1 &&
+          mentions.all? { |mention, parent| mention.type == :lvasgn || (parent && CALLS.include?(parent.type) && receiver?(parent, mention)) }
       end
 
       def register(parameters, assignments, escaped)

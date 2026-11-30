@@ -11,6 +11,7 @@ class HashUnderTwoNamesTest < Minitest::Test
       @cache: Hash[untyped, Symbol]?
       def build_cache: () -> void
       def overwrite: () -> void
+      def names: () -> Array[Symbol]
       def proxy_name: () -> Symbol
     end
     class Base
@@ -38,6 +39,8 @@ class HashUnderTwoNamesTest < Minitest::Test
           end
 
           def proxy_name = @cache[:proxy]
+
+          def names = [:first, :proxy].reverse
         end
 
         class Base
@@ -88,5 +91,13 @@ class HashUnderTwoNamesTest < Minitest::Test
 
   def test_an_ivar_assigned_again_is_not_linked
     assert_equal ["def other; end"], chunks("@cache = cache = {}\n@cache = { proxy: :other }\ncache[:proxy] = :proxy")
+  end
+
+  def test_a_write_through_the_local_in_each_pass_reaches_the_ivar
+    assert_equal ["def proxy; end"], chunks("@cache = cache = {}\n[:first, :proxy].each { |key| cache[key] = key }")
+  end
+
+  def test_a_write_through_the_local_in_passes_that_are_not_known_leaves_both_unknown
+    assert_equal [nil], chunks("@cache = cache = { proxy: :before }\nnames.each { |key| cache[key] = :after }")
   end
 end
