@@ -571,6 +571,23 @@ class PostconditionsRunnerTest < Minitest::Test
     end
   end
 
+  def test_runner_keeps_a_const_write_past_a_call_that_moves_another_class
+    in_tmpdir do
+      write("sig/cc.rbs", CC_RBS + "class Registry\n  self.@names: Hash[Symbol, bool]\n  def self.add: (Symbol name) -> bool\nend\n")
+      write("app/cc.rb", "class Registry\n  @names = {}\n  def self.add(name) = @names[name] = true\nend\n\n#{CC_RUBY.sub("    Current.user = current_user", "    Registry.add(:seen)\n    Current.user = current_user")}")
+      runner = nil
+      2.times do
+        runner = Postconditions::Runner.new(setup_project(steepfile: FIXTURE_STEEPFILE))
+        runner.write(runner.run)
+        specializations = Steep::Specializations::Runner.new(setup_project(steepfile: FIXTURE_STEEPFILE))
+        specializations.write(specializations.run)
+      end
+
+      reparsed = Postconditions::Store.from_hash(YAML.safe_load(runner.output_path.read), source: runner.output_path.to_s)
+      assert_equal "::User", reparsed.lookup_instance("CCController", :authenticate_user)&.conditional_const_returns&.dig("Current.user", :type).to_s
+    end
+  end
+
   BG_RBS = <<~RBS
     class User
     end

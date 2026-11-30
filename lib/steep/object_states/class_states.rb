@@ -72,12 +72,27 @@ module Steep
           end
           return known if known.empty? && constr.specialization_arguments(constr.method_context&.node)
 
-          receiver = call.is_a?(TypeInference::MethodCall::Typed) ? call.receiver_type : nil
-          receiver = constr.self_type if receiver.is_a?(AST::Types::Self) && !singleton.is_a?(AST::Types::Name::Singleton)
-          names = named_classes(constr, call)
-          reached = reached_classes(constr, [receiver, *argument_types(constr, call_arguments(call.node))])
+          names, reached = reached_by(constr, call)
           constr.typing.asked_classes.merge(names).merge(reached.filter_map { |name| class_name(name) })
           known.select { |name, _| reached.include?(name) || names.include?(RelativeNames.of(name)) }
+        end
+
+        # The classes a call's body names (`named_classes`) and the class
+        # objects its receiver and arguments reach (`reached_classes`).
+        def reached_by(constr, call)
+          receiver = call.is_a?(TypeInference::MethodCall::Typed) ? call.receiver_type : nil
+          receiver = constr.self_type if receiver.is_a?(AST::Types::Self) && !constr.self_type.is_a?(AST::Types::Name::Singleton)
+          [named_classes(constr, call), reached_classes(constr, [receiver, *argument_types(constr, call_arguments(call.node))])]
+        end
+
+        # A cached pure call stands for a later one written the same way only
+        # while no class it reaches has moved since.
+        def invalidate_reaching(constr, moved)
+          stale = constr.context.type_env.pure_method_calls.filter_map do |node, (call, _)|
+            names, reached = reached_by(constr, call)
+            node if moved.any? { |name| reached.include?(name) || names.include?(RelativeNames.of(name)) }
+          end
+          stale.empty? ? constr : constr.update_type_env { |env| env.invalidate_pure_nodes(stale) }
         end
 
         # The class objects a callee can reach through what it is handed: a
@@ -214,7 +229,8 @@ module Steep
           end
           return constr if left == states
 
-          constr.update_type_env { |env| env.update(class_states: left.reject { |_, ivars| ivars.empty? }).invalidate_pure_calls }
+          moved = (states.keys | left.keys).reject { |name| states[name] == left[name] }
+          invalidate_reaching(constr.update_type_env { |env| env.update(class_states: left.reject { |_, ivars| ivars.empty? }) }, moved)
         end
 
         # What a call's body may reach on its receiver, following the calls it
