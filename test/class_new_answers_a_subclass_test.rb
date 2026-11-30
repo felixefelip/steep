@@ -20,6 +20,8 @@ class ClassNewAnswersASubclassTest < Minitest::Test
       def through_a_local: () -> untyped
       def of_object: () -> untyped
       def of_a_module: () -> untyped
+      def its_name: () -> untyped
+      def same_as_its_superclass: () -> untyped
     end
   RBS
 
@@ -34,6 +36,8 @@ class ClassNewAnswersASubclassTest < Minitest::Test
           def through_a_local = (klass = Relation; Class.new(klass).new(:m))
           def of_object = Class.new
           def of_a_module = Class.new(Mixin)
+          def its_name = Class.new(Relation).name
+          def same_as_its_superclass = Class.new(Relation).equal?(Relation)
         end
         #{extra}
       RUBY
@@ -44,11 +48,18 @@ class ClassNewAnswersASubclassTest < Minitest::Test
   def test_class_new_answers_a_class_object_of_its_superclass
     found = types
 
-    assert_equal "singleton(::Relation)", found.fetch("subclass")
+    assert_equal "anonymous_class(::Relation)", found.fetch("subclass")
     assert_equal "::Relation", found.fetch("built")
     assert_equal "::Symbol", found.fetch("with_block")
     assert_equal "::Relation", found.fetch("through_a_local")
-    assert_equal "singleton(::Object)", found.fetch("of_object")
+    assert_equal "anonymous_class(::Object)", found.fetch("of_object")
+  end
+
+  def test_reflections_do_not_take_it_for_its_superclass
+    found = types
+
+    assert_equal "::String", found.fetch("its_name")
+    assert_equal "bool", found.fetch("same_as_its_superclass")
   end
 
   def test_a_module_is_no_superclass

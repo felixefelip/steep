@@ -308,6 +308,7 @@ module Steep
         case type
         when AST::Types::ObjectState, AST::Types::Tuple, AST::Types::Record then type.map_type { |child| sidecar_writable(child) }
         when AST::Types::ClosedProc then AST::Types::ClosedProc.of(rbs_writable(type.plain), type.source, type.captures)
+        when AST::Types::AnonymousClass then type
         else rbs_writable(type)
         end
       end
@@ -322,6 +323,7 @@ module Steep
         when AST::Types::ClosedProc
           captures = type.captures.to_h { |name, value| [name.to_s, sidecar_value(value)] }
           { "proc" => type.plain.to_s, "block" => ObjectStates::Yields.source(type.source), **(captures.empty? ? {} : { "captures" => captures }) }
+        when AST::Types::AnonymousClass then { "anonymous_class" => type.name.to_s }
         when AST::Types::ObjectState
           { "class" => type.back_type.to_s, "ivars" => type.ivars.to_h { |name, value| [name.to_s, sidecar_value(value)] }, **(type.contents ? { "contents" => sidecar_value(type.contents) } : {}) }
         when AST::Types::Tuple
@@ -1423,6 +1425,7 @@ module Steep
       def parse_state(method_key, raw, factory:)
         return parse_closed_proc(method_key, raw, factory: factory) if raw.key?("proc")
         return parse_record(method_key, raw["record"], factory: factory) if raw.key?("record")
+        return AST::Types::AnonymousClass.new(name: RBS::TypeName.parse(raw["anonymous_class"]).absolute!) if raw.key?("anonymous_class")
 
         back_type = parse(method_key, raw["class"], factory: factory)
         ivars = (raw["ivars"] || {}).to_h { |name, value| [name.to_sym, parse(method_key, value, factory: factory)] }

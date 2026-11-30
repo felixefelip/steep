@@ -171,6 +171,7 @@ module Steep
         when AST::Types::FiniteSet then "FiniteSet"
         when AST::Types::ObjectState then "ObjectState"
         when AST::Types::MetaClass then "MetaClass"
+        when AST::Types::AnonymousClass then "AnonymousClass"
         when AST::Types::MethodObject then "MethodObject"
         when AST::Types::RegexpLiteral then "RegexpLiteral"
         when AST::Types::RangeLiteral then "RangeLiteral"

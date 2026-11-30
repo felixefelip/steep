@@ -20,4 +20,18 @@ class SpecializationsSidecarRecordTest < Minitest::Test
       assert_equal record, store.return_type("Probe.registry", "()", factory: factory)
     end
   end
+
+  def test_a_class_class_new_built_reads_back_as_one
+    with_factory({ "probe.rbs" => "class Relation\nend\n" }) do |factory|
+      built = Types::AnonymousClass.new(name: RBS::TypeName.parse("::Relation"))
+      tuple = Types::Tuple.new(types: [built, Types::Literal.new(value: 1)])
+      written = Specializations.sidecar_value(Specializations.sidecar_writable(tuple))
+      store = Specializations::Store.from_hash(
+        { "version" => Specializations::SCHEMA_VERSION, "methods" => { "Probe.built" => { "()" => written } } },
+        source: "test", base_dir: Pathname("/"), bodies: {}
+      )
+
+      assert_equal tuple, store.return_type("Probe.built", "()", factory: factory)
+    end
+  end
 end
