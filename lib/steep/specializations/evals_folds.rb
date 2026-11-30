@@ -2,9 +2,11 @@ module Steep
   module Specializations
     module Evals
       # Whether each string eval folded at every call site a run read it under,
-      # by the eval's site (`Folds.site`). One
-      # whose every run is placed in the program as checked Ruby calls nothing a
-      # reader of the program cannot see.
+      # into a chunk that runs nothing but definitions, by the eval's site
+      # (`Folds.site`). One whose every run is placed in the program as checked
+      # Ruby calls nothing a reader of the program cannot see; a chunk that runs
+      # a call at the eval changes what the flow knows there, and is placed
+      # elsewhere.
       class Folds
         # `absent`: what a project whose sidecar lists no folds answers.
         def self.read(base_dir, absent: Set[])
@@ -42,8 +44,15 @@ module Steep
         # @return the chunk
         def record(effect, chunk)
           site = effect.kind == :eval && Folds.site(effect.node)
-          @folds[site] = @folds.fetch(site, true) && !chunk.nil? if site
+          @folds[site] = @folds.fetch(site, true) && !chunk.nil? && Folds.defines_only?(chunk.source) if site
           chunk
+        end
+
+        def self.defines_only?(source)
+          body = Source.new_parser.parse(::Parser::Source::Buffer.new("(eval)", source: source))
+          TypeInference::ConstructorBindingAnalyzer::BodyCode.code(body, []) { [""] }.nil?
+        rescue ::Parser::SyntaxError
+          false
         end
 
         # A frame a call site does not read: every eval its body makes runs
