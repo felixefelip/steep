@@ -84,4 +84,8 @@ class ClassObjectRecordKeyTest < Minitest::Test
   def test_a_delete_by_a_class_removes_its_entry
     assert_equal ["def false; end"], chunks("#{STORES}\n@cache.delete(Relation)", "@cache.key?(Relation)")
   end
+
+  def test_each_pass_over_classes_stores_under_the_class_it_runs_for
+    assert_equal ["def collectionproxy; end"], chunks("@cache = {}\n[Relation, CollectionProxy].each { |klass| @cache[klass] = :\"\#{klass.name.downcase}\" }", "@cache[CollectionProxy]")
+  end
 end
