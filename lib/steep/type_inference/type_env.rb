@@ -449,10 +449,8 @@ module Steep
         merge(pure_method_calls: pure_node_invalidation(self_calls))
       end
 
-      def invalidate_pure_calls
-        return self if pure_method_calls.empty?
-
-        merge(pure_method_calls: pure_node_invalidation(pure_method_calls.keys))
+      def invalidate_pure_nodes(nodes)
+        merge(pure_method_calls: pure_node_invalidation(nodes))
       end
 
       def pure_node_invalidation(invalidated_nodes)
