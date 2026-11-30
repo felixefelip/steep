@@ -56,7 +56,7 @@ module Steep
         return unless jumps.empty? || params.empty?
 
         envs = pair.type.is_a?(AST::Types::Bot) ? jumps : [env, *jumps]
-        ivars = Exits.common(envs.map { |left| Exits.entered_values(left, arguments) })
+        ivars = Exits.common(envs.map { |left| Exits.left_values(left, arguments) })
         classes = arguments.class_states.keys.to_h { |name| [name, Exits.common(envs.map { |left| left.class_states.fetch(name, {}) })] }
         root = constr.typing
         root = root.parent while root.parent
@@ -92,7 +92,7 @@ module Steep
       def call_ivars(constr, call)
         def_node = constr.method_context&.node
         entered = def_node && constr.specialization_arguments(def_node)
-        ivars = entered ? Exits.entered_values(constr.context.type_env, entered).merge(self_ivars(constr)) : self_ivars(constr)
+        ivars = entered ? Exits.left_values(constr.context.type_env, entered).merge(self_ivars(constr)) : self_ivars(constr)
         memos = ClassMemos.memo_values(constr)
         return ivars if memos.empty?
 
@@ -181,13 +181,14 @@ module Steep
       # where nothing says so, keeps only what no call can change.
       def self_moved(constr, exit)
         def_node = constr.method_context&.node or return constr
-        entered = constr.specialization_arguments(def_node)&.self_ivars
-        return constr if entered.nil? || entered.empty?
+        arguments = constr.specialization_arguments(def_node) or return constr
+        entered = arguments.self_ivars
 
         env = constr.context.type_env
-        left = moved_ivars(constr, constr.self_type, entered.keys.to_h { |ivar| [ivar, env[ivar]] }, exit)
+        held = Exits.left_values(env, arguments).keys | entered.keys
+        left = moved_ivars(constr, constr.self_type, held.to_h { |ivar| [ivar, env[ivar]] }, exit)
         constr.update_type_env do |current|
-          entered.each_key.reduce(current) do |result, ivar|
+          (held | left.keys.select { |ivar| state_value?(left.fetch(ivar)) }).reduce(current) do |result, ivar|
             result.refine_types(instance_variable_types: { ivar => left.fetch(ivar) { declared_ivar(constr, ivar) } })
           end
         end

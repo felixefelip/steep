@@ -163,7 +163,7 @@ module Steep
       # it was checked under the record and its answer, which may be the
       # hash, is no record something here takes; the hash otherwise.
       def handed_back(constr, node, arguments)
-        handed = handed_slots(constr, node, arguments).select { |_, argument| followed_record(constr, argument) }
+        handed = handed_slots(constr, node, arguments).select { |_, argument| followed_record(constr, argument) || CollectionMutation.followed_record?(constr, argument) }
         return constr if handed.empty?
 
         call = ObjectStates.recorded_call(constr, node)
@@ -171,6 +171,8 @@ module Steep
         exits = ObjectStates.exit_of(constr, node, under: :hands_records?)&.params unless !kept && taken?(constr, node) && call && record_in?(call.return_type)
         handed.reduce(constr) do |current, (slot, argument)|
           left = exits&.[](slot)
+          next refined(current, argument, left || unknown_contents(current, argument)) if argument.type == :ivar
+
           left = kept_in_ivar(current, kept, left) if left && kept
           ObjectStates.refine_local(current, argument.children[0], left || unknown_contents(current, argument))
         end
