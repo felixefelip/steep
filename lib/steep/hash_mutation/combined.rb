@@ -31,7 +31,7 @@ module Steep
         removed = CollectionMutation.operand_types(constr, arguments) or return
         return unless removed.all? { |key| literal_key?(key) }
 
-        names = removed.map(&:value)
+        names = removed.map { |key| record_key(key) }
         AST::Types::Record.new(elements: record.elements.except(*names), required_keys: record.required_keys - names)
       end
 
@@ -45,7 +45,7 @@ module Steep
           value = storable_value(value)
           return unless literal_key?(key) && value
 
-          AST::Types::Record.new(elements: merged.elements.merge(key.value => value), required_keys: merged.required_keys | [key.value])
+          AST::Types::Record.new(elements: merged.elements.merge(record_key(key) => value), required_keys: merged.required_keys | [record_key(key)])
         end
       end
 

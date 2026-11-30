@@ -50,7 +50,7 @@ module Steep
       # more than `[]`'s declaration.
       def missed(constr, node, receiver, record, arguments, type)
         key, = CollectionMutation.operand_types(constr, arguments)
-        return unless receiver && arguments.size == 1 && literal_key?(key) && !record.elements.key?(key.value)
+        return unless receiver && arguments.size == 1 && literal_key?(key) && !record.elements.key?(record_key(key))
 
         default = constr.synthesize(node.updated(:send, [receiver, :default, *arguments])).type
         return unless constr.check_relation(sub_type: default, super_type: type).success?
@@ -62,9 +62,9 @@ module Steep
       # holds. Any other key is left to the call.
       def held_entry(constr, node, record, arguments, type)
         key, = CollectionMutation.operand_types(constr, arguments)
-        return [type, constr] unless arguments.size == 1 && literal_key?(key) && record.required_keys.include?(key.value)
+        return [type, constr] unless arguments.size == 1 && literal_key?(key) && record.required_keys.include?(record_key(key))
 
-        entry = record.elements.fetch(key.value)
+        entry = record.elements.fetch(record_key(key))
         [entry, constr.add_typing(node, type: entry).constr]
       end
 

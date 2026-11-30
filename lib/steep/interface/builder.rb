@@ -881,7 +881,7 @@ module Steep
 
       def record_shape(record)
         all_key_type = AST::Types::Union.build(
-          types: record.elements.each_key.map {|value| AST::Types::Literal.new(value: value).back_type }
+          types: record.elements.each_key.map {|value| AST::Types::Record.key_type(value).then { _1.is_a?(AST::Types::Literal) ? _1.back_type : _1 } }
         )
         all_value_type = AST::Types::Union.build(types: record.elements.values)
         hash_type = AST::Builtin::Hash.instance_type(all_key_type, all_value_type)
@@ -895,7 +895,7 @@ module Steep
           Shape::Entry.new(
             method_name: :[],
             private_method: false,
-            overloads: record.elements.map do |key_value, value_type|
+            overloads: record.literal_elements.map do |key_value, value_type|
               key_type = AST::Types::Literal.new(value: key_value)
 
               if record.optional?(key_value)
@@ -924,7 +924,7 @@ module Steep
           Shape::Entry.new(
             method_name: :[]=,
             private_method: false,
-            overloads: record.elements.map do |key_value, value_type|
+            overloads: record.literal_elements.map do |key_value, value_type|
               key_type = AST::Types::Literal.new(value: key_value)
               Shape::MethodOverload.new(
                 MethodType.new(
@@ -947,7 +947,7 @@ module Steep
           Shape::Entry.new(
             method_name: :fetch,
             private_method: false,
-            overloads: record.elements.flat_map {|key_value, value_type|
+            overloads: record.literal_elements.flat_map {|key_value, value_type|
               key_type = AST::Types::Literal.new(value: key_value)
 
               [

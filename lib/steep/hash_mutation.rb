@@ -128,7 +128,7 @@ module Steep
       def record_value?(type)
         return type.types.all? { |member| record_value?(member) } if type.is_a?(AST::Types::Union)
 
-        ObjectStates.fixed?(type) || [AST::Types::Any, AST::Types::RegexpLiteral, AST::Types::Name::Singleton, AST::Types::Name::Instance].any? { |kind| type.is_a?(kind) }
+        ObjectStates.fixed?(type) || [AST::Types::Any, AST::Types::RegexpLiteral, AST::Types::Name::Singleton, AST::Types::AnonymousClass, AST::Types::Name::Instance].any? { |kind| type.is_a?(kind) }
       end
 
       # `record` as a state may hold it (`record_value?`), with a
@@ -475,12 +475,12 @@ module Steep
 
       def deleted(constr, record, arguments)
         key, = CollectionMutation.operand_types(constr, arguments)
-        return [nil, nil] unless arguments.size == 1 && literal_key?(key)
+        return [nil, nil] unless arguments.size == 1 && (key = record_key(key))
 
-        elements = record.elements.except(key.value)
-        answer = record.elements.fetch(key.value) { AST::Builtin.nil_type }
-        answer = AST::Types::Union.build(types: [answer, AST::Builtin.nil_type]) unless record.required_keys.include?(key.value) || answer.is_a?(AST::Types::Nil)
-        [AST::Types::Record.new(elements: elements, required_keys: record.required_keys - [key.value]), answer]
+        elements = record.elements.except(key)
+        answer = record.elements.fetch(key) { AST::Builtin.nil_type }
+        answer = AST::Types::Union.build(types: [answer, AST::Builtin.nil_type]) unless record.required_keys.include?(key) || answer.is_a?(AST::Types::Nil)
+        [AST::Types::Record.new(elements: elements, required_keys: record.required_keys - [key]), answer]
       end
 
       def held_local_record(constr, node)
@@ -564,9 +564,9 @@ module Steep
       # holds under the key, or nil where it has no such key.
       def read_union(constr, node, union, keys, arguments, type:)
         key, = CollectionMutation.operand_types(constr, arguments)
-        return [type, constr] unless CollectionMutation.only?(constr, keys, KEY_READ) && arguments.size == 1 && key.is_a?(AST::Types::Literal)
+        return [type, constr] unless CollectionMutation.only?(constr, keys, KEY_READ) && arguments.size == 1 && !(key = read_key(key)).nil?
 
-        read = AST::Types::Union.build(types: union.types.map { |record| member_read(record, key.value) })
+        read = AST::Types::Union.build(types: union.types.map { |record| member_read(record, key) })
         [read, constr.add_typing(node, type: read).constr]
       end
 
@@ -574,12 +574,12 @@ module Steep
       # literal key, as `read` answers `nil` under one it does not list.
       def queried(constr, node, type, keys, arguments)
         key, = CollectionMutation.operand_types(constr, arguments)
-        return unless CollectionMutation.only?(constr, keys, KEY_QUERY) && arguments.size == 1 && literal_key?(key)
+        return unless CollectionMutation.only?(constr, keys, KEY_QUERY) && arguments.size == 1 && (key = record_key(key))
 
         held = (type.is_a?(AST::Types::Union) ? type.types : [type]).map do |record|
-          next true if record.required_keys.include?(key.value)
+          next true if record.required_keys.include?(key)
 
-          record.elements.key?(key.value) ? nil : false
+          record.elements.key?(key) ? nil : false
         end.uniq
         return unless held.size == 1 && !held.first.nil?
 
@@ -598,8 +598,8 @@ module Steep
       # a key that is no literal.
       def read(constr, record, ivar, arguments)
         key, = CollectionMutation.operand_types(constr, arguments)
-        if arguments.size == 1 && key.is_a?(AST::Types::Literal)
-          return record.elements.key?(key.value) ? nil : AST::Builtin.nil_type
+        if arguments.size == 1 && !(key = read_key(key)).nil?
+          return key.is_a?(RBS::TypeName) ? member_read(record, key) : (AST::Builtin.nil_type unless record.elements.key?(key))
         end
         return unless ivar
 
@@ -610,9 +610,9 @@ module Steep
       def stored(constr, record, arguments, fresh: false)
         key, value = CollectionMutation.operand_types(constr, arguments)
         value = (fresh && fresh_record(constr, arguments[1])) || (value && storable_value(value))
-        return unless arguments.size == 2 && literal_key?(key) && value
+        return unless arguments.size == 2 && (key = record_key(key)) && value
 
-        AST::Types::Record.new(elements: record.elements.merge(key.value => value), required_keys: record.required_keys | [key.value])
+        AST::Types::Record.new(elements: record.elements.merge(key => value), required_keys: record.required_keys | [key])
       end
 
       def storable_value(type)
@@ -627,9 +627,6 @@ module Steep
         end
       end
 
-      def literal_key?(type)
-        type.is_a?(AST::Types::Literal) && (type.value.is_a?(::Symbol) || type.value.is_a?(::String))
-      end
 
       def declared_hash(constr, ivar)
         declared = ObjectStates.declared_ivar(constr, ivar)

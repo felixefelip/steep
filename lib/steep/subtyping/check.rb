@@ -761,7 +761,7 @@ module Steep
         when relation.sub_type.is_a?(AST::Types::Record)
           Any(relation) do |result|
             # Check by converting the record to hash
-            key_type = AST::Types::Union.build(types: relation.sub_type.elements.each_key.map {|key| AST::Types::Literal.new(value: key) })
+            key_type = AST::Types::Union.build(types: relation.sub_type.elements.each_key.map {|key| AST::Types::Record.key_type(key) })
             value_type = AST::Types::Union.build(types: relation.sub_type.elements.each_value.map {|key| key })
             hash_type = AST::Builtin::Hash.instance_type(key_type, value_type)
             result.add(Relation.new(sub_type: hash_type, super_type: relation.super_type)) { check_type(_1) }

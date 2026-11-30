@@ -26,12 +26,26 @@ module Steep
           )
         end
 
+        # A key is a literal, or the name of a class whose object is the key:
+        # `hash[Relation]`. RBS spells only the first.
+        def self.key_type(key)
+          key.is_a?(RBS::TypeName) ? Name::Singleton.new(name: key) : Literal.new(value: key)
+        end
+
+        def self.key_text(key) = key.is_a?(RBS::TypeName) ? "singleton(#{key})" : key.inspect
+
+        def class_keys? = elements.each_key.any?(RBS::TypeName)
+
+        # The entries a key's literal type selects: a `singleton(X)` argument
+        # may be a subclass's object, so no class key is read by subtyping.
+        def literal_elements = elements.reject { |key, _| key.is_a?(RBS::TypeName) }
+
         def to_s
           strings = elements.keys.sort_by(&:to_s).map do |key|
             if optional?(key)
-              "?#{key.inspect} => #{elements[key]}"
+              "?#{Record.key_text(key)} => #{elements[key]}"
             else
-              "#{key.inspect} => #{elements[key]}"
+              "#{Record.key_text(key)} => #{elements[key]}"
             end
           end
           "{ #{strings.join(", ")} }"
