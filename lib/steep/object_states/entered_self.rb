@@ -20,6 +20,7 @@ module Steep
         def_node = constr.method_context&.node
         return pair unless def_node && constr.specialization_arguments(def_node)
 
+        value = value.children[1] if value.type == :lvasgn && LinkedIvar.ivar_of(constr, value.children[0]) == ivar
         operand = Specializations::Arguments.written_record(value, constr.typing, nil) || handed_value(constr, def_node, value) ||
                   Specializations::Arguments.written_array(value, constr.typing) || constr.literal_operand_type(value, pair.type)
         return pair unless ObjectStates.state_value?(operand)

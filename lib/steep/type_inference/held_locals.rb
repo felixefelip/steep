@@ -10,10 +10,11 @@ module Steep
     #
     # A local qualifies when it is assigned once and every mention of it is the
     # receiver of a call or an argument handed to one, and the only mention in
-    # that call; a parameter, when it is never assigned. Any other mention may
-    # give the object a second name (`other = reflection`, a return, a block
-    # that runs later), or reach it out of order (inside a loop, a `rescue`,
-    # or twice in one call).
+    # that call, or, as its last, the value an ivar is assigned; a parameter,
+    # when it is never assigned and no ivar is assigned it, since its caller
+    # still holds the object. Any other mention may give the object a second
+    # name (`other = reflection`, a return, a block that runs later), or reach
+    # it out of order (inside a loop, a `rescue`, or twice in one call).
     class HeldLocals
       include NodeHelper
 
@@ -65,6 +66,7 @@ module Steep
         @before_calls_on_it = Set[].compare_by_identity #: Set[::Parser::AST::Node]
         @values = {}.compare_by_identity #: Hash[::Parser::AST::Node, Symbol]
         @returned_parameters = Set[] #: Set[Symbol]
+        @links = {} #: Hash[Symbol, [Symbol, ::Parser::AST::Node]]
         @reassigned = reassigned
         analyze(def_node) if def_node
       end
@@ -72,6 +74,17 @@ module Steep
       def held?(name)
         @names.include?(name)
       end
+
+      # The ivar a local is assigned to in the one statement that assigns the
+      # local, `@cache = cache = {}`, where the body assigns the ivar nowhere
+      # else and every other mention of the local is the receiver of a call:
+      # one object under both names (`ObjectStates::LinkedIvar`).
+      def linked_ivar(name) = @links[name]&.first
+
+      def linked_local(ivar) = @links.find { |_, (linked, _)| linked == ivar }&.first
+
+      # Whether `node` is the value a linked local is assigned.
+      def linked_value?(node) = @links.each_value.any? { |_, value| value.equal?(node) }
 
       # `HeldLocals.decided` over this body.
       def decided(typing)
@@ -135,9 +148,12 @@ module Steep
         @returned = Set[].compare_by_identity #: Set[::Parser::AST::Node]
         Accumulators::ReturnedValues.each_value(body) { |node| @returned << node if node.type == :lvar }
         @returned_names = Set[] #: Set[Symbol]
+        @kept = [] #: Array[::Parser::AST::Node]
         [args, body].each { |root| walk(root, [], detached: false) { |node, parents, detached| visit(node, parents, detached) } }
-
         parameters = parameters(args)
+        @kept.each { |mention| @escaped << mention.children[0] if parameters.include?(mention.children[0]) || LocalReach.mentions_after?(body, mention) }
+        @links.select! { |name, (ivar, _)| linkable?(body, name, ivar) }
+
         @escaped.merge(@returned_names - parameters)
         register(parameters, @assignments, @forwards ? @escaped | parameters : @escaped)
         @returned_parameters = @names & @returned_names
@@ -149,16 +165,26 @@ module Steep
         when :lvasgn
           name = node.children[0]
           node.children[1] && !detached ? (@assignments[name] ||= []) << node : @escaped << name
+          @links[name] = [parents.last.children[0], node.children[1]] if !detached && parents.last&.type == :ivasgn
         when :lvar
           name = node.children[0]
           return if !detached && handed?(node, parents)
           return @returned_names << name if !detached && @returned.include?(node)
+          return @kept << node if !detached && parents.last&.type == :ivasgn
 
           reads = (reads_in_arguments(node, parents) unless detached)
           reads ? (@reads[name] ||= []).concat(reads) : @escaped << name
         when :zsuper
           hand_on_parameters(node, parents, detached)
         end
+      end
+
+      def linkable?(body, name, ivar)
+        return false unless LocalReach.enum_for(:each_node, body).count { |node| node.type == :ivasgn && node.children[0] == ivar } == 1
+
+        mentions = enum_for(:each_mention, body, name, nil).to_a
+        mentions.count { |mention, _| mention.type == :lvasgn } == 1 &&
+          mentions.all? { |mention, parent| mention.type == :lvasgn || (parent && CALLS.include?(parent.type) && receiver?(parent, mention)) }
       end
 
       def register(parameters, assignments, escaped)
