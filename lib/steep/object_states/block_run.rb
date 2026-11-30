@@ -24,6 +24,8 @@ module Steep
         return constr unless Accumulators::LAMBDA_BODIES.include?(node.type) && node.children[2]
 
         left = constr.typing.block_exit_of(node: node) or return constr
+        return constr if rebinds_self?(constr, node)
+
         entered = constr.context.type_env
         changed = left.instance_variable_types.keys.reject { |ivar| left[ivar] == entered[ivar] }
         return constr if changed.empty?
@@ -32,6 +34,15 @@ module Steep
         constr.update_type_env do |env|
           env.refine_types(instance_variable_types: changed.to_h { |ivar| [ivar, once ? left[ivar] : either(entered, left, ivar)] })
         end
+      end
+
+      # A block the method runs with another `self` (`class_exec`,
+      # `Class.new`): what it does to ivars, it does to that object's.
+      def rebinds_self?(constr, node)
+        call = constr.typing.call_of(node: node)
+        call.is_a?(TypeInference::MethodCall::Typed) && !call.actual_method_type.block&.self_type.nil?
+      rescue Typing::UnknownNodeError
+        false
       end
 
       def either(entered, left, ivar)

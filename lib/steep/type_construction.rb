@@ -4126,7 +4126,7 @@ module Steep
             # holds, and what its readers answer.
             call, constr = ObjectStates.answered(constr, call, node: node, receiver_type: receiver_type, arguments: arguments) unless block
             call = HashMutation.built(constr, block_params ? ObjectStates::Tap.answered(constr, call, node: node, receiver_type: receiver_type) : call, node)
-            record_built_value(node, call, declared_return_type) unless call.equal?(nominal)
+            record_built_value(node, call, declared_return_type) unless call.equal?(nominal) && !ObjectStates::FreshReturns.of?(constr, receiver_type, method_name)
 
             constr.check_precondition_at_call_site(node, receiver, receiver_type, method_name, call: call)
 
