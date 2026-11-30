@@ -626,14 +626,14 @@ module Steep
       factory.instance_type(receiver.name)
     end
 
-    # `Class.new(superclass)` builds a subclass of `superclass`, and the class
-    # object of a subclass is a `singleton` of every class above it.
+    # `Class.new(superclass)` builds a subclass of `superclass` that no
+    # constant names.
     SUBCLASS = lambda do |_receiver, argument_types, factory, _override_registry|
       next nil if argument_types.size > 1
-      next AST::Types::Name::Singleton.new(name: AST::Builtin::Object.module_name) if argument_types.empty?
+      next AST::Types::AnonymousClass.new(name: AST::Builtin::Object.module_name) if argument_types.empty?
 
       each_member(argument_types.first) do |member|
-        member if member.is_a?(AST::Types::Name::Singleton) && factory.env.class_decl?(member.name)
+        AST::Types::AnonymousClass.new(name: member.name) if member.is_a?(AST::Types::Name::Singleton) && factory.env.class_decl?(member.name)
       end
     end
 

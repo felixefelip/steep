@@ -130,7 +130,7 @@ module Steep
         when AST::Types::Name::Instance, AST::Types::Name::Singleton, AST::Types::Literal, AST::Types::Nil,
              AST::Types::Boolean, AST::Types::Logic::Base, AST::Types::Proc, AST::Types::Tuple, AST::Types::Record,
              AST::Types::FiniteSet, AST::Types::MetaClass, AST::Types::MethodObject, AST::Types::RegexpLiteral, AST::Types::RangeLiteral,
-             AST::Types::ObjectState
+             AST::Types::ObjectState, AST::Types::AnonymousClass
           true
         when AST::Types::Union, AST::Types::Intersection
           type.types.all? {|ty| config_free_shape?(ty) }
@@ -157,7 +157,7 @@ module Steep
           config.validate_class_type
           klass_type = config.class_type or raise
           raw_shape(klass_type, config)
-        when AST::Types::Name::Singleton
+        when AST::Types::Name::Singleton, AST::Types::AnonymousClass
           singleton_shape(type.name).subst(class_subst(type))
         when AST::Types::Name::Instance
           object_shape(type.name).subst(class_subst(type).merge(app_subst(type)), type: type)
@@ -268,7 +268,7 @@ module Steep
         case type
         when AST::Types::Self, AST::Types::Instance, AST::Types::Class
           raise
-        when AST::Types::Name::Singleton
+        when AST::Types::Name::Singleton, AST::Types::AnonymousClass
           singleton_shape(type.name).subst(class_subst(type).update(self_type: nil))
         when AST::Types::Name::Instance
           object_shape(type.name)
@@ -350,7 +350,7 @@ module Steep
 
       def class_subst(type)
         case type
-        when AST::Types::Name::Singleton
+        when AST::Types::Name::Singleton, AST::Types::AnonymousClass
           self_type = type
           singleton_type = type
           instance_type = factory.instance_type(type.name)

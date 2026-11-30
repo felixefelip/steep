@@ -2667,7 +2667,7 @@ class TypeCheckTest < Minitest::Test
       end
 
       assert_equal "(singleton(::Lookup::X) | singleton(::Shadow::X))", actual.fetch("read")
-      assert_equal "singleton(::Object)", actual.fetch("write")
+      assert_equal "anonymous_class(::Object)", actual.fetch("write")
       assert_equal "singleton(::Holder::Inner)", actual.fetch("read_inner")
       assert_equal "singleton(::Holder::Inner)", actual.fetch("memo_inner")
     end

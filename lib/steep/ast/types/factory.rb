@@ -559,6 +559,8 @@ module Steep
             )
           when AST::Types::MetaClass
             AST::Types::MetaClass.new(name: env.normalize_module_name(type.name))
+          when AST::Types::AnonymousClass
+            AST::Types::AnonymousClass.new(name: env.normalize_module_name(type.name))
           when AST::Types::MethodObject
             type.with(type_name: env.normalize_module_name(type.type_name))
           when AST::Types::Any, AST::Types::Boolean, AST::Types::Bot, AST::Types::Nil,
