@@ -330,8 +330,8 @@ module Steep
           values = type.types.map { |element| sidecar_value(element) }
           values.all?(String) ? type.to_s : values
         when AST::Types::Record
-          values = type.elements.to_h { |key, element| ["#{"?" if type.optional?(key)}#{key.inspect}", sidecar_value(element)] }
-          values.each_value.all?(String) ? type.to_s : { "record" => values }
+          values = type.elements.to_h { |key, element| ["#{"?" if type.optional?(key)}#{AST::Types::Record.key_text(key)}", sidecar_value(element)] }
+          values.each_value.all?(String) && !type.class_keys? ? type.to_s : { "record" => values }
         else type.to_s
         end
       end
@@ -749,7 +749,7 @@ module Steep
 
           AST::Builtin::Array.instance_type(union_or_untyped(type.types))
         when AST::Types::Record
-          keys = type.elements.keys.map { |key| AST::Types::Literal.new(value: key) }
+          keys = type.elements.keys.map { |key| AST::Types::Record.key_type(key) }
           AST::Builtin::Hash.instance_type(union_or_untyped(keys), union_or_untyped(type.elements.values))
         else
           type
@@ -1442,10 +1442,11 @@ module Steep
         required = Set[] #: Set[AST::Types::Record::key]
         raw.each do |written, value|
           literal = RBS::Parser.parse_type(written.delete_prefix("?"))
-          return nil unless literal.is_a?(RBS::Types::Literal)
+          key = literal.is_a?(RBS::Types::ClassSingleton) ? literal.name.absolute! : (literal.literal if literal.is_a?(RBS::Types::Literal))
+          return nil if key.nil?
 
-          elements[literal.literal] = parse(method_key, value, factory: factory) || (return nil)
-          required << literal.literal unless written.start_with?("?")
+          elements[key] = parse(method_key, value, factory: factory) || (return nil)
+          required << key unless written.start_with?("?")
         end
         AST::Types::Record.new(elements: elements, required_keys: required)
       rescue RBS::ParsingError

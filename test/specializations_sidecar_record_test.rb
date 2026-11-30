@@ -34,4 +34,20 @@ class SpecializationsSidecarRecordTest < Minitest::Test
       assert_equal tuple, store.return_type("Probe.built", "()", factory: factory)
     end
   end
+
+  def test_a_record_keyed_by_classes_reads_back_with_them
+    with_factory({ "probe.rbs" => "class Relation\nend\nclass CollectionProxy < Relation\nend\n" }) do |factory|
+      record = Types::Record.new(
+        elements: { RBS::TypeName.parse("::Relation") => Types::Literal.new(value: :relation), RBS::TypeName.parse("::CollectionProxy") => Types::Literal.new(value: :proxy) },
+        required_keys: Set[RBS::TypeName.parse("::Relation"), RBS::TypeName.parse("::CollectionProxy")]
+      )
+      written = Specializations.sidecar_value(Specializations.sidecar_writable(record))
+      store = Specializations::Store.from_hash(
+        { "version" => Specializations::SCHEMA_VERSION, "methods" => { "Probe.cache" => { "()" => written } } },
+        source: "test", base_dir: Pathname("/"), bodies: {}
+      )
+
+      assert_equal record, store.return_type("Probe.cache", "()", factory: factory)
+    end
+  end
 end
