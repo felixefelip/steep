@@ -695,6 +695,11 @@ module Steep
       each_member(receiver) { |member| Constants.constant_named(member, argument_types, factory) }
     end
 
+    # A call the table answers no value for, kept for what it does not do:
+    # `private_constant` changes the visibility of a constant and runs no
+    # code the project writes, so it reaches no ivar (`reaches_no_ivar?`).
+    NO_VALUE = ->(_receiver, _argument_types, _factory, _override_registry) {}
+
     RESPOND_TO = lambda do |receiver, argument_types, factory, override_registry|
       responds_to(receiver, argument_types, factory, override_registry)
     end
@@ -748,6 +753,9 @@ module Steep
       ),
       "::Module#const_set" => Entry.new(
         method: ::Module.instance_method(:const_set), handler: CONST_SET, runs: ["::Module#const_added"], converts: TO_STR
+      ),
+      "::Module#private_constant" => Entry.new(
+        method: ::Module.instance_method(:private_constant), handler: NO_VALUE, converts: TO_STR
       ),
       "::Module#const_get" => Entry.new(
         method: ::Module.instance_method(:const_get), handler: CONST_GET, runs: ["::Module#const_missing"], converts: TO_STR

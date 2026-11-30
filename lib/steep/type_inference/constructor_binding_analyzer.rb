@@ -129,10 +129,11 @@ module Steep
       #   the receiver of a call, the target of an assignment or the value it
       #   returns as a reader (`returns`).
       # - `consts`: every name a constant it mentions may resolve to.
+      # - `fresh_returns`: whether every value it returns is an array literal.
       Body = Struct.new(
         :bindings, :writes, :ivars, :super_args, :self_sends, :exposes_self, :exposes_self_besides_return, :returns_self, :returned_sends, :iterations, :ivar_uses, :returns, :memo, :memoizes, :memoized_hash, :calls,
         :empties, :literal_writes, :rebuilds, :handed, :consts, :hands_back, :hands_back_element, :stores_element, :block_super, :hands_back_elements, :keyed_memo, :outside_state,
-        :own_class_sends, :cvars, :cvar_writes, :cvar_memos, :const_reads, :const_sends, :other_sends, :param_births, :self_in_calls_only, keyword_init: true
+        :own_class_sends, :cvars, :cvar_writes, :cvar_memos, :const_reads, :const_sends, :other_sends, :param_births, :self_in_calls_only, :fresh_returns, keyword_init: true
       ) { def names_ivar? = !(writes.empty? && ivar_uses.empty?) }
 
       def self.analyze(node, folded_evals:)
@@ -358,6 +359,13 @@ module Steep
         )
       end
 
+      # Whether every value the body returns is an array literal it builds:
+      # each call answers an array no other name holds.
+      def fresh_returns?(body)
+        values = Accumulators::ReturnedValues.enum_for(:each_value, body).to_a
+        !values.empty? && values.all? { |value| value.type == :array }
+      end
+
       def attr_writer_body(name)
         ivar = :"@#{name}"
         Body.new(
@@ -396,6 +404,7 @@ module Steep
           other_sends: sends[:other],
           exposes_self: !self.class.self_exposures(body).empty?,
           self_in_calls_only: self.class.self_in_calls_only?(body),
+          fresh_returns: fresh_returns?(body),
           **SelfReturns.facts(body),
           iterations: self_iterations(body),
           ivar_uses: KeyParams.placed(ClassMemoAnalyzer.uses(body, names: ivars, folded_evals: @folded_evals).to_h, args_node, body),
