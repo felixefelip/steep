@@ -142,7 +142,7 @@ module Steep
       # A hash written as the value of a local nothing else names, as the
       # record it is: every literal-key write made through the local moves it.
       def held_literal(constr, node, hint:)
-        return unless node.type == :hash && hint.nil? && constr.method_context&.held_locals&.held_value?(node)
+        return unless node.type == :hash && constr.method_context&.held_locals&.held_value?(node) && (hint.nil? || ObjectStates::LinkedIvar.value?(constr, node))
 
         record = Specializations::Arguments.written_record(node, constr.typing, nil)
         constr.add_typing(node, type: record) if record && ObjectStates.state_value?(record)
@@ -469,9 +469,8 @@ module Steep
         name = receiver.children[0] #: Symbol
         current = receiver.type == :lvar ? constr.context.type_env[name] : constr.context.type_env.instance_variable_types[name]
         type = rewrapped(type, current) if contents_state?(current)
-        return ObjectStates.refine_local(constr, name, type) if receiver.type == :lvar
-
-        constr.update_type_env { |env| env.refine_types(instance_variable_types: { name => type }) }
+        constr = ObjectStates::LinkedIvar.refined(constr, receiver, current, type)
+        receiver.type == :lvar ? ObjectStates.refine_local(constr, name, type) : constr.update_type_env { |env| env.refine_types(instance_variable_types: { name => type }) }
       end
 
       def deleted(constr, record, arguments)

@@ -1539,12 +1539,10 @@ module Steep
             if cast_lvar?(var) || (var == :_ && !context.type_env[var])
               # …or a `_` nothing assigned: a parameter, which stays untyped.
               add_typing node, type: AST::Builtin.any_type
+            elsif (type = (constr = ObjectStates::LinkedIvar.reconciled(self, var)).context.type_env[var])
+              constr.add_typing node, type: type
             else
-              if (type = context.type_env[var])
-                add_typing node, type: type
-              else
-                fallback_to_any(node)
-              end
+              fallback_to_any(node)
             end
           end
 
