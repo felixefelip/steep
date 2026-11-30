@@ -31,6 +31,11 @@ class ClassStateSetWhileCreatedTest < Minitest::Test
       write("sig/app.rbs", RBS)
       write("app/class.rb", <<~RUBY)
         class Class
+          def initialize(superclass = Object, &block)
+            superclass.send(:inherited, self)
+            class_exec(self, &block) if block
+          end
+
           private
 
           def inherited(subclass)
@@ -99,6 +104,10 @@ class ClassStateSetWhileCreatedTest < Minitest::Test
 
   def test_a_later_writer_another_body_calls_moves_it
     refute_includes chunks("class Comment < Base\nend\n\nComment.reset\n\n#{FEED}", reset: true), "def comment_proxy; end"
+  end
+
+  def test_a_hook_the_project_calls_itself_leaves_it_unknown
+    assert_equal [nil], chunks("class Comment < Base\n  build\nend\n\nBase.send(:inherited, Comment)")
   end
 
   def test_a_writer_also_called_outside_the_hook_leaves_it_unknown

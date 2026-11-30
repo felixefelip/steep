@@ -69,8 +69,13 @@ module Steep
         end
       end
 
+      # Whether a call of the hook may be other than Ruby's own: one an
+      # `initialize` makes handing `self`, the class it builds
+      # (`Class#initialize`), is the class being created.
       def self.hook_called?(constr)
-        !constr.constructor_bindings.calls_of(:inherited).empty?
+        constr.constructor_bindings.calls_of(:inherited).any? do |call|
+          !(Project::ConstructorBindingRegistry::INITIALIZERS.include?(call.enclosing) && call.hands_self)
+        end
       end
 
       # The ivars a body sets on what its first parameter holds, with
