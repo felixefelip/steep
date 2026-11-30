@@ -4121,23 +4121,12 @@ module Steep
             record_vouched_arguments(arguments)
             nominal = call
             call = Specializations.specialized_call(self, node, call, block: block_params || block_body)
-            unless block_params || block_body
-              call = constr.literal_intrinsic_call(
-                call,
-                receiver_type: receiver_type,
-                arguments: arguments,
-                declared_return_type: declared_return_type
-              )
-              call = constr.reflection_intrinsic_call(
-                call,
-                receiver_type: receiver_type,
-                arguments: arguments,
-                declared_return_type: declared_return_type
-              )
-              # felixefelip/steep#205: what an object built with known values
-              # holds, and what its readers answer.
-              call, constr = ObjectStates.answered(constr, call, node: node, receiver_type: receiver_type, arguments: arguments)
-            end
+            block = !!(block_params || block_body)
+            call = constr.literal_intrinsic_call(call, receiver_type: receiver_type, arguments: arguments, declared_return_type: declared_return_type) unless block
+            call = constr.reflection_intrinsic_call(call, receiver_type: receiver_type, arguments: arguments, declared_return_type: declared_return_type, block: block)
+            # felixefelip/steep#205: what an object built with known values
+            # holds, and what its readers answer.
+            call, constr = ObjectStates.answered(constr, call, node: node, receiver_type: receiver_type, arguments: arguments) unless block
             call = HashMutation.built(constr, block_params ? ObjectStates::Tap.answered(constr, call, node: node, receiver_type: receiver_type) : call, node)
             record_built_value(node, call, declared_return_type) unless call.equal?(nominal)
 
@@ -5662,7 +5651,7 @@ module Steep
     # source: what a reflection needs is the module a type NAMES, and a type is
     # where that is written. Only the method name is read as a literal, the way
     # every other argument is.
-    def reflection_intrinsic_call(call, receiver_type:, arguments:, declared_return_type:)
+    def reflection_intrinsic_call(call, receiver_type:, arguments:, declared_return_type:, block:)
       argument_types = arguments.map do |argument|
         return call unless typing.has_type?(argument)
 
@@ -5674,8 +5663,9 @@ module Steep
         receiver_type: ReflectionIntrinsics.receiver_of(self, call, receiver_type),
         argument_types: argument_types,
         factory: checker.factory,
-        override_registry: literal_method_registry
-      ) || StringEvalIntrinsics.fold(self, call: call, receiver_type: receiver_type, argument_types: argument_types) or return call
+        override_registry: literal_method_registry,
+        block: block
+      ) || (StringEvalIntrinsics.fold(self, call: call, receiver_type: receiver_type, argument_types: argument_types) unless block) or return call
 
       return call unless check_relation(sub_type: type, super_type: ObjectStates.state_in(declared_return_type)&.back_type || declared_return_type).success?
 

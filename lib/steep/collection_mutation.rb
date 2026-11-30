@@ -49,7 +49,8 @@ module Steep
           receiver_type: call.receiver_type.is_a?(AST::Types::Self) ? constr.self_type : call.receiver_type,
           argument_types: [],
           factory: constr.checker.factory,
-          override_registry: constr.literal_method_registry
+          override_registry: constr.literal_method_registry,
+          block: false
         ).nil?
       end
 
