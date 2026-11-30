@@ -620,4 +620,18 @@ class MethodParamsTest < Minitest::Test
       end
     end
   end
+
+  def test_positional_arg_before_forward_arg
+    with_factory do
+      node = def_node("def foo(x, ...); end")
+
+      MethodParams.build(node: node, method_type: parse_method_type("(Integer, *String) -> void"), keyword_rest: nil, positional_rest: nil).tap do |params|
+        assert_equal(
+          MethodParams::PositionalParameter.new(name: :x, type: parse_type("Integer"), node: params.args[0]),
+          params[:x]
+        )
+        assert_equal "(*String)", params.forward_arg_type[0].to_s
+      end
+    end
+  end
 end
