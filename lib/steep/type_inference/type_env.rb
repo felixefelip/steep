@@ -449,6 +449,12 @@ module Steep
         merge(pure_method_calls: pure_node_invalidation(self_calls))
       end
 
+      def invalidate_pure_calls
+        return self if pure_method_calls.empty?
+
+        merge(pure_method_calls: pure_node_invalidation(pure_method_calls.keys))
+      end
+
       def pure_node_invalidation(invalidated_nodes)
         # @type var invalidation: Hash[Parser::AST::Node, [MethodCall::Typed, AST::Types::t?]]
         invalidation = {}

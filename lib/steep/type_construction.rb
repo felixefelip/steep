@@ -4291,10 +4291,7 @@ module Steep
               fact_narrowed = true
             end
 
-            # A cached call stands for this one only while what it answered is
-            # still what this one may answer: a class state another call
-            # changed may make them disagree.
-            if (pure_call, type = constr.context.type_env.pure_method_calls.fetch(node, nil)) && (fact_narrowed || constr.check_relation(sub_type: pure_call.return_type, super_type: call.return_type).success?)
+            if (pure_call, type = constr.context.type_env.pure_method_calls.fetch(node, nil))
               if type && !fact_narrowed
                 call = pure_call.update(node: node, return_type: type)
                 constr.add_typing(node, type: call.return_type)

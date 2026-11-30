@@ -214,7 +214,7 @@ module Steep
           end
           return constr if left == states
 
-          constr.update_type_env { |env| env.update(class_states: left.reject { |_, ivars| ivars.empty? }) }
+          constr.update_type_env { |env| env.update(class_states: left.reject { |_, ivars| ivars.empty? }).invalidate_pure_calls }
         end
 
         # What a call's body may reach on its receiver, following the calls it
