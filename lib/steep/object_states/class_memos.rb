@@ -200,6 +200,7 @@ module Steep
 
           memos = ObjectStates.class_side_bodies(constr, singleton).filter_map { |_, _, body| body&.memoizes }
           memos += [registry.born_hashes(singleton.name), registry.born_objects(singleton.name)].flat_map { |born| born.filter_map { |ivar, how| ivar if how == :or_asgn } }
+          memos += Inherited.births(constr, singleton) if inherited_runs
           return constr if memos.empty?
 
           constr.update_type_env { |env| env.refine_types(instance_variable_types: memos.to_h { |ivar| [ivar, AST::Builtin.nil_type] }) }
@@ -231,7 +232,7 @@ module Steep
           bodies = ObjectStates.class_side_bodies(constr, singleton).group_by { |name, method, _| [name, method] }
           constr.checker.factory.definition_builder.build_singleton(singleton.name).ancestors.ancestors.all? do |ancestor|
             constr.postconditions.may_write_methods(ancestor.name.to_s, ivar).all? do |writer|
-              next true if ancestor.name == owner && writer == method_name
+              next true if (ancestor.name == owner && writer == method_name) || (owner.nil? && Inherited.while_created?(constr, singleton, writer))
 
               found = bodies[[ancestor.name, writer]] || []
               found.size == 1 && found.first[2] && !found.first[2].writes.include?(ivar)
