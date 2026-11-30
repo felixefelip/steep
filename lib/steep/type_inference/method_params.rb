@@ -203,7 +203,10 @@ module Steep
       end
 
       def update(forward_arg_type: self.forward_arg_type)
-        MethodParams.new(args: args, method_type: method_type, forward_arg_type: forward_arg_type)
+        MethodParams.new(args: args, method_type: method_type, forward_arg_type: forward_arg_type).tap do |updated|
+          updated.params.merge!(params)
+          updated.errors.concat(errors)
+        end
       end
 
       def self.empty(node:)
