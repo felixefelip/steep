@@ -142,7 +142,10 @@ class ClassVariableMemoTest < Minitest::Test
     found = types
 
     assert_equal "::Symbol", found.fetch("called_writer")
-    assert_equal "::Symbol", found.fetch("set_by_body")
     assert_equal "::Symbol", found.fetch("written_by_subclass")
+  end
+
+  def test_a_class_variable_memo_the_class_body_sets_answers_what_the_load_left
+    assert_equal ":b", types.fetch("set_by_body")
   end
 end

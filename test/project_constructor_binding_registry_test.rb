@@ -57,10 +57,10 @@ class ProjectConstructorBindingRegistryTest < Minitest::Test
   def test_exposes_the_evals_the_sidecar_lists_as_folded
     in_tmpdir do
       write("app/base.rb", "class Base\nend\n")
-      write(Steep::Specializations::Evals::DEFAULT_OUTPUT_PATH.to_s, "folded:\n- app/base.rb:3:4\n")
+      write(Steep::Specializations::Evals::DEFAULT_OUTPUT_PATH.to_s, { "version" => Steep::Specializations::Evals::SCHEMA_VERSION, "folded" => ['app/base.rb:class_eval("def a; end")'] }.to_yaml)
       registry = ConstructorBindingRegistry.build(setup_project(steepfile: FIXTURE_STEEPFILE))
 
-      assert_equal Set[(current_dir + "app/base.rb").to_s + ":3:4"], registry.folded_evals
+      assert_equal Set[(current_dir + "app/base.rb").to_s + ':class_eval("def a; end")'], registry.folded_evals
     end
   end
 

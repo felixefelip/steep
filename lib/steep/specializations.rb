@@ -303,10 +303,10 @@ module Steep
       end
 
       # `rbs_writable`, but an object whose ivars are known kept as one, alone
-      # or in a tuple: the sidecar spells both (`sidecar_value`).
+      # or in a tuple or a record: the sidecar spells all three (`sidecar_value`).
       def sidecar_writable(type)
         case type
-        when AST::Types::ObjectState, AST::Types::Tuple then type.map_type { |child| sidecar_writable(child) }
+        when AST::Types::ObjectState, AST::Types::Tuple, AST::Types::Record then type.map_type { |child| sidecar_writable(child) }
         when AST::Types::ClosedProc then AST::Types::ClosedProc.of(rbs_writable(type.plain), type.source, type.captures)
         else rbs_writable(type)
         end
@@ -327,6 +327,9 @@ module Steep
         when AST::Types::Tuple
           values = type.types.map { |element| sidecar_value(element) }
           values.all?(String) ? type.to_s : values
+        when AST::Types::Record
+          values = type.elements.to_h { |key, element| ["#{"?" if type.optional?(key)}#{key.inspect}", sidecar_value(element)] }
+          values.each_value.all?(String) ? type.to_s : { "record" => values }
         else type.to_s
         end
       end
@@ -1419,6 +1422,7 @@ module Steep
 
       def parse_state(method_key, raw, factory:)
         return parse_closed_proc(method_key, raw, factory: factory) if raw.key?("proc")
+        return parse_record(method_key, raw["record"], factory: factory) if raw.key?("record")
 
         back_type = parse(method_key, raw["class"], factory: factory)
         ivars = (raw["ivars"] || {}).to_h { |name, value| [name.to_sym, parse(method_key, value, factory: factory)] }
@@ -1426,6 +1430,23 @@ module Steep
 
         contents = parse(method_key, raw["contents"], factory: factory) if raw["contents"]
         AST::Types::ObjectState.new(back_type: back_type, ivars: ivars, contents: contents.is_a?(AST::Types::Record) ? contents : nil)
+      end
+
+      def parse_record(method_key, raw, factory:)
+        return nil unless raw.is_a?(Hash)
+
+        elements = {} #: Hash[AST::Types::Record::key, AST::Types::t]
+        required = Set[] #: Set[AST::Types::Record::key]
+        raw.each do |written, value|
+          literal = RBS::Parser.parse_type(written.delete_prefix("?"))
+          return nil unless literal.is_a?(RBS::Types::Literal)
+
+          elements[literal.literal] = parse(method_key, value, factory: factory) || (return nil)
+          required << literal.literal unless written.start_with?("?")
+        end
+        AST::Types::Record.new(elements: elements, required_keys: required)
+      rescue RBS::ParsingError
+        nil
       end
 
       def parse_closed_proc(method_key, raw, factory:)
