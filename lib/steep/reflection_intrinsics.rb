@@ -51,7 +51,11 @@ module Steep
     # `converts`: the same for its arguments. One that names a method or a
     # constant takes it by `rb_check_id`, which calls `to_str` on anything but
     # a `String` or a `Symbol`.
-    Entry = _ = Struct.new(:method, :handler, :runs, :converts, keyword_init: true)
+    #
+    # `calls_back`: the method runs code the project writes whatever it is
+    # handed, so the entry answers its value and nothing about what it reaches.
+    # Such a method also takes a block.
+    Entry = _ = Struct.new(:method, :handler, :runs, :converts, :calls_back, keyword_init: true)
 
     TO_STR = ["::BasicObject#to_str"].freeze
 
@@ -66,9 +70,10 @@ module Steep
     NIL_CLASS = RBS::TypeName.parse("::NilClass")
 
     class << self
-      def fold(call:, receiver_type:, argument_types:, factory:, override_registry:)
+      def fold(call:, receiver_type:, argument_types:, factory:, override_registry:, block:)
         key = MethodIdentity.key(call) or return nil
         entry = ENTRIES[key] or return nil
+        return nil if block && !entry.calls_back
         return nil if override_registry.blocked?(key)
         return nil if shadowed?(receiver_type, key, entry, factory, override_registry)
         source_location = entry.method.source_location
@@ -192,6 +197,7 @@ module Steep
       def reaches_no_ivar?(call, receiver_type, factory:, override_registry:, handed: nil)
         key = MethodIdentity.key(call)
         entry = ENTRIES[key] or return false
+        return false if entry.calls_back
         return false if override_registry.blocked?(key) || shadowed?(receiver_type, key, entry, factory, override_registry)
         return false if handed && entry.converts.to_a.any? { |hook| hooked?(handed, hook, factory, override_registry) }
 
@@ -620,6 +626,17 @@ module Steep
       factory.instance_type(receiver.name)
     end
 
+    # `Class.new(superclass)` builds a subclass of `superclass`, and the class
+    # object of a subclass is a `singleton` of every class above it.
+    SUBCLASS = lambda do |_receiver, argument_types, factory, _override_registry|
+      next nil if argument_types.size > 1
+      next AST::Types::Name::Singleton.new(name: AST::Builtin::Object.module_name) if argument_types.empty?
+
+      each_member(argument_types.first) do |member|
+        member if member.is_a?(AST::Types::Name::Singleton) && factory.env.class_decl?(member.name)
+      end
+    end
+
     SINGLETON_CLASS = lambda do |receiver, argument_types, _factory, _override_registry|
       next nil unless argument_types.empty?
       next nil unless receiver.is_a?(AST::Types::Name::Singleton)
@@ -700,6 +717,8 @@ module Steep
         method: ::Class.instance_method(:allocate), handler: ALLOCATE
       ),
       "::Module#equal?" => Entry.new(method: ::Module.instance_method(:equal?), handler: EQUAL),
+      # It runs the superclass's `inherited` and the block.
+      "::Class.new" => Entry.new(method: ::Class.method(:new), handler: SUBCLASS, calls_back: true),
       "::Kernel#singleton_class" => Entry.new(
         method: ::Kernel.instance_method(:singleton_class), handler: SINGLETON_CLASS
       ),
