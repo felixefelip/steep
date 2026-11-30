@@ -406,6 +406,7 @@ module Steep
         @block_calls = {} #: Hash[Symbol, Array[Symbol]]
         @calls = {} #: Hash[Symbol, Array[TypeInference::ClassMemoAnalyzer::Use]]
         @hash_memos = Set[] #: Set[[Symbol, Symbol]]
+        @hooked_instance_uses = {} #: Hash[Symbol, Array[TypeInference::ClassMemoAnalyzer::Use]]
         @forwarded_stores = Set[] #: Set[Symbol]
         @initializing = Set[] #: Set[Symbol]
       end
@@ -451,6 +452,7 @@ module Steep
         @uses = uses_by_name(names)
         @reader_uses = uses_by_name(reader_names - names)
         @instance_uses = uses_by_name(TypeInference::LiteralWrites.instance_names(@methods), instance: true)
+        @hooked_instance_uses = uses_by_name(hooked_births(:hash).to_set, instance: true)
         TypeInference::ClassMemoAnalyzer.index_calls(@nodes, keyed_memo_names | ivar_using_names, @calls, folded_evals: @folded_evals, callers: true)
         @hash_memos = hashes.to_set
         @forwarded_stores = forwarded_stores
@@ -532,9 +534,7 @@ module Steep
         readers.to_set | (@born_hashes.each_value.flat_map(&:keys) + hooked_births(:hash)).map { |ivar| [ivar, ivar] }
       end
 
-      # The ivars an `inherited` hook sets on the subclass to a new `kind`
-      # (`ObjectStates::Inherited.param_births`).
-      def hooked_births(kind) = @singleton_methods.each_value.flat_map { |methods| (methods[:inherited] || []).compact.flat_map { |body| (body.param_births || {}).filter_map { |ivar, born| ivar if born == kind } } }
+      def hooked_births(kind) = HookedBirths.of(kind, [@methods, @singleton_methods])
 
       # Every call the project makes of one of `names`, each name looked for
       # in the sources once.
@@ -544,10 +544,9 @@ module Steep
       end
 
       # Each store into the hash is a use of the memo or its ivar on `self`
-      # (`ClassMemoAnalyzer::Use`).
-      def stores_into(memo, ivar, names)
-        [memo, ivar].flat_map { |name| @uses.fetch(name, []) }.select { |use| names.include?(use.called) }
-      end
+      # (`ClassMemoAnalyzer::Use`); for one an `inherited` hook has set, in an
+      # instance method too, which a module the class extends may define.
+      def stores_into(memo, ivar, names) = ([memo, ivar].flat_map { |name| @uses.fetch(name, []) } + @hooked_instance_uses.fetch(ivar, [])).select { |use| names.include?(use.called) }
 
       EVERY_CALL, EVERY_BLOCK = ->(_call, _owners) { true }, ->(_call) { true }
 
