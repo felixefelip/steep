@@ -104,6 +104,13 @@ class DelegateCacheLoopTest < Minitest::Test
     assert_includes chunks("delegate = Class.new(klass) { include ClassSpecificRelation }\ncache[klass] = delegate"), "def true; end"
   end
 
+  def test_each_pass_declares_the_class_it_names
+    found = chunks("delegate = Class.new(klass) { include ClassSpecificRelation }\nmangled_name = klass.name.gsub('::', '_')\nconst_set mangled_name, delegate\ncache[klass] = delegate")
+
+    assert_includes found, "class Relation < ::Relation\nend"
+    assert_includes found, "class CollectionProxy < ::CollectionProxy\nend"
+  end
+
   def test_private_constant_leaves_self_alone
     assert_includes chunks("mangled_name = klass.name.gsub('::', '_')\nconst_set mangled_name, Class.new(klass)\nprivate_constant mangled_name\ncache[klass] = klass"), "def true; end"
   end

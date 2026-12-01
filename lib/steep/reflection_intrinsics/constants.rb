@@ -82,14 +82,31 @@ module Steep
 
         def declared_as?(constant, value, factory)
           value = ObjectStates.state_in(value)&.back_type || value
+          entry = factory.env.class_decls[constant]
+          return entry.is_a?(RBS::Environment::ClassEntry) && superclass_of(entry, factory) == value.name if value.is_a?(AST::Types::AnonymousClass)
           return false unless value.is_a?(AST::Types::Name::Instance)
 
-          entry = factory.env.class_decls[constant]
           case value.name
           when RBS::BuiltinNames::Module.name then entry.is_a?(RBS::Environment::ModuleEntry)
           when RBS::BuiltinNames::Class.name then entry.is_a?(RBS::Environment::ClassEntry)
           else false
           end
+        end
+
+        # `const_set` answers the object it was handed, so a local holding a
+        # class no constant named holds, from here on, the class it now names.
+        def named_by(constr, call, arguments)
+          return constr unless call.is_a?(TypeInference::MethodCall::Typed) && MethodIdentity.key(call) == "::Module#const_set"
+
+          value = arguments[1]
+          return constr unless value&.type == :lvar && call.return_type.is_a?(AST::Types::Name::Singleton)
+
+          constr.update_type_env { |env| env.refine_types(local_variable_types: { value.children[0] => call.return_type }) }
+        end
+
+        def superclass_of(entry, factory)
+          super_class = entry.primary_decl.super_class if entry.primary_decl.is_a?(RBS::AST::Declarations::Class)
+          super_class ? factory.env.normalize_module_name(super_class.name) : RBS::BuiltinNames::Object.name
         end
       end
     end

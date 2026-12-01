@@ -2673,6 +2673,75 @@ class TypeCheckTest < Minitest::Test
     end
   end
 
+  def test_a_class_class_new_built_is_the_one_const_set_names_when_declared_with_its_superclass
+    run_type_check_test(
+      signatures: {
+        "named.rbs" => <<~RBS
+          class Relation
+          end
+
+          class Base
+            def self.named: () -> untyped
+            def self.named_by_folded_string: () -> untyped
+            def self.declared_elsewhere: () -> untyped
+            def self.undeclared: () -> untyped
+          end
+
+          class Base::Relation < Relation
+          end
+
+          class Base::Other
+          end
+        RBS
+      },
+      code: {
+        "named.rb" => <<~'RUBY'
+          class Relation
+          end
+
+          class Base
+            def self.named
+              delegate = Class.new(::Relation)
+              const_set "Relation", delegate
+              delegate
+            end
+
+            def self.named_by_folded_string
+              delegate = Class.new(::Relation)
+              const_set ::Relation.name.gsub("::", "_"), delegate
+              delegate
+            end
+
+            def self.declared_elsewhere
+              delegate = Class.new(::Relation)
+              const_set :Other, delegate
+              delegate
+            end
+
+            def self.undeclared
+              delegate = Class.new(::Relation)
+              const_set :Missing, delegate
+              delegate
+            end
+          end
+        RUBY
+      }
+    ) do |typings|
+      typing = typings.fetch("named.rb")
+      actual = {}
+      typing.each_typing do |node, _type|
+        next unless node.type == :defs && node.children[3]
+
+        actual[node.children[1].to_s] = typing.type_of(node: node.children[3]).to_s
+      end
+
+      assert_equal "singleton(::Base::Relation)", actual.fetch("named")
+      assert_equal "singleton(::Base::Relation)", actual.fetch("named_by_folded_string")
+      assert_equal "anonymous_class(::Relation)", actual.fetch("declared_elsewhere")
+      assert_equal "anonymous_class(::Relation)", actual.fetch("undeclared")
+    end
+  end
+
   # A constant is the one name Ruby means to be written once, so the value at a
   # read is the value at the assignment — provided this file is where the name
   # is decided and nothing here changes the object behind it.

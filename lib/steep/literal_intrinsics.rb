@@ -496,6 +496,8 @@ module Steep
       "::String#sub!" => Entry.new(
         method: String.instance_method(:sub!), arity: 2, preflight: STRING_SUB, native: STRING_SUB_BANG
       ),
+      # The name `Delegation::DelegateCache` gives each delegate class.
+      "::String#gsub" => Entry.new(method: String.instance_method(:gsub), arity: 2, preflight: STRING_SUB),
       # `Inflections#irregular` keys its branch on `s0.upcase == p0.upcase`.
       "::String#==" => Entry.new(method: String.instance_method(:==), arity: 1, preflight: STRING_EQUAL),
       "::String#[]" => Entry.new(method: String.instance_method(:[]), arity: 1..2, preflight: STRING_SLICE),
