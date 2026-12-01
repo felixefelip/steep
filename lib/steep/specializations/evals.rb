@@ -385,8 +385,11 @@ module Steep
         # which no declaration says.
         def constant_source(typing, node)
           name_node, value = node.children.drop(2)
-          name = literal_symbol(typing, name_node) or return nil
+          name = literal_name(typing, name_node) or return nil
           return nil unless name.match?(/\A[A-Z]\w*\z/)
+
+          built = typing.type_of(node: value) if typing.has_type?(value)
+          return "class #{name}#{" < #{built.name}" unless built.name == AST::Builtin::Object.module_name}\nend" if built.is_a?(AST::Types::AnonymousClass)
           return nil unless value.type == :send && value.children[1] == :new && typing.has_type?(value.children[0] || value)
 
           constructor = typing.type_of(node: value.children[0] || value)
@@ -419,6 +422,14 @@ module Steep
           end
 
           "include #{names.join(", ")}"
+        end
+
+        def literal_name(typing, node)
+          return node.children[0].to_s if node.type == :str
+          return literal_symbol(typing, node) unless typing.has_type?(node)
+
+          type = typing.type_of(node: node)
+          type.is_a?(AST::Types::Literal) && type.value.is_a?(String) ? type.value : literal_symbol(typing, node)
         end
 
         def literal_symbol(typing, node)

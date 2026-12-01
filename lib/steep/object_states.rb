@@ -153,7 +153,7 @@ module Steep
         call = recorded_call(constr, node)
         constr = ClassMemos.after_class_call(constr, call, exit, (ClassStates.reach(constr, call) if reaches_self), hands_self: reaches_self && !on_self) unless !reaches_self && ClassMemos.builds_only?(constr, call)
         constr = ClassStates.moved(constr, node, receiver_type, handed)
-        constr = ClassStates.after_call(constr)
+        constr = ReflectionIntrinsics::Constants.named_by(ClassStates.after_call(constr), call, arguments)
         HashMutation.answer_taken(HashMutation.handed_back(handed_on(constr, arguments, Aliases.followed(constr, node, call)), node, arguments), node)
       end
 

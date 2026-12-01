@@ -5665,7 +5665,7 @@ module Steep
         block: block
       ) || (StringEvalIntrinsics.fold(self, call: call, receiver_type: receiver_type, argument_types: argument_types) unless block) or return call
 
-      return call unless check_relation(sub_type: type, super_type: ObjectStates.state_in(declared_return_type)&.back_type || declared_return_type).success?
+      return call unless check_relation(sub_type: type, super_type: ReflectionIntrinsics.upper_bound(declared_return_type)).success?
 
       call.with_return_type(type)
     end

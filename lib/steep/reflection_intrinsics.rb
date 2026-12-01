@@ -102,6 +102,13 @@ module Steep
         exact || receiver_type
       end
 
+      # What a reflection's answer must stay within. A class `Class.new` built
+      # is bounded by its superclass: `const_set` hands it back named.
+      def upper_bound(declared)
+        bound = ObjectStates.state_in(declared)&.back_type || declared
+        bound.is_a?(AST::Types::AnonymousClass) ? bound.back_type : bound
+      end
+
       # A constant read or written on `self` is the constant of the class the
       # body is written in or of any subclass of it, which may declare its own.
       # The union of what `block` answers for each member, or nil where one
@@ -684,9 +691,10 @@ module Steep
       each_member(receiver) do |member|
         name, value = argument_types
         next nil unless argument_types.size == 2 && member.is_a?(AST::Types::Name::Singleton)
-        next nil unless name.is_a?(AST::Types::Literal) && name.value.is_a?(::Symbol)
+        next nil unless name.is_a?(AST::Types::Literal) && (name.value.is_a?(::Symbol) || name.value.is_a?(::String))
+        next nil unless name.value.match?(/\A[A-Z]\w*\z/)
 
-        constant = RBS::TypeName.new(name: name.value, namespace: member.name.to_namespace)
+        constant = RBS::TypeName.new(name: name.value.to_sym, namespace: member.name.to_namespace)
         AST::Types::Name::Singleton.new(name: constant) if Constants.declared_as?(constant, value, factory)
       end
     end
