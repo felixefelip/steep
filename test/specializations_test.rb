@@ -843,12 +843,12 @@ class SpecializationsTest < Minitest::Test
 
   def test_reads_are_the_same_only_where_every_answer_is
     reads = Specializations::Reads.new
-    reads.record(:class_exit, [:Foo, :@x], {}, "a")
-    reads.record(:class_exit, [:Foo, :@x], {}, "a")
-    reads.record(:empty?, [], {}, false)
+    reads.record(Specializations::Question.new(:class_exit, [:Foo, :@x], {}), "a")
+    reads.record(Specializations::Question.new(:class_exit, [:Foo, :@x], {}), "a")
+    reads.record(Specializations::Question.new(:empty?, [], {}), false)
 
     store = Struct.new(:answers) do
-      def answer(name, arguments, _options) = answers.fetch([name, arguments])
+      def answer(question) = answers.fetch([question.name, question.arguments])
     end
 
     assert reads.same?(store.new({ [:class_exit, [:Foo, :@x]] => "a", [:empty?, []] => false }))
