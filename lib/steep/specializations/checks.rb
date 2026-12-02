@@ -4,13 +4,18 @@ module Steep
     # in the order first asked. Everything that changes between generations
     # reaches a check through the store, so a later store answering each one
     # the same way is a store under which the check comes out the same.
+    #
+    # `into`: the reads of the check a part of it is asked within, which every
+    # question this part asks is recorded in as well.
     class Reads
-      def initialize
+      def initialize(into: nil)
+        @into = into
         @entries = [] #: Array[[Symbol, Array[untyped], Hash[Symbol, untyped], untyped]]
         @answers = {} #: Hash[[Symbol, Array[untyped], Hash[Symbol, untyped]], Array[untyped]]
       end
 
       def record(name, arguments, options, answer)
+        @into&.record(name, arguments, options, answer)
         seen = (@answers[[name, arguments, options]] ||= [])
         return if seen.include?(answer)
 

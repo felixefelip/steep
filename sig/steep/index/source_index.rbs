@@ -51,6 +51,8 @@ module Steep
 
       def merge!: (untyped child) -> untyped
 
+      def copy_from: (SourceIndex other) -> void
+
       def add_definition: (definition: untyped, ?constant: untyped?, ?method: untyped?) -> untyped
 
       def add_reference: (ref: untyped, ?constant: untyped?, ?method: untyped?) -> untyped

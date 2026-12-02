@@ -165,6 +165,7 @@ module Steep
         @refinements = Hash.new(0) #: Hash[[String, String], Integer]
         @demanded = {} #: Hash[[String, String], [ObjectStates::Exit?, AST::Types::t?]]
         @demands = Kept.new
+        @statements = Statements.new(context.sources)
         @demand = ->(store, key, arguments, in_checked_body) { demand_exit(context, definitions, @demanded, store, key, arguments, in_checked_body) }
         locations = {} #: Hash[String, Hash[Arguments, Set[String]]]
         baselines, tuples, collected, callees = collect(context, Store.new(methods: {}, source: nil, receivers: @receivers, bodies: {}), locations, writers | @definers)
@@ -464,7 +465,8 @@ module Steep
       def store(methods)
         Store.new(
           methods: methods.transform_values { |entries| entries.transform_values(&:to_s) }, entering: @file_states.entering, loaded: @file_states.loaded,
-          source: nil, typed: methods, exits: @exits, demand: @demand, demanded: @demanded, class_exits: @class_exits, receivers: @receivers, bodies: @harvested.bodies, kept: @kept, keepers: @keepers
+          source: nil, typed: methods, exits: @exits, demand: @demand, demanded: @demanded, class_exits: @class_exits, receivers: @receivers, bodies: @harvested.bodies, kept: @kept, keepers: @keepers,
+          statements: @statements
         )
       end
 
