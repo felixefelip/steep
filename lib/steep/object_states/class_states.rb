@@ -366,14 +366,16 @@ module Steep
           method_name = call.method_decls.first.method_name
           singleton = method_name.is_a?(SingletonMethodName)
           owner = RelativeNames.of(method_name.type_name)
-          by_checker = (NAMED_CLASSES[constr.checker] ||= {})
-          by_checker[[constr.constructor_bindings, owner, method_name.method_name, singleton]] ||=
+          by_registry = ((NAMED_CLASSES[constr.checker] ||= ObjectSpace::WeakKeyMap.new)[constr.constructor_bindings] ||= {})
+          by_registry[[owner, method_name.method_name, singleton]] ||=
             Set[].tap { |found| visit_named(constr, owner, method_name.method_name, singleton, found, Set[]) }.freeze
         end
 
         # Fixed by the environment and the constructor bindings, which a run
-        # replaces rather than changes: kept per checker, out of the store's
-        # reads (felixefelip/steep#763).
+        # replaces rather than changes: kept per checker and per registry, out
+        # of the store's reads (felixefelip/steep#763). Both are weak keys: a
+        # registry reaches its project's checker, so held by a value it would
+        # keep that checker's environment alive.
         NAMED_CLASSES = ObjectSpace::WeakKeyMap.new
 
         # A call on `self` runs the body the class of `self` resolves, which is
