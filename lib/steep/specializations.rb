@@ -1243,8 +1243,11 @@ module Steep
       # valid while `receivers` and the constructor bindings stay as they are.
       # `keepers`: how `keep` computed each value, to compute it again once
       # `kept` is cleared.
-      def initialize(methods:, source:, active: {}, typed: {}, exits: {}, demand: nil, demanded: {}, class_exits: {}, declarations: {}, selves: {}, receivers:, bodies:, entering: {}, loaded: {}, persisted: {}, reads: nil, kept: {}, keepers: {})
+      # `statements`: the statements checks under this store typed, kept for
+      # the next check that types one the same way (`Statements`).
+      def initialize(methods:, source:, active: {}, typed: {}, exits: {}, demand: nil, demanded: {}, class_exits: {}, declarations: {}, selves: {}, receivers:, bodies:, entering: {}, loaded: {}, persisted: {}, reads: nil, kept: {}, keepers: {}, statements: nil)
         @methods = methods
+        @statements = statements
         @persisted = persisted
         @selves = selves
         @kept = kept
@@ -1480,6 +1483,13 @@ module Steep
         defining(node_key)&.first&.last
       end
 
+      attr_reader :reads, :statements
+
+      # The bodies substituted in `path` whose definition starts within `range`.
+      def active_within(path, range)
+        @active.select { |(file, position), _| file == path && range.cover?(position) }
+      end
+
       def with_active(active) = with(active: active, reads: @reads)
 
       def with_reads(reads) = with(active: @active, reads: reads)
@@ -1496,7 +1506,7 @@ module Steep
         Store.new(
           methods: @methods, source: @source, active: active, typed: @typed, exits: @exits, demand: @demand, demanded: @demanded,
           class_exits: @class_exits, declarations: @declarations, selves: @selves, receivers: @receivers, bodies: @bodies, entering: @entering, loaded: @loaded, persisted: @persisted, reads: reads,
-          kept: @kept, keepers: @keepers
+          kept: @kept, keepers: @keepers, statements: @statements
         )
       end
 

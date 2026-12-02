@@ -590,52 +590,62 @@ module Steep
       raise "Unexpected save!" unless parent
       raise "Parent modified since #new_child: parent.last_update=#{parent.last_update}, parent_last_update=#{parent_last_update}" unless parent.last_update == parent_last_update
 
+      copy_entries_to(parent)
+      parent.source_index.merge!(source_index)
+    end
+
+    # Records in `target` what this typing recorded, as `save!` does in its
+    # parent: `target` may be a typing this one is not the child of.
+    def copy_to(target)
+      copy_entries_to(target)
+      target.source_index.copy_from(source_index)
+    end
+
+    private def copy_entries_to(target)
       each_typing do |node, type|
-        parent.add_typing(node, type, nil)
+        target.add_typing(node, type, nil)
       end
 
-      parent.method_calls.merge!(method_calls)
-      parent.call_self_types.merge!(call_self_types)
-      parent.call_keyed_selves.merge!(call_keyed_selves)
-      parent.call_exact_selves.merge!(call_exact_selves)
-      parent.call_self_ivars.merge!(call_self_ivars)
-      parent.call_class_states.merge!(call_class_states)
-      parent.exit_ivars.merge!(exit_ivars)
-      parent.class_exits.merge!(class_exits)
-      parent.defined_classes.merge(defined_classes)
-      parent.coded_classes.merge(coded_classes)
-      parent.asked_classes.merge(asked_classes)
-      parent.started_loaded ||= started_loaded
-      parent.iterations.merge!(iterations)
-      parent.arms.merge!(arms)
-      parent.vouched.merge!(vouched)
-      parent.nominals.merge!(nominals)
-      parent.branch_envs.merge!(branch_envs)
-      parent.block_exits.merge!(block_exits)
-      parent.jump_envs.merge!(jump_envs)
-      parent.dead_clauses.merge!(dead_clauses)
-      parent.explicit_supers.merge!(explicit_supers)
-      parent.pass_typings.merge!(pass_typings)
+      target.method_calls.merge!(method_calls)
+      target.call_self_types.merge!(call_self_types)
+      target.call_keyed_selves.merge!(call_keyed_selves)
+      target.call_exact_selves.merge!(call_exact_selves)
+      target.call_self_ivars.merge!(call_self_ivars)
+      target.call_class_states.merge!(call_class_states)
+      target.exit_ivars.merge!(exit_ivars)
+      target.class_exits.merge!(class_exits)
+      target.defined_classes.merge(defined_classes)
+      target.coded_classes.merge(coded_classes)
+      target.asked_classes.merge(asked_classes)
+      target.started_loaded ||= started_loaded
+      target.iterations.merge!(iterations)
+      target.arms.merge!(arms)
+      target.vouched.merge!(vouched)
+      target.nominals.merge!(nominals)
+      target.branch_envs.merge!(branch_envs)
+      target.block_exits.merge!(block_exits)
+      target.jump_envs.merge!(jump_envs)
+      target.dead_clauses.merge!(dead_clauses)
+      target.explicit_supers.merge!(explicit_supers)
+      target.pass_typings.merge!(pass_typings)
 
       errors.each do |error|
-        parent.add_error error
+        target.add_error error
       end
 
       contract_call_sites.each do |observation|
-        parent.observe_contract_call_site(**observation)
+        target.observe_contract_call_site(**observation)
       end
 
       precondition_obligations.each do |obligation|
-        parent.observe_precondition_obligation(**obligation)
+        target.observe_precondition_obligation(**obligation)
       end
 
       contract_receiver_types.each do |observation|
-        parent.observe_contract_receiver_type(**observation)
+        target.observe_contract_receiver_type(**observation)
       end
 
-      parent.cursor_context.set(cursor_context)
-
-      parent.source_index.merge!(source_index)
+      target.cursor_context.set(cursor_context)
     end
   end
 end

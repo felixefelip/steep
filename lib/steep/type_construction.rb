@@ -133,24 +133,7 @@ module Steep
       @return_alias = return_alias
     end
 
-    def with_new_typing(typing)
-      self.class.new(
-        checker: checker,
-        source: source,
-        annotations: annotations,
-        typing: typing,
-        context: context,
-        contracts: contracts,
-        postconditions: postconditions,
-        callbacks: callbacks,
-        specializations: specializations,
-        literal_method_registry: literal_method_registry,
-        delegation_registry: delegation_registry,
-        constructor_bindings: constructor_bindings,
-        return_forwarding: return_forwarding,
-        return_alias: return_alias
-      )
-    end
+    def with_new_typing(typing, specializations: self.specializations) = with(typing: typing, specializations: specializations)
 
     def with_updated_context(type_env: self.context.type_env)
       unless type_env.equal?(self.context.type_env)
@@ -160,8 +143,8 @@ module Steep
       end
     end
 
-    def with(annotations: self.annotations, context: self.context, typing: self.typing)
-      if context != self.context || typing != self.typing
+    def with(annotations: self.annotations, context: self.context, typing: self.typing, specializations: self.specializations)
+      if context != self.context || typing != self.typing || !specializations.equal?(self.specializations)
         self.class.new(
           checker: checker,
           source: source,
@@ -1420,6 +1403,8 @@ module Steep
     end
 
     def synthesize(node, hint: nil, condition: false)
+      return specializations.statements.typed(self, node) { |constr| constr.synthesize(node) } if !hint && !condition && specializations.statements&.memoizes?(source, node)
+
       Steep.logger.tagged(-> { "synthesize:(#{node.location&.yield_self {|loc| loc.expression.to_s.split(/:/, 2).last } || "-"})" }) do
         Steep.logger.debug node.type
         case node.type

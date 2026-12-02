@@ -160,5 +160,9 @@ module Steep
     # * Raises an error if `#parent` is changed since `#new_child` call that instantiated `self`
     #
     def save!: () -> void
+
+    def copy_to: (Typing target) -> void
+
+    private def copy_entries_to: (Typing target) -> void
   end
 end

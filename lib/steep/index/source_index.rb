@@ -112,15 +112,15 @@ module Steep
         raise unless child.parent == self
         raise unless child.parent_count == count
 
-        constant_index.merge!(child.constant_index) do |_, entry, child_entry|
-          entry.merge!(child_entry)
-        end
-
-        method_index.merge!(child.method_index) do |_, entry, child_entry|
-          entry.merge!(child_entry)
-        end
-
+        copy_from(child)
         @count = child.count + 1
+      end
+
+      # Adds what `other` indexes to this index's own entries, leaving
+      # `other`'s as they are.
+      def copy_from(other)
+        other.constant_index.each { |constant, other_entry| entry(constant: constant).merge!(other_entry) }
+        other.method_index.each { |method, other_entry| entry(method: method).merge!(other_entry) }
       end
 
       def add_definition(constant: nil, method: nil, definition:)

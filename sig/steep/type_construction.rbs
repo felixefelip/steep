@@ -60,11 +60,11 @@ module Steep
 
     def initialize: (checker: untyped, source: untyped, annotations: untyped, typing: untyped, context: untyped) -> void
 
-    def with_new_typing: (Typing typing) -> TypeConstruction
+    def with_new_typing: (Typing typing, ?specializations: Specializations::Store) -> TypeConstruction
 
     def with_updated_context: (?type_env: TypeInference::TypeEnv) -> TypeConstruction
 
-    def with: (?annotations: untyped, ?context: TypeInference::Context, ?typing: untyped) -> TypeConstruction
+    def with: (?annotations: untyped, ?context: TypeInference::Context, ?typing: untyped, ?specializations: Specializations::Store) -> TypeConstruction
 
     def update_context: () { (TypeInference::Context) -> TypeInference::Context } -> TypeConstruction
 
