@@ -385,6 +385,60 @@ class HarvestedMethodsTest < Minitest::Test
     end
   end
 
+  def test_a_store_written_through_a_method_handed_each_subclass_defines_each_subclass_s_own
+    in_tmpdir do
+      write("sig/base.rbs", <<~RBS)
+        module Attr
+          def self.redefine: (untyped owner, Symbol name, untyped value) -> void
+          def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
+        end
+        module Registry
+          def self.add: (singleton(Base) owner, Symbol name) -> untyped
+        end
+        class Base
+          def self.store: () -> Hash[Symbol, Integer]
+          def self.store=: (Hash[bot, bot]) -> untyped
+          def self.__store: () -> untyped
+          def self.__store=: (untyped) -> untyped
+          def self.add_record: (Symbol) -> untyped
+        end
+        class Gadget < Base
+        end
+        class Gizmo < Base
+        end
+      RBS
+      write("app/attr.rb", CLASS_ATTRIBUTE)
+      write("app/base.rb", <<~RUBY)
+        module Registry
+          def self.add(owner, name)
+            owner.store = owner.store.merge(name => 1)
+          end
+        end
+
+        class Base
+          def self.store = __store
+          def self.store=(value)
+            self.__store = value
+          end
+          def self.add_record(name) = Registry.add(self, name)
+          Attr.redefine(self, :__store, {})
+        end
+
+        class Gadget < Base
+          add_record :comments
+        end
+
+        class Gizmo < Base
+          add_record :tags
+        end
+      RUBY
+      runner = Steep::Specializations::Runner.new(setup_project)
+      runner.run
+
+      assert_equal ["Base.__store", "Base.__store=", "Gadget.__store", "Gadget.__store=", "Gizmo.__store", "Gizmo.__store="], runner.defined_methods.keys.sort
+    end
+  end
+
   def test_a_store_a_subclass_declares_but_has_not_defined_yet_runs_the_one_it_inherits
     in_tmpdir do
       write("sig/gadget.rbs", "class Gadget < Base\n  def self.read: () -> untyped\n  def self.__store: () -> untyped\n  def self.__store=: (untyped) -> untyped\nend\n")
