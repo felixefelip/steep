@@ -1497,8 +1497,8 @@ module Steep
       # Records `reads` as asked of this store, for a check kept elsewhere.
       def asked(reads) = @reads&.merge(reads)
 
-      # Asks `name` again with what it was asked, for `Reads#same?`.
-      def answer(name, arguments, options) = public_send(name, *arguments, **options)
+      # Asks `question` again, for `Reads#same?`.
+      def answer(question) = public_send(question.name, *question.arguments, **question.options)
 
       private
 
@@ -1520,7 +1520,7 @@ module Steep
 
       def read(name, *arguments, **options)
         answer = yield
-        @reads&.record(name, arguments, options, answer)
+        @reads&.record(Question.new(name, arguments, options), answer)
         answer
       end
     end

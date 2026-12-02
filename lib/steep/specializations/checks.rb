@@ -1,5 +1,25 @@
 module Steep
   module Specializations
+    # One question a check asked its `Store`: the reader it called and what it
+    # called it with. Hashed once, since a check's reads, the reads of the check
+    # it is asked within and every merge of them key on it.
+    class Question
+      attr_reader :name, :arguments, :options, :hash
+
+      def initialize(name, arguments, options)
+        @name = name
+        @arguments = arguments
+        @options = options
+        @hash = [name, arguments, options].hash
+      end
+
+      def eql?(other)
+        other.is_a?(Question) && other.hash == hash && other.name == name && other.arguments.eql?(arguments) && other.options.eql?(options)
+      end
+
+      alias == eql?
+    end
+
     # The questions one check asked its `Store`, each with the answer it got,
     # in the order first asked. Everything that changes between generations
     # reaches a check through the store, so a later store answering each one
@@ -10,25 +30,25 @@ module Steep
     class Reads
       def initialize(into: nil)
         @into = into
-        @entries = [] #: Array[[Symbol, Array[untyped], Hash[Symbol, untyped], untyped]]
-        @answers = {} #: Hash[[Symbol, Array[untyped], Hash[Symbol, untyped]], Array[untyped]]
+        @entries = [] #: Array[[Question, untyped]]
+        @answers = {} #: Hash[Question, Array[untyped]]
       end
 
-      def record(name, arguments, options, answer)
-        @into&.record(name, arguments, options, answer)
-        seen = (@answers[[name, arguments, options]] ||= [])
+      def record(question, answer)
+        @into&.record(question, answer)
+        seen = (@answers[question] ||= [])
         return if seen.include?(answer)
 
         seen << answer
-        @entries << [name, arguments, options, answer]
+        @entries << [question, answer]
       end
 
       def same?(store)
-        @entries.all? { |name, arguments, options, answer| store.answer(name, arguments, options) == answer }
+        @entries.all? { |question, answer| store.answer(question) == answer }
       end
 
       def merge(other)
-        other.entries.each { |entry| record(*entry) }
+        other.entries.each { |question, answer| record(question, answer) }
         self
       end
 
