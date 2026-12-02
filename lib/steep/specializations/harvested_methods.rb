@@ -247,7 +247,9 @@ module Steep
           callee = Arguments.recorded(effect.node, typing) or return
           frame_self = typing.self_type_of_call(node: effect.node) or return
           callee = callee.resolve_self(frame_self)
-          callee = callee.with_self(frame_self) if Evals.on_self?(effect.node.type == :block ? effect.node.children[0] : effect.node)
+          send_node = effect.node.type == :block ? effect.node.children[0] : effect.node
+          callee_self = Evals.on_self?(send_node) ? frame_self : CalleeSelf.of(typing, send_node)
+          callee = callee.with_self(callee_self) if callee_self
           inner = check.call({ effect.callee => callee }.merge(frames[effect.callee].then { |frame| frame ? [frame].to_h : {} }))[path] or return
           defined_in(inner, callee_node, callee, chain + [[effect.callee, callee_node, callee]], found)
         end
