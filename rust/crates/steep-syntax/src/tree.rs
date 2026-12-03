@@ -1,6 +1,8 @@
 //! The tree the `parser` gem builds: a node's type and its children, which
 //! are nodes, symbols, strings, numbers, `nil`, `true` or `false`.
 
+use crate::builder::Map;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Child {
     Node(Tree),
@@ -21,20 +23,11 @@ pub enum Child {
 pub struct Tree {
     pub kind: &'static str,
     pub children: Vec<Child>,
-    /// A `:begin` or `:hash` written without delimiters: `loc.begin` and
-    /// `loc.end` are `nil`, which `Builder#begin` and `#kwargs?` read.
-    pub bare: bool,
+    /// `node.location`, in byte offsets.
+    pub loc: Option<Map>,
 }
 
 impl Tree {
-    pub fn new(kind: &'static str, children: Vec<Child>) -> Tree {
-        Tree {
-            kind,
-            children,
-            bare: false,
-        }
-    }
-
     /// `node.updated(type)`.
     pub fn retyped(mut self, kind: &'static str) -> Tree {
         self.kind = kind;
@@ -50,12 +43,22 @@ impl Tree {
 
     /// The canonical text `rust/scripts/ruby_trees.rb` writes.
     pub fn render(&self, out: &mut Vec<u8>) {
+        self.render_with(out, None);
+    }
+
+    /// The canonical text with each node's source map, as
+    /// `LOCATIONS=1 ruby_trees.rb` writes it: `chars` maps each byte offset
+    /// to the character offset the `parser` gem counts in.
+    pub fn render_with(&self, out: &mut Vec<u8>, chars: Option<&[u32]>) {
         out.push(b'(');
         out.extend_from_slice(self.kind.as_bytes());
+        if let Some(chars) = chars {
+            render_map(self.loc.as_ref(), chars, out);
+        }
         for child in &self.children {
             out.push(b' ');
             match child {
-                Child::Node(tree) => tree.render(out),
+                Child::Node(tree) => tree.render_with(out, chars),
                 Child::Sym(name) => {
                     out.push(b':');
                     escape(name, out);
@@ -83,6 +86,60 @@ impl Tree {
         }
         out.push(b')');
     }
+}
+
+fn render_map(map: Option<&Map>, chars: &[u32], out: &mut Vec<u8>) {
+    let Some(map) = map else {
+        out.extend_from_slice(b"{}");
+        return;
+    };
+    let mut parts: Vec<String> = map
+        .parts
+        .iter()
+        .filter_map(|(name, range)| {
+            range.map(|r| {
+                format!(
+                    "{name}={}-{}",
+                    chars[r.begin as usize], chars[r.end as usize]
+                )
+            })
+        })
+        .collect();
+    if let Some(r) = map.expression {
+        parts.push(format!(
+            "expression={}-{}",
+            chars[r.begin as usize], chars[r.end as usize]
+        ));
+    }
+    parts.sort();
+    out.extend_from_slice(format!("{{{}|{}}}", map.class, parts.join(",")).as_bytes());
+}
+
+/// The character offset of each byte offset of `source`, and of its end:
+/// `Prism::Translation::Parser#build_offset_cache`.
+pub fn char_offsets(source: &[u8]) -> Vec<u32> {
+    let mut out = Vec::with_capacity(source.len() + 1);
+    let mut chars = 0u32;
+    let mut index = 0;
+    while index < source.len() {
+        let width = match source[index] {
+            b if b < 0x80 => 1,
+            b if b >> 5 == 0b110 => 2,
+            b if b >> 4 == 0b1110 => 3,
+            b if b >> 3 == 0b11110 => 4,
+            _ => 1,
+        };
+        let width = width.min(source.len() - index);
+        let valid = (1..width).all(|k| source[index + k] >> 6 == 0b10);
+        let width = if valid { width } else { 1 };
+        for _ in 0..width {
+            out.push(chars);
+        }
+        chars += 1;
+        index += width;
+    }
+    out.push(chars);
+    out
 }
 
 /// `Canon.escape`.

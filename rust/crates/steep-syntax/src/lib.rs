@@ -1,6 +1,8 @@
-//! Ruby source read with Prism into the tree the `parser` gem builds, as
-//! `Steep::Source.new_parser` reads it (felixefelip/steep#818, Phase 2).
+//! Ruby source read with Prism into the tree the `parser` gem builds, with
+//! each node's source map, as `Steep::Source.new_parser` reads it
+//! (felixefelip/steep#818, Phase 2).
 
+pub mod builder;
 pub mod compile;
 pub mod tree;
 
@@ -70,6 +72,32 @@ mod tests {
         assert_eq!(
             tree("p(<<~E)\n  hi\n    #{a}\nE\n"),
             "(send nil :p (dstr (str \"hi\\n\") (str \"\\s\\s\") (begin (send nil :a)) (str \"\\n\")))"
+        );
+    }
+
+    fn located(source: &str) -> String {
+        let mut out = Vec::new();
+        let chars = tree::char_offsets(source.as_bytes());
+        parse(source.as_bytes(), "x.rb")
+            .expect("parse")
+            .expect("tree")
+            .render_with(&mut out, Some(&chars));
+        String::from_utf8(out).expect("utf-8")
+    }
+
+    #[test]
+    fn source_maps_carry_every_component_in_character_offsets() {
+        assert_eq!(
+            located("x.y ||= 2"),
+            "(or_asgn{Send|dot=1-2,expression=0-9,operator=4-7,selector=2-3} (send{Send|dot=1-2,expression=0-3,selector=2-3} (send{Send|expression=0-1,selector=0-1} nil :x) :y) (int{Operator|expression=8-9} 2))"
+        );
+        assert_eq!(
+            located("\"é#{a}\""),
+            "(dstr{Collection|begin=0-1,end=6-7,expression=0-7} (str{Collection|expression=1-2} \"é\") (begin{Collection|begin=2-4,end=5-6,expression=2-6} (send{Send|expression=4-5,selector=4-5} nil :a)))"
+        );
+        assert_eq!(
+            located("def m(a, *r) = a"),
+            "(def{MethodDefinition|assignment=13-14,expression=0-16,keyword=0-3,name=4-5} :m (args{Collection|begin=5-6,end=11-12,expression=5-12} (arg{Variable|expression=6-7,name=6-7} :a) (restarg{Variable|expression=9-11,name=10-11} :r)) (lvar{Variable|expression=15-16,name=15-16} :a))"
         );
     }
 

@@ -5,6 +5,10 @@
 # integer, a float as Ruby's `Float#inspect` writes it, `r:` / `c:` for a
 # rational or complex, `nil`, `true` or `false`.
 #
+# With LOCATIONS=1 each node also writes its source map right after its
+# type: `{Class|name=begin-end,…}`, the map's class below `Parser::Source::Map`
+# and every component that is set, by name, in character offsets.
+#
 # usage: ruby ruby_trees.rb <listing> <out.tsv> [passes]
 #   listing: one path per line
 #   DUMP=<path>  also prints that one file's tree
@@ -31,10 +35,22 @@ module Trees
     end
   end
 
+  LOCATIONS = ENV["LOCATIONS"] == "1"
+
   def node(node, out)
     out << "(" << node.type.to_s
+    map(node.location, out) if LOCATIONS
     node.children.each { |c| out << " "; child(c, out) }
     out << ")"
+  end
+
+  def map(map, out)
+    return out << "{}" unless map
+    parts = map.instance_variables.filter_map do |ivar|
+      range = map.instance_variable_get(ivar)
+      "#{ivar.to_s.delete_prefix("@")}=#{range.begin_pos}-#{range.end_pos}" if range.is_a?(::Parser::Source::Range)
+    end
+    out << "{" << map.class.name.delete_prefix("Parser::Source::Map").delete_prefix("::") << "|" << parts.sort.join(",") << "}"
   end
 end
 
