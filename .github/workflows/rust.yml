@@ -78,6 +78,11 @@ jobs:
       run: bundle exec ruby rust/scripts/canonical_signatures.rb . tmp/differential/canonical.tsv
     - name: Canonical text matches
       run: ./target/release/canonical_check ../tmp/differential/canonical.tsv
+    - name: Record each signature file after resolve_type_names with Ruby
+      working-directory: .
+      run: RESOLVE=1 bundle exec ruby rust/scripts/canonical_signatures.rb . tmp/differential/resolved.tsv
+    - name: Resolved names match
+      run: ./target/release/resolve_check ../tmp/differential/resolved.tsv
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |
