@@ -1,5 +1,9 @@
 //! `Steep::Interface::Shape`: the methods a type has, each resolved under
 //! the substitutions pushed onto the shape since its methods were collected.
+//! An entry is either written out or computed on its first read (an entry
+//! `merge!` copies, or one a union or an intersection folds), and keeps what
+//! it computed, as `Shape::Entry#force` does. Reading entries goes through
+//! `Builder`, which folds them.
 
 use std::cell::OnceCell;
 use std::collections::HashMap;
@@ -8,13 +12,30 @@ use std::rc::Rc;
 use steep_rbs::definition::Name;
 use steep_types::TypeId;
 
-use crate::types::{Steep, Substitution};
+use crate::types::Substitution;
 
-/// Where an overload's type is declared and implemented.
-#[derive(Clone, PartialEq, Eq, Debug)]
+/// A `RBS::Definition::Method::TypeDef` an overload comes from: where it is
+/// declared and implemented, its RBS method type, its member, and which
+/// `RBS::MethodType` object its type is (`TypeDef#identity`). Two are `==` by
+/// value; `MethodOverload` drops a def only where its type is the same
+/// object too, as `uniq!` does in Ruby, where `RBS::MethodType` has no
+/// `hash` of its own.
+#[derive(Clone, Debug)]
 pub struct MethodDef {
     pub defined_in: Name,
     pub implemented_in: Option<Name>,
+    pub rbs_type: TypeId,
+    pub member: usize,
+    pub origin: u64,
+}
+
+impl PartialEq for MethodDef {
+    fn eq(&self, other: &MethodDef) -> bool {
+        self.defined_in == other.defined_in
+            && self.implemented_in == other.implemented_in
+            && self.rbs_type == other.rbs_type
+            && self.member == other.member
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -23,32 +44,66 @@ pub struct Overload {
     pub defs: Rc<[MethodDef]>,
 }
 
+impl Overload {
+    /// `MethodOverload.new(type, defs)`: defs without repeats.
+    pub fn new(method_type: TypeId, defs: Vec<MethodDef>) -> Overload {
+        let mut unique: Vec<MethodDef> = Vec::new();
+        for def in defs {
+            if !unique
+                .iter()
+                .any(|kept| kept.origin == def.origin && *kept == def)
+            {
+                unique.push(def);
+            }
+        }
+        Overload {
+            method_type,
+            defs: unique.into(),
+        }
+    }
+}
+
+pub type Overloads = Rc<[Overload]>;
+
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub private: bool,
-    pub overloads: Rc<[Overload]>,
+    pub overloads: Overloads,
 }
 
-#[derive(Clone)]
-enum Source {
-    Direct(Rc<[Overload]>),
+pub enum Source {
+    Direct(Overloads),
     /// `Methods#merge!`: the entry another set of methods resolves by this name.
-    Merged(Rc<Methods>),
+    Merged(Methods, Name),
+    /// `Builder#union_shape`: each member's overloads, folded pairwise.
+    Union(Vec<Overloads>),
+    /// `Builder#intersection_shape`: two entries' overloads, merged.
+    Intersection(Rc<Slot>, Rc<Slot>),
 }
 
-#[derive(Clone)]
-struct Slot {
-    private: bool,
-    source: Source,
+pub struct Slot {
+    pub private: bool,
+    pub source: Source,
+    pub forced: OnceCell<Option<Overloads>>,
+}
+
+impl Slot {
+    pub fn new(private: bool, source: Source) -> Rc<Slot> {
+        Rc::new(Slot {
+            private,
+            source,
+            forced: OnceCell::new(),
+        })
+    }
 }
 
 /// `Shape::Methods`.
 #[derive(Clone, Default)]
 pub struct Methods {
-    names: Rc<Vec<Name>>,
-    slots: Rc<HashMap<Name, Slot>>,
-    substs: Rc<Vec<Substitution>>,
-    merged: OnceCell<Substitution>,
+    pub names: Rc<Vec<Name>>,
+    pub slots: Rc<HashMap<Name, Rc<Slot>>>,
+    pub substs: Rc<Vec<Substitution>>,
+    pub merged: Rc<OnceCell<Substitution>>,
 }
 
 impl Methods {
@@ -56,43 +111,24 @@ impl Methods {
         &self.names
     }
 
-    pub fn contains(&self, name: &str) -> bool {
-        self.slots.contains_key(name)
+    pub fn slot(&self, name: &str) -> Option<&Rc<Slot>> {
+        self.slots.get(name)
     }
 
     /// `methods[name] = entry`: a name already there keeps its place.
     pub fn set(&mut self, name: Name, entry: Entry) {
         self.put(
             name,
-            Slot {
-                private: entry.private,
-                source: Source::Direct(entry.overloads),
-            },
+            Slot::new(entry.private, Source::Direct(entry.overloads)),
         );
     }
 
-    fn put(&mut self, name: Name, slot: Slot) {
+    pub fn put(&mut self, name: Name, slot: Rc<Slot>) {
         if !self.slots.contains_key(&name) {
             Rc::make_mut(&mut self.names).push(name.clone());
         }
         Rc::make_mut(&mut self.slots).insert(name, slot);
-        self.merged = OnceCell::new();
-    }
-
-    /// `merge!(other)` without a block: every method of `other`, resolved
-    /// under `other`'s substitutions when it is read.
-    pub fn merge(&mut self, other: &Methods) {
-        let other = Rc::new(other.clone());
-        for name in other.names.iter() {
-            let private = other.slots[name].private;
-            self.put(
-                name.clone(),
-                Slot {
-                    private,
-                    source: Source::Merged(other.clone()),
-                },
-            );
-        }
+        self.merged = Rc::new(OnceCell::new());
     }
 
     pub fn push_substitution(&self, s: Substitution) -> Methods {
@@ -102,44 +138,28 @@ impl Methods {
             names: self.names.clone(),
             slots: self.slots.clone(),
             substs: Rc::new(substs),
-            merged: OnceCell::new(),
+            merged: Rc::new(OnceCell::new()),
         }
     }
 
-    /// `Methods#subst`: every pushed substitution merged into the empty one.
-    fn subst(&self, steep: &mut Steep) -> Substitution {
-        if let Some(merged) = self.merged.get() {
-            return merged.clone();
-        }
-        let mut merged = Substitution::empty(steep);
-        for s in self.substs.iter() {
-            merged = merged
-                .merge(s, true, steep)
-                .expect("an overwriting merge does not fail");
-        }
-        let _ = self.merged.set(merged.clone());
-        merged
-    }
-
-    /// `methods[name]`.
-    pub fn get(&self, name: &str, steep: &mut Steep) -> Option<Entry> {
-        let slot = self.slots.get(name)?;
-        let overloads = match &slot.source {
-            Source::Direct(overloads) => overloads.clone(),
-            Source::Merged(other) => other.get(name, steep)?.overloads,
-        };
-        let s = self.subst(steep);
-        let overloads: Vec<Overload> = overloads
+    /// `Methods#public_methods`.
+    pub fn public_methods(&self) -> Methods {
+        let names: Vec<Name> = self
+            .names
             .iter()
-            .map(|overload| Overload {
-                method_type: steep.apply(overload.method_type, &s),
-                defs: overload.defs.clone(),
-            })
+            .filter(|name| !self.slots[*name].private)
+            .cloned()
             .collect();
-        Some(Entry {
-            private: slot.private,
-            overloads: overloads.into(),
-        })
+        let slots = names
+            .iter()
+            .map(|name| (name.clone(), self.slots[name].clone()))
+            .collect();
+        Methods {
+            names: Rc::new(names),
+            slots: Rc::new(slots),
+            substs: self.substs.clone(),
+            merged: Rc::new(OnceCell::new()),
+        }
     }
 }
 
@@ -160,22 +180,23 @@ impl Shape {
         }
     }
 
-    /// `Shape#subst(s, type:)`: the shape's own type substituted too, unless
-    /// `ty` names the one it becomes.
-    pub fn subst(&self, s: Substitution, ty: Option<TypeId>, steep: &mut Steep) -> Shape {
-        let ty = ty.unwrap_or_else(|| steep.apply(self.ty, &s));
-        Shape {
-            ty,
-            private: self.private,
-            methods: self.methods.push_substitution(s),
-        }
-    }
-
     pub fn update(&self, ty: TypeId) -> Shape {
         Shape {
             ty,
             private: self.private,
             methods: self.methods.clone(),
+        }
+    }
+
+    /// `Shape#public_shape`.
+    pub fn public_shape(&self) -> Shape {
+        if !self.private {
+            return self.clone();
+        }
+        Shape {
+            ty: self.ty,
+            private: false,
+            methods: self.methods.public_methods(),
         }
     }
 }

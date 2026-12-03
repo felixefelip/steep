@@ -1,9 +1,9 @@
 //! `Steep::Interface::Builder`: the shape of a type, built from the RBS
 //! definitions of the classes and interfaces it names.
 //!
-//! Unions, intersections and `bool` are not built yet: merging their
-//! members' overloads goes through `MethodType.union` and
-//! `MethodType.intersection`, which ask `Subtyping::Check`.
+//! A union's and an intersection's shape folds its members' overloads with
+//! `MethodType.union` and `.intersection`, which ask `Subtyping::Check`: the
+//! builder holds the checks (`subtyping.rs`) and the folds (`fold.rs`).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -14,9 +14,8 @@ use steep_types::{Symbol, TypeId};
 
 use crate::factory::Factory;
 use crate::shape::{Entry, MethodDef, Overload, Shape};
+use crate::subtyping::CheckState;
 use crate::types::Substitution;
-
-pub const NEEDS_SUBTYPING: &str = "needs Subtyping::Check";
 
 /// `Interface::Builder::Config`.
 #[derive(Clone, Default)]
@@ -45,6 +44,8 @@ pub struct Builder<'a> {
     object_shapes: HashMap<Name, Shape>,
     singleton_shapes: HashMap<Name, Shape>,
     closed_shapes: HashMap<TypeId, Option<Shape>>,
+    union_shapes: HashMap<TypeId, Shape>,
+    pub(crate) checks: Vec<CheckState>,
 }
 
 impl<'a> Builder<'a> {
@@ -55,7 +56,28 @@ impl<'a> Builder<'a> {
             object_shapes: HashMap::new(),
             singleton_shapes: HashMap::new(),
             closed_shapes: HashMap::new(),
+            union_shapes: HashMap::new(),
+            checks: vec![CheckState::default()],
         }
+    }
+
+    /// `body` run on this builder's factory with shape and subtyping caches
+    /// of its own, as on a new `Interface::Builder` over the same factory.
+    pub fn with_fresh_caches<T>(&mut self, body: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = (
+            std::mem::take(&mut self.object_shapes),
+            std::mem::take(&mut self.singleton_shapes),
+            std::mem::take(&mut self.closed_shapes),
+            std::mem::take(&mut self.union_shapes),
+            std::mem::replace(&mut self.checks, vec![CheckState::default()]),
+        );
+        let result = body(self);
+        self.object_shapes = saved.0;
+        self.singleton_shapes = saved.1;
+        self.closed_shapes = saved.2;
+        self.union_shapes = saved.3;
+        self.checks = saved.4;
+        result
     }
 
     /// `Builder#shape`.
@@ -70,7 +92,7 @@ impl<'a> Builder<'a> {
             return Ok(Some(shape));
         }
         Ok(Some(match config.subst() {
-            Some(s) => shape.subst(s, None, &mut self.factory.steep),
+            Some(s) => self.shape_subst(&shape, s, None),
             None => shape,
         }))
     }
@@ -140,17 +162,17 @@ impl<'a> Builder<'a> {
         Ok(false)
     }
 
-    fn name_of(&self, ty: TypeId) -> Name {
+    pub(crate) fn name_of(&self, ty: TypeId) -> Name {
         let steep = &self.factory.steep;
         Rc::from(steep.types.text(steep.atom(ty)))
     }
 
-    fn instance_of(&mut self, name: &str, args: &[TypeId]) -> TypeId {
+    pub(crate) fn instance_of(&mut self, name: &str, args: &[TypeId]) -> TypeId {
         let kind = self.factory.steep.k.name_instance;
         self.factory.steep.intern(kind, name, args)
     }
 
-    fn singleton_of(&mut self, name: &str) -> TypeId {
+    pub(crate) fn singleton_of(&mut self, name: &str) -> TypeId {
         let kind = self.factory.steep.k.singleton;
         self.factory.steep.intern(kind, name, &[])
     }
@@ -174,14 +196,14 @@ impl<'a> Builder<'a> {
         if kind == k.singleton {
             let shape = self.singleton_shape(&self.name_of(ty))?;
             let s = self.class_subst(ty)?;
-            return Ok(Some(shape.subst(s, None, &mut self.factory.steep)));
+            return Ok(Some(self.shape_subst(&shape, s, None)));
         }
         if kind == k.name_instance {
             let shape = self.object_shape(&self.name_of(ty))?;
             let s = self.class_subst(ty)?;
             let app = self.app_subst(ty);
             let s = s.merge(&app, false, &mut self.factory.steep)?;
-            return Ok(Some(shape.subst(s, Some(ty), &mut self.factory.steep)));
+            return Ok(Some(self.shape_subst(&shape, s, Some(ty))));
         }
         if kind == k.interface {
             let shape = self.object_shape(&self.name_of(ty))?;
@@ -191,7 +213,7 @@ impl<'a> Builder<'a> {
             };
             let app = self.app_subst(ty);
             let s = s.merge(&app, false, &mut self.factory.steep)?;
-            return Ok(Some(shape.subst(s, Some(ty), &mut self.factory.steep)));
+            return Ok(Some(self.shape_subst(&shape, s, Some(ty))));
         }
         if kind == k.alias {
             let expanded = self.factory.expand_alias(ty)?;
@@ -213,7 +235,7 @@ impl<'a> Builder<'a> {
                 let bot = self.factory.steep.base(k.bot);
                 self.object_shape_as(proc_class, Some(ty), bot)?
             };
-            return Ok(Some(self.proc_shape(ty, &shape)));
+            return self.proc_shape(ty, &shape).map(Some);
         }
         if kind == k.tuple {
             return self.tuple_shape(ty).map(Some);
@@ -236,15 +258,83 @@ impl<'a> Builder<'a> {
             };
             return Ok(self
                 .self_shape(bound, &config)?
-                .map(|shape| shape.subst(s, Some(ty), &mut self.factory.steep)));
+                .map(|shape| self.shape_subst(&shape, s, Some(ty))));
         }
-        if kind == k.union || kind == k.intersection || kind == k.boolean || self.is_logic(kind) {
-            return Err(NEEDS_SUBTYPING.to_string());
+        if kind == k.union {
+            return self.raw_union_shape(ty, config);
+        }
+        if kind == k.intersection {
+            let mut shapes = Vec::new();
+            for member in self.factory.steep.kids(ty).to_vec() {
+                match self.cached_raw_shape(member, config)? {
+                    Some(shape) => shapes.push(shape),
+                    None => return Ok(None),
+                }
+            }
+            return self.intersection_shape(ty, &shapes).map(Some);
+        }
+        if kind == k.boolean || self.is_logic(kind) {
+            return self.boolean_shape(ty, Some(ty)).map(Some);
         }
         Ok(None)
     }
 
-    fn is_logic(&self, kind: Symbol) -> bool {
+    /// The union branch of `raw_shape`: literals grouped under the class
+    /// they are instances of, so `1 | 2` reads as one `Integer`.
+    fn raw_union_shape(&mut self, ty: TypeId, config: &Config) -> Res<Option<Shape>> {
+        let mut groups: Vec<(Option<TypeId>, Vec<TypeId>)> = Vec::new();
+        for member in self.factory.steep.kids(ty).to_vec() {
+            let key = if self.factory.steep.kind(member) == self.factory.steep.k.literal {
+                Some(self.literal_back_type(member))
+            } else {
+                None
+            };
+            match groups.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, members)) => members.push(member),
+                None => groups.push((key, vec![member])),
+            }
+        }
+        let mut shapes = Vec::new();
+        for (key, members) in groups {
+            match key {
+                Some(back) => {
+                    let union = self.factory.steep.union(&members);
+                    let shape = self.object_shape(&self.name_of(back))?;
+                    let mut s = self.class_subst(back)?;
+                    s.self_type = Some(union);
+                    shapes.push(self.shape_subst(&shape, s, Some(union)));
+                }
+                None => {
+                    for member in members {
+                        match self.cached_raw_shape(member, config)? {
+                            Some(shape) => shapes.push(shape),
+                            None => return Ok(None),
+                        }
+                    }
+                }
+            }
+        }
+        let key = self.factory.steep.equality_key(ty);
+        if let Some(shape) = self.union_shapes.get(&key) {
+            return Ok(Some(shape.clone()));
+        }
+        let shape = self.union_shape(ty, &shapes)?;
+        self.union_shapes.insert(key, shape.clone());
+        Ok(Some(shape))
+    }
+
+    /// `bool` and the `Logic` types: `true | false`, read with `self_type`.
+    fn boolean_shape(&mut self, ty: TypeId, self_type: Option<TypeId>) -> Res<Shape> {
+        let bot = self.factory.steep.base(self.factory.steep.k.bot);
+        let mut shapes = Vec::new();
+        for class in ["::TrueClass", "::FalseClass"] {
+            let instance = self.instance_of(class, &[]);
+            shapes.push(self.object_shape_as(instance, self_type, bot)?);
+        }
+        self.union_shape(ty, &shapes)
+    }
+
+    pub(crate) fn is_logic(&self, kind: Symbol) -> bool {
         let k = self.factory.steep.k;
         [
             k.receiver_is_arg,
@@ -258,7 +348,7 @@ impl<'a> Builder<'a> {
     }
 
     /// `object_shape(instance.name).subst(class_subst(instance).update(self_type:), type:)`.
-    fn object_shape_as(
+    pub(crate) fn object_shape_as(
         &mut self,
         instance: TypeId,
         self_type: Option<TypeId>,
@@ -267,7 +357,7 @@ impl<'a> Builder<'a> {
         let shape = self.object_shape(&self.name_of(instance))?;
         let mut s = self.class_subst(instance)?;
         s.self_type = self_type;
-        Ok(shape.subst(s, Some(ty), &mut self.factory.steep))
+        Ok(self.shape_subst(&shape, s, Some(ty)))
     }
 
     /// `Builder#self_shape`.
@@ -281,7 +371,7 @@ impl<'a> Builder<'a> {
             let shape = self.singleton_shape(&self.name_of(ty))?;
             let mut s = self.class_subst(ty)?;
             s.self_type = None;
-            return Ok(Some(shape.subst(s, None, &mut self.factory.steep)));
+            return Ok(Some(self.shape_subst(&shape, s, None)));
         }
         if kind == k.name_instance {
             let shape = self.object_shape(&self.name_of(ty))?;
@@ -289,12 +379,12 @@ impl<'a> Builder<'a> {
             s.self_type = None;
             let app = self.app_subst(ty);
             let s = s.merge(&app, false, &mut self.factory.steep)?;
-            return Ok(Some(shape.subst(s, Some(ty), &mut self.factory.steep)));
+            return Ok(Some(self.shape_subst(&shape, s, Some(ty))));
         }
         if kind == k.interface {
             let shape = self.object_shape(&self.name_of(ty))?;
             let app = self.app_subst(ty);
-            return Ok(Some(shape.subst(app, Some(ty), &mut self.factory.steep)));
+            return Ok(Some(self.shape_subst(&shape, app, Some(ty))));
         }
         if kind == k.literal {
             let back = self.literal_back_type(ty);
@@ -306,7 +396,7 @@ impl<'a> Builder<'a> {
                 let bot = self.factory.steep.base(k.bot);
                 self.object_shape_as(proc_class, None, bot)?
             };
-            return Ok(Some(self.proc_shape(ty, &shape)));
+            return self.proc_shape(ty, &shape).map(Some);
         }
         if kind == k.var {
             let Some(&bound) = config.variable_bounds.get(&self.factory.steep.atom(ty)) else {
@@ -316,14 +406,28 @@ impl<'a> Builder<'a> {
                 .self_shape(bound, config)?
                 .map(|shape| shape.update(ty)));
         }
-        if kind == k.union || kind == k.intersection || kind == k.boolean {
-            return Err(NEEDS_SUBTYPING.to_string());
+        if kind == k.boolean {
+            return self.boolean_shape(ty, None).map(Some);
+        }
+        if kind == k.union || kind == k.intersection {
+            let mut shapes = Vec::new();
+            for member in self.factory.steep.kids(ty).to_vec() {
+                match self.self_shape(member, config)? {
+                    Some(shape) => shapes.push(shape),
+                    None => return Ok(None),
+                }
+            }
+            return if kind == k.union {
+                self.union_shape(ty, &shapes).map(Some)
+            } else {
+                self.intersection_shape(ty, &shapes).map(Some)
+            };
         }
         self.raw_shape(ty, config)
     }
 
     /// The class `type.back_type` names for a literal.
-    fn literal_back_type(&mut self, literal: TypeId) -> TypeId {
+    pub(crate) fn literal_back_type(&mut self, literal: TypeId) -> TypeId {
         let steep = &self.factory.steep;
         let atom = steep.types.text(steep.atom(literal));
         let class = match atom.split_at(2).0 {
@@ -357,7 +461,7 @@ impl<'a> Builder<'a> {
     }
 
     /// `Builder#class_subst`.
-    fn class_subst(&mut self, ty: TypeId) -> Res<Substitution> {
+    pub(crate) fn class_subst(&mut self, ty: TypeId) -> Res<Substitution> {
         let kind = self.factory.steep.kind(ty);
         let k = self.factory.steep.k;
         let module_type = if kind == k.singleton {
@@ -511,6 +615,9 @@ impl<'a> Builder<'a> {
             defs: Rc::from([MethodDef {
                 defined_in: def.defined_in().clone(),
                 implemented_in: def.implemented_in().cloned(),
+                rbs_type: def.ty(),
+                member: def.member_id(),
+                origin: def.identity(),
             }]),
         }
     }
@@ -659,9 +766,8 @@ impl<'a> Builder<'a> {
     }
 
     fn entry_with(&mut self, shape: &Shape, name: &str, first: Vec<Overload>) -> Res<Entry> {
-        let existing = shape
-            .methods
-            .get(name, &mut self.factory.steep)
+        let existing = self
+            .entry(&shape.methods, name)?
             .ok_or_else(|| format!("no {name} to extend"))?;
         let mut overloads = first;
         overloads.extend(existing.overloads.iter().cloned());
@@ -685,7 +791,7 @@ impl<'a> Builder<'a> {
         let array = self.instance_of("::Array", &[element_type]);
         let array_shape = self.collection_shape(array, tuple)?;
         let mut shape = Shape::new(tuple, true);
-        shape.methods.merge(&array_shape.methods);
+        self.merge_methods(&mut shape.methods, &array_shape.methods)?;
 
         let mut aref = Vec::new();
         let mut update = Vec::new();
@@ -737,7 +843,7 @@ impl<'a> Builder<'a> {
         s.self_type = Some(self_type);
         let app = self.app_subst(collection);
         let s = s.merge(&app, false, &mut self.factory.steep)?;
-        Ok(shape.subst(s, None, &mut self.factory.steep))
+        Ok(self.shape_subst(&shape, s, None))
     }
 
     /// `Builder#record_shape`.
@@ -763,7 +869,7 @@ impl<'a> Builder<'a> {
         let hash = self.instance_of("::Hash", &[all_key_type, all_value_type]);
         let hash_shape = self.collection_shape(hash, record)?;
         let mut shape = Shape::new(record, true);
-        shape.methods.merge(&hash_shape.methods);
+        self.merge_methods(&mut shape.methods, &hash_shape.methods)?;
 
         let (mut aref, mut update, mut fetch) = (Vec::new(), Vec::new(), Vec::new());
         let nil = self.factory.steep.base(self.factory.steep.k.nil);
@@ -792,9 +898,9 @@ impl<'a> Builder<'a> {
     }
 
     /// `Builder#proc_shape`: `[]` and `call` take the proc's own function.
-    fn proc_shape(&mut self, proc: TypeId, proc_class_shape: &Shape) -> Shape {
+    fn proc_shape(&mut self, proc: TypeId, proc_class_shape: &Shape) -> Res<Shape> {
         let mut shape = Shape::new(proc, true);
-        shape.methods.merge(&proc_class_shape.methods);
+        self.merge_methods(&mut shape.methods, &proc_class_shape.methods)?;
         let steep = &self.factory.steep;
         let function = steep.kids(proc)[0];
         let has_block = steep.types.text(steep.atom(proc)).starts_with('1');
@@ -810,7 +916,7 @@ impl<'a> Builder<'a> {
                 },
             );
         }
-        shape
+        Ok(shape)
     }
 }
 
@@ -833,7 +939,7 @@ mod tests {
 
     fn method(builder: &mut Builder<'_>, ty: TypeId, name: &str) -> Vec<String> {
         let shape = builder.shape(ty, &Config::default()).unwrap().unwrap();
-        let entry = shape.methods.get(name, &mut builder.factory.steep).unwrap();
+        let entry = builder.entry(&shape.methods, name).unwrap().unwrap();
         entry
             .overloads
             .iter()

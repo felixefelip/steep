@@ -102,6 +102,7 @@ pub struct Steep {
     pub types: Types,
     pub k: Kinds,
     equality: HashMap<TypeId, TypeId>,
+    pub(crate) fresh: u64,
 }
 
 impl Default for Steep {
@@ -118,6 +119,7 @@ impl Steep {
             types,
             k,
             equality: HashMap::new(),
+            fresh: 0,
         }
     }
 
@@ -476,7 +478,7 @@ impl Steep {
 
     /// `each_child`: a proc's are its function's and its block's types and
     /// its self type's children, not the self type itself.
-    fn each_child(&self, id: TypeId) -> Vec<TypeId> {
+    pub fn each_child(&self, id: TypeId) -> Vec<TypeId> {
         let kind = self.kind(id);
         let k = &self.k;
         if kind == k.proc {
