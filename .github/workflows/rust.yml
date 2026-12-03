@@ -88,6 +88,11 @@ jobs:
       run: bundle exec ruby rust/scripts/canonical_definitions.rb . tmp/differential/definitions.tsv 1
     - name: Definitions match, and fail where RBS's do
       run: ./target/release/definitions_check ../tmp/differential/resolved.tsv ../tmp/differential/definitions.tsv 1
+    - name: Record every definition's types as Steep's Factory reads them, and its alias expansions
+      working-directory: .
+      run: bundle exec ruby rust/scripts/steep_factory.rb . tmp/differential/factory.tsv 1
+    - name: Factory matches
+      run: ./target/release/factory_check ../tmp/differential/resolved.tsv ../tmp/differential/factory.tsv 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |
