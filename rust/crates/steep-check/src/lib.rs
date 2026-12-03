@@ -19,6 +19,7 @@ pub mod logic;
 pub mod method_context;
 pub mod object_states;
 pub mod record;
+mod record_fold;
 pub mod reflection;
 mod send;
 pub mod shape;

@@ -85,8 +85,127 @@ pub fn fold(
             ))
         }
         "::Kernel#respond_to?" => responds_to(factory, index, receiver, arguments),
+        "::Class#allocate" => {
+            let steep = &factory.steep;
+            if !arguments.is_empty() || steep.kind(receiver) != steep.k.singleton {
+                return None;
+            }
+            let name = steep.types.text(steep.atom(receiver)).to_string();
+            Some(factory.instance_type(&name))
+        }
+        "::Module#equal?" => {
+            let steep = &factory.steep;
+            let [other] = arguments else { return None };
+            let singleton = |t: TypeId| steep.kind(t) == steep.k.singleton;
+            if !singleton(receiver) || !singleton(*other) {
+                return None;
+            }
+            let same = steep.atom(receiver) == steep.atom(*other);
+            Some(literal(factory, &format!("b:{same}")))
+        }
+        "::Module#singleton_class?" => {
+            let steep = &factory.steep;
+            (arguments.is_empty() && steep.kind(receiver) == steep.k.singleton)
+                .then(|| literal(factory, "b:false"))
+        }
+        "::Module#const_set" => each_member(factory, receiver, |factory, member| {
+            const_set(factory, member, arguments)
+        }),
         _ => None,
     }
+}
+
+/// `each_member`: the union of what `fold` answers for each member of a
+/// union receiver, or `None` where one declines.
+fn each_member(
+    factory: &mut Factory,
+    receiver: TypeId,
+    mut fold: impl FnMut(&mut Factory, TypeId) -> Option<TypeId>,
+) -> Option<TypeId> {
+    let members = if factory.steep.kind(receiver) == factory.steep.k.union {
+        factory.steep.kids(receiver).to_vec()
+    } else {
+        vec![receiver]
+    };
+    let answers = members
+        .into_iter()
+        .map(|member| fold(factory, member))
+        .collect::<Option<Vec<_>>>()?;
+    Some(factory.steep.union(&answers))
+}
+
+/// A constant name Ruby accepts: `\A[A-Z]\w*\z`.
+pub(crate) fn constant_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(|c| c.is_ascii_uppercase())
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// A `Symbol` or `String` literal's text.
+fn symbol_or_string(factory: &Factory, ty: TypeId) -> Option<(char, String)> {
+    let steep = &factory.steep;
+    if steep.kind(ty) != steep.k.literal {
+        return None;
+    }
+    let (tag, rest) = steep.types.text(steep.atom(ty)).split_once(':')?;
+    let tag = match tag {
+        "y" => 'y',
+        "s" => 's',
+        _ => return None,
+    };
+    Some((
+        tag,
+        String::from_utf8_lossy(&crate::literal::unescape(rest)).into_owned(),
+    ))
+}
+
+/// `CONST_SET` on one member: the class a constant of that name declares,
+/// where the value is the kind of module it declares.
+fn const_set(factory: &mut Factory, member: TypeId, arguments: &[TypeId]) -> Option<TypeId> {
+    let [name, value] = arguments else {
+        return None;
+    };
+    let steep = &factory.steep;
+    if steep.kind(member) != steep.k.singleton {
+        return None;
+    }
+    let (_, name) = symbol_or_string(factory, *name)?;
+    if !constant_name(&name) {
+        return None;
+    }
+    let constant = format!("{}::{name}", steep.types.text(steep.atom(member)));
+    if steep.kind(*value) != steep.k.name_instance {
+        return None;
+    }
+    let env = factory.builder.env();
+    let declared = match steep.types.text(steep.atom(*value)) {
+        "::Module" => env.alias_target(&constant).is_none() && env.is_module(&constant),
+        "::Class" => env.is_class(&constant),
+        _ => false,
+    };
+    declared.then(|| {
+        let k = factory.steep.k.singleton;
+        factory.steep.intern(k, &constant, &[])
+    })
+}
+
+/// `self_and_descendants`: the class a body is written in, or any subclass
+/// of it.
+pub fn self_and_descendants(
+    factory: &mut Factory,
+    index: &DescendantIndex,
+    self_type: TypeId,
+) -> Option<TypeId> {
+    let classes = respondents(factory, index, self_type)?;
+    if !classes.iter().all(|(_, singleton)| *singleton) {
+        return None;
+    }
+    let k = factory.steep.k.singleton;
+    let members: Vec<TypeId> = classes
+        .iter()
+        .map(|(name, _)| factory.steep.intern(k, name, &[]))
+        .collect();
+    Some(factory.steep.union(&members))
 }
 
 /// `literal_method_name`: one `Symbol` or `String` literal.
@@ -227,4 +346,134 @@ fn responds_to(
     }
     let answer = answer?;
     Some(literal(factory, if answer { "b:true" } else { "b:false" }))
+}
+
+impl crate::construction::Construction<'_, '_> {
+    /// `Constants.constant_named` on each member: `const_get` of a literal
+    /// name, as `Receiver::Name` is typed, plus the toplevel for the first
+    /// segment, a `"A::B"` or `"::A"` path and `inherit: false`.
+    pub(crate) fn const_get(
+        &mut self,
+        receiver: TypeId,
+        arguments: &[TypeId],
+    ) -> steep_rbs::definition::Res<Option<TypeId>> {
+        let steep = &self.builder.factory.steep;
+        let members = if steep.kind(receiver) == steep.k.union {
+            steep.kids(receiver).to_vec()
+        } else {
+            vec![receiver]
+        };
+        let mut answers = Vec::new();
+        for member in members {
+            match self.constant_named(member, arguments)? {
+                Some(answer) => answers.push(answer),
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(self.builder.factory.steep.union(&answers)))
+    }
+
+    fn constant_named(
+        &mut self,
+        receiver: TypeId,
+        arguments: &[TypeId],
+    ) -> steep_rbs::definition::Res<Option<TypeId>> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(receiver) != steep.k.singleton || !(1..=2).contains(&arguments.len()) {
+            return Ok(None);
+        }
+        if steep.kind(arguments[0]) != steep.k.literal {
+            return Ok(None);
+        }
+        let inherit = match arguments.get(1) {
+            None => Some(true),
+            Some(&flag) if steep.kind(flag) == steep.k.literal => {
+                Some(steep.types.text(steep.atom(flag)) != "b:false")
+            }
+            Some(&flag) if steep.kind(flag) == steep.k.nil => Some(false),
+            Some(_) => None,
+        };
+        let mut owner = steep.types.text(steep.atom(receiver)).to_string();
+        let segments: Vec<String> = match symbol_or_string(&self.builder.factory, arguments[0]) {
+            Some(('y', name)) => vec![name],
+            Some((_, path)) => {
+                if path.starts_with("::") {
+                    owner = "::Object".to_string();
+                }
+                path.trim_start_matches("::")
+                    .split("::")
+                    .map(str::to_string)
+                    .collect()
+            }
+            None => return Ok(None),
+        };
+        if !segments.iter().all(|s| constant_name(s)) {
+            return Ok(None);
+        }
+        let mut found: Option<TypeId> = None;
+        for (index, segment) in segments.iter().enumerate() {
+            if let Some(ty) = found {
+                let steep = &self.builder.factory.steep;
+                if steep.kind(ty) != steep.k.singleton {
+                    return Ok(None);
+                }
+                owner = steep.types.text(steep.atom(ty)).to_string();
+            }
+            let Some(constant) = self.child_constant(&owner, segment, inherit, index == 0)? else {
+                return Ok(None);
+            };
+            found = Some(self.builder.factory.ty(constant.ty));
+        }
+        Ok(found)
+    }
+
+    /// `Constants.child_constant`: `inherit` is `None` for one no literal
+    /// fixes.
+    fn child_constant(
+        &mut self,
+        owner: &str,
+        name: &str,
+        inherit: Option<bool>,
+        toplevel: bool,
+    ) -> steep_rbs::definition::Res<Option<steep_rbs::constant_resolver::Constant>> {
+        let owner = self
+            .builder
+            .factory
+            .builder
+            .env()
+            .normalize_module_name(owner)
+            .unwrap_or_else(|| owner.to_string());
+        let own = self
+            .resolver
+            .borrow()
+            .table_children(&owner)
+            .and_then(|table| table.get(name).cloned().flatten());
+        if own.is_some() || inherit != Some(true) {
+            return Ok(own);
+        }
+        let rbs = &mut self.builder.factory.builder;
+        let found = self
+            .resolver
+            .borrow_mut()
+            .resolve_child(rbs, &owner, name)?;
+        if found.is_some() || !toplevel || !self.reaches_toplevel(&owner) {
+            return Ok(found);
+        }
+        if let Some(top) = self.resolver.borrow().toplevel(name).cloned() {
+            return Ok(Some(top));
+        }
+        let rbs = &mut self.builder.factory.builder;
+        self.resolver
+            .borrow_mut()
+            .resolve_child(rbs, "::Object", name)
+    }
+
+    fn reaches_toplevel(&mut self, owner: &str) -> bool {
+        let rbs = &mut self.builder.factory.builder;
+        if rbs.env().is_module(owner) && rbs.env().alias_target(owner).is_none() {
+            return true;
+        }
+        rbs.instance_ancestor_names(owner)
+            .is_some_and(|names| names.iter().any(|n| &**n == "::Object"))
+    }
 }

@@ -244,7 +244,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Specializations::Arguments.written_record`, with nothing vouched for.
-    fn written_record(&mut self, node: &Tree) -> Option<TypeId> {
+    pub(crate) fn written_record(&mut self, node: &Tree) -> Option<TypeId> {
         if node.kind != "hash" {
             return None;
         }
@@ -358,7 +358,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.record_value?`.
-    fn record_value(&self, ty: TypeId) -> bool {
+    pub(crate) fn record_value(&self, ty: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.union {

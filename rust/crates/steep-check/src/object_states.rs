@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 use crate::held_locals::HeldLocals;
 use crate::local_assignments::sym;
 use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
@@ -187,8 +187,36 @@ impl Construction<'_, '_> {
         if self.typing.borrow().call_of(node).is_some() {
             self.followed(&ctx, node)?;
         }
+        let ctx = self.named_by(ctx, node, arguments);
         let ctx = self.handed_back(ctx, arguments)?;
         self.answer_taken(ctx, node)
+    }
+
+    /// `Constants.named_by`: `const_set` answers the object it was handed,
+    /// so a local holding it holds, from here on, the class it now names.
+    fn named_by(&mut self, ctx: Context, node: &Tree, arguments: &[&Tree]) -> Context {
+        let typing = self.typing.borrow();
+        let Some(call) = typing.call_of(node) else {
+            return ctx;
+        };
+        if call.kind != crate::construction::CallKind::Typed
+            || call.key.as_deref() != Some("::Module#const_set")
+            || !self.is_kind(call.return_type, |k| k.singleton)
+        {
+            return ctx;
+        }
+        let returned = call.return_type;
+        drop(typing);
+        match arguments.get(1).filter(|value| value.kind == "lvar") {
+            Some(value) => match sym(value.children.first()) {
+                Some(name) => {
+                    let env = ctx.env.refine_types(&[(name, returned)], &[], &[]);
+                    ctx.with_env(env)
+                }
+                None => ctx,
+            },
+            None => ctx,
+        }
     }
 
     /// `HashMutation.held_local?`.
@@ -253,7 +281,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.followed_local?`, with no specialization running.
-    fn followed_local(&mut self, ctx: &Context, name: &str) -> bool {
+    pub(crate) fn followed_local(&mut self, ctx: &Context, name: &str) -> bool {
         let Some(method) = ctx.method.clone() else {
             return false;
         };
@@ -338,9 +366,11 @@ impl Construction<'_, '_> {
             .iter()
             .map(|(n, (t, _))| (n.clone(), *t))
             .collect();
+        let mut ctx = ctx;
         for (name, ty) in locals {
             if self.nested_in(ty) && self.followed_local(&ctx, &name) {
-                return Err(format!("{UNSUPPORTED} `forgotten nested record`"));
+                let flat = self.flatten(ty);
+                ctx = refine_local(ctx, &name, flat, &mut self.builder.factory.steep);
             }
         }
         Ok(ctx)
@@ -356,7 +386,7 @@ impl Construction<'_, '_> {
             && steep.kids(ty).iter().any(|&t| self.record_in(t))
     }
 
-    fn nested_in(&self, ty: TypeId) -> bool {
+    pub(crate) fn nested_in(&self, ty: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.record {
@@ -373,7 +403,12 @@ impl Construction<'_, '_> {
 }
 
 /// `ObjectStates.refine_local`.
-fn refine_local(ctx: Context, name: &str, ty: TypeId, steep: &mut crate::types::Steep) -> Context {
+pub(crate) fn refine_local(
+    ctx: Context,
+    name: &str,
+    ty: TypeId,
+    steep: &mut crate::types::Steep,
+) -> Context {
     if ctx
         .env
         .name(name)
