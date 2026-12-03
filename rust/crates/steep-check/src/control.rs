@@ -334,3 +334,134 @@ impl Construction<'_, '_> {
         self.builder.factory.steep.intern(k, "b:false", &[])
     }
 }
+
+impl Construction<'_, '_> {
+    /// `check(node, type)`: the node synthesized under `type`, and whether
+    /// it fits; a node that does not is typed as `type`.
+    fn check_node(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<(Pair, bool)> {
+        let (actual, after) = self.synthesize(ctx, node, Some(ty), false)?;
+        if self.check_relation(ctx, actual, ty)?.failure() {
+            return Ok(((ty, after), false));
+        }
+        Ok(((actual, after), true))
+    }
+
+    /// `when :return`.
+    pub(crate) fn synthesize_return(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let method_return = match &ctx.method {
+            Some(method) => Some(self.builder.factory.expand_alias(method.return_type)?),
+            None => None,
+        };
+        let values: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
+        let (value_type, constr) = match values.as_slice() {
+            [] => (self.base_of(|k| k.nil), ctx.clone()),
+            [value] => self.synthesize(ctx, value, method_return, false)?,
+            _ => {
+                return Err(format!(
+                    "{} a `return` of several values",
+                    crate::construction::UNSUPPORTED
+                ))
+            }
+        };
+        if let (Some(expected), Some(method)) = (method_return, &ctx.method) {
+            if !self.is_kind(expected, |k| k.void)
+                && self
+                    .check_relation(&constr, value_type, expected)?
+                    .failure()
+            {
+                let class = if method.name.ends_with('=') {
+                    "Ruby::SetterReturnTypeMismatch"
+                } else {
+                    "Ruby::ReturnTypeMismatch"
+                };
+                self.typing.borrow_mut().add_error(class, node);
+            }
+        }
+        let bot = self.base_of(|k| k.bot);
+        self.typing.borrow_mut().add_typing(node, bot);
+        Ok((bot, constr))
+    }
+
+    /// `when :break`.
+    pub(crate) fn synthesize_break(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let value = node.node(0);
+        match ctx.break_context {
+            Some((break_type, _)) => match value {
+                Some(value) => {
+                    let (_, fits) = self.check_node(ctx, value, break_type)?;
+                    if !fits {
+                        self.typing
+                            .borrow_mut()
+                            .add_error("Ruby::BreakTypeMismatch", node);
+                    }
+                }
+                None => {
+                    if !self.is_kind(break_type, |k| k.bot) {
+                        let nil = self.base_of(|k| k.nil);
+                        if self.check_relation(ctx, nil, break_type)?.failure() {
+                            self.typing
+                                .borrow_mut()
+                                .add_error("Ruby::ImplicitBreakValueMismatch", node);
+                        }
+                    }
+                }
+            },
+            None => {
+                if let Some(value) = value {
+                    self.synthesize(ctx, value, None, false)?;
+                }
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnexpectedJump", node);
+            }
+        }
+        let bot = self.base_of(|k| k.bot);
+        self.typing.borrow_mut().add_typing(node, bot);
+        Ok((bot, ctx.clone()))
+    }
+
+    /// `when :next`.
+    pub(crate) fn synthesize_next(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let value = node.node(0);
+        match ctx.break_context {
+            Some((_, Some(next_type))) => {
+                let next_type = self
+                    .builder
+                    .factory
+                    .deep_expand_alias(next_type)?
+                    .unwrap_or(next_type);
+                let fits = match value {
+                    Some(value) => self.check_node(ctx, value, next_type)?.1,
+                    None => {
+                        let nil = self.base_of(|k| k.nil);
+                        self.check_relation(ctx, nil, next_type)?.success()
+                    }
+                };
+                if !fits {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::BreakTypeMismatch", node);
+                }
+            }
+            Some((_, None)) => {
+                if let Some(value) = value {
+                    self.synthesize(ctx, value, None, false)?;
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::UnexpectedJumpValue", node);
+                }
+            }
+            None => {
+                if let Some(value) = value {
+                    self.synthesize(ctx, value, None, false)?;
+                }
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnexpectedJump", node);
+            }
+        }
+        let bot = self.base_of(|k| k.bot);
+        self.typing.borrow_mut().add_typing(node, bot);
+        Ok((bot, ctx.clone()))
+    }
+}

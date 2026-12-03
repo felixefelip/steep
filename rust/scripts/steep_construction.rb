@@ -38,7 +38,7 @@ require "steep"
 require_relative "env_canon"
 
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
-          def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or].to_set.freeze
+          def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
 # block passes and argument forwarding.
@@ -131,6 +131,8 @@ class ConstructionWriter < EnvCanon::Writer
     lines << "J #{resolver_context(module_context&.nesting)}"
     lines << "AM #{constr.annotations.method_type_annotations.keys.map { EnvCanon.name(_1) }.join(" ")}"
     lines << "BB #{optional(context.block_context&.body_type)}"
+    break_context = context.break_context
+    lines << (break_context ? "BC #{type(break_context.break_type)} #{optional(break_context.next_type)}" : "BC -")
     lines << "MG #{module_context&.class_name ? EnvCanon.name(module_context.class_name.to_s) : "-"}"
     definition = module_context&.instance_definition
     lines << "MD #{definition ? "#{EnvCanon.name(definition.type_name.to_s)} #{definition.class_type? ? "singleton" : "instance"}" : "-"}"

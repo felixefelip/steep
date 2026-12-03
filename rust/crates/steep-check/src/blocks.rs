@@ -295,6 +295,8 @@ impl Construction<'_, '_> {
         block_hint: Option<&Block>,
         self_hint: Option<TypeId>,
         implicit_reopen: bool,
+        next_type: Option<TypeId>,
+        node_type_hint: Option<TypeId>,
     ) -> Res<Context> {
         let annots = self.annotations_of(ctx, block.node)?;
         let any = self.base_of(|k| k.any);
@@ -427,10 +429,19 @@ impl Construction<'_, '_> {
         if self.is_kind(self_type, |k| k.self_type) {
             self_type = ctx.self_type();
         }
+        let any = self.base_of(|k| k.any);
+        let break_type = match (node_type_hint, annots.break_type) {
+            (Some(hint), Some(annotated)) => {
+                Some(self.builder.factory.steep.union(&[hint, annotated]))
+            }
+            (hint, None) => hint,
+            (None, annotated) => annotated,
+        };
         Ok(Context {
             env: Rc::new(env),
             self_type,
             block_body_type: annots.block_type,
+            break_context: Some((break_type.unwrap_or(any), Some(next_type.unwrap_or(any)))),
             ..module
         })
     }
@@ -471,7 +482,7 @@ impl Construction<'_, '_> {
         let annots = self.annotations_of(ctx, block.node)?;
         let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
-        let mut constr = self.for_block(ctx, block, &params, None, None, None, true)?;
+        let mut constr = self.for_block(ctx, block, &params, None, None, None, true, None, None)?;
         for param in params.ordered() {
             constr = self
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
@@ -622,6 +633,8 @@ impl Construction<'_, '_> {
             None,
             method_block.self_type,
             true,
+            Some(method_block.function.return_type),
+            Some(method_type.function.return_type),
         )?;
         self.typing.borrow_mut().new_child();
         let result = self.given_block_body(
@@ -1268,6 +1281,8 @@ impl Construction<'_, '_> {
             block_hint.as_ref(),
             self_hint,
             false,
+            return_hint,
+            None,
         )?;
         for param in params.ordered() {
             constr = self

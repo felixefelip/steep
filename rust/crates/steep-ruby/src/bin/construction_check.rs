@@ -49,6 +49,7 @@ struct Query {
     class_name: Option<String>,
     annotated_methods: Vec<String>,
     block_body_type: String,
+    break_context: Option<(String, String)>,
     instance_definition: Option<(String, bool)>,
     checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
@@ -111,6 +112,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 class_name: None,
                 annotated_methods: Vec::new(),
                 block_body_type: "-".to_string(),
+                break_context: None,
                 instance_definition: None,
                 checker_bounds: Vec::new(),
                 decided: Vec::new(),
@@ -167,6 +169,9 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             }
             ("AM", _) => query.annotated_methods = f[1..].iter().map(|n| unescape(n)).collect(),
             ("BB", _) => query.block_body_type = f[1].to_string(),
+            ("BC", _) => {
+                query.break_context = (f[1] != "-").then(|| (f[1].to_string(), f[2].to_string()))
+            }
             ("MG", _) => query.class_name = (f[1] != "-").then(|| unescape(f[1])),
             ("MD", _) => {
                 query.instance_definition =
@@ -279,6 +284,10 @@ fn replay(
         class_name: query.class_name.as_deref().map(Rc::from),
         annotated_methods: Rc::from(query.annotated_methods.clone()),
         block_body_type: r.optional(&query.block_body_type),
+        break_context: query
+            .break_context
+            .as_ref()
+            .map(|(b, n)| (r.ty(b), r.optional(n))),
         instance_definition: query
             .instance_definition
             .as_ref()

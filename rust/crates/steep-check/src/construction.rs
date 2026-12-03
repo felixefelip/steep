@@ -331,6 +331,9 @@ pub struct Context {
     /// `block_context.body_type`: what a `@type block:` annotation says the
     /// block's body is.
     pub block_body_type: Option<TypeId>,
+    /// `break_context`: the type a `break` hands the call, and a `next` the
+    /// block, where the code is inside one.
+    pub break_context: Option<(TypeId, Option<TypeId>)>,
 }
 
 impl Context {
@@ -673,6 +676,13 @@ impl Construction<'_, '_> {
             "block" => self.synthesize_block_call(ctx, node, hint),
             "if" => self.synthesize_if(ctx, node, hint),
             "and" | "or" => self.synthesize_and_or(ctx, node, hint, condition),
+            "return" => self.synthesize_return(ctx, node),
+            "break" => self.synthesize_break(ctx, node),
+            "next" => self.synthesize_next(ctx, node),
+            "retry" => {
+                let bot = self.base_of(|k| k.bot);
+                Ok(self.add_typing(node, bot, ctx.clone()))
+            }
             "procarg0" => self.synthesize_procarg0(ctx, node),
             "def" => self.synthesize_def(ctx, node, hint),
             "defs" => self.synthesize_defs(ctx, node, hint),
