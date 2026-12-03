@@ -10,6 +10,7 @@ pub mod construction;
 pub mod differential;
 pub mod factory;
 pub mod fold;
+mod hash;
 pub mod held_locals;
 pub mod iface;
 pub mod literal;

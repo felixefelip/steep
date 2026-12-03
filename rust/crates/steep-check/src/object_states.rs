@@ -16,7 +16,7 @@ use crate::held_locals::HeldLocals;
 use crate::local_assignments::sym;
 use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
 
-const READS: &[&str] = &[
+pub(crate) const READS: &[&str] = &[
     "::Hash#[]",
     "::Hash#key?",
     "::Hash#has_key?",
@@ -69,7 +69,7 @@ const READS: &[&str] = &[
     "::BasicObject#equal?",
     "::BasicObject#__id__",
 ];
-const WRITES: &[&str] = &[
+pub(crate) const WRITES: &[&str] = &[
     "::Hash#[]=",
     "::Hash#store",
     "::Hash#clear",

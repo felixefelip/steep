@@ -532,6 +532,7 @@ impl Construction<'_, '_> {
             }
             "casgn" => self.synthesize_casgn(ctx, node),
             "send" => self.type_send(ctx, node, hint),
+            "hash" | "kwargs" => self.synthesize_hash(ctx, node, hint),
             other => Err(format!("{UNSUPPORTED} `{other}`")),
         }
     }

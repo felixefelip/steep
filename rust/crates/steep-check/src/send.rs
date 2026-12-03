@@ -9,7 +9,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
-use crate::construction::{CallKind, CallRecord, Construction, Context, Pair};
+use crate::construction::{CallKind, CallRecord, Construction, Context, Pair, UNSUPPORTED};
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, Overload};
 use crate::subtyping::{Constraints, Variance};
@@ -184,6 +184,14 @@ impl Construction<'_, '_> {
         method_name: &str,
         private: bool,
     ) -> Res<(TypeId, Context)> {
+        if self.is_kind(receiver_type, |k| k.tuple) {
+            // `ArrayMutation.widen_receiver` widens a tuple only where a
+            // specialization handed it in (`CollectionMutation.entered_with?`).
+            return Ok((receiver_type, ctx.clone()));
+        }
+        if self.is_kind(receiver_type, |k| k.record) {
+            return self.widen_record(ctx, receiver, receiver_type, method_name, private);
+        }
         let widened = self.widen_string(receiver_type);
         if widened == receiver_type {
             return Ok((receiver_type, ctx.clone()));
@@ -206,6 +214,69 @@ impl Construction<'_, '_> {
             widened,
             env.map_or_else(|| ctx.clone(), |env| ctx.with_env(env)),
         ))
+    }
+
+    /// `HashMutation.widen_record`, for a call with no block on a flat
+    /// record a local holds: a call that may change it leaves the local an
+    /// unknown hash.
+    fn widen_record(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        private: bool,
+    ) -> Res<(TypeId, Context)> {
+        let any = self.base_of(|k| k.any);
+        let k = self.builder.factory.steep.k.name_instance;
+        let hash = self.builder.factory.steep.intern(k, "::Hash", &[any, any]);
+        let keys = self.method_keys(ctx, hash, method_name, private)?;
+        if self.nested_record(receiver_type) {
+            return Err(format!("{UNSUPPORTED} `HashMutation.consumed`"));
+        }
+        let only =
+            |list: &[&str]| !keys.is_empty() && keys.iter().all(|key| list.contains(&key.as_str()));
+        if only(crate::object_states::READS) {
+            return Ok((receiver_type, ctx.clone()));
+        }
+        if receiver.kind != "lvar" {
+            return Err(format!(
+                "{UNSUPPORTED} `HashMutation.widen_record` on `{}`",
+                receiver.kind
+            ));
+        }
+        if only(crate::object_states::WRITES) {
+            return Ok((hash, ctx.clone()));
+        }
+        let name = sym(receiver.children.first()).ok_or("local name")?;
+        if ctx
+            .env
+            .name(&name)
+            .is_some_and(|current| self.builder.factory.steep.same(current, hash))
+        {
+            return Ok((hash, ctx.clone()));
+        }
+        let lvar = Tree {
+            kind: "lvar",
+            children: vec![Child::Sym(name.as_bytes().to_vec())],
+            loc: None,
+        };
+        let env = ctx
+            .env
+            .invalidate_pure_node(&lvar)
+            .refine_types(&[(name, hash)], &[], &[]);
+        Ok((hash, ctx.with_env(env)))
+    }
+
+    fn nested_record(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        steep.kind(ty) == steep.k.record
+            && steep.kids(ty).iter().any(|&field| {
+                steep
+                    .kids(field)
+                    .iter()
+                    .any(|&v| steep.kind(v) == steep.k.record)
+            })
     }
 
     /// `StringMutation.widen`: each `String` literal member to `String`.
@@ -244,7 +315,19 @@ impl Construction<'_, '_> {
         private: bool,
     ) -> Res<Vec<String>> {
         let string = self.instance("::String");
-        let Some(shape) = self.calculate_interface(ctx, string, private)? else {
+        self.method_keys(ctx, string, method_name, private)
+    }
+
+    /// `MethodIdentity.keys`: the method keys `method_name` resolves to on
+    /// `ty`.
+    pub(crate) fn method_keys(
+        &mut self,
+        ctx: &Context,
+        ty: TypeId,
+        method_name: &str,
+        private: bool,
+    ) -> Res<Vec<String>> {
+        let Some(shape) = self.calculate_interface(ctx, ty, private)? else {
             return Ok(Vec::new());
         };
         let Some(entry) = self.builder.entry(&shape.methods, method_name)? else {
@@ -1138,7 +1221,14 @@ impl Construction<'_, '_> {
     fn type_check_untyped_args(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Context> {
         let mut ctx = ctx.clone();
         for arg in arguments {
-            ctx = self.synthesize(&ctx, arg, None, false)?.1;
+            ctx = if arg.kind == "kwargs" {
+                match self.type_hash_record(&ctx, arg, None)? {
+                    Some((_, next)) => next,
+                    None => self.type_hash(&ctx, arg, None)?.1,
+                }
+            } else {
+                self.synthesize(&ctx, arg, None, false)?.1
+            };
         }
         Ok(ctx)
     }
@@ -1155,17 +1245,11 @@ impl Construction<'_, '_> {
         errors: &mut Vec<(&'static str, *const Tree)>,
     ) -> Res<Context> {
         let mut constr = ctx.clone();
-        let mut arity = Vec::new();
+        let mut arity: Vec<(&'static str, *const Tree)> = Vec::new();
         let positional = positional_args(arguments, params);
         let mut index = 0;
-        let mut exhausted = false;
         for arg in positional {
-            let param = if exhausted {
-                None
-            } else {
-                params.positionals.get(index).copied()
-            };
-            match param {
+            match params.positionals.get(index).copied() {
                 Some((pos, ty)) => {
                     if pos != Pos::Rest {
                         index += 1;
@@ -1174,18 +1258,96 @@ impl Construction<'_, '_> {
                 }
                 None => {
                     constr = self.synthesize(&constr, arg, None, false)?.1;
-                    arity.push(("Ruby::UnexpectedPositionalArgument", arg as *const Tree));
+                    if arg.kind == "kwargs" {
+                        for pair in arg.children.iter().filter_map(|c| match c {
+                            Child::Node(t) if t.kind == "pair" => Some(t),
+                            _ => None,
+                        }) {
+                            arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
+                        }
+                    } else {
+                        arity.push(("Ruby::UnexpectedPositionalArgument", arg as *const Tree));
+                    }
                 }
             }
         }
-        if !exhausted {
-            if let Some(&(Pos::Required, _)) = params.positionals.get(index) {
-                arity.push(("Ruby::InsufficientPositionalArguments", node as *const Tree));
-                exhausted = true;
-            }
+        if let Some(&(Pos::Required, _)) = params.positionals.get(index) {
+            arity.push(("Ruby::InsufficientPositionalArguments", node as *const Tree));
         }
-        let _ = exhausted;
-        if !params.keywords.requireds.is_empty() {
+        let keywords = &params.keywords;
+        let takes_keywords = !keywords.requireds.is_empty()
+            || !keywords.optionals.is_empty()
+            || keywords.rest.is_some();
+        let kwarg_nodes: Vec<&Tree> = if takes_keywords {
+            arguments
+                .iter()
+                .find(|a| a.kind == "kwargs")
+                .map(|kwargs| {
+                    kwargs
+                        .children
+                        .iter()
+                        .filter_map(|c| match c {
+                            Child::Node(t) => Some(t),
+                            _ => None,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let mut consumed: Vec<String> = Vec::new();
+        for pair in kwarg_nodes {
+            if pair.kind != "pair" {
+                return Err(format!("{UNSUPPORTED} `{}`", pair.kind));
+            }
+            let key_node = pair.node(0).ok_or("keyword")?;
+            let value_node = pair.node(1).ok_or("keyword value")?;
+            if key_node.kind != "sym" {
+                if !keywords.requireds.is_empty()
+                    || !keywords.optionals.is_empty()
+                    || keywords.rest.is_some()
+                {
+                    return Err(format!("{UNSUPPORTED} `non-symbol keyword`"));
+                }
+                arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
+                constr = self.synthesize(&constr, key_node, None, false)?.1;
+                constr = self.synthesize(&constr, value_node, None, false)?.1;
+                continue;
+            }
+            let key = sym(key_node.children.first()).ok_or("keyword name")?;
+            let steep = &self.builder.factory.steep;
+            let declared = keywords
+                .requireds
+                .iter()
+                .chain(&keywords.optionals)
+                .find(|(name, _)| steep.types.text(*name) == key)
+                .map(|&(_, t)| t);
+            let (key_type, value_type) = match (declared, keywords.rest) {
+                (Some(t), _) => {
+                    let atom = format!("y:{}", crate::literal::escape(key.as_bytes()));
+                    let k = self.builder.factory.steep.k.literal;
+                    (self.builder.factory.steep.intern(k, &atom, &[]), t)
+                }
+                (None, Some(rest)) => (self.instance("::Symbol"), rest),
+                (None, None) => {
+                    arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
+                    constr = self.synthesize(&constr, key_node, None, false)?.1;
+                    constr = self.synthesize(&constr, value_node, None, false)?.1;
+                    continue;
+                }
+            };
+            consumed.push(key);
+            constr = self.type_check_argument(&constr, key_node, key_type, constraints, errors)?;
+            constr =
+                self.type_check_argument(&constr, value_node, value_type, constraints, errors)?;
+        }
+        let steep = &self.builder.factory.steep;
+        let missing = keywords
+            .requireds
+            .iter()
+            .any(|(name, _)| !consumed.iter().any(|c| c == steep.types.text(*name)));
+        if missing {
             arity.push(("Ruby::InsufficientKeywordArguments", node as *const Tree));
         }
         errors.extend(arity);

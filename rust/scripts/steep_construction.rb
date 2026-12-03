@@ -19,6 +19,7 @@
 #   N <node> <hint|-> <condition 0|1>
 #   F <n>                                           how many fresh variables `Var.fresh_name` made before it
 #   C <self type> <instance type> <module type>     the context
+#   A <var> <upper bound|->                         the bounds the checker holds when it starts
 #   M <def node> <method name>                      the method context, when there is one
 #   Y <condition node> <type>                       its `if` conditions typed true, false or nil
 #   H <call node> <method key>                      its typed calls' method keys
@@ -36,12 +37,12 @@
 require "steep"
 require_relative "env_canon"
 
-KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send].to_set.freeze
+KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
-# keyword arguments, block passes and argument forwarding.
+# block passes and argument forwarding.
 UNCOVERED_METHODS = %i[send __send__ public_send block_given? []=].to_set.freeze
-UNCOVERED_ARGUMENTS = %i[splat kwsplat kwargs block_pass forwarded_args].to_set.freeze
+UNCOVERED_ARGUMENTS = %i[splat kwsplat block_pass forwarded_args].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
   def file(source)
@@ -68,6 +69,9 @@ class ConstructionWriter < EnvCanon::Writer
   # The method context and its typing facts, taken before the call runs.
   def take_facts(constr)
     @facts = []
+    constr.checker.variable_upper_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
+      @facts << "A #{EnvCanon.name(name)} #{optional(bound)}"
+    end
     method_context = constr.context.method_context
     def_node = method_context&.node
     return unless def_node && index(def_node)
