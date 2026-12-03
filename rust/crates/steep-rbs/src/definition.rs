@@ -181,6 +181,24 @@ impl Param {
     pub fn name(&self) -> Symbol {
         self.name
     }
+
+    /// `:covariant`, `:contravariant` or `:invariant`.
+    pub fn variance(&self) -> &'static str {
+        match self.variance {
+            Variance::Invariant => "invariant",
+            Variance::Covariant => "covariant",
+            Variance::Contravariant => "contravariant",
+        }
+    }
+}
+
+/// One ancestor a class or module names directly: a class, module or
+/// interface applied to its arguments, or a class's singleton.
+#[derive(Clone, Debug)]
+pub struct DirectAncestor {
+    pub name: Name,
+    pub args: Vec<TypeId>,
+    pub singleton: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1057,6 +1075,7 @@ impl Methods {
 
 pub struct TypeDef {
     ty: TypeId,
+    identity: u64,
     defined_in: Name,
     implemented_in: Option<Name>,
     member: Rc<Member>,
@@ -1070,9 +1089,41 @@ pub enum MemberKind {
     Attr,
 }
 
+thread_local! {
+    static FRESH_IDENTITY: std::cell::Cell<u64> = const { std::cell::Cell::new(1 << 62) };
+}
+
+/// A method type built anew, as an `RBS::MethodType` object is.
+fn fresh_identity() -> u64 {
+    FRESH_IDENTITY.with(|next| {
+        let identity = next.get();
+        next.set(identity + 1);
+        identity
+    })
+}
+
+/// The method type a member's overload is written as.
+fn member_identity(member: &Rc<Member>, index: usize) -> u64 {
+    (Rc::as_ptr(member) as *const () as u64)
+        .wrapping_mul(64)
+        .wrapping_add(index as u64)
+}
+
+/// Whether `MethodType#sub(subst)` returns the method type itself: the
+/// substitution is empty once the method's own type parameters are left out.
+fn keeps_identity(subst: &Subst, ty: TypeId, types: &Types) -> bool {
+    subst.without(&bound_names(types, ty)).is_empty()
+}
+
 impl TypeDef {
     pub fn ty(&self) -> TypeId {
         self.ty
+    }
+
+    /// Which `RBS::MethodType` object Ruby holds for this type: copies and
+    /// substitutions that leave it alone share it.
+    pub fn identity(&self) -> u64 {
+        self.identity
     }
 
     pub fn defined_in(&self) -> &Name {
@@ -1081,6 +1132,11 @@ impl TypeDef {
 
     pub fn implemented_in(&self) -> Option<&Name> {
         self.implemented_in.as_ref()
+    }
+
+    /// Which member this is, by identity.
+    pub fn member_id(&self) -> usize {
+        Rc::as_ptr(&self.member) as *const () as usize
     }
 
     pub fn member_kind(&self) -> MemberKind {
@@ -1122,6 +1178,11 @@ impl Method {
                 .defs
                 .iter()
                 .map(|d| TypeDef {
+                    identity: if keeps_identity(subst, d.ty, types) {
+                        d.identity
+                    } else {
+                        fresh_identity()
+                    },
                     ty: subst.sub(d.ty, kinds, types),
                     defined_in: d.defined_in.clone(),
                     implemented_in: d.implemented_in.clone(),
@@ -1434,6 +1495,49 @@ impl<'a> Builder<'a> {
             .iter()
             .find(|decl| decl.super_class.is_some())
             .unwrap_or(&entry.decls[0])
+    }
+
+    /// The ancestors a class or module names directly, in the order
+    /// `Subtyping::Check#each_ancestor` (instance) or
+    /// `OneAncestors#each_ancestor` (singleton) yields them.
+    pub fn direct_ancestors(&mut self, type_name: &Name, singleton: bool) -> Vec<DirectAncestor> {
+        let one = if singleton {
+            self.one_singleton_ancestors(type_name)
+        } else {
+            self.one_instance_ancestors(type_name)
+        };
+        let applied = |list: &Vec<(Name, Vec<TypeId>)>| -> Vec<DirectAncestor> {
+            list.iter()
+                .map(|(name, args)| DirectAncestor {
+                    name: name.clone(),
+                    args: args.clone(),
+                    singleton: false,
+                })
+                .collect()
+        };
+        let mut out = Vec::new();
+        match &one.super_class {
+            Some(Ancestor::Instance(name, args)) => out.push(DirectAncestor {
+                name: name.clone(),
+                args: args.clone(),
+                singleton: false,
+            }),
+            Some(Ancestor::Singleton(name)) => out.push(DirectAncestor {
+                name: name.clone(),
+                args: Vec::new(),
+                singleton: true,
+            }),
+            None => {}
+        }
+        if singleton {
+            out.extend(applied(&one.self_types));
+        }
+        out.extend(applied(&one.included_modules));
+        out.extend(applied(&one.included_interfaces));
+        out.extend(applied(&one.prepended_modules));
+        out.extend(applied(&one.extended_modules));
+        out.extend(applied(&one.extended_interfaces));
+        out
     }
 
     fn one_instance_ancestors(&mut self, type_name: &Name) -> Rc<OneAncestors> {
@@ -2025,6 +2129,7 @@ impl<'a> Builder<'a> {
                         .defs
                         .iter()
                         .map(|d| TypeDef {
+                            identity: d.identity,
                             ty: d.ty,
                             defined_in: defined_in.clone(),
                             implemented_in: implemented_in.cloned(),
@@ -2054,7 +2159,13 @@ impl<'a> Builder<'a> {
                 let defs = overloads
                     .iter()
                     .zip(overload_annotations)
-                    .map(|(&o, annotations)| TypeDef {
+                    .enumerate()
+                    .map(|(index, (&o, annotations))| TypeDef {
+                        identity: if keeps_identity(subst, o, self.types) {
+                            member_identity(&member, index)
+                        } else {
+                            fresh_identity()
+                        },
                         ty: self.sub(subst, o),
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
@@ -2090,6 +2201,7 @@ impl<'a> Builder<'a> {
                 let method_type = self.attr_method_type(attr_name, setter, attr_type);
                 Method {
                     defs: vec![TypeDef {
+                        identity: fresh_identity(),
                         ty: method_type,
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
@@ -2111,6 +2223,7 @@ impl<'a> Builder<'a> {
                         .defs
                         .iter()
                         .map(|d| TypeDef {
+                            identity: d.identity,
                             ty: d.ty,
                             defined_in: d.defined_in.clone(),
                             implemented_in: implemented_in.cloned(),
@@ -2134,11 +2247,19 @@ impl<'a> Builder<'a> {
             else {
                 unreachable!()
             };
-            for (&overload, annotations) in overloads.iter().zip(overload_annotations).rev() {
+            for (index, (&overload, annotations)) in
+                overloads.iter().zip(overload_annotations).enumerate().rev()
+            {
+                let identity = if keeps_identity(subst, overload, self.types) {
+                    member_identity(overloading, index)
+                } else {
+                    fresh_identity()
+                };
                 let ty = self.sub(subst, overload);
                 method.defs.insert(
                     0,
                     TypeDef {
+                        identity,
                         ty,
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
@@ -2616,6 +2737,7 @@ impl<'a> Builder<'a> {
                         .defs
                         .iter()
                         .map(|d| TypeDef {
+                            identity: fresh_identity(),
                             ty: self.typed_new_type(&type_name, d.ty),
                             defined_in: d.defined_in.clone(),
                             implemented_in: d.implemented_in.clone(),
@@ -2639,6 +2761,7 @@ impl<'a> Builder<'a> {
                                 .defs
                                 .iter()
                                 .map(|d| TypeDef {
+                                    identity: d.identity,
                                     ty: d.ty,
                                     defined_in: d.defined_in.clone(),
                                     implemented_in: d.implemented_in.clone(),

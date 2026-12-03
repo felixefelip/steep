@@ -549,6 +549,38 @@ impl<'a> Factory<'a> {
         Ok(Some(ty))
     }
 
+    /// `Factory#normalize_type`: every class name in `ty` through its alias.
+    pub fn normalize_type(&mut self, ty: TypeId) -> Option<TypeId> {
+        let kind = self.steep.kind(ty);
+        let k = self.steep.k;
+        let kids = self.steep.kids(ty).to_vec();
+        let mut normalized = Vec::with_capacity(kids.len());
+        for kid in kids.iter().copied() {
+            normalized.push(self.normalize_type(kid)?);
+        }
+        if kind == k.union {
+            return Some(self.steep.union(&normalized));
+        }
+        if kind == k.intersection {
+            return Some(self.steep.intersection(&normalized));
+        }
+        let atom = if kind == k.name_instance || kind == k.singleton {
+            let name = self.steep.types.text(self.steep.atom(ty)).to_string();
+            let normalized_name = self
+                .builder
+                .env()
+                .normalize_module_name(&name)
+                .unwrap_or(name);
+            self.steep.types.symbol(&normalized_name)
+        } else {
+            self.steep.atom(ty)
+        };
+        if atom == self.steep.atom(ty) && normalized == kids {
+            return Some(ty);
+        }
+        Some(self.steep.types.intern(kind, atom, &normalized))
+    }
+
     /// `Alias[name, [params as variables]]`, read from RBS: the type an alias
     /// declaration names inside its own body.
     pub fn declared_alias(&mut self, name: &str) -> Option<TypeId> {
