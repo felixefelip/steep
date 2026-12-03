@@ -104,7 +104,8 @@ jobs:
         (find lib test -name '*.rb'; bundle exec ruby -e 'puts Gem.loaded_specs.values.flat_map { |s| Dir[File.join(s.full_gem_path, "lib/**/*.rb")] }') | sort -u > tmp/differential/ruby_files.txt
         bundle exec ruby rust/scripts/ruby_trees.rb tmp/differential/ruby_files.txt tmp/differential/trees.tsv 0
     - name: Trees match
-      run: ./target/release/trees_check ../tmp/differential/trees.tsv 1
+      working-directory: .
+      run: ./rust/target/release/trees_check tmp/differential/trees.tsv 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |
