@@ -56,11 +56,10 @@ class ConstructionWriter < EnvCanon::Writer
     walk.(source.node) if source.node
   end
 
-  # Not covered yet: annotations (`Source#annotations`), destructured block
-  # parameters, and the default block of `Hash.new`.
+  # Not covered yet: destructured block parameters, and the default block of
+  # `Hash.new`.
   def covered?(node)
     return false unless KINDS.include?(node.type)
-    return false unless (@source.mapping[node] || []).empty?
     return false if node.type == :procarg0 && node.children.size > 1
     if node.type == :block
       receiver, name = node.children[0].children
@@ -130,6 +129,8 @@ class ConstructionWriter < EnvCanon::Writer
     lines.concat(@facts)
     lines << "K #{resolver_context(context.type_env.constant_env.context)}"
     lines << "J #{resolver_context(module_context&.nesting)}"
+    lines << "AM #{constr.annotations.method_type_annotations.keys.map { EnvCanon.name(_1) }.join(" ")}"
+    lines << "BB #{optional(context.block_context&.body_type)}"
     lines << "MG #{module_context&.class_name ? EnvCanon.name(module_context.class_name.to_s) : "-"}"
     definition = module_context&.instance_definition
     lines << "MD #{definition ? "#{EnvCanon.name(definition.type_name.to_s)} #{definition.class_type? ? "singleton" : "instance"}" : "-"}"

@@ -430,9 +430,10 @@ impl Construction<'_, '_> {
     ) -> Res<(Context, MethodParams)> {
         let except_name = definition.as_ref().map(|(name, _)| name.clone());
         let definition = definition.map(|(_, definition)| definition);
-        if self.source.annotated.contains(&(node as Id)) {
-            return Err(format!("{UNSUPPORTED} method annotations"));
+        if ctx.annotated_methods.iter().any(|m| m == name) {
+            return Err(format!("{UNSUPPORTED} a method type annotation"));
         }
+        let annots = self.annotations_of(ctx, node)?;
         let method_type = definition
             .as_ref()
             .and_then(|definition| self.definition_method_type(definition, name));
@@ -443,6 +444,17 @@ impl Construction<'_, '_> {
                 "Ruby::MethodDefinitionInUndeclaredModule"
             };
             self.typing.borrow_mut().add_error(class, node);
+        }
+
+        if let (Some(annotated), Some(method_type)) = (annots.return_type, &method_type) {
+            if self
+                .check_relation(ctx, annotated, method_type.function.return_type)?
+                .failure()
+            {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::MethodReturnTypeAnnotationMismatch", node);
+            }
         }
 
         let mut upper_bounds = ctx.upper_bounds.clone();
@@ -466,9 +478,9 @@ impl Construction<'_, '_> {
         };
 
         let any = self.base_of(|k| k.any);
-        let return_type = method_type
-            .as_ref()
-            .map(|t| t.function.return_type)
+        let return_type = annots
+            .return_type
+            .or(method_type.as_ref().map(|t| t.function.return_type))
             .unwrap_or(any);
         let method_context = Rc::new(MethodContext {
             node,
@@ -492,13 +504,32 @@ impl Construction<'_, '_> {
         let mut env: TypeEnv = (*ctx.env).clone();
         env.pure_calls.clear();
         env.class_states.clear();
-        let env = env.assign_local_variables_pub(&locals);
+        let mut env = env.assign_local_variables_pub(&locals);
+        let mut annotated = Vec::new();
+        for (name, annotated_type) in &annots.vars {
+            if let Some(original) = env.name(name) {
+                let param = params.params.iter().find(|(n, _)| n == name);
+                if let Some((_, param)) = param {
+                    if self
+                        .check_relation(ctx, original, *annotated_type)?
+                        .failure()
+                    {
+                        self.typing
+                            .borrow_mut()
+                            .add_error("Ruby::IncompatibleAnnotation", unsafe { &*param.node });
+                    }
+                }
+            }
+            annotated.push((name.clone(), (*annotated_type, Some(*annotated_type))));
+        }
+        env = env.merge_locals(&annotated);
         let env = self.import_definition_ivars(env, definition.as_deref(), false)?;
         let env = self.import_definition_cvars(env, definition.as_deref())?;
         let env = match self_type {
             Some(self_type) => self.import_self_ivars(env, self_type, except_name.as_deref())?,
             None => env,
         };
+        let env = env.with_ivar_declarations(&annots.ivars, true);
 
         for &(class, error_node) in &params.errors {
             self.typing
@@ -506,7 +537,7 @@ impl Construction<'_, '_> {
                 .add_error(class, unsafe { &*error_node });
         }
 
-        let self_type = match self_type {
+        let self_type = match annots.self_type.or(self_type) {
             Some(self_type) => self_type,
             None => self
                 .builder
@@ -523,6 +554,8 @@ impl Construction<'_, '_> {
             upper_bounds,
             constant_context: ctx.constant_context.clone(),
             nesting: ctx.nesting.clone(),
+            annotated_methods: Rc::from(Vec::<String>::new()),
+            block_body_type: None,
             class_name: ctx.class_name.clone(),
             instance_definition: ctx.instance_definition.clone(),
         };
