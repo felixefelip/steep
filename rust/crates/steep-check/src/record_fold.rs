@@ -234,17 +234,21 @@ impl Construction<'_, '_> {
     }
 
     /// `CollectionMutation.operand_types`.
-    fn operand_types(&mut self, ctx: &Context, arguments: &[&Tree]) -> Option<Vec<TypeId>> {
+    fn operand_types(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Option<Vec<TypeId>>> {
         let mut types = Vec::new();
         for &argument in arguments {
-            let inferred = self.typing.borrow().type_of(argument)?;
-            types.push(self.literal_operand_type(ctx, Some(argument), inferred));
+            let Some(inferred) = self.typing.borrow().type_of(argument) else {
+                return Ok(None);
+            };
+            types.push(self.literal_operand_type(ctx, Some(argument), inferred)?);
         }
-        Some(types)
+        Ok(Some(types))
     }
 
-    fn first_operand(&mut self, ctx: &Context, arguments: &[&Tree]) -> Option<TypeId> {
-        self.operand_types(ctx, arguments)?.first().copied()
+    fn first_operand(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Option<TypeId>> {
+        Ok(self
+            .operand_types(ctx, arguments)?
+            .and_then(|types| types.first().copied()))
     }
 
     /// `HashMutation.left_by_arguments`.
@@ -274,7 +278,7 @@ impl Construction<'_, '_> {
         if !only(keys, KEY_QUERY) || arguments.len() != 1 {
             return Ok(None);
         }
-        let operand = self.first_operand(ctx, arguments);
+        let operand = self.first_operand(ctx, arguments)?;
         let Some(key) = self.record_key(operand)? else {
             return Ok(None);
         };
@@ -354,7 +358,7 @@ impl Construction<'_, '_> {
         fields: Fields,
         arguments: &[&Tree],
     ) -> Res<Option<Fields>> {
-        let Some(removed) = self.operand_types(ctx, arguments) else {
+        let Some(removed) = self.operand_types(ctx, arguments)? else {
             return Ok(None);
         };
         let mut names = Vec::new();
@@ -385,7 +389,7 @@ impl Construction<'_, '_> {
                 return Ok(None);
             }
             let operands: Vec<&Tree> = crate::local_assignments::nodes(pair).collect();
-            let Some(types) = self.operand_types(ctx, &operands) else {
+            let Some(types) = self.operand_types(ctx, &operands)? else {
                 return Ok(None);
             };
             let value = types.get(1).and_then(|&v| self.storable_value(v));
@@ -427,7 +431,7 @@ impl Construction<'_, '_> {
         if !only(keys, KEY_READ) || arguments.len() != 1 {
             return Ok((ty, ctx));
         }
-        let operand = self.first_operand(&ctx, arguments);
+        let operand = self.first_operand(&ctx, arguments)?;
         let Some(key) = self.read_key(operand)? else {
             return Ok((ty, ctx));
         };
@@ -456,7 +460,7 @@ impl Construction<'_, '_> {
         if arguments.len() != 1 {
             return Ok(None);
         }
-        let operand = self.first_operand(ctx, arguments);
+        let operand = self.first_operand(ctx, arguments)?;
         let Some(key) = self.read_key(operand)? else {
             return Ok(None);
         };
@@ -474,7 +478,7 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         ty: TypeId,
     ) -> Res<Pair> {
-        let key = self.first_operand(&ctx, arguments);
+        let key = self.first_operand(&ctx, arguments)?;
         if key.is_some_and(|k| self.is_kind(k, |k| k.literal)) {
             return Ok((ty, ctx));
         }
@@ -731,7 +735,7 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         fresh_value: Option<TypeId>,
     ) -> Res<Option<TypeId>> {
-        let operands = self.operand_types(ctx, arguments);
+        let operands = self.operand_types(ctx, arguments)?;
         let value = fresh_value.or_else(|| {
             operands
                 .as_ref()
@@ -758,7 +762,7 @@ impl Construction<'_, '_> {
         if arguments.len() != 1 {
             return Ok((None, None));
         }
-        let operand = self.first_operand(ctx, arguments);
+        let operand = self.first_operand(ctx, arguments)?;
         let Some(key) = self.record_key(operand)? else {
             return Ok((None, None));
         };

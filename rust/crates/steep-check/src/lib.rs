@@ -4,9 +4,13 @@
 //! annotations), and `TypeEnv` with the `LogicTypeInterpreter` that narrows
 //! it.
 
+pub mod accumulators;
 pub mod annotation;
 pub mod builder;
+pub mod collection_readers;
+pub mod constants;
 pub mod construction;
+pub mod contents;
 pub mod differential;
 pub mod factory;
 pub mod fold;

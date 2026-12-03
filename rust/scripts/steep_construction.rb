@@ -69,6 +69,15 @@ class ConstructionWriter < EnvCanon::Writer
   # The method context and its typing facts, taken before the call runs.
   def take_facts(constr)
     @facts = []
+    @facts_unrecordable = false
+    take_method_facts(constr)
+  rescue RuntimeError => e
+    raise unless e.message.start_with?("unexpected type")
+
+    @facts_unrecordable = true
+  end
+
+  def take_method_facts(constr)
     constr.checker.variable_upper_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
       @facts << "A #{EnvCanon.name(name)} #{optional(bound)}"
     end
@@ -78,6 +87,8 @@ class ConstructionWriter < EnvCanon::Writer
 
     @facts << "M #{index(def_node)} #{EnvCanon.name(method_context.name)}"
     @facts.concat(method_facts(def_node, constr.typing))
+    @facts.concat(accumulator_facts(def_node, constr.typing, constr.source.accumulators))
+    @facts.concat(constant_facts(def_node, constr.typing, constr.source.constants))
   end
 
   def query(constr, node, hint, condition, errors_before, pair, path)
@@ -91,6 +102,8 @@ class ConstructionWriter < EnvCanon::Writer
   end
 
   def query_text(constr, node, hint, condition, errors_before, pair, path)
+    raise "unexpected type in a fact" if @facts_unrecordable
+
     reset_logic_envs
     context = constr.context
     lines = ["N #{index(node)} #{optional(hint)} #{condition ? 1 : 0}"]
@@ -143,6 +156,105 @@ class ConstructionWriter < EnvCanon::Writer
       end
     end
     facts
+  end
+
+  # What `Accumulators::Contents` reads of `typing` for the entries of the
+  # method's accumulators: the recorded type of each pushed value (`AV`), the
+  # arm each conditional took (`AA`), what the checker vouched for a call or a
+  # `map!` block (`AU`), and the passes each loop made (`AI`, with each pass's
+  # record as `AP` lines).
+  def accumulator_facts(def_node, typing, analysis)
+    inside = {}.compare_by_identity
+    each_node(def_node) { inside[_1] = true }
+    entries = []
+    [analysis.at_reads, analysis.at_args, analysis.loops].each do |table|
+      table.each { |node, elements| entries.concat(elements) if inside[node] }
+    end
+    analysis.final.each do |node, locals|
+      locals.each_value { entries.concat(_1) } if inside[node]
+    end
+
+    facts = []
+    seen = {}.compare_by_identity
+    Steep::Accumulators.each_entry(entries) do |entry|
+      next if seen[entry]
+
+      seen[entry] = true
+      case entry
+      when Steep::Accumulators::Branch
+        arm = typing.arm_of(node: entry.node)
+        facts << "AA #{index(entry.node)} #{arm}" if arm
+      when Steep::Accumulators::Loop
+        iteration_facts(index(entry.block).to_s, typing.iterations_of(node: entry.block), facts)
+      when Steep::Accumulators::Built
+        vouched_fact(entry.node, typing, facts)
+      when Steep::Accumulators::Mapped
+        vouched_fact(entry.block, typing, facts)
+      when Steep::Accumulators::Spliced
+        recorded_fact(entry.node, typing, facts)
+      when Parser::AST::Node
+        recorded_fact(entry, typing, facts)
+      end
+    end
+    facts
+  end
+
+  # What `literal_operand_type` reads of `typing` for a read of a constant
+  # written once (`Source#constants`): the name the read resolved to (`CR`),
+  # the type of the initializer and of each of its elements (`AV`).
+  def constant_facts(def_node, typing, constants)
+    facts = []
+    each_node(def_node) do |node|
+      entry = constants[node] or next
+      initializer = entry[0]
+      name = typing.source_index.reference(constant_node: node)
+      facts << "CR #{index(node)} #{EnvCanon.name(name.to_s)}" if name
+      [initializer, *initializer.children.grep(Parser::AST::Node)].each do |value|
+        type = (typing.type_of(node: value) rescue nil)
+        facts << "AV #{index(value)} #{fact_type(type)}" if type
+      end
+    end
+    facts
+  end
+
+  def recorded_fact(node, typing, facts)
+    type = typing.recorded_type_of(node: node)
+    facts << "AV #{index(node)} #{fact_type(type)}" if type
+  end
+
+  # A fact's type, or `!` for one the canonical text has no form for: the
+  # replay fails on it only where it reads it.
+  def fact_type(type)
+    type(type)
+  rescue RuntimeError => e
+    raise unless e.message.start_with?("unexpected type")
+
+    "!"
+  end
+
+  def vouched_fact(node, typing, facts)
+    type = typing.vouched_of(node: node)
+    facts << "AU #{index(node)} #{fact_type(type)}" if type
+  end
+
+  # One loop's passes under `path`: the block's node index, then, for a loop
+  # inside a pass, `.<pass>.<block>`.
+  def iteration_facts(path, passes, facts)
+    facts << "AI #{path} #{passes ? passes.size : "-"}"
+    passes&.each_with_index do |record, pass|
+      record.each do |key, value|
+        case key
+        when Steep::Accumulators::Loop
+          iteration_facts("#{path}.#{pass}.#{index(key.block)}", value, facts)
+        when Steep::Accumulators::Spliced
+          facts << "AP #{path} #{pass} s #{index(key.node)} #{optional(value)}"
+        else
+          kind = key.type == :if ? "a" : "v"
+          text = kind == "a" ? (value || "-") : optional(value)
+          facts << "AP #{path} #{pass} #{kind} #{index(key)} #{text}"
+        end
+      end
+    end
   end
 
   # `nil`, or `[parent, name | false]`, as its levels outermost first.
