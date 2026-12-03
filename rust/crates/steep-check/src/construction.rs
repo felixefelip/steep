@@ -32,6 +32,8 @@ pub struct FileSource<'t> {
     pub accumulators: crate::accumulators::Analysis<'t>,
     /// `Source#constants`.
     pub constants: HashMap<Id, crate::constants::Written<'t>>,
+    /// The nodes `Source#mapping` has annotations for.
+    pub annotated: std::collections::HashSet<Id>,
     /// Each method context's analyses, by its `def` node.
     pub analyses: RefCell<HashMap<Id, Rc<crate::method_context::MethodAnalyses>>>,
     /// Each method context's `HeldIvars`, once built.
@@ -39,12 +41,13 @@ pub struct FileSource<'t> {
 }
 
 impl<'t> FileSource<'t> {
-    pub fn new(tree: &'t Tree) -> FileSource<'t> {
+    pub fn new(tree: &'t Tree, annotated: std::collections::HashSet<Id>) -> FileSource<'t> {
         FileSource {
             tree,
             local_assignments: Analysis::analyze(tree),
             accumulators: crate::accumulators::Analysis::analyze(tree),
             constants: crate::constants::analyze(tree),
+            annotated,
             analyses: RefCell::new(HashMap::new()),
             held_ivars: RefCell::new(HashMap::new()),
         }
@@ -246,6 +249,11 @@ pub struct Context {
     pub constant_context: ContextKey,
     /// `module_context.nesting`.
     pub nesting: Option<ContextKey>,
+    /// `module_context.class_name`.
+    pub class_name: Option<Rc<str>>,
+    /// The name `module_context.instance_definition` was built for, and
+    /// whether it is the singleton's (in `class << self`).
+    pub instance_definition: Option<(Rc<str>, bool)>,
 }
 
 impl Context {
@@ -418,12 +426,12 @@ impl Construction<'_, '_> {
         self.add_typing(node, any, ctx)
     }
 
-    fn cast_lvar(&self, name: &str) -> bool {
+    pub(crate) fn cast_lvar(&self, name: &str) -> bool {
         name == "__any__" || name == "__skip__" || (name == "_" && self.underscore_casts)
     }
 
     /// `TypeConstruction#test_literal_type`.
-    fn test_literal_type(
+    pub(crate) fn test_literal_type(
         &mut self,
         ctx: &Context,
         atom: &str,
@@ -585,6 +593,12 @@ impl Construction<'_, '_> {
                 Ok((ty, ctx))
             }
             "casgn" => self.synthesize_casgn(ctx, node),
+            "def" => self.synthesize_def(ctx, node, hint),
+            "defs" => self.synthesize_defs(ctx, node, hint),
+            "args" => self.synthesize_args(ctx, node),
+            "arg" | "kwarg" | "optarg" | "kwoptarg" | "restarg" | "kwrestarg" => {
+                self.synthesize_param(ctx, node)
+            }
             "send" => self.type_send(ctx, node, hint),
             "hash" | "kwargs" => self.synthesize_hash(ctx, node, hint),
             other => Err(format!("{UNSUPPORTED} `{other}`")),
@@ -813,7 +827,7 @@ impl Construction<'_, '_> {
         Ok((any, ctx.clone(), None))
     }
 
-    fn synthesize_children(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
+    pub(crate) fn synthesize_children(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
         let mut ctx = ctx.clone();
         for child in node.children.iter() {
             if let Child::Node(child) = child {

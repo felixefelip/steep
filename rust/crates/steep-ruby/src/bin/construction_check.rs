@@ -44,7 +44,9 @@ struct Query {
     condition: bool,
     fresh: u64,
     context: Vec<String>,
-    method: Option<(usize, String)>,
+    method: Option<(usize, String, String)>,
+    class_name: Option<String>,
+    instance_definition: Option<(String, bool)>,
     checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
     call_keys: Vec<(usize, String)>,
@@ -101,6 +103,8 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 fresh: 0,
                 context: Vec::new(),
                 method: None,
+                class_name: None,
+                instance_definition: None,
                 checker_bounds: Vec::new(),
                 decided: Vec::new(),
                 call_keys: Vec::new(),
@@ -135,7 +139,14 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             ("A", _) => query
                 .checker_bounds
                 .push((f[1].to_string(), f[2].to_string())),
-            ("M", _) => query.method = Some((f[1].parse().unwrap(), unescape(f[2]))),
+            ("M", _) => {
+                query.method = Some((f[1].parse().unwrap(), unescape(f[2]), f[3..].join(" ")))
+            }
+            ("MG", _) => query.class_name = (f[1] != "-").then(|| unescape(f[1])),
+            ("MD", _) => {
+                query.instance_definition =
+                    (f[1] != "-").then(|| (unescape(f[1]), f[2] == "singleton"))
+            }
             ("Y", _) => query
                 .decided
                 .push((f[1].parse().unwrap(), f[2].to_string())),
@@ -225,12 +236,18 @@ fn replay(
         module_type,
         upper_bounds,
         constant_context: context_key(&query.constant_context),
-        method: query.method.as_ref().map(|(index, name)| {
+        method: query.method.as_ref().map(|(index, name, return_type)| {
             Rc::new(MethodContext {
                 node: nodes[*index] as *const Tree,
                 name: name.clone(),
+                return_type: r.ty(return_type),
             })
         }),
+        class_name: query.class_name.as_deref().map(Rc::from),
+        instance_definition: query
+            .instance_definition
+            .as_ref()
+            .map(|(name, singleton)| (Rc::from(name.as_str()), *singleton)),
         nesting: query.nesting.as_deref().map(context_key),
     };
 
@@ -409,9 +426,15 @@ fn main() {
             let code = fs::read(path).expect("source");
             let parsed = source::parse(&code, path, &mut builder.factory).expect("source");
             let tree = parsed.node.expect("a tree");
-            let file = FileSource::new(&tree);
             let mut nodes = Vec::new();
             preorder(&tree, &mut nodes);
+            let annotated: HashSet<*const Tree> = parsed
+                .mapping
+                .iter()
+                .filter(|(_, annotations)| !annotations.is_empty())
+                .filter_map(|(index, _)| index.map(|i| nodes[i] as *const Tree))
+                .collect();
+            let file = FileSource::new(&tree, annotated);
             for query in &queries[index..end] {
                 if query.skipped {
                     if pass == 0 {

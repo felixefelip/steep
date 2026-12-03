@@ -37,7 +37,8 @@
 require "steep"
 require_relative "env_canon"
 
-KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs].to_set.freeze
+KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
+          def defs args arg optarg restarg kwarg kwoptarg kwrestarg].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
 # block passes and argument forwarding.
@@ -67,10 +68,17 @@ class ConstructionWriter < EnvCanon::Writer
   def index(node) = @index[node]
 
   # The method context and its typing facts, taken before the call runs.
-  def take_facts(constr)
+  def take_facts(constr, node)
     @facts = []
     @facts_unrecordable = false
     take_method_facts(constr)
+    each_node(node) do |child|
+      next unless child.type == :def || child.type == :defs
+
+      @facts.concat(method_facts(child, constr.typing))
+      @facts.concat(accumulator_facts(child, constr.typing, constr.source.accumulators))
+      @facts.concat(constant_facts(child, constr.typing, constr.source.constants))
+    end
   rescue RuntimeError => e
     raise unless e.message.start_with?("unexpected type")
 
@@ -85,7 +93,7 @@ class ConstructionWriter < EnvCanon::Writer
     def_node = method_context&.node
     return unless def_node && index(def_node)
 
-    @facts << "M #{index(def_node)} #{EnvCanon.name(method_context.name)}"
+    @facts << "M #{index(def_node)} #{EnvCanon.name(method_context.name)} #{type(method_context.return_type)}"
     @facts.concat(method_facts(def_node, constr.typing))
     @facts.concat(accumulator_facts(def_node, constr.typing, constr.source.accumulators))
     @facts.concat(constant_facts(def_node, constr.typing, constr.source.constants))
@@ -113,6 +121,9 @@ class ConstructionWriter < EnvCanon::Writer
     lines.concat(@facts)
     lines << "K #{resolver_context(context.type_env.constant_env.context)}"
     lines << "J #{resolver_context(module_context&.nesting)}"
+    lines << "MG #{module_context&.class_name ? EnvCanon.name(module_context.class_name.to_s) : "-"}"
+    definition = module_context&.instance_definition
+    lines << "MD #{definition ? "#{EnvCanon.name(definition.type_name.to_s)} #{definition.class_type? ? "singleton" : "instance"}" : "-"}"
     context.variable_context.upper_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
       lines << "B #{EnvCanon.name(name)} #{type(bound)}"
     end
@@ -309,7 +320,7 @@ Steep::TypeConstruction.prepend(Module.new do
     checker.instance_variable_set(:@cache, Steep::Subtyping::Cache.new)
     errors_before = typing.errors.size
     FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
-    WRITER.take_facts(self)
+    WRITER.take_facts(self, node)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     pair = super
     TIME[0] += Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
+use steep_types::TypeId;
 
 use crate::held_locals::{reassigned_parameters, HeldLocals};
 use crate::local_assignments::{argument_values, nodes, sym};
@@ -19,6 +20,8 @@ const LOOPS: &[&str] = &["while", "until", "while_post", "until_post", "for"];
 pub struct MethodContext {
     pub node: Id,
     pub name: String,
+    /// `annotations.return_type || method_type.type.return_type || untyped`.
+    pub return_type: TypeId,
 }
 
 impl MethodContext {

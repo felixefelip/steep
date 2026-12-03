@@ -2710,6 +2710,9 @@ impl<'a> Builder<'a> {
         if let Some(found) = self.instance_cache.get(&type_name) {
             return Ok(found.clone());
         }
+        if !env.classes.contains_key(&type_name) {
+            return Err(format!("Unknown name for build_instance: {type_name}"));
+        }
         self.instance_ancestors(&type_name);
         let entry = &env.classes[&type_name];
         let one = self.one_instance_ancestors(&type_name);
@@ -2935,6 +2938,9 @@ impl<'a> Builder<'a> {
         let type_name = env.normalize(type_name);
         if let Some(found) = self.singleton_cache.get(&type_name) {
             return Ok(found.clone());
+        }
+        if !env.classes.contains_key(&type_name) {
+            return Err(format!("Unknown name for build_singleton: {type_name}"));
         }
         self.singleton_ancestors(&type_name);
         let entry = &env.classes[&type_name];

@@ -184,6 +184,23 @@ impl Steep {
         }
     }
 
+    pub fn write_proc(&mut self, proc_type: &ProcType) -> TypeId {
+        let mut kids = vec![self.write_function(&proc_type.function)];
+        if let Some(block) = &proc_type.block {
+            kids.push(self.write_block(block));
+        }
+        if let Some(self_type) = proc_type.self_type {
+            kids.push(self_type);
+        }
+        let atom = format!(
+            "{}{}",
+            flag(proc_type.block.is_some()),
+            flag(proc_type.self_type.is_some())
+        );
+        let k = self.k;
+        self.intern(k.proc, &atom, &kids)
+    }
+
     pub fn read_function(&self, id: TypeId) -> Function {
         let kids = self.kids(id);
         if kids.len() == 1 {
@@ -311,6 +328,188 @@ impl Steep {
             types.push(self.base(self.k.nil));
         }
         self.union(&types)
+    }
+
+    // ------------------------------------------------ overload unification ----
+
+    /// `PositionalParams.merge_for_overload`.
+    fn merge_for_overload(
+        &mut self,
+        xs: &[(Pos, TypeId)],
+        ys: &[(Pos, TypeId)],
+    ) -> Vec<(Pos, TypeId)> {
+        use Pos::*;
+        let (x, y) = (xs.first().copied(), ys.first().copied());
+        let xt = xs.get(1..).unwrap_or(&[]).to_vec();
+        let yt = ys.get(1..).unwrap_or(&[]).to_vec();
+        let cons = |pos, ty, mut rest: Vec<(Pos, TypeId)>| {
+            rest.insert(0, (pos, ty));
+            rest
+        };
+        match (x, y) {
+            (Some((Required, a)), Some((Required, b))) => {
+                let ty = self.union_of(&[a, b], false);
+                let rest = self.merge_for_overload(&xt, &yt);
+                cons(Required, ty, rest)
+            }
+            (Some((Required, a)), Some((Optional, b)))
+            | (Some((Optional, a)), Some((Required, b))) => {
+                let ty = self.union_of(&[a, b], true);
+                let rest = self.merge_for_overload(&xt, &yt);
+                cons(Optional, ty, rest)
+            }
+            (Some((Required, a)), Some((Rest, b))) | (Some((Optional, a)), Some((Rest, b))) => {
+                let ty = self.union_of(&[a, b], false);
+                let rest = self.merge_for_overload(&xt, ys);
+                cons(Optional, ty, rest)
+            }
+            (Some((Required, a)), None) => {
+                let ty = self.union_of(&[a], true);
+                let rest = self.merge_for_overload(&xt, &[]);
+                cons(Optional, ty, rest)
+            }
+            (Some((Optional, a)), Some((Optional, b))) => {
+                let ty = self.union_of(&[a, b], false);
+                let rest = self.merge_for_overload(&xt, &yt);
+                cons(Optional, ty, rest)
+            }
+            (Some((Optional, a)), None) => {
+                let rest = self.merge_for_overload(&xt, &[]);
+                cons(Optional, a, rest)
+            }
+            (Some((Rest, a)), Some((Required, b))) | (Some((Rest, a)), Some((Optional, b))) => {
+                let ty = self.union_of(&[a, b], false);
+                let rest = self.merge_for_overload(xs, &yt);
+                cons(Optional, ty, rest)
+            }
+            (Some((Rest, a)), Some((Rest, b))) => {
+                let ty = self.union_of(&[a, b], false);
+                vec![(Rest, ty)]
+            }
+            (Some((Rest, _)), None) => xs.to_vec(),
+            (None, Some((Required, b))) => {
+                let ty = self.union_of(&[b], true);
+                let rest = self.merge_for_overload(&[], &yt);
+                cons(Optional, ty, rest)
+            }
+            (None, Some((Optional, b))) => {
+                let rest = self.merge_for_overload(&[], &yt);
+                cons(Optional, b, rest)
+            }
+            (None, Some((Rest, _))) => ys.to_vec(),
+            (None, None) => Vec::new(),
+        }
+    }
+
+    /// `KeywordParams#+`.
+    fn keywords_plus(&mut self, a: &Keywords, b: &Keywords) -> Keywords {
+        let mut out = Keywords::default();
+        for key in a.all_keys(b) {
+            if let Some(t) = a.required(key) {
+                if let Some(s) = b.required(key) {
+                    let ty = self.union_of(&[t, s], false);
+                    out.requireds.push((key, ty));
+                } else if let Some(s) = b.optional(key).or(b.rest) {
+                    let ty = self.union_of(&[t, s], true);
+                    out.optionals.push((key, ty));
+                } else {
+                    let ty = self.union_of(&[t], true);
+                    out.optionals.push((key, ty));
+                }
+            } else if let Some(t) = a.optional(key) {
+                if let Some(s) = b.required(key) {
+                    let ty = self.union_of(&[t, s], true);
+                    out.optionals.push((key, ty));
+                } else if let Some(s) = b.optional(key).or(b.rest) {
+                    let ty = self.union_of(&[t, s], false);
+                    out.optionals.push((key, ty));
+                } else {
+                    out.optionals.push((key, t));
+                }
+            } else if let Some(t) = a.rest {
+                if let Some(s) = b.required(key) {
+                    let ty = self.union_of(&[t, s], true);
+                    out.optionals.push((key, ty));
+                } else if let Some(s) = b.optional(key) {
+                    let ty = self.union_of(&[t, s], false);
+                    out.optionals.push((key, ty));
+                }
+            } else if let Some(s) = b.required(key) {
+                let ty = self.union_of(&[s], true);
+                out.optionals.push((key, ty));
+            } else if let Some(s) = b.optional(key) {
+                out.optionals.push((key, s));
+            }
+        }
+        out.rest = match (a.rest, b.rest) {
+            (Some(x), Some(y)) => Some(self.union_of(&[x, y], false)),
+            (x, y) => x.or(y),
+        };
+        out
+    }
+
+    /// `Params#+`.
+    pub fn params_plus(&mut self, a: &Params, b: &Params) -> Params {
+        let positionals = self.merge_for_overload(&a.positionals, &b.positionals);
+        let keywords = self.keywords_plus(&a.keywords, &b.keywords);
+        Params {
+            positionals,
+            keywords,
+        }
+    }
+
+    /// `Block#+`.
+    fn block_plus(&mut self, a: &Block, b: &Block) -> Block {
+        let params = match (&a.function.params, &b.function.params) {
+            (Some(x), Some(y)) => Some(self.params_plus(x, y)),
+            _ => None,
+        };
+        let return_type = self.union_of(&[a.function.return_type, b.function.return_type], false);
+        let selves: Vec<TypeId> = [a.self_type, b.self_type].into_iter().flatten().collect();
+        Block {
+            function: Function {
+                params,
+                return_type,
+            },
+            optional: a.optional || b.optional,
+            self_type: (!selves.is_empty()).then(|| self.union_of(&selves, false)),
+        }
+    }
+
+    /// `MethodType#+` (`unify_overload`): one method type that accepts what
+    /// either does.
+    pub fn unify_overload(&mut self, a: &MethodType, b: &MethodType) -> MethodType {
+        let (params_a, sa) = self.rename(&a.type_params);
+        let (params_b, sb) = self.rename(&b.type_params);
+        let a = self.instantiate(a, &sa);
+        let b = self.instantiate(b, &sb);
+        let mut type_params = params_a;
+        type_params.extend(params_b);
+        let block = match (&a.block, &b.block) {
+            (Some(x), Some(y)) => Some(self.block_plus(x, y)),
+            (Some(x), None) => Some(Block {
+                optional: true,
+                ..x.clone()
+            }),
+            (None, Some(y)) => Some(Block {
+                optional: true,
+                ..y.clone()
+            }),
+            (None, None) => None,
+        };
+        let params = match (&a.function.params, &b.function.params) {
+            (Some(x), Some(y)) => Some(self.params_plus(x, y)),
+            _ => None,
+        };
+        let return_type = self.union_of(&[a.function.return_type, b.function.return_type], false);
+        MethodType {
+            type_params,
+            function: Function {
+                params,
+                return_type,
+            },
+            block,
+        }
     }
 
     // ------------------------------------------------- positional merges ----
