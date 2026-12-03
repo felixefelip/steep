@@ -288,7 +288,11 @@ impl crate::logic::LogicTyping for Typing {
     }
 
     fn logic_call_of(&self, node: Id) -> Option<crate::logic::Call> {
-        let call = self.layers.iter().rev().find_map(|layer| layer.calls.get(&node))?;
+        let call = self
+            .layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.calls.get(&node))?;
         (call.kind == CallKind::Typed).then(|| crate::logic::Call {
             method_name: call.method_name.clone(),
             return_type: call.return_type,
