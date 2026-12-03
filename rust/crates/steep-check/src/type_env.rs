@@ -205,6 +205,31 @@ impl TypeEnv {
     }
 
     /// `TypeEnv#assign_local_variables`.
+    pub fn assign_local_variables_pub(&self, assignments: &[(String, TypeId)]) -> TypeEnv {
+        self.assign_local_variables(assignments)
+    }
+
+    /// `TypeEnv#with_instance_variable_declarations`: what it does not pass
+    /// on (the refined self) is dropped.
+    pub fn with_ivar_declarations(&self, types: &[(String, TypeId)], merge: bool) -> TypeEnv {
+        let mut env = self.clone();
+        let mut declared = if merge {
+            (*self.declared_ivars).clone()
+        } else {
+            BTreeMap::new()
+        };
+        if !merge {
+            env.ivars.clear();
+        }
+        for (name, ty) in types {
+            env.ivars.insert(name.clone(), *ty);
+            declared.insert(name.clone(), *ty);
+        }
+        env.declared_ivars = Rc::new(declared);
+        env.refined_self = None;
+        env
+    }
+
     fn assign_local_variables(&self, assignments: &[(String, TypeId)]) -> TypeEnv {
         let mut invalidated = Vec::new();
         let mut locals = BTreeMap::new();

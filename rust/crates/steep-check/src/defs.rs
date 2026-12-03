@@ -1,0 +1,905 @@
+//! `def` and `defs`: `TypeConstruction#for_new_method`,
+//! `TypeInference::MethodParams`, the parameter nodes and `MethodBody.check`.
+
+use std::rc::Rc;
+
+use steep_rbs::definition::{Definition, Res};
+use steep_syntax::Tree;
+use steep_types::{Symbol, TypeId};
+
+use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::iface::{Block, MethodType, Pos, ProcType};
+use crate::local_assignments::{nodes, sym};
+use crate::method_context::MethodContext;
+use crate::type_env::TypeEnv;
+
+type Id = *const Tree;
+
+/// `SPECIAL_LVAR_NAMES`.
+pub(crate) const SPECIAL_LVAR_NAMES: &[&str] = &["_", "__any__", "__skip__"];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ParamKind {
+    Positional,
+    Keyword,
+    PositionalRest,
+    KeywordRest,
+    Block,
+}
+
+/// One of `MethodParams`' parameters.
+#[derive(Clone, Debug)]
+pub struct MethodParam {
+    pub kind: ParamKind,
+    pub name: Option<String>,
+    pub ty: Option<TypeId>,
+    pub node: Id,
+    /// A keyword rest's record.
+    pub record: Option<TypeId>,
+    /// A block parameter's block, and whether it is optional.
+    pub block: Option<Block>,
+}
+
+/// `TypeInference::MethodParams`.
+#[derive(Default)]
+pub struct MethodParams {
+    pub params: Vec<(String, MethodParam)>,
+    /// Each error as its diagnostic class and node.
+    pub errors: Vec<(&'static str, Id)>,
+    pub forward_arg: bool,
+}
+
+impl MethodParams {
+    fn insert(&mut self, name: &str, param: MethodParam) {
+        match self.params.iter_mut().find(|(n, _)| n == name) {
+            Some(slot) => slot.1 = param,
+            None => self.params.push((name.to_string(), param)),
+        }
+    }
+
+    fn param(kind: ParamKind, name: &str, ty: Option<TypeId>, node: &Tree) -> MethodParam {
+        let node: Id = node;
+        MethodParam {
+            kind,
+            name: Some(name.to_string()),
+            ty,
+            node,
+            record: None,
+            block: None,
+        }
+    }
+
+    /// `MethodParams.empty`.
+    fn empty(args: &[&Tree]) -> MethodParams {
+        let mut params = MethodParams::default();
+        for &arg in args {
+            let Some(name) = sym(arg.children.first()) else {
+                continue;
+            };
+            let kind = match arg.kind {
+                "arg" | "optarg" => ParamKind::Positional,
+                "kwarg" | "kwoptarg" => ParamKind::Keyword,
+                "restarg" => ParamKind::PositionalRest,
+                "kwrestarg" => ParamKind::KeywordRest,
+                "blockarg" => ParamKind::Block,
+                _ => continue,
+            };
+            params.insert(&name, Self::param(kind, &name, None, arg));
+        }
+        params
+    }
+}
+
+/// `DefinedMethods.params_of`: a `procarg0` read as the `arg` it wraps.
+fn params_of(args_node: &Tree) -> Vec<&Tree> {
+    nodes(args_node).collect()
+}
+
+fn arg_kind(arg: &Tree) -> &str {
+    if arg.kind == "procarg0" {
+        "arg"
+    } else {
+        arg.kind
+    }
+}
+
+impl Construction<'_, '_> {
+    /// `MethodParams.build`, with no specialization: no keyword rest record
+    /// and no positional rest tuple arrive.
+    fn build_method_params(
+        &mut self,
+        def_node: &Tree,
+        args_node: &Tree,
+        method_type: &MethodType,
+    ) -> Res<MethodParams> {
+        let mut args: Vec<&Tree> = params_of(args_node);
+        let mut instance = MethodParams::default();
+        let any = self.base_of(|k| k.any);
+        let Some(params) = method_type.function.params.clone() else {
+            for arg in args {
+                let Some(name) = sym(arg.children.first()) else {
+                    continue;
+                };
+                match arg_kind(arg) {
+                    "arg" | "optarg" => instance.insert(
+                        &name,
+                        MethodParams::param(ParamKind::Positional, &name, Some(any), arg),
+                    ),
+                    "forward_arg" => {
+                        instance.forward_arg = true;
+                        return Ok(instance);
+                    }
+                    _ => {}
+                }
+            }
+            return Ok(instance);
+        };
+
+        let mut positionals: Option<&[(Pos, TypeId)]> =
+            Some(&params.positionals[..]).filter(|ps| !ps.is_empty());
+
+        while let Some(&arg) = args.first() {
+            let Some(name) = sym(arg.children.first()) else {
+                break;
+            };
+            match arg_kind(arg) {
+                "arg" => {
+                    let param = head(positionals);
+                    let ty = param.map(|(_, t)| t);
+                    instance.insert(
+                        &name,
+                        MethodParams::param(ParamKind::Positional, &name, ty, arg),
+                    );
+                    if !matches!(param, Some((Pos::Required, _))) {
+                        instance.errors.push(("Ruby::MethodParameterMismatch", arg));
+                    }
+                }
+                "optarg" => {
+                    let param = head(positionals);
+                    let ty = param.map(|(_, t)| t);
+                    instance.insert(
+                        &name,
+                        MethodParams::param(ParamKind::Positional, &name, ty, arg),
+                    );
+                    if !matches!(param, Some((Pos::Optional, _))) {
+                        instance
+                            .errors
+                            .push(("Ruby::DifferentMethodParameterKind", arg));
+                    }
+                }
+                _ => break,
+            }
+            positionals = tail(positionals);
+            args.remove(0);
+        }
+
+        if args.first().is_some_and(|arg| arg.kind == "forward_arg") {
+            instance.forward_arg = true;
+            return Ok(instance);
+        }
+
+        if let Some(&arg) = args.first().filter(|arg| arg.kind == "restarg") {
+            let mut rest_types = Vec::new();
+            let mut has_error = false;
+            let mut consumed = false;
+            loop {
+                match head(positionals) {
+                    Some((Pos::Required | Pos::Optional, ty)) => {
+                        rest_types.push(ty);
+                        has_error = true;
+                    }
+                    Some((Pos::Rest, ty)) => {
+                        rest_types.push(ty);
+                        positionals = None;
+                        consumed = true;
+                        break;
+                    }
+                    None => {
+                        has_error = true;
+                        break;
+                    }
+                }
+                positionals = tail(positionals);
+            }
+            let ty =
+                (!rest_types.is_empty()).then(|| self.builder.factory.steep.union(&rest_types));
+            let name = sym(arg.children.first());
+            let param = MethodParam {
+                kind: ParamKind::PositionalRest,
+                name: name.clone(),
+                ty,
+                node: arg,
+                record: None,
+                block: None,
+            };
+            if let Some(name) = &name {
+                instance.insert(name, param);
+            }
+            if has_error {
+                instance
+                    .errors
+                    .push(("Ruby::DifferentMethodParameterKind", arg));
+            }
+            if consumed {
+                args.remove(0);
+            }
+        }
+
+        if positionals.is_some() {
+            instance
+                .errors
+                .push(("Ruby::MethodArityMismatch", def_node));
+        }
+
+        let keyword_params = params.keywords.clone();
+        let mut keywords: Vec<Symbol> = keyword_params
+            .requireds
+            .iter()
+            .chain(&keyword_params.optionals)
+            .map(|&(k, _)| k)
+            .collect();
+        let find = |list: &[(Symbol, TypeId)], key: Symbol| {
+            list.iter().find(|(k, _)| *k == key).map(|&(_, t)| t)
+        };
+
+        while let Some(&arg) = args.first() {
+            let kind = arg.kind;
+            if kind != "kwarg" && kind != "kwoptarg" {
+                break;
+            }
+            let Some(name) = sym(arg.children.first()) else {
+                break;
+            };
+            let key = self.builder.factory.steep.types.symbol(&name);
+            let required = find(&keyword_params.requireds, key);
+            let optional = find(&keyword_params.optionals, key);
+            let (ty, error) = match (kind, required, optional, keyword_params.rest) {
+                ("kwarg", Some(t), _, _) => (Some(t), None),
+                ("kwarg", None, Some(t), _) | ("kwarg", None, None, Some(t)) => {
+                    (Some(t), Some("Ruby::MethodParameterMismatch"))
+                }
+                ("kwarg", None, None, None) => (None, Some("Ruby::MethodParameterMismatch")),
+                (_, Some(t), _, _) => (Some(t), Some("Ruby::DifferentMethodParameterKind")),
+                (_, None, Some(t), _) => (Some(t), None),
+                (_, None, None, Some(t)) => (Some(t), Some("Ruby::DifferentMethodParameterKind")),
+                _ => (None, Some("Ruby::DifferentMethodParameterKind")),
+            };
+            if ty.is_some() {
+                keywords.retain(|k| *k != key);
+            }
+            instance.insert(
+                &name,
+                MethodParams::param(ParamKind::Keyword, &name, ty, arg),
+            );
+            if let Some(error) = error {
+                instance.errors.push((error, arg));
+            }
+            args.remove(0);
+        }
+
+        if let Some(&arg) = args.first().filter(|arg| arg.kind == "kwrestarg") {
+            let mut rest_types: Vec<TypeId> = keywords
+                .iter()
+                .map(|&k| {
+                    find(&keyword_params.requireds, k)
+                        .or_else(|| find(&keyword_params.optionals, k))
+                        .expect("a keyword")
+                })
+                .collect();
+            let absorbed = !keywords.is_empty();
+            let mut has_error = absorbed;
+            let mut record = None;
+            if let Some(rest) = keyword_params.rest {
+                rest_types.push(rest);
+            } else {
+                has_error = true;
+                let steep = &mut self.builder.factory.steep;
+                let fields: Vec<TypeId> = keywords
+                    .iter()
+                    .map(|&key| {
+                        let required = find(&keyword_params.requireds, key);
+                        let ty = required
+                            .or_else(|| find(&keyword_params.optionals, key))
+                            .expect("a keyword");
+                        let kind = if required.is_some() {
+                            steep.k.field
+                        } else {
+                            steep.k.optional_field
+                        };
+                        let atom = format!(
+                            "y:{}",
+                            crate::literal::escape(steep.types.text(key).as_bytes())
+                        );
+                        steep.intern(kind, &atom, &[ty])
+                    })
+                    .collect();
+                record = Some(steep.intern(steep.k.record, "", &fields));
+            }
+            keywords.clear();
+            let ty =
+                (!rest_types.is_empty()).then(|| self.builder.factory.steep.union(&rest_types));
+            let name = sym(arg.children.first());
+            let param = MethodParam {
+                kind: ParamKind::KeywordRest,
+                name: name.clone(),
+                ty,
+                node: arg,
+                record,
+                block: None,
+            };
+            if let Some(name) = &name {
+                instance.insert(name, param);
+            }
+            if has_error {
+                instance
+                    .errors
+                    .push(("Ruby::DifferentMethodParameterKind", arg));
+            }
+            args.remove(0);
+        } else if !keywords.is_empty() || keyword_params.rest.is_some() {
+            instance
+                .errors
+                .push(("Ruby::MethodArityMismatch", def_node));
+        }
+
+        if let Some(&arg) = args.first().filter(|arg| arg.kind == "blockarg") {
+            if let Some(name) = sym(arg.children.first()) {
+                let param = MethodParam {
+                    kind: ParamKind::Block,
+                    name: Some(name.clone()),
+                    ty: None,
+                    node: arg,
+                    record: None,
+                    block: method_type.block.clone(),
+                };
+                instance.insert(&name, param);
+            }
+        }
+        Ok(instance)
+    }
+
+    /// A parameter's `var_type`.
+    fn param_var_type(&mut self, param: &MethodParam) -> TypeId {
+        let any = self.base_of(|k| k.any);
+        match param.kind {
+            ParamKind::Positional | ParamKind::Keyword => param.ty.unwrap_or(any),
+            ParamKind::PositionalRest => {
+                let element = param.ty.unwrap_or(any);
+                let k = self.builder.factory.steep.k.name_instance;
+                self.builder.factory.steep.intern(k, "::Array", &[element])
+            }
+            ParamKind::KeywordRest => {
+                if let Some(record) = param.record {
+                    return record;
+                }
+                let value = param.ty.unwrap_or(any);
+                let symbol = self.instance("::Symbol");
+                let k = self.builder.factory.steep.k.name_instance;
+                self.builder
+                    .factory
+                    .steep
+                    .intern(k, "::Hash", &[symbol, value])
+            }
+            ParamKind::Block => match &param.block {
+                Some(block) => {
+                    let proc_type = self.builder.factory.steep.write_proc(&ProcType {
+                        function: block.function.clone(),
+                        block: None,
+                        self_type: block.self_type,
+                    });
+                    if block.optional {
+                        let nil = self.base_of(|k| k.nil);
+                        self.builder.factory.steep.union(&[proc_type, nil])
+                    } else {
+                        proc_type
+                    }
+                }
+                None => self.base_of(|k| k.nil),
+            },
+        }
+    }
+
+    /// The method types `definition` gives `name`, as one (`MethodType#+`).
+    fn definition_method_type(
+        &mut self,
+        definition: &Definition,
+        name: &str,
+    ) -> Option<MethodType> {
+        let method = definition.method(name)?;
+        let rbs: Vec<TypeId> = method.defs().iter().map(|def| def.ty()).collect();
+        let mut types = rbs.into_iter().map(|ty| {
+            let id = self.builder.factory.method_type(ty);
+            self.builder.factory.steep.read_method_type(id)
+        });
+        let first = types.next()?;
+        let rest: Vec<MethodType> = types.collect();
+        Some(rest.iter().fold(first, |acc, next| {
+            self.builder.factory.steep.unify_overload(&acc, next)
+        }))
+    }
+
+    /// `for_new_method`: the context a method body is checked in.
+    fn for_new_method(
+        &mut self,
+        ctx: &Context,
+        name: &str,
+        node: &Tree,
+        args_node: &Tree,
+        self_type: Option<TypeId>,
+        definition: Option<(Rc<str>, Rc<Definition>)>,
+    ) -> Res<(Context, MethodParams)> {
+        let except_name = definition.as_ref().map(|(name, _)| name.clone());
+        let definition = definition.map(|(_, definition)| definition);
+        if self.source.annotated.contains(&(node as Id)) {
+            return Err(format!("{UNSUPPORTED} method annotations"));
+        }
+        let method_type = definition
+            .as_ref()
+            .and_then(|definition| self.definition_method_type(definition, name));
+        if method_type.is_none() {
+            let class = if definition.is_some() {
+                "Ruby::UndeclaredMethodDefinition"
+            } else {
+                "Ruby::MethodDefinitionInUndeclaredModule"
+            };
+            self.typing.borrow_mut().add_error(class, node);
+        }
+
+        let mut upper_bounds = ctx.upper_bounds.clone();
+        if let (Some(_), Some(method_type)) = (&definition, &method_type) {
+            for param in &method_type.type_params {
+                upper_bounds.retain(|(n, _)| *n != param.name);
+                if let Some(bound) = param.upper_bound {
+                    upper_bounds.push((param.name, bound));
+                }
+            }
+        }
+
+        if nodes(args_node).any(|arg| {
+            arg.kind == "blockarg" && arg.node(0).is_none() && sym(arg.children.first()).is_none()
+        }) {
+            return Err(format!("{UNSUPPORTED} an anonymous block parameter"));
+        }
+        let params = match &method_type {
+            Some(method_type) => self.build_method_params(node, args_node, method_type)?,
+            None => MethodParams::empty(&params_of(args_node)),
+        };
+
+        let any = self.base_of(|k| k.any);
+        let return_type = method_type
+            .as_ref()
+            .map(|t| t.function.return_type)
+            .unwrap_or(any);
+        let method_context = Rc::new(MethodContext {
+            node,
+            name: name.to_string(),
+            return_type,
+        });
+
+        let mut locals: Vec<(String, TypeId)> = Vec::new();
+        let params_list = params.params.clone();
+        for (_, param) in &params_list {
+            if let Some(name) = &param.name {
+                if !SPECIAL_LVAR_NAMES.contains(&name.as_str()) {
+                    let ty = self.param_var_type(param);
+                    locals.push((name.clone(), ty));
+                } else if name == "_" && !self.cast_lvar("_") {
+                    locals.push((name.clone(), any));
+                }
+            }
+        }
+
+        let mut env: TypeEnv = (*ctx.env).clone();
+        env.pure_calls.clear();
+        env.class_states.clear();
+        let env = env.assign_local_variables_pub(&locals);
+        let env = self.import_definition_ivars(env, definition.as_deref(), false)?;
+        let env = self.import_definition_cvars(env, definition.as_deref())?;
+        let env = match self_type {
+            Some(self_type) => self.import_self_ivars(env, self_type, except_name.as_deref())?,
+            None => env,
+        };
+
+        for &(class, error_node) in &params.errors {
+            self.typing
+                .borrow_mut()
+                .add_error(class, unsafe { &*error_node });
+        }
+
+        let self_type = match self_type {
+            Some(self_type) => self_type,
+            None => self
+                .builder
+                .factory
+                .steep
+                .base(self.builder.factory.steep.k.any),
+        };
+        let new = Context {
+            env: Rc::new(env),
+            self_type,
+            instance_type: ctx.instance_type,
+            module_type: ctx.module_type,
+            method: Some(method_context),
+            upper_bounds,
+            constant_context: ctx.constant_context.clone(),
+            nesting: ctx.nesting.clone(),
+            class_name: ctx.class_name.clone(),
+            instance_definition: ctx.instance_definition.clone(),
+        };
+        Ok((new, params))
+    }
+
+    /// `ImportInstanceVariableDefinition`.
+    fn import_definition_ivars(
+        &mut self,
+        env: TypeEnv,
+        definition: Option<&Definition>,
+        merge: bool,
+    ) -> Res<TypeEnv> {
+        let Some(definition) = definition else {
+            return Ok(env);
+        };
+        let mut types = Vec::new();
+        for (tag, name, ty) in definition.variable_types() {
+            if tag == "IV" {
+                types.push((name.to_string(), self.builder.factory.ty(ty)));
+            }
+        }
+        Ok(env.with_ivar_declarations(&types, merge))
+    }
+
+    /// `ImportClassVariableDefinition`.
+    fn import_definition_cvars(
+        &mut self,
+        env: TypeEnv,
+        definition: Option<&Definition>,
+    ) -> Res<TypeEnv> {
+        let Some(definition) = definition else {
+            return Ok(env);
+        };
+        let mut types = Vec::new();
+        for (tag, name, ty) in definition.variable_types() {
+            if tag == "CV" {
+                types.push((name.to_string(), self.builder.factory.ty(ty)));
+            }
+        }
+        Ok(env.with_ivar_declarations(&types, true))
+    }
+
+    /// `ivar_import_commands_for_type(self_type, except_definition:)`.
+    fn import_self_ivars(
+        &mut self,
+        env: TypeEnv,
+        self_type: TypeId,
+        except: Option<&str>,
+    ) -> Res<TypeEnv> {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(self_type);
+        if kind == steep.k.intersection {
+            let members = steep.kids(self_type).to_vec();
+            let mut env = env;
+            for member in members {
+                env = self.import_self_ivars(env, member, except)?;
+            }
+            return Ok(env);
+        }
+        let singleton = kind == steep.k.singleton;
+        if kind != steep.k.name_instance && !singleton {
+            return Ok(env);
+        }
+        let name: Rc<str> = Rc::from(steep.types.text(steep.atom(self_type)));
+        if except == Some(&*name) {
+            return Ok(env);
+        }
+        let built = if singleton {
+            self.builder.factory.builder.build_singleton(&name)
+        } else {
+            self.builder.factory.builder.build_instance(&name)
+        };
+        match built {
+            Ok(definition) => self.import_definition_ivars(env, Some(&definition), true),
+            Err(_) => Ok(env),
+        }
+    }
+
+    /// `when :def`.
+    pub(crate) fn synthesize_def(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let name = sym(node.children.first()).ok_or("method name")?;
+        let args_node = node.node(1).ok_or("args")?;
+        let body = node.node(2);
+        let definition = match ctx.instance_definition.clone() {
+            Some((type_name, singleton)) => {
+                let builder = &mut self.builder.factory.builder;
+                let definition = if singleton {
+                    builder.build_singleton(&type_name)?
+                } else {
+                    builder.build_instance(&type_name)?
+                };
+                Some((type_name, definition))
+            }
+            None => None,
+        };
+        let (new, _params) =
+            self.for_new_method(ctx, &name, node, args_node, ctx.instance_type, definition)?;
+        let bounds: Vec<(Symbol, Option<TypeId>)> = new
+            .upper_bounds
+            .iter()
+            .map(|&(n, t)| (n, Some(t)))
+            .collect();
+        self.builder.push_bounds(0, bounds);
+        let result = self.def_body(&new, node, args_node, body, true);
+        self.builder.pop_bounds(0);
+        result?;
+        let atom = format!("y:{}", crate::literal::escape(name.as_bytes()));
+        let ty = match self.test_literal_type(ctx, &atom, hint)? {
+            Some(literal) => literal,
+            None => self.instance("::Symbol"),
+        };
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    /// `when :defs`.
+    pub(crate) fn synthesize_defs(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let receiver = node.node(0).ok_or("defs receiver")?;
+        let (receiver_type, _) = self.synthesize(ctx, receiver, None, false)?;
+        let self_type = if self.is_kind(receiver_type, |k| k.self_type) {
+            ctx.self_type()
+        } else {
+            receiver_type
+        };
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(self_type);
+        let type_name: Rc<str> = Rc::from(steep.types.text(steep.atom(self_type)));
+        let definition = if kind == steep.k.name_instance {
+            Some((
+                type_name.clone(),
+                self.builder.factory.builder.build_instance(&type_name)?,
+            ))
+        } else if kind == steep.k.singleton {
+            Some((
+                type_name.clone(),
+                self.builder.factory.builder.build_singleton(&type_name)?,
+            ))
+        } else {
+            None
+        };
+        let name = sym(node.children.get(1)).ok_or("method name")?;
+        let args_node = node.node(2).ok_or("args")?;
+        let (new, _params) =
+            self.for_new_method(ctx, &name, node, args_node, Some(self_type), definition)?;
+        let constr = self.synthesize_children(&new, args_node)?;
+        for arg in nodes(args_node) {
+            self.synthesize(&constr, arg, None, false)?;
+        }
+        if let Some(body) = node.node(3) {
+            self.method_body_check(&constr, node, body, false)?;
+        }
+        let atom = format!("y:{}", crate::literal::escape(name.as_bytes()));
+        let ty = match self.test_literal_type(ctx, &atom, hint)? {
+            Some(literal) => literal,
+            None => self.instance("::Symbol"),
+        };
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    fn def_body(
+        &mut self,
+        new: &Context,
+        node: &Tree,
+        args_node: &Tree,
+        body: Option<&Tree>,
+        setters: bool,
+    ) -> Res<()> {
+        let new = self.synthesize_children(new, args_node)?;
+        match body {
+            Some(body) => {
+                self.method_body_check(&new, node, body, setters)?;
+            }
+            None => {
+                let method = new.method.clone().expect("a method context");
+                let return_type = self.builder.factory.expand_alias(method.return_type)?;
+                if !self.is_kind(return_type, |k| k.void) {
+                    let nil = self.base_of(|k| k.nil);
+                    if self.check_relation(&new, nil, return_type)?.failure() {
+                        let class = if method.name.ends_with('=') {
+                            "Ruby::SetterBodyTypeMismatch"
+                        } else {
+                            "Ruby::MethodBodyTypeMismatch"
+                        };
+                        self.typing.borrow_mut().add_error(class, node);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `MethodBody.check`, with no call-site unions to check the body under.
+    fn method_body_check(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        body: &Tree,
+        setters: bool,
+    ) -> Res<Pair> {
+        let method = ctx.method.clone().expect("a method context");
+        let return_type = self.builder.factory.expand_alias(method.return_type)?;
+        if self.is_kind(return_type, |k| k.void) {
+            return self.synthesize(ctx, body, None, false);
+        }
+        let (actual, after) = self.synthesize(ctx, body, Some(return_type), false)?;
+        if self.check_relation(ctx, actual, return_type)?.failure() {
+            let class = if setters && method.name.ends_with('=') {
+                "Ruby::SetterBodyTypeMismatch"
+            } else {
+                "Ruby::MethodBodyTypeMismatch"
+            };
+            self.typing.borrow_mut().add_error(class, node);
+            return Ok((return_type, after));
+        }
+        Ok((actual, after))
+    }
+
+    /// `when :args`.
+    pub(crate) fn synthesize_args(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let mut constr = ctx.clone();
+        for child in nodes(node) {
+            constr = self.synthesize(&constr, child, None, false)?.1;
+        }
+        let any = self.base_of(|k| k.any);
+        self.typing.borrow_mut().add_typing(node, any);
+        Ok((any, constr))
+    }
+
+    /// `when :arg, :kwarg` and the rest of the parameter nodes.
+    pub(crate) fn synthesize_param(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let any = self.base_of(|k| k.any);
+        let name = sym(node.children.first());
+        let special = name
+            .as_deref()
+            .is_none_or(|n| SPECIAL_LVAR_NAMES.contains(&n));
+        match node.kind {
+            "arg" | "kwarg" => {
+                let name = name.ok_or("parameter name")?;
+                if SPECIAL_LVAR_NAMES.contains(&name.as_str()) {
+                    self.typing.borrow_mut().add_typing(node, any);
+                    return Ok((any, ctx.clone()));
+                }
+                match ctx.env.name(&name) {
+                    Some(ty) => {
+                        self.typing.borrow_mut().add_typing(node, ty);
+                        Ok((ty, ctx.clone()))
+                    }
+                    None => self.lvasgn_type(ctx, node, &name, any),
+                }
+            }
+            "optarg" | "kwoptarg" => {
+                let name = name.ok_or("parameter name")?;
+                let rhs = node.node(1).ok_or("default value")?;
+                if SPECIAL_LVAR_NAMES.contains(&name.as_str()) {
+                    self.synthesize(ctx, rhs, None, false)?;
+                    self.typing.borrow_mut().add_typing(node, any);
+                    return Ok((any, ctx.clone()));
+                }
+                let (ty, constr) = match ctx.env.name(&name) {
+                    Some(var_type) => {
+                        let (actual, after) = self.synthesize(ctx, rhs, Some(var_type), false)?;
+                        if self.check_relation(ctx, actual, var_type)?.failure() {
+                            self.typing
+                                .borrow_mut()
+                                .add_error("Ruby::IncompatibleAssignment", node);
+                            (var_type, after)
+                        } else {
+                            (actual, after)
+                        }
+                    }
+                    None => self.synthesize(ctx, rhs, None, false)?,
+                };
+                let constr = self.default_locals_settled(&constr, rhs);
+                self.typing.borrow_mut().add_typing(node, ty);
+                Ok((ty, constr))
+            }
+            "restarg" | "kwrestarg" => {
+                if special {
+                    self.typing.borrow_mut().add_typing(node, any);
+                    return Ok((any, ctx.clone()));
+                }
+                let name = name.expect("a name");
+                let ty = match ctx.env.name(&name) {
+                    Some(ty) => ty,
+                    None => {
+                        self.typing
+                            .borrow_mut()
+                            .add_error("Ruby::FallbackAny", node);
+                        let k = self.builder.factory.steep.k.name_instance;
+                        if node.kind == "restarg" {
+                            self.builder.factory.steep.intern(k, "::Array", &[any])
+                        } else {
+                            let symbol = self.instance("::Symbol");
+                            self.builder
+                                .factory
+                                .steep
+                                .intern(k, "::Hash", &[symbol, any])
+                        }
+                    }
+                };
+                self.typing.borrow_mut().add_typing(node, ty);
+                Ok((ty, ctx.clone()))
+            }
+            other => Err(format!("{UNSUPPORTED} `{other}`")),
+        }
+    }
+
+    /// `DefaultLocals.settled`: a local a default value assigns may not have
+    /// been assigned, since no specialization says whether the argument was
+    /// passed.
+    fn default_locals_settled(&mut self, ctx: &Context, value: &Tree) -> Context {
+        let mut names = Vec::new();
+        default_assigned(value, &mut names);
+        if names.is_empty() {
+            return ctx.clone();
+        }
+        let nil = self.base_of(|k| k.nil);
+        let mut env: TypeEnv = (*ctx.env).clone();
+        for name in names {
+            let Some(ty) = env.name(&name) else { continue };
+            let settled = self.builder.factory.steep.union(&[ty, nil]);
+            env = env.assign_local_variable(&name, settled, None);
+        }
+        ctx.with_env(env)
+    }
+
+    /// `lvasgn(node, type)`.
+    fn lvasgn_type(&mut self, ctx: &Context, node: &Tree, name: &str, ty: TypeId) -> Res<Pair> {
+        if self.cast_lvar(name) {
+            let any = self.base_of(|k| k.any);
+            self.typing.borrow_mut().add_typing(node, any);
+            return Ok((any, ctx.clone()));
+        }
+        let enforced = ctx.env.locals.get(name).and_then(|entry| entry.1);
+        let mut ty = ty;
+        if let Some(enforced) = enforced {
+            if self.check_relation(ctx, ty, enforced)?.failure() {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::IncompatibleAssignment", node);
+                ty = enforced;
+            }
+        }
+        let env = ctx.env.assign_local_variable(name, ty, enforced);
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.with_env(env)))
+    }
+}
+
+/// `DefaultLocals.assigned`: the locals a default value assigns, in order.
+fn default_assigned(node: &Tree, out: &mut Vec<String>) {
+    if node.kind == "lvasgn" {
+        if let Some(name) = sym(node.children.first()) {
+            out.push(name);
+        }
+    }
+    for child in nodes(node) {
+        default_assigned(child, out);
+    }
+}
+
+fn head(ps: Option<&[(Pos, TypeId)]>) -> Option<(Pos, TypeId)> {
+    ps.and_then(|ps| ps.first().copied())
+}
+
+fn tail(ps: Option<&[(Pos, TypeId)]>) -> Option<&[(Pos, TypeId)]> {
+    ps.and_then(|ps| ps.get(1..)).filter(|ps| !ps.is_empty())
+}
