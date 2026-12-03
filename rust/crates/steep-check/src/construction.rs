@@ -677,6 +677,7 @@ impl Construction<'_, '_> {
             "if" => self.synthesize_if(ctx, node, hint),
             "and" | "or" => self.synthesize_and_or(ctx, node, hint, condition),
             "return" => self.synthesize_return(ctx, node),
+            "dstr" | "dsym" | "xstr" => self.synthesize_dstr(ctx, node),
             "break" => self.synthesize_break(ctx, node),
             "next" => self.synthesize_next(ctx, node),
             "retry" => {

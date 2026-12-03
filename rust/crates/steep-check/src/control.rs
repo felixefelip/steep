@@ -465,3 +465,116 @@ impl Construction<'_, '_> {
         Ok((bot, ctx.clone()))
     }
 }
+
+impl Construction<'_, '_> {
+    /// `when :dstr, :xstr` and `when :dsym`: each part typed on its own, and
+    /// the string or symbol `LiteralSyntax` folds the parts to, if any.
+    pub(crate) fn synthesize_dstr(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        for child in crate::local_assignments::nodes(node) {
+            self.synthesize(ctx, child, None, false)?;
+        }
+        let literal = match node.kind {
+            "dstr" => self.literal_texts(node).map(|texts| {
+                texts
+                    .into_iter()
+                    .map(crate::literal::Value::Str)
+                    .collect::<Vec<_>>()
+            }),
+            "dsym" => self.literal_texts(node).map(|texts| {
+                texts
+                    .into_iter()
+                    .map(crate::literal::Value::Sym)
+                    .collect::<Vec<_>>()
+            }),
+            _ => None,
+        };
+        let ty = match literal {
+            Some(values) => {
+                let steep = &mut self.builder.factory.steep;
+                let members: Option<Vec<TypeId>> = values
+                    .iter()
+                    .map(|value| crate::literal::folded_type(steep, value))
+                    .collect();
+                match members {
+                    Some(members) => steep.union(&members),
+                    None => return Err("a literal the port cannot write".to_string()),
+                }
+            }
+            None => self.instance(if node.kind == "dsym" {
+                "::Symbol"
+            } else {
+                "::String"
+            }),
+        };
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    /// `LiteralSyntax.texts`: every text the parts may join to.
+    fn literal_texts(&mut self, node: &Tree) -> Option<Vec<Vec<u8>>> {
+        let mut prefixes: Vec<Vec<u8>> = vec![Vec::new()];
+        for part in crate::local_assignments::nodes(node) {
+            let pieces = self.literal_pieces(part)?;
+            let mut next = Vec::new();
+            for prefix in &prefixes {
+                for piece in &pieces {
+                    let mut text = prefix.clone();
+                    text.extend_from_slice(piece);
+                    next.push(text);
+                }
+            }
+            prefixes = next;
+        }
+        let mut unique: Vec<Vec<u8>> = Vec::new();
+        for text in prefixes {
+            if !unique.contains(&text) {
+                unique.push(text);
+            }
+        }
+        Some(unique)
+    }
+
+    /// `LiteralSyntax.pieces`.
+    fn literal_pieces(&mut self, part: &Tree) -> Option<Vec<Vec<u8>>> {
+        use steep_syntax::Child;
+        if part.kind == "str" {
+            return match part.children.first() {
+                Some(Child::Str(text)) => Some(vec![text.clone()]),
+                _ => None,
+            };
+        }
+        if part.kind == "begin" && part.children.len() == 1 {
+            if let Some(written) = part.node(0) {
+                match (written.kind, written.children.first()) {
+                    ("str", Some(Child::Str(text))) => return Some(vec![text.clone()]),
+                    ("sym", Some(Child::Sym(name))) => return Some(vec![name.clone()]),
+                    ("int", Some(Child::Int(text))) => return Some(vec![text.as_bytes().to_vec()]),
+                    _ => {}
+                }
+            }
+        }
+        let ty = self.typing.borrow().type_of(part)?;
+        let steep = &self.builder.factory.steep;
+        let members: Vec<TypeId> = if steep.kind(ty) == steep.k.union {
+            steep.kids(ty).to_vec()
+        } else {
+            vec![ty]
+        };
+        members
+            .into_iter()
+            .map(|member| {
+                if steep.kind(member) != steep.k.literal {
+                    return None;
+                }
+                match crate::literal::operand_value(steep, member)? {
+                    crate::literal::Value::Str(text) | crate::literal::Value::Sym(text) => {
+                        Some(text)
+                    }
+                    crate::literal::Value::Int(text) => Some(text.into_bytes()),
+                    crate::literal::Value::Bool(value) => Some(value.to_string().into_bytes()),
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+}
