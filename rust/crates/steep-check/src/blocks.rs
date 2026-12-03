@@ -817,10 +817,35 @@ impl Construction<'_, '_> {
         if keys.len() != 1 || !ITERATION_ENTRIES.contains(&keys[0].as_str()) {
             return Ok(());
         }
-        if keys[0] == "::String#scan" {
-            return Err(format!("{UNSUPPORTED} `IterationIntrinsics.matches`"));
-        }
         let send = block.node.node(0).ok_or("block call")?;
+        if keys[0] == "::String#scan" {
+            let mut arguments = crate::local_assignments::nodes(send).skip(1);
+            let (Some(receiver), Some(pattern), None) =
+                (send.node(0), arguments.next(), arguments.next())
+            else {
+                return Ok(());
+            };
+            if self.typing.borrow().type_of(pattern).is_none() {
+                return Ok(());
+            }
+            let recorded = self
+                .typing
+                .borrow()
+                .type_of(receiver)
+                .unwrap_or(receiver_type);
+            let string = self.literal_operand_type(ctx, Some(receiver), recorded)?;
+            let literal_string =
+                self.is_kind(string, |k| k.literal) && self.atom_text(string).starts_with("s:");
+            let pattern_type = self.typing.borrow().type_of(pattern).expect("typed");
+            let pattern_type = self.literal_operand_type(ctx, Some(pattern), pattern_type)?;
+            let literal_pattern = pattern.kind == "regexp"
+                || (self.is_kind(pattern_type, |k| k.literal)
+                    && self.atom_text(pattern_type).starts_with("s:"));
+            if literal_string && literal_pattern {
+                return Err(format!("{UNSUPPORTED} `IterationIntrinsics.matches`"));
+            }
+            return Ok(());
+        }
         let collection = match self.accumulated_type(ctx, send)? {
             Some(tuple) => Some(tuple),
             None => {
@@ -1326,5 +1351,12 @@ fn flatten_union(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<TypeId>)
         }
     } else {
         out.push(ty);
+    }
+}
+
+impl Construction<'_, '_> {
+    fn atom_text(&self, ty: TypeId) -> String {
+        let steep = &self.builder.factory.steep;
+        steep.types.text(steep.atom(ty)).to_string()
     }
 }

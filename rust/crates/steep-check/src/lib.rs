@@ -13,6 +13,7 @@ pub mod collection_readers;
 pub mod constants;
 pub mod construction;
 pub mod contents;
+pub mod control;
 pub mod defs;
 pub mod differential;
 pub mod factory;

@@ -41,6 +41,9 @@ struct Call {
     /// `MethodCall::Typed#pure?`: no decl is annotated `%a{impure}`.
     pure: bool,
     decl_names: Vec<String>,
+    /// The method type of the overload the call took, for the
+    /// `LogicTypeInterpreter` (`method_decls`).
+    decl_types: Vec<TypeId>,
     deprecated: bool,
     /// `attr_method_backing_ivar(method_decls)`.
     backing_ivar: Option<String>,
@@ -511,6 +514,7 @@ impl Construction<'_, '_> {
             receiver_type,
             return_type,
             errors,
+            Vec::new(),
             ctx,
         )
     }
@@ -526,6 +530,7 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         return_type: TypeId,
         errors: &[(&'static str, *const Tree)],
+        decls: Vec<TypeId>,
         ctx: Context,
     ) -> Pair {
         let mut typing = self.typing.borrow_mut();
@@ -543,6 +548,7 @@ impl Construction<'_, '_> {
                 return_type,
                 receiver_type,
                 key,
+                decls,
             },
         );
         drop(typing);
@@ -690,6 +696,7 @@ impl Construction<'_, '_> {
             receiver_type,
             call.return_type,
             &errors,
+            call.decl_types.clone(),
             constr,
         ))
     }
@@ -1280,6 +1287,16 @@ impl Construction<'_, '_> {
         false
     }
 
+    /// `factory.method_type` of each method decl of `overload`, as the
+    /// `LogicTypeInterpreter` reads `call.method_decls`.
+    fn decl_types(&mut self, overload: &Overload) -> Vec<TypeId> {
+        overload
+            .defs
+            .iter()
+            .map(|def| self.builder.factory.method_type(def.rbs_type))
+            .collect()
+    }
+
     /// `try_special_method`'s `lambda`: the block is the `Proc` it returns.
     fn try_special_lambda(
         &mut self,
@@ -1309,6 +1326,7 @@ impl Construction<'_, '_> {
                 return_type: ty,
                 pure,
                 decl_names: names,
+                decl_types: self.decl_types(overload),
                 deprecated: false,
                 backing_ivar: backing_ivar(overload),
                 errors: Vec::new(),
@@ -1375,6 +1393,7 @@ impl Construction<'_, '_> {
                 return_type: ty,
                 pure,
                 decl_names: names,
+                decl_types: self.decl_types(overload),
                 deprecated,
                 backing_ivar: backing_ivar(overload),
                 errors: Vec::new(),
@@ -1528,6 +1547,7 @@ impl Construction<'_, '_> {
             return_type: return_type.unwrap_or(method_type.function.return_type),
             pure,
             decl_names,
+            decl_types: self.decl_types(overload),
             deprecated,
             errors,
         };

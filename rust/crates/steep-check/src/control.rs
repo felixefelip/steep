@@ -1,0 +1,336 @@
+//! Control flow: `if`, `and` and `or`, narrowed by the
+//! `LogicTypeInterpreter`.
+
+use std::collections::HashMap;
+
+use steep_rbs::definition::Res;
+use steep_syntax::Tree;
+use steep_types::TypeId;
+
+use crate::builder::Config;
+use crate::construction::{Construction, Context, Pair};
+use crate::contents::Arm;
+use crate::logic::{Interpreter, Outcome};
+use crate::type_env::{Env, TypeEnv};
+
+type Id = *const Tree;
+
+impl Construction<'_, '_> {
+    /// `LogicTypeInterpreter#eval` with the construction's `builder_config`.
+    fn logic_eval(
+        &mut self,
+        ctx: &Context,
+        env: &Env,
+        node: &Tree,
+        self_type: TypeId,
+    ) -> Res<(Outcome, Outcome)> {
+        let config = Config {
+            self_type: Some(ctx.self_type()),
+            class_type: ctx.module_type,
+            instance_type: ctx.instance_type,
+            variable_bounds: ctx.upper_bounds.iter().copied().collect::<HashMap<_, _>>(),
+        };
+        let typing = self.typing.borrow();
+        let mut interpreter = Interpreter {
+            builder: &mut *self.builder,
+            typing: &*typing,
+            config: &config,
+            underscore_casts: self.underscore_casts,
+            self_type: Some(self_type),
+            logic_envs: &typing.logic_envs,
+        };
+        interpreter.eval(env, node)
+    }
+
+    fn join_envs(&mut self, ctx: &Context, envs: &[&TypeEnv]) -> TypeEnv {
+        ctx.env.join(envs, &mut self.builder.factory.steep)
+    }
+
+    /// `join_reachable`.
+    fn join_reachable(&mut self, ctx: &Context, results: &[&Outcome]) -> Env {
+        let reachable: Vec<&Outcome> = results.iter().copied().filter(|r| !r.unreachable).collect();
+        let chosen = if reachable.is_empty() {
+            results.to_vec()
+        } else {
+            reachable
+        };
+        let envs: Vec<&TypeEnv> = chosen.iter().map(|r| &*r.env).collect();
+        std::rc::Rc::new(self.join_envs(ctx, &envs))
+    }
+
+    /// `union_type_unify`.
+    pub(crate) fn union_type_unify(&mut self, ctx: &Context, types: &[TypeId]) -> Res<TypeId> {
+        let types: Vec<TypeId> = types
+            .iter()
+            .copied()
+            .filter(|&t| !self.is_kind(t, |k| k.bot))
+            .collect();
+        let Some((&first, rest)) = types.split_first() else {
+            return Ok(self.base_of(|k| k.bot));
+        };
+        let mut acc = first;
+        for &next in rest {
+            acc = if self.untyped(acc) || self.untyped(next) {
+                self.builder.factory.steep.union(&[acc, next])
+            } else if self.check_relation(ctx, acc, next)?.success() {
+                next
+            } else if self.check_relation(ctx, next, acc)?.success() {
+                acc
+            } else {
+                self.builder.factory.steep.union(&[acc, next])
+            };
+        }
+        Ok(acc)
+    }
+
+    /// `LiteralIntrinsics.computed_truthy?`, on the types the port has.
+    fn computed_truthy(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        let k = &steep.k;
+        let kind = steep.kind(ty);
+        if kind == k.literal {
+            return steep.types.text(steep.atom(ty)) != "b:false";
+        }
+        if kind == k.union {
+            return steep.kids(ty).iter().all(|&m| self.computed_truthy(m));
+        }
+        [
+            k.tuple,
+            k.record,
+            k.singleton,
+            k.receiver_is_arg,
+            k.receiver_is_nil,
+            k.not,
+            k.arg_is_receiver,
+            k.arg_equals_receiver,
+            k.arg_is_ancestor,
+            k.logic_env,
+        ]
+        .contains(&kind)
+    }
+
+    /// `record_arm`: the arm a conditional `Accumulators` or
+    /// `LocalAssignments` reads is decided to take.
+    fn record_arm(&mut self, node: &Tree, cond_type: TypeId, truthy: &Outcome, falsy: &Outcome) {
+        let id = node as Id;
+        if !self.source.accumulators.branches.contains(&id)
+            && !self.source.local_assignments.choices.contains(&id)
+        {
+            return;
+        }
+        let arm = if falsy.unreachable && !truthy.unreachable {
+            self.computed_truthy(cond_type).then_some(Arm::Then)
+        } else if truthy.unreachable && !falsy.unreachable {
+            Some(Arm::Else)
+        } else {
+            None
+        };
+        self.typing.borrow_mut().add_arm(node, arm);
+    }
+
+    /// `for_branch`: the branch's local annotations imported.
+    fn for_branch(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
+        let annots = self.annotations_of(ctx, node)?;
+        if annots.vars.is_empty() {
+            return Ok(ctx.clone());
+        }
+        let mut annotated = Vec::new();
+        for (name, annotation) in &annots.vars {
+            if let Some(outer) = ctx.env.name(name) {
+                if self.check_relation(ctx, *annotation, outer)?.failure() {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::IncompatibleAnnotation", node);
+                }
+            }
+            annotated.push((name.clone(), (*annotation, Some(*annotation))));
+        }
+        Ok(ctx.with_env(ctx.env.merge_locals(&annotated)))
+    }
+
+    /// `when :if`.
+    pub(crate) fn synthesize_if(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let cond = node.node(0).ok_or("if condition")?;
+        let (true_clause, false_clause) = (node.node(1), node.node(2));
+        let (cond_type, constr) = self.synthesize(ctx, cond, None, true)?;
+        let self_type = constr.self_type();
+        let (truthy, falsy) = self.logic_eval(ctx, &constr.env.clone(), cond, self_type)?;
+        self.record_arm(node, cond_type, &truthy, &falsy);
+
+        let true_pair = match true_clause {
+            Some(clause) => {
+                let branch = constr.with_env((*truthy.env).clone());
+                let branch = self.for_branch(&branch, clause)?;
+                Some(self.synthesize(&branch, clause, hint, false)?)
+            }
+            None => None,
+        };
+        let false_pair = match false_clause {
+            Some(clause) => {
+                let branch = constr.with_env((*falsy.env).clone());
+                let branch = self.for_branch(&branch, clause)?;
+                Some(self.synthesize(&branch, clause, hint, false)?)
+            }
+            None => None,
+        };
+
+        let mut envs: Vec<Env> = Vec::new();
+        if !truthy.unreachable {
+            match &true_pair {
+                Some((ty, after)) => {
+                    if !self.is_kind(*ty, |k| k.bot) {
+                        envs.push(after.env.clone());
+                    }
+                }
+                None => envs.push(truthy.env.clone()),
+            }
+        }
+        match &false_pair {
+            Some((ty, after)) => {
+                if !falsy.unreachable && !self.is_kind(*ty, |k| k.bot) {
+                    envs.push(after.env.clone());
+                }
+            }
+            None => {
+                if !falsy.unreachable {
+                    envs.push(falsy.env.clone());
+                }
+            }
+        }
+        let constr = if envs.is_empty() {
+            constr
+        } else {
+            let refs: Vec<&TypeEnv> = envs.iter().map(|e| &**e).collect();
+            let joined = constr.env.join(&refs, &mut self.builder.factory.steep);
+            constr.with_env(joined)
+        };
+
+        if truthy.unreachable {
+            if let Some(clause) = true_clause {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnreachableBranch", clause);
+            }
+        }
+        if falsy.unreachable {
+            if let Some(clause) = false_clause {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnreachableBranch", clause);
+            }
+        }
+
+        let nil = self.base_of(|k| k.nil);
+        let true_type = true_pair.as_ref().map_or(nil, |p| p.0);
+        let false_type = false_pair.as_ref().map_or(nil, |p| p.0);
+        let node_type = if truthy.unreachable && !falsy.unreachable {
+            false_type
+        } else if falsy.unreachable && !truthy.unreachable {
+            true_type
+        } else {
+            self.union_type_unify(&constr, &[true_type, false_type])?
+        };
+        let constr = self.with_accumulated_finals(&constr, node)?;
+        self.typing.borrow_mut().add_typing(node, node_type);
+        Ok((node_type, constr))
+    }
+
+    /// `when :and` and `when :or`.
+    pub(crate) fn synthesize_and_or(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+        condition: bool,
+    ) -> Res<Pair> {
+        let and = node.kind == "and";
+        let left = node.node(0).ok_or("left operand")?;
+        let right = node.node(1).ok_or("right operand")?;
+        let left_hint = match (and, hint) {
+            (true, hint) => hint,
+            (false, Some(hint)) => {
+                let nil = self.base_of(|k| k.nil);
+                let falsy = self.literal_false();
+                Some(self.union_type_unify(ctx, &[hint, nil, falsy])?)
+            }
+            (false, None) => None,
+        };
+        let (left_type, constr) = self.synthesize(ctx, left, left_hint, true)?;
+        let self_type = ctx.self_type();
+        let (left_truthy, left_falsy) =
+            self.logic_eval(ctx, &constr.env.clone(), left, self_type)?;
+        let _ = left_type;
+
+        let (taken, other) = if and {
+            (&left_truthy, &left_falsy)
+        } else {
+            (&left_falsy, &left_truthy)
+        };
+        let branch = constr.with_env((*taken.env).clone());
+        let branch = self.for_branch(&branch, right)?;
+        let right_hint = if and { hint } else { Some(left_truthy.ty) };
+        let (right_type, right_ctx) = self.synthesize(&branch, right, right_hint, true)?;
+        let (mut right_truthy, mut right_falsy) =
+            self.logic_eval(ctx, &right_ctx.env.clone(), right, self_type)?;
+        if taken.unreachable {
+            right_truthy.unreachable = true;
+            right_falsy.unreachable = true;
+        }
+        let decided = if right_truthy.unreachable && !right_falsy.unreachable {
+            right_falsy.ty
+        } else if right_falsy.unreachable && !right_truthy.unreachable {
+            right_truthy.ty
+        } else {
+            right_type
+        };
+
+        let (env, mut ty): (Env, TypeId) = if taken.unreachable {
+            (other.env.clone(), other.ty)
+        } else if other.unreachable {
+            (right_ctx.env.clone(), decided)
+        } else if right_truthy.unreachable && right_falsy.unreachable {
+            (other.env.clone(), other.ty)
+        } else {
+            let joined = self.join_envs(ctx, &[&other.env, &right_ctx.env]);
+            let ty = self.builder.factory.steep.union(&[other.ty, decided]);
+            (std::rc::Rc::new(joined), ty)
+        };
+        let joined_case = !taken.unreachable
+            && !other.unreachable
+            && !(right_truthy.unreachable && right_falsy.unreachable);
+        if joined_case && !self.untyped(ty) && !self.is_kind(ty, |k| k.literal) {
+            let boolean = self.base_of(|k| k.boolean);
+            if self.check_relation(ctx, ty, boolean)?.success() {
+                ty = boolean;
+            }
+        }
+        if condition {
+            let (truthy, falsy) = if and {
+                (
+                    right_truthy.env.clone(),
+                    self.join_reachable(ctx, &[&left_falsy, &right_falsy]),
+                )
+            } else {
+                (
+                    self.join_reachable(ctx, &[&left_truthy, &right_truthy]),
+                    right_falsy.env.clone(),
+                )
+            };
+            let mut typing = self.typing.borrow_mut();
+            ty = typing.make_logic_env(&mut self.builder.factory.steep, truthy, falsy, ty);
+        }
+        let constr = right_ctx.with_env((*env).clone());
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, constr))
+    }
+
+    fn literal_false(&mut self) -> TypeId {
+        let k = self.builder.factory.steep.k.literal;
+        self.builder.factory.steep.intern(k, "b:false", &[])
+    }
+}

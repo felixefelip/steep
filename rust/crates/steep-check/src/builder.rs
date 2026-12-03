@@ -350,6 +350,7 @@ impl<'a> Builder<'a> {
             k.arg_is_receiver,
             k.arg_equals_receiver,
             k.arg_is_ancestor,
+            k.logic_env,
         ]
         .contains(&kind)
     }

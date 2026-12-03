@@ -63,6 +63,11 @@ pub struct Records<'b, 'a> {
     pub builder: &'b mut Builder<'a>,
     pub prefix: String,
     pub logic_types: HashSet<TypeId>,
+    /// The `Logic::Env`s a record numbered before the call's output, and
+    /// the indices (`r:<index>`) of those the replay made, in the order the
+    /// output first names them.
+    pub logic_base: usize,
+    pub logic_order: std::cell::RefCell<Vec<usize>>,
 }
 
 impl Records<'_, '_> {
@@ -136,7 +141,28 @@ impl Records<'_, '_> {
     pub fn render_type(&self, ty: TypeId, out: &mut String) {
         let mut text = String::new();
         self.builder.factory.steep.canonical(ty, &mut text);
-        out.push_str(&text.replace(&format!("(Logic::Env {}", self.prefix), "(Logic::Env "));
+        let text = text.replace(&format!("(Logic::Env {}", self.prefix), "(Logic::Env ");
+        const MADE: &str = "(Logic::Env r:";
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find(MADE) {
+            out.push_str(&rest[..at]);
+            rest = &rest[at + MADE.len()..];
+            let digits = rest
+                .find(|c: char| !c.is_ascii_digit())
+                .unwrap_or(rest.len());
+            let index: usize = rest[..digits].parse().expect("a made Logic::Env");
+            rest = &rest[digits..];
+            let mut order = self.logic_order.borrow_mut();
+            let position = match order.iter().position(|&i| i == index) {
+                Some(position) => position,
+                None => {
+                    order.push(index);
+                    order.len() - 1
+                }
+            };
+            out.push_str(&format!("(Logic::Env {}", self.logic_base + position));
+        }
+        out.push_str(rest);
     }
 
     pub fn render_env(&self, env: &TypeEnv, out: &mut String) {

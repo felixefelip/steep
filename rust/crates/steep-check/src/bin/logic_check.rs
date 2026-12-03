@@ -150,6 +150,8 @@ fn replay(
         builder,
         prefix: format!("q{}:", query.number),
         logic_types: HashSet::new(),
+        logic_base: 0,
+        logic_order: Default::default(),
     };
     let tree = Tree::parse_canonical(&query.tree)?;
     let mut nodes = Vec::new();
