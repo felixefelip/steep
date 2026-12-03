@@ -64,12 +64,20 @@ impl Types {
     }
 
     pub fn intern(&mut self, kind: Symbol, atom: Symbol, kids: &[TypeId]) -> TypeId {
-        let key = Key { kind, atom, kids: kids.into() };
+        let key = Key {
+            kind,
+            atom,
+            kids: kids.into(),
+        };
         if let Some(&id) = self.index.get(&key) {
             return id;
         }
         let id = TypeId(self.nodes.len() as u32);
-        self.nodes.push(Node { kind, atom, kids: key.kids.clone() });
+        self.nodes.push(Node {
+            kind,
+            atom,
+            kids: key.kids.clone(),
+        });
         self.index.insert(key, id);
         id
     }
@@ -122,7 +130,10 @@ impl Types {
             return id;
         }
         let kids: Vec<TypeId> = self.node(id).kids.to_vec();
-        let replaced: Vec<TypeId> = kids.iter().map(|&kid| self.substitute(kid, subst, binders)).collect();
+        let replaced: Vec<TypeId> = kids
+            .iter()
+            .map(|&kid| self.substitute(kid, subst, binders))
+            .collect();
         if replaced == kids {
             return id;
         }
@@ -150,11 +161,21 @@ impl Subst {
     }
 
     pub fn get(&self, name: Symbol) -> Option<TypeId> {
-        self.mapping.iter().find(|(from, _)| *from == name).map(|&(_, to)| to)
+        self.mapping
+            .iter()
+            .find(|(from, _)| *from == name)
+            .map(|&(_, to)| to)
     }
 
     pub fn without(&self, names: &[Symbol]) -> Subst {
-        Subst { mapping: self.mapping.iter().filter(|(from, _)| !names.contains(from)).copied().collect() }
+        Subst {
+            mapping: self
+                .mapping
+                .iter()
+                .filter(|(from, _)| !names.contains(from))
+                .copied()
+                .collect(),
+        }
     }
 }
 
@@ -174,7 +195,13 @@ mod tests {
             variable: types.symbol("Variable"),
             bound: |types, id| {
                 let node = types.node(id);
-                (types.text(node.kind) == "Generic").then(|| types.text(node.atom).split(',').filter_map(|name| types.find_symbol(name)).collect())
+                (types.text(node.kind) == "Generic").then(|| {
+                    types
+                        .text(node.atom)
+                        .split(',')
+                        .filter_map(|name| types.find_symbol(name))
+                        .collect()
+                })
             },
         }
     }
@@ -182,7 +209,11 @@ mod tests {
     #[test]
     fn a_tree_built_twice_is_one_type() {
         let mut types = Types::new();
-        let (instance, array, integer) = (types.symbol("ClassInstance"), types.symbol("::Array"), types.symbol("::Integer"));
+        let (instance, array, integer) = (
+            types.symbol("ClassInstance"),
+            types.symbol("::Array"),
+            types.symbol("::Integer"),
+        );
         let int = types.intern(instance, integer, &[]);
         let first = types.intern(instance, array, &[int]);
         let int_again = types.intern(instance, integer, &[]);
@@ -200,8 +231,18 @@ mod tests {
     fn substitution_replaces_free_variables_and_leaves_bound_ones() {
         let mut types = Types::new();
         let binders = generic_binders(&mut types);
-        let (variable, instance, generic, tuple) = (types.symbol("Variable"), types.symbol("ClassInstance"), types.symbol("Generic"), types.symbol("Tuple"));
-        let (t, u, integer, empty) = (types.symbol("T"), types.symbol("U"), types.symbol("::Integer"), types.symbol(""));
+        let (variable, instance, generic, tuple) = (
+            types.symbol("Variable"),
+            types.symbol("ClassInstance"),
+            types.symbol("Generic"),
+            types.symbol("Tuple"),
+        );
+        let (t, u, integer, empty) = (
+            types.symbol("T"),
+            types.symbol("U"),
+            types.symbol("::Integer"),
+            types.symbol(""),
+        );
         let var_t = types.intern(variable, t, &[]);
         let var_u = types.intern(variable, u, &[]);
         let int = types.intern(instance, integer, &[]);

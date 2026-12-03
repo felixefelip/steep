@@ -39,7 +39,13 @@ struct Subst {
 impl Subst {
     fn build(variables: &[Name], types: &[Ty]) -> Subst {
         assert_eq!(variables.len(), types.len(), "broken substitution");
-        Subst { mapping: variables.iter().cloned().zip(types.iter().cloned()).collect() }
+        Subst {
+            mapping: variables
+                .iter()
+                .cloned()
+                .zip(types.iter().cloned())
+                .collect(),
+        }
     }
 
     fn add(&mut self, from: &Name, to: Ty) {
@@ -48,7 +54,11 @@ impl Subst {
 
     fn lookup(&self, name: &str) -> Option<&Ty> {
         // Later additions win, as a Hash assignment does.
-        self.mapping.iter().rev().find(|(from, _)| &**from == name).map(|(_, to)| to)
+        self.mapping
+            .iter()
+            .rev()
+            .find(|(from, _)| &**from == name)
+            .map(|(_, to)| to)
     }
 
     fn sub(&self, ty: &Ty) -> Ty {
@@ -62,7 +72,11 @@ impl Subst {
         if kids.iter().zip(&ty.kids).all(|(a, b)| Rc::ptr_eq(a, b)) {
             return ty.clone();
         }
-        Rc::new(Node { kind: ty.kind.clone(), atom: ty.atom.clone(), kids })
+        Rc::new(Node {
+            kind: ty.kind.clone(),
+            atom: ty.atom.clone(),
+            kids,
+        })
     }
 }
 
@@ -108,11 +122,16 @@ struct Env {
 
 impl Env {
     fn normalize(&self, name: &Name) -> Name {
-        self.aliases.get(name).cloned().unwrap_or_else(|| name.clone())
+        self.aliases
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| name.clone())
     }
 
     fn is_interface(name: &str) -> bool {
-        name.rsplit("::").next().is_some_and(|last| last.starts_with('_'))
+        name.rsplit("::")
+            .next()
+            .is_some_and(|last| last.starts_with('_'))
     }
 
     fn application(&self, params: &[Param], args: &[Ty]) -> Option<Subst> {
@@ -134,14 +153,19 @@ impl Env {
         for (index, param) in optional.iter().enumerate() {
             match args.get(required.len() + index) {
                 Some(arg) => app_subst.add(&param.name, arg.clone()),
-                None => app_subst.add(&param.name, param_subst.sub(param.default.as_ref().unwrap())),
+                None => app_subst.add(
+                    &param.name,
+                    param_subst.sub(param.default.as_ref().unwrap()),
+                ),
             }
         }
         Some(app_subst)
     }
 
     fn normalize_args(&self, params: &[Param], args: Vec<Ty>) -> Vec<Ty> {
-        let Some(app) = self.application(params, &args) else { return args };
+        let Some(app) = self.application(params, &args) else {
+            return args;
+        };
         let min_count = params.iter().filter(|p| p.default.is_none()).count();
         if !(min_count <= args.len() && args.len() <= params.len()) {
             return args;
@@ -216,7 +240,10 @@ impl Ancestors {
             .iter()
             .map(|ancestor| match ancestor {
                 Ancestor::Instance(name, ancestor_args) if !ancestor_args.is_empty() => {
-                    Ancestor::Instance(name.clone(), ancestor_args.iter().map(|arg| subst.sub(arg)).collect())
+                    Ancestor::Instance(
+                        name.clone(),
+                        ancestor_args.iter().map(|arg| subst.sub(arg)).collect(),
+                    )
                 }
                 other => other.clone(),
             })
@@ -252,13 +279,25 @@ impl<'a> Builder<'a> {
     }
 
     fn align_params(entry: &ClassEntry, decl: &Decl) -> Option<Subst> {
-        if decl.params.len() == entry.params.len() && decl.params.iter().zip(&entry.params).all(|(a, b)| *a == b.name) {
+        if decl.params.len() == entry.params.len()
+            && decl
+                .params
+                .iter()
+                .zip(&entry.params)
+                .all(|(a, b)| *a == b.name)
+        {
             return None;
         }
         let variables: Vec<Ty> = entry
             .params
             .iter()
-            .map(|param| Rc::new(Node { kind: Rc::from("Variable"), atom: param.name.clone(), kids: vec![] }))
+            .map(|param| {
+                Rc::new(Node {
+                    kind: Rc::from("Variable"),
+                    atom: param.name.clone(),
+                    kids: vec![],
+                })
+            })
             .collect();
         Some(Subst::build(&decl.params, &variables))
     }
@@ -269,30 +308,49 @@ impl<'a> Builder<'a> {
             let align = Builder::align_params(entry, decl);
             for mixin in &decl.mixins {
                 let aligned = |args: &[Ty]| -> Vec<Ty> {
-                    args.iter().map(|arg| align.as_ref().map_or_else(|| arg.clone(), |s| s.sub(arg))).collect()
+                    args.iter()
+                        .map(|arg| align.as_ref().map_or_else(|| arg.clone(), |s| s.sub(arg)))
+                        .collect()
                 };
                 match (&*mixin.op, instance_side) {
                     ("include", true) => {
                         if Env::is_interface(&mixin.target) {
-                            let args = env.normalize_args(&env.interfaces[&mixin.target].params, aligned(&mixin.args));
-                            one.included_interfaces.push(Ancestor::Instance(mixin.target.clone(), args));
+                            let args = env.normalize_args(
+                                &env.interfaces[&mixin.target].params,
+                                aligned(&mixin.args),
+                            );
+                            one.included_interfaces
+                                .push(Ancestor::Instance(mixin.target.clone(), args));
                         } else {
-                            let args = env.normalize_args(env.class_params(&mixin.target), aligned(&mixin.args));
-                            one.included_modules.push(Ancestor::Instance(env.normalize(&mixin.target), args));
+                            let args = env.normalize_args(
+                                env.class_params(&mixin.target),
+                                aligned(&mixin.args),
+                            );
+                            one.included_modules
+                                .push(Ancestor::Instance(env.normalize(&mixin.target), args));
                         }
                     }
                     ("prepend", true) => {
                         let name = env.normalize(&mixin.target);
-                        let args = env.normalize_args(&env.classes[&name].params, aligned(&mixin.args));
+                        let args =
+                            env.normalize_args(&env.classes[&name].params, aligned(&mixin.args));
                         one.prepended_modules.push(Ancestor::Instance(name, args));
                     }
                     ("extend", false) => {
                         if Env::is_interface(&mixin.target) {
-                            let args = env.normalize_args(&env.interfaces[&mixin.target].params, mixin.args.clone());
-                            one.extended_interfaces.push(Ancestor::Instance(mixin.target.clone(), args));
+                            let args = env.normalize_args(
+                                &env.interfaces[&mixin.target].params,
+                                mixin.args.clone(),
+                            );
+                            one.extended_interfaces
+                                .push(Ancestor::Instance(mixin.target.clone(), args));
                         } else {
-                            let args = env.normalize_args(env.class_params(&mixin.target), mixin.args.clone());
-                            one.extended_modules.push(Ancestor::Instance(env.normalize(&mixin.target), args));
+                            let args = env.normalize_args(
+                                env.class_params(&mixin.target),
+                                mixin.args.clone(),
+                            );
+                            one.extended_modules
+                                .push(Ancestor::Instance(env.normalize(&mixin.target), args));
                         }
                     }
                     _ => {}
@@ -302,7 +360,11 @@ impl<'a> Builder<'a> {
     }
 
     fn primary_decl(entry: &ClassEntry) -> &Decl {
-        entry.decls.iter().find(|decl| decl.super_class.is_some()).unwrap_or(&entry.decls[0])
+        entry
+            .decls
+            .iter()
+            .find(|decl| decl.super_class.is_some())
+            .unwrap_or(&entry.decls[0])
     }
 
     fn one_instance_ancestors(&mut self, type_name: &Name) -> Rc<OneAncestors> {
@@ -325,12 +387,14 @@ impl<'a> Builder<'a> {
                 one.super_class = Some(Ancestor::Instance(super_name, super_args));
             }
         } else if entry.self_types.is_empty() {
-            one.self_types.push(Ancestor::Instance(env.object.clone(), vec![]));
+            one.self_types
+                .push(Ancestor::Instance(env.object.clone(), vec![]));
         } else {
             for (target, args) in &entry.self_types {
                 if Env::is_interface(target) {
                     let args = env.normalize_args(&env.interfaces[target].params, args.clone());
-                    one.self_types.push(Ancestor::Instance(target.clone(), args));
+                    one.self_types
+                        .push(Ancestor::Instance(target.clone(), args));
                 } else {
                     let target = env.normalize(target);
                     let args = env.normalize_args(&env.classes[&target].params, args.clone());
@@ -351,11 +415,13 @@ impl<'a> Builder<'a> {
             return found.clone();
         }
         let entry = &env.classes[&name];
-        let mut one = OneAncestors::default();
-        one.super_class = Some(if entry.is_class {
+        let super_class = Some(if entry.is_class {
             if name != env.basic_object {
                 let primary = Builder::primary_decl(entry);
-                let super_name = primary.super_class.as_ref().map_or_else(|| env.object.clone(), |(super_name, _)| super_name.clone());
+                let super_name = primary
+                    .super_class
+                    .as_ref()
+                    .map_or_else(|| env.object.clone(), |(super_name, _)| super_name.clone());
                 Ancestor::Singleton(env.normalize(&super_name))
             } else {
                 Ancestor::Instance(env.class.clone(), vec![])
@@ -363,6 +429,10 @@ impl<'a> Builder<'a> {
         } else {
             Ancestor::Instance(env.module.clone(), vec![])
         });
+        let mut one = OneAncestors {
+            super_class,
+            ..OneAncestors::default()
+        };
         self.mixins(entry, &mut one, false);
         let one = Rc::new(one);
         self.one_singleton.insert(name, one.clone());
@@ -378,7 +448,8 @@ impl<'a> Builder<'a> {
         let mut one = OneAncestors::default();
         for (target, args) in &entry.includes {
             let args = env.normalize_args(&env.interfaces[target].params, args.clone());
-            one.included_interfaces.push(Ancestor::Instance(target.clone(), args));
+            one.included_interfaces
+                .push(Ancestor::Instance(target.clone(), args));
         }
         let one = Rc::new(one);
         self.one_interface.insert(type_name.clone(), one.clone());
@@ -392,7 +463,16 @@ impl<'a> Builder<'a> {
         let env = self.env;
         let entry = &env.classes[type_name];
         let params: Vec<Name> = entry.params.iter().map(|p| p.name.clone()).collect();
-        let args: Vec<Ty> = params.iter().map(|p| Rc::new(Node { kind: Rc::from("Variable"), atom: p.clone(), kids: vec![] })).collect();
+        let args: Vec<Ty> = params
+            .iter()
+            .map(|p| {
+                Rc::new(Node {
+                    kind: Rc::from("Variable"),
+                    atom: p.clone(),
+                    kids: vec![],
+                })
+            })
+            .collect();
         let one = self.one_instance_ancestors(type_name);
         let mut ancestors: Vec<Ancestor> = Vec::new();
         if entry.is_class {
@@ -450,7 +530,10 @@ impl<'a> Builder<'a> {
             }
         }
         ancestors.insert(0, Ancestor::Singleton(type_name.clone()));
-        let result = Rc::new(Ancestors { params: vec![], ancestors });
+        let result = Rc::new(Ancestors {
+            params: vec![],
+            ancestors,
+        });
         self.singleton.insert(type_name.clone(), result.clone());
         result
     }
@@ -460,8 +543,21 @@ impl<'a> Builder<'a> {
             return found.clone();
         }
         let env = self.env;
-        let params: Vec<Name> = env.interfaces[type_name].params.iter().map(|p| p.name.clone()).collect();
-        let args: Vec<Ty> = params.iter().map(|p| Rc::new(Node { kind: Rc::from("Variable"), atom: p.clone(), kids: vec![] })).collect();
+        let params: Vec<Name> = env.interfaces[type_name]
+            .params
+            .iter()
+            .map(|p| p.name.clone())
+            .collect();
+        let args: Vec<Ty> = params
+            .iter()
+            .map(|p| {
+                Rc::new(Node {
+                    kind: Rc::from("Variable"),
+                    atom: p.clone(),
+                    kids: vec![],
+                })
+            })
+            .collect();
         let one = self.one_interface_ancestors(type_name);
         let mut ancestors: Vec<Ancestor> = Vec::new();
         for included in &one.included_interfaces {
@@ -499,8 +595,19 @@ fn load(path: &str) -> (Env, Vec<Name>, Vec<Name>) {
     let mut class_order: Vec<Name> = Vec::new();
     let mut interface_order: Vec<Name> = Vec::new();
 
-    let split = |s: &str| -> Vec<String> { if s.is_empty() { vec![] } else { s.split(',').map(String::from).collect() } };
-    let type_list = |s: &str, types: &HashMap<u64, Ty>| -> Vec<Ty> { split(s).iter().map(|id| types[&id.parse::<u64>().unwrap()].clone()).collect() };
+    let split = |s: &str| -> Vec<String> {
+        if s.is_empty() {
+            vec![]
+        } else {
+            s.split(',').map(String::from).collect()
+        }
+    };
+    let type_list = |s: &str, types: &HashMap<u64, Ty>| -> Vec<Ty> {
+        split(s)
+            .iter()
+            .map(|id| types[&id.parse::<u64>().unwrap()].clone())
+            .collect()
+    };
 
     for line in BufReader::new(File::open(path).unwrap()).lines() {
         let line = line.unwrap();
@@ -509,48 +616,96 @@ fn load(path: &str) -> (Env, Vec<Name>, Vec<Name>) {
         match f[0] {
             "T" => {
                 let kids = type_list(field(4), &types);
-                let node = Rc::new(Node { kind: names.get(field(2)), atom: names.get(field(3)), kids });
+                let node = Rc::new(Node {
+                    kind: names.get(field(2)),
+                    atom: names.get(field(3)),
+                    kids,
+                });
                 types.insert(field(1).parse().unwrap(), node);
             }
             "A" => {
                 aliases.insert(names.get(field(1)), names.get(field(2)));
             }
             "C" | "I" => {
-                let (param_field, default_field) = if f[0] == "C" { (field(3), field(4)) } else { (field(2), field(3)) };
+                let (param_field, default_field) = if f[0] == "C" {
+                    (field(3), field(4))
+                } else {
+                    (field(2), field(3))
+                };
                 let params: Vec<Param> = split(param_field)
                     .iter()
                     .zip(split(default_field))
                     .map(|(name, default)| Param {
                         name: names.get(name),
-                        default: if default == "-" { None } else { Some(types[&default.parse::<u64>().unwrap()].clone()) },
+                        default: if default == "-" {
+                            None
+                        } else {
+                            Some(types[&default.parse::<u64>().unwrap()].clone())
+                        },
                     })
                     .collect();
                 let name = names.get(field(1));
                 if f[0] == "C" {
                     class_order.push(name.clone());
-                    classes.insert(name, ClassEntry { is_class: field(2) == "class", params, decls: vec![], self_types: vec![] });
+                    classes.insert(
+                        name,
+                        ClassEntry {
+                            is_class: field(2) == "class",
+                            params,
+                            decls: vec![],
+                            self_types: vec![],
+                        },
+                    );
                 } else {
                     interface_order.push(name.clone());
-                    interfaces.insert(name, InterfaceEntry { params, includes: vec![] });
+                    interfaces.insert(
+                        name,
+                        InterfaceEntry {
+                            params,
+                            includes: vec![],
+                        },
+                    );
                 }
             }
             "D" => {
                 let entry = classes.get_mut(&*names.get(field(1))).unwrap();
-                let super_class = if field(4) == "-" { None } else { Some((names.get(field(4)), type_list(field(5), &types))) };
-                entry.decls.push(Decl { params: split(field(3)).iter().map(|p| names.get(p)).collect(), super_class, mixins: vec![] });
+                let super_class = if field(4) == "-" {
+                    None
+                } else {
+                    Some((names.get(field(4)), type_list(field(5), &types)))
+                };
+                entry.decls.push(Decl {
+                    params: split(field(3)).iter().map(|p| names.get(p)).collect(),
+                    super_class,
+                    mixins: vec![],
+                });
             }
             "M" => {
                 let index: usize = field(2).parse().unwrap();
-                let mixin = Mixin { op: names.get(field(3)), target: names.get(field(4)), args: type_list(field(5), &types) };
-                classes.get_mut(&*names.get(field(1))).unwrap().decls[index].mixins.push(mixin);
+                let mixin = Mixin {
+                    op: names.get(field(3)),
+                    target: names.get(field(4)),
+                    args: type_list(field(5), &types),
+                };
+                classes.get_mut(&*names.get(field(1))).unwrap().decls[index]
+                    .mixins
+                    .push(mixin);
             }
             "S" => {
                 let self_type = (names.get(field(2)), type_list(field(3), &types));
-                classes.get_mut(&*names.get(field(1))).unwrap().self_types.push(self_type);
+                classes
+                    .get_mut(&*names.get(field(1)))
+                    .unwrap()
+                    .self_types
+                    .push(self_type);
             }
             "IM" => {
                 let include = (names.get(field(2)), type_list(field(3), &types));
-                interfaces.get_mut(&*names.get(field(1))).unwrap().includes.push(include);
+                interfaces
+                    .get_mut(&*names.get(field(1)))
+                    .unwrap()
+                    .includes
+                    .push(include);
             }
             other => panic!("unknown line {other}"),
         }
@@ -559,7 +714,11 @@ fn load(path: &str) -> (Env, Vec<Name>, Vec<Name>) {
         classes,
         interfaces,
         aliases,
-        any: Rc::new(Node { kind: names.get("Any"), atom: names.get(""), kids: vec![] }),
+        any: Rc::new(Node {
+            kind: names.get("Any"),
+            atom: names.get(""),
+            kids: vec![],
+        }),
         object: names.get("::Object"),
         basic_object: names.get("::BasicObject"),
         class: names.get("::Class"),
@@ -602,7 +761,10 @@ fn main() {
         let got = render(ancestors);
         if expected.get(&(kind.to_string(), name.to_string())) != Some(&got) {
             if mismatches < 3 {
-                eprintln!("mismatch {kind} {name}\n  got      {got}\n  expected {:?}", expected.get(&(kind.to_string(), name.to_string())));
+                eprintln!(
+                    "mismatch {kind} {name}\n  got      {got}\n  expected {:?}",
+                    expected.get(&(kind.to_string(), name.to_string()))
+                );
             }
             mismatches += 1;
         }
@@ -638,5 +800,12 @@ fn main() {
         times.push(start.elapsed().as_secs_f64());
     }
     let best = times.iter().cloned().fold(f64::INFINITY, f64::min);
-    println!("rust ancestors passes(s)={:?} best={:.4}", times.iter().map(|t| (t * 10000.0).round() / 10000.0).collect::<Vec<_>>(), best);
+    println!(
+        "rust ancestors passes(s)={:?} best={:.4}",
+        times
+            .iter()
+            .map(|t| (t * 10000.0).round() / 10000.0)
+            .collect::<Vec<_>>(),
+        best
+    );
 }

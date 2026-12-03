@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "4.0"
+        bundler: none
     - name: Install libclang (bindgen)
       run: sudo apt-get update && sudo apt-get install -y libclang-dev
     - name: Toolchain components
@@ -31,7 +35,8 @@ jobs:
 
   differential:
     # Checks the Rust ports against what Ruby computes over this repository's
-    # own signatures (sig/, core, and the rbs collection bin/setup installs).
+    # own signatures (sig/, core, and the rbs collection bin/setup installs):
+    # ancestors, definitions, and what the parser reads from each file.
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -52,7 +57,7 @@ jobs:
         gem install bundler
         bin/setup
     - name: Build
-      run: cargo build --release -p steep-rust-pilot
+      run: cargo build --release --workspace
     - name: Record ancestors and definitions with Ruby
       working-directory: .
       run: |
@@ -63,3 +68,13 @@ jobs:
       run: ./target/release/ancestors ../tmp/differential/ancestors-env.tsv ../tmp/differential/ancestors-oracle.tsv 1
     - name: Definitions match
       run: ./target/release/definitions ../tmp/differential/env.tsv ../tmp/differential/oracle.tsv 1
+    - name: Record what RBS's parser finds in each signature file
+      working-directory: .
+      run: bundle exec ruby rust/scripts/parse_summary.rb . tmp/differential/parse-summary.tsv 1
+    - name: Parser matches
+      run: ./target/release/parse_check ../tmp/differential/parse-summary.tsv 1
+    - name: Extension matches, loaded from Ruby
+      working-directory: .
+      run: |
+        cp rust/target/release/libsteep_ext.so tmp/differential/steep_ext.so
+        bundle exec ruby rust/crates/steep-ext/test/smoke.rb $PWD/tmp/differential/steep_ext.so tmp/differential/parse-summary.tsv
