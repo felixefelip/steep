@@ -12,6 +12,8 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
+use steep_rbs::constant_resolver::{Constant, ConstantResolver, ContextKey};
+
 use crate::builder::Builder;
 use crate::local_assignments::Analysis;
 use crate::subtyping::{Constraints, R};
@@ -51,7 +53,7 @@ impl Typing {
         self.types.insert(node as Id, ty);
     }
 
-    fn add_error(&mut self, class: &'static str, node: &Tree) {
+    pub fn add_error(&mut self, class: &'static str, node: &Tree) {
         self.errors.push((class, Some(node as Id)));
     }
 }
@@ -65,6 +67,10 @@ pub struct Context {
     pub module_type: Option<TypeId>,
     /// `variable_context.upper_bounds`.
     pub upper_bounds: Vec<(Symbol, TypeId)>,
+    /// `type_env.constant_env.context`.
+    pub constant_context: ContextKey,
+    /// `module_context.nesting`.
+    pub nesting: Option<ContextKey>,
 }
 
 impl Context {
@@ -86,6 +92,7 @@ pub type Pair = (TypeId, Context);
 
 pub struct Construction<'c, 'a> {
     pub builder: &'c mut Builder<'a>,
+    pub resolver: &'c RefCell<ConstantResolver>,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,
@@ -328,6 +335,21 @@ impl Construction<'_, '_> {
                 let ty = self.base(|k| k.self_type);
                 Ok(self.add_typing(node, ty, ctx.clone()))
             }
+            "cbase" => {
+                let ty = self.base(|k| k.void);
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "const" => {
+                let name = sym(node.children.get(1)).ok_or("constant name")?;
+                let (ty, ctx, constant) =
+                    self.synthesize_constant(ctx, Some(node), node.node(0), &name, None)?;
+                if let Some(constant) = constant {
+                    let location = node.loc.as_ref().and_then(|l| l.expression);
+                    self.check_deprecation_constant(&constant, node, location);
+                }
+                Ok((ty, ctx))
+            }
+            "casgn" => self.synthesize_casgn(ctx, node),
             other => Err(format!("unsupported node `{other}`")),
         }
     }
@@ -444,6 +466,189 @@ impl Construction<'_, '_> {
         let env = rhs_ctx.env.assign_local_variable(&name, var_type, enforced);
         let ctx = rhs_ctx.with_env(env);
         Ok(self.add_typing(node, rhs_type, ctx))
+    }
+
+    /// `ModuleHelper#module_name_from_node`: the name a constant node writes,
+    /// or `None` where its parent is not a constant path.
+    fn module_name_from_node(parent: Option<&Tree>, name: &str) -> Option<String> {
+        fn namespace(node: Option<&Tree>) -> Option<String> {
+            let Some(node) = node else {
+                return Some(String::new());
+            };
+            match node.kind {
+                "cbase" => Some("::".to_string()),
+                "const" => {
+                    let parent = namespace(node.node(0))?;
+                    let name = sym(node.children.get(1))?;
+                    Some(format!("{parent}{name}::"))
+                }
+                _ => None,
+            }
+        }
+        namespace(parent).map(|ns| format!("{ns}{name}"))
+    }
+
+    fn constant_type(&mut self, constant: &Constant) -> TypeId {
+        self.builder.factory.ty(constant.ty)
+    }
+
+    /// `TypeEnv#constant(name, false)`.
+    fn resolve_constant(&mut self, ctx: &Context, name: &str) -> Res<Option<Constant>> {
+        let rbs = &mut self.builder.factory.builder;
+        self.resolver.borrow_mut().resolve(rbs, name, &ctx.constant_context)
+    }
+
+    /// `TypeConstruction#synthesize_constant`: the type, the context after
+    /// it, and the constant's absolute name where one was found. `unknown`
+    /// replaces the `UnknownConstant` error a missing constant reports.
+    fn synthesize_constant(
+        &mut self,
+        ctx: &Context,
+        node: Option<&Tree>,
+        parent: Option<&Tree>,
+        name: &str,
+        unknown: Option<&Tree>,
+    ) -> Res<(TypeId, Context, Option<String>)> {
+        if let Some(annotated) = Self::module_name_from_node(parent, name)
+            .and_then(|full| ctx.env.constant_types.get(&full).copied())
+        {
+            return Ok(match node {
+                Some(node) => {
+                    let ctx = self.synthesize_children(ctx, node)?;
+                    let (ty, ctx) = self.add_typing(node, annotated, ctx);
+                    (ty, ctx, None)
+                }
+                None => (annotated, ctx.clone(), None),
+            });
+        }
+        let found = match parent {
+            None => self.resolve_constant(ctx, name)?,
+            Some(parent) if parent.kind == "cbase" => {
+                let nil = self.nil();
+                self.add_typing(parent, nil, ctx.clone());
+                self.resolver.borrow().toplevel(name).cloned()
+            }
+            Some(parent) => {
+                let (parent_type, _) = self.synthesize(ctx, parent, None, false)?;
+                let parent_type = if self.kind_is(parent_type, |k| k.self_type) {
+                    ctx.self_type()
+                } else {
+                    parent_type
+                };
+                let parent_type = self.builder.factory.deep_expand_alias(parent_type)?;
+                match parent_type {
+                    Some(t) if self.kind_is(t, |k| k.singleton) => {
+                        let steep = &self.builder.factory.steep;
+                        let module = steep.types.text(steep.atom(t)).to_string();
+                        let rbs = &mut self.builder.factory.builder;
+                        self.resolver.borrow_mut().resolve_child(rbs, &module, name)?
+                    }
+                    Some(t) if self.used_as_untyped(t) => {
+                        if let Some(node) = node {
+                            self.add_typing(node, t, ctx.clone());
+                        }
+                        return Ok((t, ctx.clone(), None));
+                    }
+                    _ => None,
+                }
+            }
+        };
+        if let Some(constant) = found {
+            let ty = self.constant_type(&constant);
+            if let Some(node) = node {
+                self.add_typing(node, ty, ctx.clone());
+            }
+            return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
+        }
+        if let Some(at) = unknown.or(node) {
+            self.typing.borrow_mut().add_error("Ruby::UnknownConstant", at);
+        }
+        let any = self.any();
+        if let Some(node) = node {
+            self.add_typing(node, any, ctx.clone());
+        }
+        Ok((any, ctx.clone(), None))
+    }
+
+    fn synthesize_children(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
+        let mut ctx = ctx.clone();
+        for child in node.children.iter() {
+            if let Child::Node(child) = child {
+                ctx = self.synthesize(&ctx, child, None, false)?.1;
+            }
+        }
+        Ok(ctx)
+    }
+
+    fn synthesize_casgn(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let parent = node.node(0);
+        let name = sym(node.children.get(1)).ok_or("constant name")?;
+        let (constant_type, constr, constant) = self.synthesize_constant_decl(ctx, node, parent, &name)?;
+        if let Some(constant) = &constant {
+            let location = node.loc.as_ref().and_then(|l| l.get("name"));
+            self.check_deprecation_constant(constant, node, location);
+        }
+        let value = match node.children.last() {
+            Some(Child::Node(value)) => value,
+            _ => return Err("casgn value".to_string()),
+        };
+        let (value_type, constr) = self.synthesize(&constr, value, Some(constant_type), false)?;
+        if self.check_relation(ctx, value_type, constant_type)?.failure() {
+            self.typing.borrow_mut().add_error("Ruby::IncompatibleAssignment", node);
+            Ok(self.add_typing(node, constant_type, constr))
+        } else {
+            Ok(self.add_typing(node, value_type, constr))
+        }
+    }
+
+    /// `TypeConstruction#synthesize_constant_decl`, with no node of its own:
+    /// a constant it cannot find is reported on the `casgn`.
+    fn synthesize_constant_decl(
+        &mut self,
+        ctx: &Context,
+        casgn: &Tree,
+        parent: Option<&Tree>,
+        name: &str,
+    ) -> Res<(TypeId, Context, Option<String>)> {
+        if let Some(annotated) = Self::module_name_from_node(parent, name)
+            .and_then(|full| ctx.env.constant_types.get(&full).copied())
+        {
+            return Ok((annotated, ctx.clone(), None));
+        }
+        if parent.is_some() {
+            return self.synthesize_constant(ctx, None, parent, name, Some(casgn));
+        }
+        let Some(nesting) = &ctx.nesting else {
+            return self.synthesize_constant(ctx, None, None, name, Some(casgn));
+        };
+        if let Some(Some(parent_nesting)) = nesting.last() {
+            let found = self
+                .resolver
+                .borrow()
+                .table_children(parent_nesting)
+                .and_then(|children| children.get(name).cloned().flatten());
+            if let Some(constant) = found {
+                let ty = self.constant_type(&constant);
+                return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
+            }
+        }
+        self.typing.borrow_mut().add_error("Ruby::UnknownConstant", casgn);
+        let any = self.any();
+        Ok((any, ctx.clone(), None))
+    }
+
+    /// `TypeConstruction#check_deprecation_constant`.
+    fn check_deprecation_constant(&mut self, name: &str, node: &Tree, _location: Option<steep_syntax::builder::Range>) {
+        let deprecated = self
+            .builder
+            .factory
+            .builder
+            .env()
+            .constant_annotations(name)
+            .is_some_and(|annotations| annotations.iter().any(|a| a.contains("deprecated")));
+        if deprecated {
+            self.typing.borrow_mut().add_error("Ruby::DeprecatedReference", node);
+        }
     }
 
     /// `TypeConstruction#decided_literal`, for the nodes a rung covers.

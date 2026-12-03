@@ -66,6 +66,7 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
             params,
             super_class,
             members,
+            ..
         } => {
             let super_class = super_class
                 .as_ref()
@@ -83,6 +84,7 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
             params,
             self_types,
             members,
+            ..
         } => {
             let self_types: Vec<String> = self_types.iter().map(|s| applied(s, types)).collect();
             let _ = writeln!(
@@ -120,7 +122,9 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
                 ty(*alias, types)
             );
         }
-        Decl::Constant { name, ty: constant } => {
+        Decl::Constant {
+            name, ty: constant, ..
+        } => {
             let _ = writeln!(
                 out,
                 "{indent}const {} {}",
@@ -136,7 +140,9 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
                 ty(*global, types)
             );
         }
-        Decl::ClassAlias { new_name, old_name } => {
+        Decl::ClassAlias {
+            new_name, old_name, ..
+        } => {
             let _ = writeln!(
                 out,
                 "{indent}class_alias {} {}",
@@ -144,7 +150,9 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
                 old_name.render(types)
             );
         }
-        Decl::ModuleAlias { new_name, old_name } => {
+        Decl::ModuleAlias {
+            new_name, old_name, ..
+        } => {
             let _ = writeln!(
                 out,
                 "{indent}module_alias {} {}",

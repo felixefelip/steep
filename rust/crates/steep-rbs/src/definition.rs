@@ -297,6 +297,16 @@ struct InterfaceEntry {
 /// `Environment` keeps them, read from resolved signatures.
 pub struct Entries {
     classes: HashMap<Name, ClassEntry>,
+    /// Each class's and module's declarations' annotations, in order.
+    class_annotations: HashMap<Name, Vec<String>>,
+    /// `Environment#constant_decls`, in declaration order: each constant's
+    /// type and annotations.
+    pub constant_order: Vec<Name>,
+    constants: HashMap<Name, (TypeId, Vec<String>)>,
+    /// `Environment#class_alias_decls`, in declaration order, with each
+    /// alias's annotations.
+    pub alias_order: Vec<Name>,
+    alias_annotations: HashMap<Name, Vec<String>>,
     interfaces: HashMap<Name, InterfaceEntry>,
     aliases: HashMap<Name, Name>,
     type_aliases: HashMap<Name, AliasEntry>,
@@ -377,6 +387,11 @@ impl Entries {
         let kinds = Kinds::new(types);
         let mut entries = Entries {
             classes: HashMap::new(),
+            class_annotations: HashMap::new(),
+            constant_order: Vec::new(),
+            constants: HashMap::new(),
+            alias_order: Vec::new(),
+            alias_annotations: HashMap::new(),
             interfaces: HashMap::new(),
             aliases: HashMap::new(),
             type_aliases: HashMap::new(),
@@ -529,16 +544,22 @@ impl Entries {
                 name,
                 params,
                 members,
+                annotations,
                 ..
             }
             | Decl::Module {
                 name,
                 params,
                 members,
+                annotations,
                 ..
             } => {
                 let full = name.with_prefix(namespace);
                 let key = names.get(&full.render(types));
+                self.class_annotations
+                    .entry(key.clone())
+                    .or_default()
+                    .extend(annotations.iter().cloned());
                 let is_class = matches!(decl, Decl::Class { .. });
                 let mut entry_decl = DeclEntry {
                     params: params.iter().map(|&p| param_of(types, p).name).collect(),
@@ -653,9 +674,33 @@ impl Entries {
                 self.type_aliases
                     .insert(key, AliasEntry { params, body: *ty });
             }
-            Decl::ClassAlias { new_name, old_name } | Decl::ModuleAlias { new_name, old_name } => {
+            Decl::ClassAlias {
+                new_name,
+                old_name,
+                annotations,
+            }
+            | Decl::ModuleAlias {
+                new_name,
+                old_name,
+                annotations,
+            } => {
                 let alias = names.get(&new_name.with_prefix(namespace).render(types));
+                if !self.alias_annotations.contains_key(&alias) {
+                    self.alias_order.push(alias.clone());
+                }
+                self.alias_annotations.insert(alias.clone(), annotations.clone());
                 raw_aliases.insert(alias, names.get(&old_name.render(types)));
+            }
+            Decl::Constant {
+                name,
+                ty,
+                annotations,
+            } => {
+                let key = names.get(&name.with_prefix(namespace).render(types));
+                if !self.constants.contains_key(&key) {
+                    self.constant_order.push(key.clone());
+                    self.constants.insert(key, (*ty, annotations.clone()));
+                }
             }
             _ => {}
         }
@@ -920,6 +965,36 @@ impl Entries {
         self.classes.contains_key(name)
     }
 
+    /// The classes and modules, in declaration order.
+    pub fn class_names(&self) -> &[Name] {
+        &self.class_order
+    }
+
+    pub fn is_class(&self, name: &str) -> bool {
+        self.classes.get(name).is_some_and(|entry| entry.is_class)
+    }
+
+    /// The class or module an alias names, followed to the end.
+    pub fn alias_target(&self, name: &str) -> Option<&Name> {
+        self.aliases.get(name)
+    }
+
+    pub fn constant(&self, name: &str) -> Option<&(TypeId, Vec<String>)> {
+        self.constants.get(name)
+    }
+
+    /// The annotations of `Environment#constant_entry(name)`'s declarations:
+    /// a class's or module's, a constant's or an alias's.
+    pub fn constant_annotations(&self, name: &str) -> Option<&[String]> {
+        if let Some(annotations) = self.class_annotations.get(name) {
+            return Some(annotations);
+        }
+        if let Some((_, annotations)) = self.constants.get(name) {
+            return Some(annotations);
+        }
+        self.alias_annotations.get(name).map(|a| &a[..])
+    }
+
     /// `Environment#module_entry`: a module, or an alias of one.
     pub fn is_module(&self, name: &str) -> bool {
         let target = self.aliases.get(name).map_or(name, |target| &**target);
@@ -946,6 +1021,17 @@ struct OneAncestors {
     prepended_modules: Vec<(Name, Vec<TypeId>)>,
     extended_modules: Vec<(Name, Vec<TypeId>)>,
     extended_interfaces: Vec<(Name, Vec<TypeId>)>,
+}
+
+/// `Definition::Ancestor::Instance#source`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AncestorSource {
+    /// `nil`: the class or module itself.
+    Itself,
+    /// `:super`.
+    Super,
+    Include,
+    Prepend,
 }
 
 struct Ancestors {
@@ -1379,6 +1465,7 @@ pub struct Builder<'a> {
     one_singleton: HashMap<Name, Rc<OneAncestors>>,
     one_interface: HashMap<Name, Rc<OneAncestors>>,
     instance_ancestors: HashMap<Name, Rc<Ancestors>>,
+    ancestor_sources: HashMap<Name, Rc<Vec<(Name, AncestorSource)>>>,
     singleton_ancestors: HashMap<Name, Rc<Ancestors>>,
     interface_ancestors: HashMap<Name, Rc<Ancestors>>,
     instance_methods: HashMap<Name, Rc<Methods>>,
@@ -1401,6 +1488,7 @@ impl<'a> Builder<'a> {
             one_singleton: HashMap::new(),
             one_interface: HashMap::new(),
             instance_ancestors: HashMap::new(),
+            ancestor_sources: HashMap::new(),
             singleton_ancestors: HashMap::new(),
             interface_ancestors: HashMap::new(),
             instance_methods: HashMap::new(),
@@ -1696,6 +1784,50 @@ impl<'a> Builder<'a> {
         self.instance_ancestors
             .insert(type_name.clone(), result.clone());
         result
+    }
+
+    /// Each instance ancestor's name with `Ancestor::Instance#source`: what
+    /// brought it in, as `instance_ancestors` fills it.
+    pub fn instance_ancestor_sources(&mut self, type_name: &str) -> Option<Rc<Vec<(Name, AncestorSource)>>> {
+        let name = self.env.classes.get_key_value(type_name)?.0.clone();
+        if let Some(found) = self.ancestor_sources.get(&name) {
+            return Some(found.clone());
+        }
+        let entry_is_class = self.env.classes[&name].is_class;
+        let one = self.one_instance_ancestors(&name);
+        let fill = |list: &[(Name, AncestorSource)], from: &Name, source: AncestorSource| {
+            list.iter()
+                .map(|(n, s)| {
+                    if n == from && *s == AncestorSource::Itself {
+                        (n.clone(), source)
+                    } else {
+                        (n.clone(), *s)
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut ancestors: Vec<(Name, AncestorSource)> = Vec::new();
+        if entry_is_class {
+            if let Some(Ancestor::Instance(super_name, _)) = &one.super_class {
+                if let Some(inherited) = self.instance_ancestor_sources(super_name) {
+                    ancestors.splice(0..0, fill(&inherited, super_name, AncestorSource::Super));
+                }
+            }
+        }
+        for (module, _) in &one.included_modules {
+            if let Some(included) = self.instance_ancestor_sources(module) {
+                ancestors.splice(0..0, fill(&included, module, AncestorSource::Include));
+            }
+        }
+        ancestors.insert(0, (name.clone(), AncestorSource::Itself));
+        for (module, _) in &one.prepended_modules {
+            if let Some(prepended) = self.instance_ancestor_sources(module) {
+                ancestors.splice(0..0, fill(&prepended, module, AncestorSource::Prepend));
+            }
+        }
+        let result = Rc::new(ancestors);
+        self.ancestor_sources.insert(name, result.clone());
+        Some(result)
     }
 
     /// The name of every instance ancestor of a class or module the

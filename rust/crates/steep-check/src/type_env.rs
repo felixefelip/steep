@@ -36,6 +36,8 @@ pub struct TypeEnv {
     pub declared_ivars: Rc<BTreeMap<String, TypeId>>,
     pub pure_calls: Vec<PureCall>,
     pub refined_self: Option<TypeId>,
+    /// `constant_types`: the constants an annotation types, by name.
+    pub constant_types: BTreeMap<String, TypeId>,
     /// `{ class name => its ivars }`, each as the canonical text the oracle
     /// writes: compared, never read.
     pub class_states: BTreeMap<String, String>,

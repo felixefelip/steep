@@ -20,6 +20,9 @@ use steep_check::factory::Factory;
 use steep_check::record::{fields, preorder, Records};
 use steep_check::source;
 use steep_check::type_env::Env;
+use std::rc::Rc;
+
+use steep_rbs::constant_resolver::{ConstantResolver, ContextKey};
 use steep_rbs::definition::Builder;
 use steep_syntax::Tree;
 use steep_types::Types;
@@ -32,10 +35,25 @@ struct Query {
     hint: String,
     condition: bool,
     context: Vec<String>,
+    constant_context: Vec<String>,
+    nesting: Option<Vec<String>>,
     bounds: Vec<(String, String)>,
     env: Vec<String>,
     logic: Vec<(String, String, Vec<String>)>,
     expected: String,
+}
+
+/// A resolver context as the record writes it: `-` for none, else each
+/// level outermost first.
+fn context_items(items: &[&str]) -> Option<Vec<String>> {
+    (items != ["-"]).then(|| items.iter().map(|s| s.to_string()).collect())
+}
+
+fn context_key(items: &[String]) -> ContextKey {
+    items
+        .iter()
+        .map(|item| (item != "false").then(|| Rc::from(item.as_str())))
+        .collect()
 }
 
 fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
@@ -59,6 +77,8 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 hint: String::new(),
                 condition: false,
                 context: Vec::new(),
+                constant_context: Vec::new(),
+                nesting: None,
                 bounds: Vec::new(),
                 env: Vec::new(),
                 logic: Vec::new(),
@@ -80,6 +100,8 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.condition = f[3] == "1";
             }
             ("C", _) => query.context = f[1..].iter().map(|s| s.to_string()).collect(),
+            ("K", _) => query.constant_context = context_items(&f[1..]).unwrap_or_default(),
+            ("J", _) => query.nesting = context_items(&f[1..]),
             ("B", _) => query.bounds.push((f[1].to_string(), f[2].to_string())),
             ("E", _) => section = "E",
             ("V", _) => {
@@ -107,6 +129,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
 
 fn replay(
     builder: &mut InterfaceBuilder<'_>,
+    resolver: &RefCell<ConstantResolver>,
     source: &FileSource,
     nodes: &[&Tree],
     query: &Query,
@@ -136,6 +159,8 @@ fn replay(
         instance_type,
         module_type,
         upper_bounds,
+        constant_context: context_key(&query.constant_context),
+        nesting: query.nesting.as_deref().map(context_key),
     };
 
     let typing = RefCell::new(Typing::default());
@@ -143,6 +168,7 @@ fn replay(
     let start = Instant::now();
     let result = Construction {
         builder: &mut *r.builder,
+        resolver,
         source,
         typing: &typing,
         underscore_casts,
@@ -189,6 +215,7 @@ fn main() {
     for pass in 0..=passes {
         let mut types = Types::new();
         let entries = differential::entries(&args[1], &mut types);
+        let resolver = RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
         let mut builder = InterfaceBuilder::new(
             Factory::new(Builder::new(&entries, &mut types)),
             implicitly_returns_nil,
@@ -216,6 +243,7 @@ fn main() {
                 }
                 let got = replay(
                     &mut builder,
+                    &resolver,
                     &file,
                     &nodes,
                     query,

@@ -18,6 +18,8 @@
 #   Q <path>
 #   N <node> <hint|-> <condition 0|1>
 #   C <self type> <instance type> <module type>     the context
+#   K <level>… | K -                                the constant env's resolver context, outermost first
+#   J <level>… | J -                                `module_context.nesting`
 #   B <var> <upper bound>                           its variable bounds
 #   E                                               the env going in, then env lines
 #   R <type>                                        the type it synthesized
@@ -30,7 +32,7 @@
 require "steep"
 require_relative "env_canon"
 
-KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin].to_set.freeze
+KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
   def file(source)
@@ -64,6 +66,8 @@ class ConstructionWriter < EnvCanon::Writer
     lines = ["N #{index(node)} #{optional(hint)} #{condition ? 1 : 0}"]
     module_context = context.module_context
     lines << "C #{type(context.self_type)} #{optional(module_context&.instance_type)} #{optional(module_context&.module_type)}"
+    lines << "K #{resolver_context(context.type_env.constant_env.context)}"
+    lines << "J #{resolver_context(module_context&.nesting)}"
     context.variable_context.upper_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
       lines << "B #{EnvCanon.name(name)} #{type(bound)}"
     end
@@ -84,6 +88,19 @@ class ConstructionWriter < EnvCanon::Writer
     out = +"Q #{path}\n"
     lines.each { out << _1 << "\n" }
     out << ".\n"
+  end
+
+  # `nil`, or `[parent, name | false]`, as its levels outermost first.
+  def resolver_context(context)
+    return "-" unless context
+
+    levels = []
+    while context
+      parent, last = context
+      levels.unshift(last ? last.to_s : "false")
+      context = parent
+    end
+    levels.join(" ")
   end
 
   def each_node(node, &block)

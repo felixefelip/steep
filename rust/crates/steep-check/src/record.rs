@@ -114,6 +114,9 @@ impl Records<'_, '_> {
                     });
                 }
                 "S" => env.refined_self = Some(self.ty(f[1])),
+                "Z" => {
+                    env.constant_types.insert(f[1].to_string(), self.ty(f[2]));
+                }
                 "X" => {
                     for state in line[2..].split(';') {
                         let brace = state.find('{').expect("class state");
@@ -171,6 +174,9 @@ impl Records<'_, '_> {
         for line in pure {
             out.push_str(&line);
             out.push('\n');
+        }
+        for (name, t) in &env.constant_types {
+            out.push_str(&format!("Z {name} {}\n", ty(*t)));
         }
         if let Some(refined) = env.refined_self {
             out.push_str(&format!("S {}\n", ty(refined)));

@@ -81,6 +81,9 @@ module EnvCanon
         "P #{tree(node)} #{type(call.return_type)} #{optional(type)}"
       end
       lines.concat(pure.sort)
+      env.constant_types.sort_by { |name, _| name.to_s }.each do |name, type|
+        lines << "Z #{EnvCanon.name(name)} #{type(type)}"
+      end
       lines << "S #{type(env.refined_self_type)}" if env.refined_self_type
       unless env.class_states.empty?
         states = env.class_states.sort_by { |name, _| name.to_s }.map do |name, ivars|
