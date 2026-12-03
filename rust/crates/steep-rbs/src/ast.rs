@@ -342,6 +342,16 @@ pub fn read(source: &str, types: &mut Types) -> Result<Signature, String> {
     Ok(signature)
 }
 
+/// One type node, as `read` reads the types of a signature.
+pub fn read_type(node: &Node<'_>, source: &str, types: &mut Types) -> Result<TypeId, String> {
+    Reader {
+        source,
+        types,
+        scope: Vec::new(),
+    }
+    .ty(node)
+}
+
 fn flag(value: bool) -> char {
     if value {
         '1'

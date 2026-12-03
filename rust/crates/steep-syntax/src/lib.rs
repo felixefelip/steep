@@ -14,6 +14,22 @@ pub use tree::{Child, Tree};
 /// with no statements, or the first error Prism reports (Steep makes every
 /// error fatal).
 pub fn parse(source: &[u8], path: &str) -> Result<Option<Tree>, String> {
+    parse_with_comments(source, path).map(|(tree, _)| tree)
+}
+
+/// A comment, by its byte range: `#` to the end of its line, or an
+/// `=begin`/`=end` document.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Comment {
+    pub range: builder::Range,
+    pub inline: bool,
+}
+
+/// `parse_with_comments`: the tree and every comment, in source order.
+pub fn parse_with_comments(
+    source: &[u8],
+    path: &str,
+) -> Result<(Option<Tree>, Vec<Comment>), String> {
     let options = Options::default()
         .filepath(path)
         .version(Version::CRuby3_4)
@@ -23,7 +39,18 @@ pub fn parse(source: &[u8], path: &str) -> Result<Option<Tree>, String> {
     if let Some(error) = result.errors().next() {
         return Err(String::from_utf8_lossy(error.message()).into_owned());
     }
-    compile::Compiler::new(source, path).visit(&result.node())
+    let comments = result
+        .comments()
+        .map(|comment| {
+            let location = comment.location();
+            Comment {
+                range: builder::Range::new(location.start(), location.end()),
+                inline: matches!(comment.type_(), ruby_prism::CommentType::InlineComment),
+            }
+        })
+        .collect();
+    let tree = compile::Compiler::new(source, path).visit(&result.node())?;
+    Ok((tree, comments))
 }
 
 #[cfg(test)]

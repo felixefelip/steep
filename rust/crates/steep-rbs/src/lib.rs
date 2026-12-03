@@ -5,6 +5,7 @@ pub mod ast;
 pub mod canonical;
 pub mod definition;
 pub mod env;
+pub mod fragment;
 pub mod render;
 
 use std::collections::BTreeMap;

@@ -7,3 +7,5 @@ license.workspace = true
 [dependencies]
 steep-types = { path = "../steep-types" }
 steep-rbs = { path = "../steep-rbs" }
+steep-syntax = { path = "../steep-syntax" }
+regex = "1.13"

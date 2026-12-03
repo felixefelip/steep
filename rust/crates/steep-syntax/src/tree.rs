@@ -1,7 +1,7 @@
 //! The tree the `parser` gem builds: a node's type and its children, which
 //! are nodes, symbols, strings, numbers, `nil`, `true` or `false`.
 
-use crate::builder::Map;
+use crate::builder::{Map, Range};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Child {
@@ -17,6 +17,9 @@ pub enum Child {
     Complex(String),
     Nil,
     Bool(bool),
+    /// The `TypeAssertion` or `TypeApplication` comment an `:assertion` or
+    /// `:tapp` node carries, by its byte range.
+    Comment(Range),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -79,6 +82,13 @@ impl Tree {
                 }
                 Child::Float(value) => out.extend_from_slice(float_inspect(*value).as_bytes()),
                 Child::Nil => out.extend_from_slice(b"nil"),
+                Child::Comment(range) => {
+                    let (begin, end) = match chars {
+                        Some(chars) => (chars[range.begin as usize], chars[range.end as usize]),
+                        None => (range.begin, range.end),
+                    };
+                    out.extend_from_slice(format!("#{begin}-{end}").as_bytes());
+                }
                 Child::Bool(value) => {
                     out.extend_from_slice(if *value { b"true" } else { b"false" })
                 }
