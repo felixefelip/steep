@@ -542,6 +542,9 @@ impl Construction<'_, '_> {
             {
                 call.return_type = reflected;
             }
+            if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
+                call.return_type = stored;
+            }
 
             if receiver.is_none_or(|r| r.kind == "self") {
                 if let Some(ivar) = &call.backing_ivar {
@@ -714,6 +717,30 @@ impl Construction<'_, '_> {
             .check_relation(ctx, folded, declared)?
             .success()
             .then_some(folded))
+    }
+
+    /// `KeyedMemo.stored`: `Hash#store` answers the value it stores.
+    fn keyed_memo_stored(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+        call: &Call,
+    ) -> Res<Option<TypeId>> {
+        if call.kind != CallKind::Typed || arguments.len() != 2 {
+            return Ok(None);
+        }
+        let Some(value) = self.typing.borrow().type_of(arguments[1]) else {
+            return Ok(None);
+        };
+        let mut names: Vec<&str> = call.decl_names.iter().map(String::as_str).collect();
+        names.dedup();
+        if names != ["::Hash#store"] {
+            return Ok(None);
+        }
+        Ok(self
+            .check_relation(ctx, value, call.return_type)?
+            .success()
+            .then_some(value))
     }
 
     /// `ReflectionIntrinsics.receiver_of`, with no specialization running:
