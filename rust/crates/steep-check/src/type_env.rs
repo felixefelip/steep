@@ -1,0 +1,403 @@
+//! `Steep::TypeInference::TypeEnv`: what a point of a method body knows
+//! about its locals, its instance variables and the pure calls it has made.
+//!
+//! The constant, global and gated-return tables Ruby also carries are not
+//! here: nothing that narrows a condition reads or writes them.
+
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use steep_syntax::{Child, Tree};
+use steep_types::TypeId;
+
+use crate::types::Steep;
+
+/// A pure call the env has seen: its node (compared by `==`, as Ruby's hash
+/// does), the call's return type, and the type it is known to have, or
+/// `None` once something it reads has been written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PureCall {
+    pub node: Rc<Tree>,
+    pub return_type: TypeId,
+    pub ty: Option<TypeId>,
+}
+
+impl PureCall {
+    pub fn current_type(&self) -> TypeId {
+        self.ty.unwrap_or(self.return_type)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TypeEnv {
+    /// A local's type and the type its declaration enforces.
+    pub locals: BTreeMap<String, (TypeId, Option<TypeId>)>,
+    pub ivars: BTreeMap<String, TypeId>,
+    pub declared_ivars: Rc<BTreeMap<String, TypeId>>,
+    pub pure_calls: Vec<PureCall>,
+    pub refined_self: Option<TypeId>,
+    /// `{ class name => its ivars }`, each as the canonical text the oracle
+    /// writes: compared, never read.
+    pub class_states: BTreeMap<String, String>,
+}
+
+pub type Env = Rc<TypeEnv>;
+
+fn lvar(name: &str) -> Tree {
+    Tree {
+        kind: "lvar",
+        children: vec![Child::Sym(name.as_bytes().to_vec())],
+        loc: None,
+    }
+}
+
+/// `TypeEnv#variable_node`.
+fn variable(name: &str) -> Tree {
+    Tree {
+        kind: if name.starts_with("@@") {
+            "cvar"
+        } else {
+            "ivar"
+        },
+        children: vec![Child::Sym(name.as_bytes().to_vec())],
+        loc: None,
+    }
+}
+
+fn has_descendant(node: &Tree, target: &Tree) -> bool {
+    node.children.iter().any(|child| match child {
+        Child::Node(child) => child == target || has_descendant(child, target),
+        _ => false,
+    })
+}
+
+/// `TypeEnv#local_variable_name?`.
+pub fn is_local_name(name: &str) -> bool {
+    let starts_like_a_constant = name
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_uppercase() || c == '@' || c == '$');
+    !starts_like_a_constant && name != "__any__" && name != "__skip__"
+}
+
+impl TypeEnv {
+    /// `env[name]` for a variable name.
+    pub fn name(&self, name: &str) -> Option<TypeId> {
+        if name.starts_with('@') {
+            self.ivars.get(name).copied()
+        } else if name.starts_with('$') {
+            None
+        } else {
+            self.locals.get(name).map(|entry| entry.0)
+        }
+    }
+
+    /// `env[node]`: a local's type, or a pure call's.
+    pub fn node(&self, node: &Tree) -> Option<TypeId> {
+        match node.kind {
+            "lvar" => match node.children.first() {
+                Some(Child::Sym(name)) => self.name(&String::from_utf8_lossy(name)),
+                _ => None,
+            },
+            "send" => self.pure_call(node).map(PureCall::current_type),
+            _ => None,
+        }
+    }
+
+    pub fn pure_call(&self, node: &Tree) -> Option<&PureCall> {
+        self.pure_calls.iter().find(|call| *call.node == *node)
+    }
+
+    fn enforced_type(&self, name: &str) -> Option<TypeId> {
+        self.locals.get(name).and_then(|entry| entry.1)
+    }
+
+    pub fn declared_ivar(&self, name: &str) -> Option<TypeId> {
+        self.declared_ivars.get(name).copied()
+    }
+
+    /// `TypeEnv#merge` of locals, ivars and pure calls over this env.
+    fn merged(
+        &self,
+        locals: BTreeMap<String, (TypeId, Option<TypeId>)>,
+        ivars: BTreeMap<String, TypeId>,
+        pure_calls: Vec<PureCall>,
+    ) -> TypeEnv {
+        let mut env = self.clone();
+        env.locals.extend(locals);
+        env.ivars.extend(ivars);
+        for call in pure_calls {
+            match env.pure_calls.iter_mut().find(|c| *c.node == *call.node) {
+                Some(existing) => *existing = call,
+                None => env.pure_calls.push(call),
+            }
+        }
+        env
+    }
+
+    /// `TypeEnv#invalidated_pure_nodes`: the pure calls `node` is a part of.
+    fn invalidated_pure_nodes(&self, node: &Tree, out: &mut Vec<Rc<Tree>>) {
+        for call in &self.pure_calls {
+            if has_descendant(&call.node, node) && !out.iter().any(|n| **n == *call.node) {
+                out.push(call.node.clone());
+            }
+        }
+    }
+
+    /// `TypeEnv#pure_node_invalidation`.
+    fn pure_node_invalidation(&self, nodes: &[Rc<Tree>]) -> Vec<PureCall> {
+        nodes
+            .iter()
+            .filter_map(|node| self.pure_call(node))
+            .map(|call| PureCall {
+                ty: None,
+                ..call.clone()
+            })
+            .collect()
+    }
+
+    /// `TypeEnv#refine_types`.
+    pub fn refine_types(
+        &self,
+        locals: &[(String, TypeId)],
+        ivars: &[(String, TypeId)],
+        pure_call_types: &[(Rc<Tree>, TypeId)],
+    ) -> TypeEnv {
+        let local_updates = locals
+            .iter()
+            .map(|(name, ty)| (name.clone(), (*ty, self.enforced_type(name))))
+            .collect();
+        let mut invalidated: Vec<Rc<Tree>> = Vec::new();
+        for (node, _) in pure_call_types {
+            if !invalidated.iter().any(|n| **n == **node) {
+                invalidated.push(node.clone());
+            }
+        }
+        for (node, _) in pure_call_types {
+            self.invalidated_pure_nodes(node, &mut invalidated);
+        }
+        for (name, _) in locals {
+            self.invalidated_pure_nodes(&lvar(name), &mut invalidated);
+        }
+        for (name, _) in ivars {
+            self.invalidated_pure_nodes(&variable(name), &mut invalidated);
+        }
+        let mut pure_updates = self.pure_node_invalidation(&invalidated);
+        for (node, ty) in pure_call_types {
+            let update = pure_updates
+                .iter_mut()
+                .find(|call| *call.node == **node)
+                .expect("a refined pure call the env holds");
+            update.ty = Some(*ty);
+        }
+        self.merged(local_updates, ivars.iter().cloned().collect(), pure_updates)
+    }
+
+    /// `TypeEnv#assign_local_variables`.
+    fn assign_local_variables(&self, assignments: &[(String, TypeId)]) -> TypeEnv {
+        let mut invalidated = Vec::new();
+        let mut locals = BTreeMap::new();
+        for (name, ty) in assignments {
+            locals.insert(name.clone(), (*ty, self.enforced_type(name)));
+            self.invalidated_pure_nodes(&lvar(name), &mut invalidated);
+        }
+        let invalidation = self.pure_node_invalidation(&invalidated);
+        self.merged(locals, BTreeMap::new(), invalidation)
+    }
+
+    pub fn with_refined_self(&self, ty: TypeId) -> TypeEnv {
+        TypeEnv {
+            refined_self: Some(ty),
+            ..self.clone()
+        }
+    }
+
+    /// `TypeEnv#join`: what holds after any of `envs`, over this env.
+    pub fn join(&self, envs: &[&TypeEnv], steep: &mut Steep) -> TypeEnv {
+        let nil = steep.base(steep.k.nil);
+        let mut names: Vec<&String> = Vec::new();
+        for env in envs {
+            for name in env.locals.keys() {
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        }
+        let mut assignments = Vec::new();
+        for name in names {
+            let types: Vec<TypeId> = envs
+                .iter()
+                .map(|env| env.name(name).unwrap_or(nil))
+                .collect();
+            let ty = steep.union(&types);
+            let same = self
+                .name(name)
+                .is_some_and(|current| steep.same(current, ty));
+            if !same {
+                assignments.push((name.clone(), ty));
+            }
+        }
+
+        let mut ivar_names: Vec<&String> = Vec::new();
+        for env in envs {
+            for name in env.ivars.keys() {
+                if !ivar_names.contains(&name) {
+                    ivar_names.push(name);
+                }
+            }
+        }
+        let mut ivar_updates = Vec::new();
+        for name in ivar_names {
+            let types: Vec<TypeId> = envs
+                .iter()
+                .filter_map(|env| {
+                    env.ivars
+                        .get(name)
+                        .copied()
+                        .or_else(|| env.declared_ivar(name))
+                })
+                .collect();
+            let ty = steep.union(&types);
+            let same = self
+                .ivars
+                .get(name)
+                .is_some_and(|&current| steep.same(current, ty));
+            if !same {
+                ivar_updates.push((name.clone(), ty));
+            }
+        }
+
+        let mut pure_updates = Vec::new();
+        if let Some(first) = envs.first() {
+            for call in &first.pure_calls {
+                let calls: Option<Vec<&PureCall>> =
+                    envs.iter().map(|env| env.pure_call(&call.node)).collect();
+                let Some(calls) = calls else { continue };
+                let ty = if calls.iter().any(|c| c.ty.is_none()) {
+                    None
+                } else {
+                    let types: Vec<TypeId> = calls.iter().filter_map(|c| c.ty).collect();
+                    Some(steep.union(&types))
+                };
+                pure_updates.push(PureCall { ty, ..call.clone() });
+            }
+        }
+
+        let mut result = self.assign_local_variables(&assignments);
+        result = result.merged(BTreeMap::new(), BTreeMap::new(), pure_updates);
+        result.class_states = match envs.first() {
+            None => self.class_states.clone(),
+            Some(first) => first
+                .class_states
+                .iter()
+                .filter(|(name, ivars)| {
+                    envs.iter()
+                        .all(|env| env.class_states.get(*name) == Some(ivars))
+                })
+                .map(|(name, ivars)| (name.clone(), ivars.clone()))
+                .collect(),
+        };
+        if !ivar_updates.is_empty() {
+            result = result.refine_types(&[], &ivar_updates, &[]);
+        }
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tree(text: &str) -> Rc<Tree> {
+        Rc::new(Tree::parse_canonical(text).unwrap())
+    }
+
+    fn canonical(steep: &Steep, ty: TypeId) -> String {
+        let mut out = String::new();
+        steep.canonical(ty, &mut out);
+        out
+    }
+
+    #[test]
+    fn writing_a_local_forgets_the_pure_calls_that_read_it() {
+        let mut steep = Steep::new();
+        let int = steep
+            .types
+            .parse_canonical("(Name::Instance ::Integer)")
+            .unwrap();
+        let one = steep.types.parse_canonical("(Literal i:1)").unwrap();
+        let env = TypeEnv {
+            pure_calls: vec![
+                PureCall {
+                    node: tree("(send (lvar :a) :size)"),
+                    return_type: int,
+                    ty: Some(one),
+                },
+                PureCall {
+                    node: tree("(send (lvar :b) :size)"),
+                    return_type: int,
+                    ty: Some(one),
+                },
+            ],
+            ..TypeEnv::default()
+        };
+        let refined = env.refine_types(&[("a".to_string(), int)], &[], &[]);
+        assert_eq!(
+            refined
+                .pure_call(&tree("(send (lvar :a) :size)"))
+                .unwrap()
+                .ty,
+            None
+        );
+        assert_eq!(
+            refined
+                .pure_call(&tree("(send (lvar :b) :size)"))
+                .unwrap()
+                .ty,
+            Some(one)
+        );
+        assert_eq!(refined.node(&tree("(lvar :a)")), Some(int));
+    }
+
+    #[test]
+    fn a_join_unions_each_local_and_keeps_only_the_shared_pure_calls() {
+        let mut steep = Steep::new();
+        let int = steep
+            .types
+            .parse_canonical("(Name::Instance ::Integer)")
+            .unwrap();
+        let string = steep
+            .types
+            .parse_canonical("(Name::Instance ::String)")
+            .unwrap();
+        let call = |ty| PureCall {
+            node: tree("(send nil :x)"),
+            return_type: int,
+            ty: Some(ty),
+        };
+        let left = TypeEnv {
+            locals: BTreeMap::from([("v".to_string(), (int, None))]),
+            pure_calls: vec![call(int)],
+            ..TypeEnv::default()
+        };
+        let right = TypeEnv {
+            pure_calls: vec![call(string)],
+            ..TypeEnv::default()
+        };
+        let joined = TypeEnv::default().join(&[&left, &right], &mut steep);
+        let v = joined.name("v").unwrap();
+        assert_eq!(
+            canonical(&steep, v),
+            "(Union  (Name::Instance ::Integer) (Nil ))"
+        );
+        let x = joined
+            .pure_call(&tree("(send nil :x)"))
+            .unwrap()
+            .ty
+            .unwrap();
+        assert_eq!(
+            canonical(&steep, x),
+            "(Union  (Name::Instance ::Integer) (Name::Instance ::String))"
+        );
+    }
+}

@@ -50,6 +50,9 @@ pub struct Kinds {
     pub arg_is_receiver: Symbol,
     pub arg_equals_receiver: Symbol,
     pub arg_is_ancestor: Symbol,
+    /// `Logic::Env`: atom an id for its envs, which the store does not hold;
+    /// one kid, its type.
+    pub logic_env: Symbol,
     pub empty: Symbol,
 }
 
@@ -93,6 +96,7 @@ impl Kinds {
             arg_is_receiver: s("Logic::ArgIsReceiver"),
             arg_equals_receiver: s("Logic::ArgEqualsReceiver"),
             arg_is_ancestor: s("Logic::ArgIsAncestor"),
+            logic_env: s("Logic::Env"),
             empty: s(""),
         }
     }
@@ -137,6 +141,21 @@ impl Steep {
 
     pub fn is(&self, id: TypeId, kind: Symbol) -> bool {
         self.kind(id) == kind
+    }
+
+    /// A `Logic::Base`.
+    pub fn is_logic(&self, id: TypeId) -> bool {
+        let k = &self.k;
+        [
+            k.receiver_is_arg,
+            k.receiver_is_nil,
+            k.not,
+            k.arg_is_receiver,
+            k.arg_equals_receiver,
+            k.arg_is_ancestor,
+            k.logic_env,
+        ]
+        .contains(&self.kind(id))
     }
 
     pub fn intern(&mut self, kind: Symbol, atom: &str, kids: &[TypeId]) -> TypeId {

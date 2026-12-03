@@ -108,6 +108,59 @@ impl Types {
         out.push(')');
     }
 
+    /// Reads back the text `canonical` writes, interning every node.
+    pub fn parse_canonical(&mut self, text: &str) -> Result<TypeId, String> {
+        let bytes = text.as_bytes();
+        let mut at = 0;
+        let id = self.parse_node(bytes, &mut at)?;
+        if at != bytes.len() {
+            return Err(format!("trailing text in {text}"));
+        }
+        Ok(id)
+    }
+
+    fn parse_node(&mut self, bytes: &[u8], at: &mut usize) -> Result<TypeId, String> {
+        let word = |at: &mut usize, stop: &[u8]| {
+            let start = *at;
+            while *at < bytes.len() && !stop.contains(&bytes[*at]) {
+                *at += 1;
+            }
+            String::from_utf8_lossy(&bytes[start..*at]).into_owned()
+        };
+        if bytes.get(*at) != Some(&b'(') {
+            return Err(format!("expected a type at {at}"));
+        }
+        *at += 1;
+        let kind = word(at, b" ");
+        *at += 1;
+        // An atom may hold balanced parentheses: a fresh variable is `A(12)`.
+        let start = *at;
+        let mut depth = 0;
+        while *at < bytes.len() {
+            match bytes[*at] {
+                b'\\' => *at += 1,
+                b'(' => depth += 1,
+                b')' if depth == 0 => break,
+                b')' => depth -= 1,
+                b' ' if depth == 0 => break,
+                _ => {}
+            }
+            *at += 1;
+        }
+        let atom = String::from_utf8_lossy(&bytes[start..*at]).into_owned();
+        let mut kids = Vec::new();
+        while bytes.get(*at) == Some(&b' ') {
+            *at += 1;
+            kids.push(self.parse_node(bytes, at)?);
+        }
+        if bytes.get(*at) != Some(&b')') {
+            return Err(format!("expected `)` at {at}"));
+        }
+        *at += 1;
+        let (kind, atom) = (self.symbol(&kind), self.symbol(&atom));
+        Ok(self.intern(kind, atom, &kids))
+    }
+
     /// `id` with each type variable `subst` maps replaced, leaving the names a
     /// binding node binds (`binders.bound`) as they are beneath it.
     pub fn substitute(&mut self, id: TypeId, subst: &Subst, binders: &Binders) -> TypeId {
@@ -189,6 +242,17 @@ pub struct Binders {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn canonical_text_reads_back_into_the_same_node() {
+        let mut types = Types::new();
+        let text = "(Union  (Name::Instance ::Array (Any )) (Nil ))";
+        let id = types.parse_canonical(text).unwrap();
+        let mut out = String::new();
+        types.canonical(id, &mut out);
+        assert_eq!(out, text);
+        assert_eq!(types.parse_canonical(text).unwrap(), id);
+    }
 
     fn generic_binders(types: &mut Types) -> Binders {
         Binders {

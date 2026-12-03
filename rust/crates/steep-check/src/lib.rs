@@ -1,7 +1,8 @@
 //! Steep's core in Rust (felixefelip/steep#818, Phase 2): its types, the
 //! `Factory` that reads them from RBS, the shapes `Interface::Builder` builds
-//! from them, `Subtyping::Check`, and `Source`: a Ruby file with its
-//! annotations.
+//! from them, `Subtyping::Check`, `Source` (a Ruby file with its
+//! annotations), and `TypeEnv` with the `LogicTypeInterpreter` that narrows
+//! it.
 
 pub mod annotation;
 pub mod builder;
@@ -9,7 +10,9 @@ pub mod differential;
 pub mod factory;
 pub mod fold;
 pub mod iface;
+pub mod logic;
 pub mod shape;
 pub mod source;
 pub mod subtyping;
+pub mod type_env;
 pub mod types;

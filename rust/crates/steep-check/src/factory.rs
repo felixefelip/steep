@@ -407,6 +407,42 @@ impl<'a> Factory<'a> {
         ty
     }
 
+    /// `Factory#instance_type`: the class applied to `untyped` for each of
+    /// its type parameters.
+    pub fn instance_type(&mut self, name: &str) -> TypeId {
+        let arity = self
+            .builder
+            .env()
+            .declared_params(name)
+            .map_or(0, |params| params.len());
+        let any = self.steep.base(self.steep.k.any);
+        let kind = self.steep.k.name_instance;
+        self.steep.intern(kind, name, &vec![any; arity])
+    }
+
+    /// `Factory#module_name?`.
+    pub fn is_module_name(&self, name: &str) -> bool {
+        self.builder.env().is_module(name)
+    }
+
+    /// `Factory#descends?`: `receiver`, a singleton once its aliases are
+    /// expanded, is a class other than `ancestor` that has it among its
+    /// instance ancestors.
+    pub fn descends(&mut self, receiver: TypeId, ancestor: &str) -> bool {
+        let Ok(Some(receiver)) = self.deep_expand_alias(receiver) else {
+            return false;
+        };
+        if self.steep.kind(receiver) != self.steep.k.singleton {
+            return false;
+        }
+        let name = self.steep.types.text(self.steep.atom(receiver)).to_string();
+        name != ancestor
+            && self
+                .builder
+                .instance_ancestor_names(&name)
+                .is_some_and(|names| names.iter().any(|n| &**n == ancestor))
+    }
+
     /// `Factory#unfold`.
     pub fn unfold(&mut self, name: &str, args: &[TypeId]) -> Res<TypeId> {
         let env = self.builder.env();
@@ -506,7 +542,7 @@ impl<'a> Factory<'a> {
             let falsy = (!falsy.is_empty()).then(|| self.steep.union(&falsy));
             return Ok((truthy, falsy));
         }
-        if kind == k.any || kind == k.boolean || kind == k.top {
+        if kind == k.any || kind == k.boolean || kind == k.top || self.steep.is_logic(ty) {
             return Ok((Some(ty), Some(ty)));
         }
         if kind == k.bot || kind == k.void {
