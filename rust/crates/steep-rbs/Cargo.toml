@@ -7,3 +7,4 @@ license.workspace = true
 [dependencies]
 steep-types = { path = "../steep-types" }
 ruby-rbs = "0.3.0"
+ruby-rbs-sys = "0.3.0"
