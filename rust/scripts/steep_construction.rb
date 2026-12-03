@@ -126,7 +126,6 @@ class ConstructionWriter < EnvCanon::Writer
 
   def query_text(constr, node, hint, condition, errors_before, pair, path)
     raise "unexpected type in a fact" if @facts_unrecordable
-    raise "unexpected type: iterated passes" if ITERATED[0]
 
     reset_logic_envs
     context = constr.context
@@ -328,7 +327,6 @@ CURRENT = [nil]
 RECORDING = [false]
 FRESH_AT_START = [0]
 CASE_VARIABLES = [0]
-ITERATED = [false]
 TIME = [0.0]
 OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
 Steep::TypeConstruction.prepend(Module.new do
@@ -343,7 +341,6 @@ Steep::TypeConstruction.prepend(Module.new do
     errors_before = typing.errors.size
     FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
     CASE_VARIABLES[0] = 0
-    ITERATED[0] = false
     WRITER.take_facts(self, node)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     pair = super
@@ -362,19 +359,6 @@ SecureRandom.singleton_class.prepend(Module.new do
     return super unless RECORDING[0]
 
     format("%05d", CASE_VARIABLES[0] += 1)
-  end
-end)
-
-# Not ported yet: a block checked once per element of a collection the
-# checker knows (`IterationIntrinsics`). A record where one ran is skipped.
-Steep::TypeConstruction.prepend(Module.new do
-  def iterated_collection(...)
-    super.tap { ITERATED[0] = true if _1 && RECORDING[0] }
-  end
-end)
-Steep::IterationIntrinsics.singleton_class.prepend(Module.new do
-  def passes(...)
-    super.tap { ITERATED[0] = true if _1 && RECORDING[0] }
   end
 end)
 

@@ -23,6 +23,7 @@ pub mod fold;
 mod hash;
 pub mod held_locals;
 pub mod iface;
+mod iterations;
 pub mod literal;
 pub mod local_assignments;
 pub mod logic;
