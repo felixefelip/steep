@@ -32,8 +32,8 @@ pub struct FileSource<'t> {
     pub accumulators: crate::accumulators::Analysis<'t>,
     /// `Source#constants`.
     pub constants: HashMap<Id, crate::constants::Written<'t>>,
-    /// The nodes `Source#mapping` has annotations for.
-    pub annotated: std::collections::HashSet<Id>,
+    /// `Source#mapping`: each node's annotations.
+    pub annotations: HashMap<Id, Vec<crate::annotation::Annotation>>,
     /// Each method context's analyses, by its `def` node.
     pub analyses: RefCell<HashMap<Id, Rc<crate::method_context::MethodAnalyses>>>,
     /// Each method context's `HeldIvars`, once built.
@@ -41,13 +41,16 @@ pub struct FileSource<'t> {
 }
 
 impl<'t> FileSource<'t> {
-    pub fn new(tree: &'t Tree, annotated: std::collections::HashSet<Id>) -> FileSource<'t> {
+    pub fn new(
+        tree: &'t Tree,
+        annotations: HashMap<Id, Vec<crate::annotation::Annotation>>,
+    ) -> FileSource<'t> {
         FileSource {
             tree,
             local_assignments: Analysis::analyze(tree),
             accumulators: crate::accumulators::Analysis::analyze(tree),
             constants: crate::constants::analyze(tree),
-            annotated,
+            annotations,
             analyses: RefCell::new(HashMap::new()),
             held_ivars: RefCell::new(HashMap::new()),
         }
@@ -254,6 +257,12 @@ pub struct Context {
     /// The name `module_context.instance_definition` was built for, and
     /// whether it is the singleton's (in `class << self`).
     pub instance_definition: Option<(Rc<str>, bool)>,
+    /// The methods the construction's own annotations type
+    /// (`annotations.method_type_annotations`).
+    pub annotated_methods: Rc<[String]>,
+    /// `block_context.body_type`: what a `@type block:` annotation says the
+    /// block's body is.
+    pub block_body_type: Option<TypeId>,
 }
 
 impl Context {

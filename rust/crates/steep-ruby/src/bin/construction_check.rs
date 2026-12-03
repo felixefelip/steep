@@ -17,6 +17,7 @@ use std::fs;
 use std::time::Instant;
 
 use std::rc::Rc;
+use steep_check::annotation::Annotation;
 use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
 use steep_check::contents::{Arm, PassFact, PassRecord};
@@ -46,6 +47,8 @@ struct Query {
     context: Vec<String>,
     method: Option<(usize, String, String)>,
     class_name: Option<String>,
+    annotated_methods: Vec<String>,
+    block_body_type: String,
     instance_definition: Option<(String, bool)>,
     checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
@@ -104,6 +107,8 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 context: Vec::new(),
                 method: None,
                 class_name: None,
+                annotated_methods: Vec::new(),
+                block_body_type: "-".to_string(),
                 instance_definition: None,
                 checker_bounds: Vec::new(),
                 decided: Vec::new(),
@@ -142,6 +147,8 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             ("M", _) => {
                 query.method = Some((f[1].parse().unwrap(), unescape(f[2]), f[3..].join(" ")))
             }
+            ("AM", _) => query.annotated_methods = f[1..].iter().map(|n| unescape(n)).collect(),
+            ("BB", _) => query.block_body_type = f[1].to_string(),
             ("MG", _) => query.class_name = (f[1] != "-").then(|| unescape(f[1])),
             ("MD", _) => {
                 query.instance_definition =
@@ -244,6 +251,8 @@ fn replay(
             })
         }),
         class_name: query.class_name.as_deref().map(Rc::from),
+        annotated_methods: Rc::from(query.annotated_methods.clone()),
+        block_body_type: r.optional(&query.block_body_type),
         instance_definition: query
             .instance_definition
             .as_ref()
@@ -428,13 +437,15 @@ fn main() {
             let tree = parsed.node.expect("a tree");
             let mut nodes = Vec::new();
             preorder(&tree, &mut nodes);
-            let annotated: HashSet<*const Tree> = parsed
+            let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
                 .mapping
                 .iter()
-                .filter(|(_, annotations)| !annotations.is_empty())
-                .filter_map(|(index, _)| index.map(|i| nodes[i] as *const Tree))
+                .filter_map(|(index, located)| {
+                    let list = located.iter().map(|l| l.annotation.clone()).collect();
+                    index.map(|i| (nodes[i] as *const Tree, list))
+                })
                 .collect();
-            let file = FileSource::new(&tree, annotated);
+            let file = FileSource::new(&tree, annotations);
             for query in &queries[index..end] {
                 if query.skipped {
                     if pass == 0 {

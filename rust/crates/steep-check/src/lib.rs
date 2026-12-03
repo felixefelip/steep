@@ -6,6 +6,7 @@
 
 pub mod accumulators;
 pub mod annotation;
+pub mod annotations;
 pub mod blocks;
 pub mod builder;
 pub mod collection_readers;

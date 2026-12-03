@@ -707,6 +707,86 @@ impl Entries {
         }
     }
 
+    fn has_type_name(&self, name: &str) -> bool {
+        self.classes.contains_key(name)
+            || self.interfaces.contains_key(name)
+            || self.type_aliases.contains_key(name)
+    }
+
+    /// `TypeNameResolver#resolve(type_name, context:)`: `name` as written
+    /// (`Foo::Bar`, `::Foo`, `_Each`, `alias`), resolved from inside
+    /// `context`, the enclosing class and module names, outermost first.
+    pub fn resolve_type_name(&self, name: &str, context: &[Name]) -> Option<Name> {
+        let absolute = name.starts_with("::");
+        if absolute && self.has_type_name(name) {
+            return Some(Rc::from(name));
+        }
+        let segments: Vec<&str> = name.trim_start_matches("::").split("::").collect();
+        let (last, namespace) = segments.split_last()?;
+        let class_name = last.chars().next().is_some_and(|c| c.is_ascii_uppercase());
+        if class_name {
+            return self.resolve_namespace(&segments, absolute, context);
+        }
+        if namespace.is_empty() {
+            for inner in context.iter().rev() {
+                let candidate = format!("{inner}::{last}");
+                if self.has_type_name(&candidate) {
+                    return Some(Rc::from(candidate.as_str()));
+                }
+            }
+            let root = format!("::{last}");
+            return self.has_type_name(&root).then(|| Rc::from(root.as_str()));
+        }
+        let namespace = self.resolve_namespace(namespace, absolute, context)?;
+        let candidate = format!("{namespace}::{last}");
+        self.has_type_name(&candidate)
+            .then(|| Rc::from(candidate.as_str()))
+    }
+
+    /// `resolve_namespace0`: a class path, aliases followed.
+    fn resolve_namespace(
+        &self,
+        segments: &[&str],
+        absolute: bool,
+        context: &[Name],
+    ) -> Option<Name> {
+        let (head, tail) = segments.split_first()?;
+        let found = |name: &str| self.has_type_name(name) || self.aliases.contains_key(name);
+        let mut current: String = if absolute {
+            let root = format!("::{head}");
+            found(&root).then_some(root)?
+        } else {
+            let mut hit = None;
+            for inner in context.iter().rev() {
+                let candidate = format!("{inner}::{head}");
+                if found(&candidate) {
+                    hit = Some(candidate);
+                    break;
+                }
+            }
+            match hit {
+                Some(hit) => hit,
+                None => {
+                    let root = format!("::{head}");
+                    found(&root).then_some(root)?
+                }
+            }
+        };
+        if let Some(target) = self.aliases.get(current.as_str()) {
+            current = target.to_string();
+        }
+        for segment in tail {
+            let candidate = format!("{current}::{segment}");
+            if self.has_type_name(&candidate) {
+                current = candidate;
+            } else {
+                let target = self.aliases.get(candidate.as_str())?;
+                current = target.to_string();
+            }
+        }
+        Some(Rc::from(current.as_str()))
+    }
+
     fn normalize(&self, name: &Name) -> Name {
         self.aliases
             .get(name)

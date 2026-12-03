@@ -28,6 +28,8 @@ pub(crate) struct BlockCall<'t> {
 #[derive(Clone, Debug)]
 pub(crate) struct BlockParam {
     pub var: Option<Rc<str>>,
+    /// The type an annotation gives the parameter's local.
+    pub ty: Option<TypeId>,
     pub node: Id,
     pub kind: BlockParamKind,
 }
@@ -58,7 +60,7 @@ impl BlockParams {
     }
 
     /// `BlockParams.from_node`.
-    pub(crate) fn from_node(node: &Tree) -> Res<BlockParams> {
+    pub(crate) fn from_node(node: &Tree, annots: &crate::annotations::Annots) -> Res<BlockParams> {
         let mut params = Vec::new();
         let mut default = BlockParamKind::Leading;
         for arg in nodes(node) {
@@ -88,6 +90,7 @@ impl BlockParams {
                 other => return Err(format!("{UNSUPPORTED} a block parameter `{other}`")),
             };
             params.push(BlockParam {
+                ty: var.as_deref().and_then(|v| annots.var(v)),
                 var: var.map(|v| Rc::from(v.as_str())),
                 node: arg,
                 kind,
@@ -293,9 +296,7 @@ impl Construction<'_, '_> {
         self_hint: Option<TypeId>,
         implicit_reopen: bool,
     ) -> Res<Context> {
-        if self.source.annotated.contains(&(block.node as Id)) {
-            return Err(format!("{UNSUPPORTED} block annotations"));
-        }
+        let annots = self.annotations_of(ctx, block.node)?;
         let any = self.base_of(|k| k.any);
         let mut param_types: Vec<(Rc<str>, TypeId)> = Vec::new();
         let mut put =
@@ -314,7 +315,7 @@ impl Construction<'_, '_> {
             None => {
                 for param in params.ordered() {
                     if let Some(var) = param.var {
-                        put(var, any);
+                        put(var, param.ty.unwrap_or(any));
                     }
                 }
             }
@@ -327,7 +328,7 @@ impl Construction<'_, '_> {
         }
 
         let mut env: TypeEnv = (*ctx.env).clone();
-        if self_hint.is_some() {
+        if self_hint.is_some() || annots.self_type.is_some() {
             env = env.invalidate_pure_node(&Tree {
                 kind: "self",
                 children: Vec::new(),
@@ -346,13 +347,26 @@ impl Construction<'_, '_> {
             .map(|(name, ty)| (name.to_string(), (*ty, None)))
             .collect();
         env = env.merge_locals(&params);
-        if let Some(self_binding) = self_hint {
+        if let Some(self_binding) = annots.self_type.or(self_hint) {
             env = self.import_self_ivars(env, self_binding, None)?;
         }
+        let mut annotated = Vec::new();
+        for (name, inner) in &annots.vars {
+            if let (Some(outer), Some(body)) = (env.name(name), block.body) {
+                let vars = self.is_kind(outer, |k| k.var) || self.is_kind(*inner, |k| k.var);
+                if !vars && self.check_relation(ctx, outer, *inner)?.failure() {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::IncompatibleAnnotation", body);
+                }
+            }
+            annotated.push((name.clone(), (*inner, Some(*inner))));
+        }
+        env = env.merge_locals(&annotated);
 
         let mut self_type = self_hint.unwrap_or_else(|| ctx.self_type());
         let mut module = ctx.clone();
-        let reopened = if implicit_reopen {
+        let reopened = if implicit_reopen && annots.implements.is_none() {
             self.implicit_block_reopen(block)?
         } else {
             None
@@ -374,12 +388,49 @@ impl Construction<'_, '_> {
             module.instance_definition = Some((Rc::from(name.as_str()), false));
             self_type = singleton;
         }
+        if let Some(names) = &annots.implements {
+            let [implements] = names.as_slice() else {
+                return Err(format!("{UNSUPPORTED} `check_reopened_modules`"));
+            };
+            if implements.singleton {
+                return Err(format!("{UNSUPPORTED} `singleton_module_context`"));
+            }
+            let context: Vec<steep_rbs::definition::Name> =
+                ctx.nesting.iter().flatten().flatten().cloned().collect();
+            let name = self
+                .builder
+                .factory
+                .builder
+                .env()
+                .resolve_type_name(&implements.name, &context)
+                .ok_or("an @implements name that does not resolve")?;
+            let args: Vec<TypeId> = implements
+                .args
+                .iter()
+                .map(|arg| {
+                    let k = self.builder.factory.steep.k.var;
+                    self.builder.factory.steep.intern(k, arg, &[])
+                })
+                .collect();
+            self.builder.factory.builder.build_instance(&name)?;
+            let steep = &mut self.builder.factory.steep;
+            module.instance_type = Some(steep.intern(steep.k.name_instance, &name, &args));
+            let singleton = steep.intern(steep.k.singleton, &name, &[]);
+            module.module_type = Some(singleton);
+            module.class_name = Some(name.clone());
+            module.instance_definition = Some((name, false));
+            self_type = singleton;
+        }
+        if let Some(annotated) = annots.self_type {
+            self_type = annotated;
+        }
         if self.is_kind(self_type, |k| k.self_type) {
             self_type = ctx.self_type();
         }
         Ok(Context {
             env: Rc::new(env),
             self_type,
+            block_body_type: annots.block_type,
             ..module
         })
     }
@@ -389,13 +440,25 @@ impl Construction<'_, '_> {
     pub(crate) fn synthesize_block(
         &mut self,
         ctx: &Context,
+        node: &Tree,
         body: Option<&Tree>,
         hint: Option<TypeId>,
     ) -> Res<TypeId> {
-        match body {
-            Some(body) => Ok(self.synthesize(ctx, body, hint, false)?.0),
-            None => Ok(self.base_of(|k| k.nil)),
+        let Some(body) = body else {
+            return Ok(self.base_of(|k| k.nil));
+        };
+        let mut body_type = self
+            .synthesize(ctx, body, ctx.block_body_type.or(hint), false)?
+            .0;
+        if let Some(annotated) = ctx.block_body_type {
+            if self.check_relation(ctx, body_type, annotated)?.failure() {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::BlockBodyTypeMismatch", node);
+            }
+            body_type = annotated;
         }
+        Ok(body_type)
     }
 
     /// `type_block_without_hint`: the block checked with nothing the method
@@ -405,15 +468,16 @@ impl Construction<'_, '_> {
         ctx: &Context,
         block: &BlockCall<'_>,
     ) -> Res<()> {
-        let params = BlockParams::from_node(block.params)?;
+        let annots = self.annotations_of(ctx, block.node)?;
+        let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
         let mut constr = self.for_block(ctx, block, &params, None, None, None, true)?;
         for param in params.ordered() {
             constr = self
-                .synthesize(&constr, unsafe { &*param.node }, None, false)?
+                .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
                 .1;
         }
-        self.synthesize_block(&constr, block.body, None)?;
+        self.synthesize_block(&constr, block.node, block.body, None)?;
         Ok(())
     }
 
@@ -490,7 +554,8 @@ impl Construction<'_, '_> {
         hint: Option<TypeId>,
         errors: &mut Vec<(&'static str, *const Tree)>,
     ) -> Res<TypeId> {
-        let params = BlockParams::from_node(block.params)?;
+        let annots = self.annotations_of(ctx, block.node)?;
+        let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
         let Some(method_block) = method_type.block.clone() else {
             if method_type.function.params.is_some() {
@@ -575,8 +640,11 @@ impl Construction<'_, '_> {
             errors,
         );
         let layer = self.typing.borrow_mut().take_child();
-        let (return_type, solved) = result?;
+        let (mut return_type, solved) = result?;
         if solved {
+            if let Some(break_type) = annots.break_type {
+                return_type = self.builder.factory.steep.union(&[break_type, return_type]);
+            }
             self.typing.borrow_mut().merge(layer);
             self.iteration_gate(ctx, block, receiver_type, overload, method_name)?;
         } else {
@@ -606,8 +674,21 @@ impl Construction<'_, '_> {
     ) -> Res<(TypeId, bool)> {
         for (param, ty) in pairs {
             *block_constr = self
-                .synthesize(block_constr, unsafe { &*param.node }, Some(*ty), false)?
+                .synthesize(
+                    block_constr,
+                    unsafe { &*param.node },
+                    param.ty.or(Some(*ty)),
+                    false,
+                )?
                 .1;
+            if let Some(annotated) = param.ty {
+                if self
+                    .check_relation_with(ctx, *ty, annotated, constraints)?
+                    .failure()
+                {
+                    errors.push(("Ruby::IncompatibleAssignment", param.node));
+                }
+            }
         }
 
         let mut variables = Vec::new();
@@ -661,6 +742,7 @@ impl Construction<'_, '_> {
         let method_block = method_type.block.clone().expect("a method block");
         let mut body_type = self.synthesize_block(
             block_constr,
+            block.node,
             block.body,
             Some(method_block.function.return_type),
         )?;
@@ -1106,7 +1188,8 @@ impl Construction<'_, '_> {
         block: &BlockCall<'_>,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
-        let params = BlockParams::from_node(block.params)?;
+        let annots = self.annotations_of(ctx, block.node)?;
+        let params = BlockParams::from_node(block.params, &annots)?;
         let mut params_hint: Option<Params> = None;
         let mut return_hint: Option<TypeId> = None;
         let mut block_hint: Option<Block> = None;
@@ -1163,8 +1246,13 @@ impl Construction<'_, '_> {
         )?;
         for param in params.ordered() {
             constr = self
-                .synthesize(&constr, unsafe { &*param.node }, None, false)?
+                .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
                 .1;
+        }
+        if params.of(BlockParamKind::Block).any(|p| p.ty.is_some()) {
+            return Err(format!(
+                "{UNSUPPORTED} an annotated block parameter of a lambda"
+            ));
         }
         let lambda_block = params
             .of(BlockParamKind::Block)
@@ -1172,7 +1260,7 @@ impl Construction<'_, '_> {
             .and(block_hint.clone());
         let return_type = match block.body {
             Some(body) => {
-                let ty = self.synthesize(&constr, body, return_hint, false)?.0;
+                let ty = self.synthesize_block(&constr, block.node, Some(body), return_hint)?;
                 let s = crate::types::Substitution {
                     dictionary: Vec::new(),
                     instance_type: None,
@@ -1190,13 +1278,26 @@ impl Construction<'_, '_> {
                 let mut positionals = Vec::new();
                 for param in params.ordered() {
                     match param.kind {
-                        BlockParamKind::Leading => positionals.push((Pos::Required, any)),
-                        BlockParamKind::Optional => positionals.push((Pos::Optional, any)),
+                        BlockParamKind::Leading => {
+                            positionals.push((Pos::Required, param.ty.unwrap_or(any)))
+                        }
+                        BlockParamKind::Optional => {
+                            positionals.push((Pos::Optional, param.ty.unwrap_or(any)))
+                        }
                         _ => {}
                     }
                 }
-                if params.rest().is_some() {
-                    positionals.push((Pos::Rest, any));
+                if let Some(rest) = params.rest() {
+                    let element = rest
+                        .ty
+                        .and_then(|t| {
+                            let steep = &self.builder.factory.steep;
+                            (steep.kind(t) == steep.k.name_instance
+                                && steep.types.text(steep.atom(t)) == "::Array")
+                                .then(|| steep.kids(t)[0])
+                        })
+                        .unwrap_or(any);
+                    positionals.push((Pos::Rest, element));
                 }
                 Params {
                     positionals,
@@ -1210,7 +1311,7 @@ impl Construction<'_, '_> {
                 return_type,
             },
             block: lambda_block,
-            self_type: self_hint,
+            self_type: annots.self_type.or(self_hint),
         });
         self.typing.borrow_mut().add_typing(block.node, proc_type);
         Ok((proc_type, ctx.clone()))
