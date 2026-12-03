@@ -1,0 +1,285 @@
+//! Replays every `TypeConstruction#synthesize` call
+//! `scripts/steep_construction.rb` recorded, in the same environment, on the
+//! tree `source::parse` reads from the same file, and checks what each one
+//! synthesized against Ruby: its type, the env after it, the types `typing`
+//! holds for its subtree, and the errors it reported. Then times the
+//! replay.
+//!
+//! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
+//! Run from the project dir the records' paths are relative to.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::time::Instant;
+
+use std::rc::Rc;
+use steep_check::builder::Builder as InterfaceBuilder;
+use steep_check::construction::{Construction, Context, FileSource, Typing};
+use steep_check::differential;
+use steep_check::factory::Factory;
+use steep_check::record::{fields, preorder, Records};
+use steep_check::source;
+use steep_check::type_env::Env;
+
+use steep_rbs::constant_resolver::{ConstantResolver, ContextKey};
+use steep_rbs::definition::Builder;
+use steep_syntax::Tree;
+use steep_types::Types;
+
+struct Query {
+    number: usize,
+    path: String,
+    skipped: bool,
+    node: usize,
+    hint: String,
+    condition: bool,
+    context: Vec<String>,
+    constant_context: Vec<String>,
+    nesting: Option<Vec<String>>,
+    bounds: Vec<(String, String)>,
+    env: Vec<String>,
+    logic: Vec<(String, String, Vec<String>)>,
+    expected: String,
+}
+
+/// A resolver context as the record writes it: `-` for none, else each
+/// level outermost first.
+fn context_items(items: &[&str]) -> Option<Vec<String>> {
+    (items != ["-"]).then(|| items.iter().map(|s| s.to_string()).collect())
+}
+
+fn context_key(items: &[String]) -> ContextKey {
+    items
+        .iter()
+        .map(|item| (item != "false").then(|| Rc::from(item.as_str())))
+        .collect()
+}
+
+fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
+    let mut lines = text.lines();
+    let header: Vec<&str> = lines.next().expect("header").split(' ').collect();
+    let flags = (header[1] == "1", header[2] == "1");
+    let mut queries = Vec::new();
+    let mut current: Option<Query> = None;
+    let mut section = "";
+    for line in lines {
+        if let Some(rest) = line.strip_prefix("Q ") {
+            let (skipped, path) = match rest.strip_prefix("! ") {
+                Some(path) => (true, path),
+                None => (false, rest),
+            };
+            current = Some(Query {
+                number: queries.len(),
+                path: path.to_string(),
+                skipped,
+                node: 0,
+                hint: String::new(),
+                condition: false,
+                context: Vec::new(),
+                constant_context: Vec::new(),
+                nesting: None,
+                bounds: Vec::new(),
+                env: Vec::new(),
+                logic: Vec::new(),
+                expected: String::new(),
+            });
+            section = "";
+            continue;
+        }
+        let query = current.as_mut().expect("a query");
+        if line == "." {
+            queries.push(current.take().unwrap());
+            continue;
+        }
+        let f = fields(line);
+        match (f[0], section) {
+            ("N", _) => {
+                query.node = f[1].parse().unwrap();
+                query.hint = f[2].to_string();
+                query.condition = f[3] == "1";
+            }
+            ("C", _) => query.context = f[1..].iter().map(|s| s.to_string()).collect(),
+            ("K", _) => query.constant_context = context_items(&f[1..]).unwrap_or_default(),
+            ("J", _) => query.nesting = context_items(&f[1..]),
+            ("B", _) => query.bounds.push((f[1].to_string(), f[2].to_string())),
+            ("E", _) => section = "E",
+            ("V", _) => {
+                query
+                    .logic
+                    .push((f[1].to_string(), f[2].to_string(), Vec::new()));
+                section = "V";
+            }
+            ("R" | "O" | "T" | "W", _) => {
+                section = "R";
+                query.expected.push_str(line);
+                query.expected.push('\n');
+            }
+            (_, "E") => query.env.push(line.to_string()),
+            (_, "V") => query.logic.last_mut().unwrap().2.push(line.to_string()),
+            (_, "R") => {
+                query.expected.push_str(line);
+                query.expected.push('\n');
+            }
+            _ => panic!("unexpected line {line}"),
+        }
+    }
+    (flags.0, flags.1, queries)
+}
+
+fn replay(
+    builder: &mut InterfaceBuilder<'_>,
+    resolver: &RefCell<ConstantResolver>,
+    source: &FileSource,
+    nodes: &[&Tree],
+    query: &Query,
+    underscore_casts: bool,
+    time: &mut f64,
+) -> Result<String, String> {
+    let mut r = Records {
+        builder,
+        prefix: format!("q{}:", query.number),
+        logic_types: HashSet::new(),
+    };
+    let node = *nodes.get(query.node).ok_or("node index")?;
+    let hint = r.optional(&query.hint);
+    let self_type = r.ty(&query.context[0]);
+    let instance_type = r.optional(&query.context[1]);
+    let module_type = r.optional(&query.context[2]);
+    let mut upper_bounds = Vec::new();
+    for (name, bound) in &query.bounds {
+        let bound = r.ty(bound);
+        let name = r.builder.factory.steep.types.symbol(name);
+        upper_bounds.push((name, bound));
+    }
+    let env: Env = r.env(&query.env);
+    let context = Context {
+        env,
+        self_type,
+        instance_type,
+        module_type,
+        upper_bounds,
+        constant_context: context_key(&query.constant_context),
+        nesting: query.nesting.as_deref().map(context_key),
+    };
+
+    let typing = RefCell::new(Typing::default());
+    r.builder.reset_check_cache();
+    let start = Instant::now();
+    let result = Construction {
+        builder: &mut *r.builder,
+        resolver,
+        source,
+        typing: &typing,
+        underscore_casts,
+    }
+    .synthesize(&context, node, hint, query.condition);
+    *time += start.elapsed().as_secs_f64();
+    let (ty, after) = result?;
+
+    let index: HashMap<*const Tree, usize> = nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (*n as *const Tree, i))
+        .collect();
+    let mut out = String::from("R ");
+    r.render_type(ty, &mut out);
+    out.push_str("\nO\n");
+    r.render_env(&after.env, &mut out);
+    let mut subtree = Vec::new();
+    preorder(node, &mut subtree);
+    let typing = typing.borrow();
+    for child in subtree {
+        if let Some(ty) = typing.type_of(child) {
+            out.push_str(&format!("T {} ", index[&(child as *const Tree)]));
+            r.render_type(ty, &mut out);
+            out.push('\n');
+        }
+    }
+    for (class, node) in &typing.errors {
+        let at = node.map_or("-".to_string(), |n| index[&n].to_string());
+        out.push_str(&format!("W {class} {at}\n"));
+    }
+    Ok(out)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let passes: usize = args.get(3).map(|p| p.parse().expect("passes")).unwrap_or(1);
+    let print: Option<usize> = args.get(4).map(|n| n.parse().expect("query number"));
+    let (underscore_casts, implicitly_returns_nil, queries) =
+        read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
+
+    let mut times = Vec::new();
+    let (mut checked, mut mismatches, mut skipped) = (0, 0, 0);
+    for pass in 0..=passes {
+        let mut types = Types::new();
+        let entries = differential::entries(&args[1], &mut types);
+        let resolver =
+            RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
+        let mut builder = InterfaceBuilder::new(
+            Factory::new(Builder::new(&entries, &mut types)),
+            implicitly_returns_nil,
+        );
+        let mut time = 0.0;
+        let mut index = 0;
+        while index < queries.len() {
+            let path = &queries[index].path;
+            let end = queries[index..]
+                .iter()
+                .position(|q| &q.path != path)
+                .map_or(queries.len(), |n| index + n);
+            let code = fs::read(path).expect("source");
+            let parsed = source::parse(&code, path, &mut builder.factory).expect("source");
+            let tree = parsed.node.expect("a tree");
+            let file = FileSource::new(&tree);
+            let mut nodes = Vec::new();
+            preorder(&tree, &mut nodes);
+            for query in &queries[index..end] {
+                if query.skipped {
+                    if pass == 0 {
+                        skipped += 1;
+                    }
+                    continue;
+                }
+                let got = replay(
+                    &mut builder,
+                    &resolver,
+                    &file,
+                    &nodes,
+                    query,
+                    underscore_casts,
+                    &mut time,
+                );
+                if pass > 0 {
+                    continue;
+                }
+                if print == Some(query.number) {
+                    println!("--- ruby\n{}--- rust", query.expected);
+                    match &got {
+                        Ok(text) => print!("{text}"),
+                        Err(error) => println!("error: {error}"),
+                    }
+                }
+                checked += 1;
+                if got.as_deref() != Ok(query.expected.as_str()) {
+                    mismatches += 1;
+                    if mismatches <= 15 {
+                        let reason = got.err().unwrap_or_default();
+                        eprintln!("mismatch #{} {} {reason}", query.number, query.path);
+                    }
+                }
+            }
+            index = end;
+        }
+        if pass == 0 {
+            println!("checked={checked} mismatches={mismatches} skipped (fork types)={skipped}");
+        } else {
+            times.push(time);
+        }
+    }
+    println!("rust synthesize passes(s)={times:.3?}");
+    if mismatches > 0 {
+        std::process::exit(1);
+    }
+}

@@ -63,6 +63,13 @@ impl<'a> Builder<'a> {
 
     /// `body` run on this builder's factory with shape and subtyping caches
     /// of its own, as on a new `Interface::Builder` over the same factory.
+    /// Drops what `Subtyping::Check` has cached: `Check#cache` answers a
+    /// relation by what an earlier query found, even one asked while a
+    /// variable was still being solved.
+    pub fn reset_check_cache(&mut self) {
+        self.checks = vec![CheckState::default()];
+    }
+
     pub fn with_fresh_caches<T>(&mut self, body: impl FnOnce(&mut Self) -> T) -> T {
         let saved = (
             std::mem::take(&mut self.object_shapes),

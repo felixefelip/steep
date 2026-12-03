@@ -1,0 +1,176 @@
+# Type checks every Ruby file a listing names, in the environment of the
+# project's first Steepfile target and with every fork store empty, and
+# records each `TypeConstruction#synthesize` call whose node's whole subtree
+# is of the kinds this step of the port covers (`KINDS`), outermost calls
+# only: what goes in and what comes out, for `construction_check` to replay.
+#
+# Each recorded call starts from an empty `Subtyping::Check` cache.
+#
+# Nodes are named by their preorder index in the file's `Steep::Source#node`;
+# the replay parses the file itself (`source::parse`, checked by
+# `sources_check` to build the same tree).
+#
+# usage: ruby steep_construction.rb <project dir> <listing> <out.txt>
+#   listing: one path per line, relative to the project dir
+# out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then per
+# query (`Q ! <path>` and `.` for one that names a type the canonical text has
+# no form for):
+#   Q <path>
+#   N <node> <hint|-> <condition 0|1>
+#   C <self type> <instance type> <module type>     the context
+#   K <level>… | K -                                the constant env's resolver context, outermost first
+#   J <level>… | J -                                `module_context.nesting`
+#   B <var> <upper bound>                           its variable bounds
+#   E                                               the env going in, then env lines
+#   R <type>                                        the type it synthesized
+#   O                                               the env coming out, then env lines
+#   T <node> <type>                                 `typing` after the call, for the subtree
+#   W <diagnostic class> <node|->                   each error the call added
+#   V <id> truthy|falsy, then env lines             the envs of each `Logic::Env` named above
+#   .
+# env lines as `env_canon.rb` writes them.
+require "steep"
+require_relative "env_canon"
+
+KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn].to_set.freeze
+
+class ConstructionWriter < EnvCanon::Writer
+  def file(source)
+    @index = {}.compare_by_identity
+    walk = lambda do |node|
+      @index[node] = @index.size
+      Steep::Source.each_child_node(node) { walk.(_1) }
+    end
+    walk.(source.node) if source.node
+  end
+
+  def covered?(node)
+    KINDS.include?(node.type) && Steep::Source.each_child_node(node).all? { covered?(_1) }
+  end
+
+  def index(node) = @index[node]
+
+  def query(constr, node, hint, condition, errors_before, pair, path)
+    text = query_text(constr, node, hint, condition, errors_before, pair, path)
+  rescue RuntimeError => e
+    raise unless e.message.start_with?("unexpected type")
+
+    @out << "Q ! #{path}\n.\n"
+  else
+    @out << text
+  end
+
+  def query_text(constr, node, hint, condition, errors_before, pair, path)
+    reset_logic_envs
+    context = constr.context
+    lines = ["N #{index(node)} #{optional(hint)} #{condition ? 1 : 0}"]
+    module_context = context.module_context
+    lines << "C #{type(context.self_type)} #{optional(module_context&.instance_type)} #{optional(module_context&.module_type)}"
+    lines << "K #{resolver_context(context.type_env.constant_env.context)}"
+    lines << "J #{resolver_context(module_context&.nesting)}"
+    context.variable_context.upper_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
+      lines << "B #{EnvCanon.name(name)} #{type(bound)}"
+    end
+    lines << "E"
+    lines.concat(env(context.type_env))
+    lines << "R #{type(pair.type)}"
+    lines << "O"
+    lines.concat(env(pair.constr.context.type_env))
+    typing = constr.typing
+    each_node(node) do |child|
+      type = (typing.type_of(node: child) rescue nil)
+      lines << "T #{index(child)} #{type(type)}" if type
+    end
+    typing.errors.drop(errors_before).each do |error|
+      lines << "W #{error.class.name.delete_prefix("Steep::Diagnostic::")} #{index(error.node) || "-"}"
+    end
+    lines.concat(logic_env_lines)
+    out = +"Q #{path}\n"
+    lines.each { out << _1 << "\n" }
+    out << ".\n"
+  end
+
+  # `nil`, or `[parent, name | false]`, as its levels outermost first.
+  def resolver_context(context)
+    return "-" unless context
+
+    levels = []
+    while context
+      parent, last = context
+      levels.unshift(last ? last.to_s : "false")
+      context = parent
+    end
+    levels.join(" ")
+  end
+
+  def each_node(node, &block)
+    yield node
+    Steep::Source.each_child_node(node) { each_node(_1, &block) }
+  end
+end
+
+Dir.chdir(ARGV[0])
+paths = File.readlines(ARGV[1], chomp: true).reject(&:empty?)
+OUT = File.open(ARGV[2], "w")
+class Probe; include Steep::Drivers::Utils::DriverHelper; attr_accessor :steepfile; def stdout = $stderr; end
+project = Probe.new.load_config
+ENV.delete("STEEP_ERB_CONVENTION")
+ENV.delete("STEEP_MODULE_CONVENTION")
+target = project.targets.first
+loader = Steep::Project::Target.construct_env_loader(options: target.options, project: project)
+Steep::Services::FileLoader.new(base_dir: project.base_dir).each_path_in_patterns(target.signature_pattern) { |sig| loader.add(path: project.absolute_path(sig)) }
+env = RBS::Environment.from_loader(loader).resolve_type_names
+factory = Steep::AST::Types::Factory.new(builder: RBS::DefinitionBuilder.new(env: env))
+builder = Steep::Interface::Builder.new(factory, implicitly_returns_nil: target.implicitly_returns_nil, underscore_casts: target.underscore_casts)
+subtyping = Steep::Subtyping::Check.new(builder: builder)
+resolver = RBS::Resolver::ConstantResolver.new(builder: factory.definition_builder)
+
+WRITER = ConstructionWriter.new(OUT)
+CURRENT = [nil]
+RECORDING = [false]
+TIME = [0.0]
+OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
+Steep::TypeConstruction.prepend(Module.new do
+  def synthesize(node, hint: nil, condition: false)
+    return super if RECORDING[0] || !WRITER.index(node) || !WRITER.covered?(node)
+
+    RECORDING[0] = true
+    # `Check#cache` answers a relation by what an earlier query found, even
+    # one asked while a variable was being solved: a record has to stand on
+    # its own, so each one starts from an empty cache, as its replay does.
+    checker.instance_variable_set(:@cache, Steep::Subtyping::Cache.new)
+    errors_before = typing.errors.size
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    pair = super
+    TIME[0] += Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    WRITER.query(self, node, hint, condition, errors_before, pair, CURRENT[0])
+    pair
+  ensure
+    RECORDING[0] = false if errors_before
+  end
+end)
+
+paths.each do |path|
+  source = Steep::Source.parse(File.read(path), path: Pathname(path), factory: factory)
+  CURRENT[0] = path
+  WRITER.file(source)
+  Steep::Services::TypeCheckService.type_check(
+    source: source,
+    subtyping: subtyping,
+    constant_resolver: resolver,
+    cursor: nil,
+    contracts: Steep::Contracts::Store.empty,
+    postconditions: Steep::Postconditions::Store.empty,
+    callbacks: Steep::Callbacks::Store.empty,
+    specializations: Steep::Specializations::Store.empty,
+    literal_method_registry: Steep::Project::LiteralMethodRegistry.new,
+    delegation_registry: Steep::Project::DelegationRegistry.new,
+    constructor_bindings: Steep::Project::ConstructorBindingRegistry.new,
+    return_forwarding: Steep::Project::ReturnForwardingRegistry.new,
+    return_alias: Steep::Project::ReturnAliasRegistry.new
+  )
+rescue StandardError, SyntaxError => e
+  warn "#{path}: #{e.class}: #{e.message.lines.first}"
+end
+OUT.close
+warn "files=#{paths.size} ruby synthesize(s)=#{TIME[0].round(2)}"

@@ -63,7 +63,12 @@ impl Environment {
                 self.names.insert(name.clone());
                 self.known(name);
             }
-            Decl::ClassAlias { new_name, old_name } | Decl::ModuleAlias { new_name, old_name } => {
+            Decl::ClassAlias {
+                new_name, old_name, ..
+            }
+            | Decl::ModuleAlias {
+                new_name, old_name, ..
+            } => {
                 let name = new_name.with_prefix(namespace);
                 self.aliases
                     .insert(name.clone(), (old_name.clone(), context.clone()));
@@ -360,6 +365,7 @@ impl Resolver<'_, '_> {
                 params,
                 super_class,
                 members,
+                annotations,
             } => {
                 let inner = Self::append_context(context, name);
                 let prefix_ = prefix.plus(&name.to_namespace());
@@ -368,6 +374,7 @@ impl Resolver<'_, '_> {
                     params: self.types(params, &inner),
                     super_class: super_class.as_ref().map(|s| self.applied(s, context)),
                     members: self.members(members, &inner, &prefix_),
+                    annotations: annotations.clone(),
                 }
             }
             Decl::Module {
@@ -375,6 +382,7 @@ impl Resolver<'_, '_> {
                 params,
                 self_types,
                 members,
+                annotations,
             } => {
                 let inner = Self::append_context(context, name);
                 let prefix_ = prefix.plus(&name.to_namespace());
@@ -383,6 +391,7 @@ impl Resolver<'_, '_> {
                     params: self.types(params, &inner),
                     self_types: self_types.iter().map(|s| self.applied(s, &inner)).collect(),
                     members: self.members(members, &inner, &prefix_),
+                    annotations: annotations.clone(),
                 }
             }
             Decl::Interface {
@@ -399,17 +408,32 @@ impl Resolver<'_, '_> {
                 params: self.types(params, context),
                 ty: self.ty(*ty, context),
             },
-            Decl::Constant { name, ty } => Decl::Constant {
+            Decl::Constant {
+                name,
+                ty,
+                annotations,
+            } => Decl::Constant {
                 name: name.with_prefix(prefix),
                 ty: self.ty(*ty, context),
+                annotations: annotations.clone(),
             },
-            Decl::ClassAlias { new_name, old_name } => Decl::ClassAlias {
+            Decl::ClassAlias {
+                new_name,
+                old_name,
+                annotations,
+            } => Decl::ClassAlias {
                 new_name: new_name.with_prefix(prefix),
                 old_name: self.absolute_name(old_name, context),
+                annotations: annotations.clone(),
             },
-            Decl::ModuleAlias { new_name, old_name } => Decl::ModuleAlias {
+            Decl::ModuleAlias {
+                new_name,
+                old_name,
+                annotations,
+            } => Decl::ModuleAlias {
                 new_name: new_name.with_prefix(prefix),
                 old_name: self.absolute_name(old_name, context),
+                annotations: annotations.clone(),
             },
         }
     }

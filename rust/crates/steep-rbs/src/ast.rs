@@ -269,12 +269,14 @@ pub enum Decl {
         params: Vec<TypeId>,
         super_class: Option<Applied>,
         members: Vec<Member>,
+        annotations: Vec<String>,
     },
     Module {
         name: TypeName,
         params: Vec<TypeId>,
         self_types: Vec<Applied>,
         members: Vec<Member>,
+        annotations: Vec<String>,
     },
     Interface {
         name: TypeName,
@@ -289,6 +291,7 @@ pub enum Decl {
     Constant {
         name: TypeName,
         ty: TypeId,
+        annotations: Vec<String>,
     },
     Global {
         name: Symbol,
@@ -297,10 +300,12 @@ pub enum Decl {
     ClassAlias {
         new_name: TypeName,
         old_name: TypeName,
+        annotations: Vec<String>,
     },
     ModuleAlias {
         new_name: TypeName,
         old_name: TypeName,
+        annotations: Vec<String>,
     },
 }
 
@@ -751,6 +756,7 @@ impl Reader<'_, '_> {
                         None => None,
                     },
                     members: reader.members(&class.members())?,
+                    annotations: annotations(&class.annotations()),
                 })
             }),
             Node::Module(module) => self.with_params(&module.type_params(), |reader| {
@@ -766,6 +772,7 @@ impl Reader<'_, '_> {
                     params: reader.list(&module.type_params())?,
                     self_types,
                     members: reader.members(&module.members())?,
+                    annotations: annotations(&module.annotations()),
                 })
             }),
             Node::Interface(interface) => self.with_params(&interface.type_params(), |reader| {
@@ -785,6 +792,7 @@ impl Reader<'_, '_> {
             Node::Constant(constant) => Ok(Decl::Constant {
                 name: self.type_name(&constant.name()),
                 ty: self.ty(&constant.type_())?,
+                annotations: annotations(&constant.annotations()),
             }),
             Node::Global(global) => Ok(Decl::Global {
                 name: self.types.symbol(global.name().as_str()),
@@ -793,10 +801,12 @@ impl Reader<'_, '_> {
             Node::ClassAlias(alias) => Ok(Decl::ClassAlias {
                 new_name: self.type_name(&alias.new_name()),
                 old_name: self.type_name(&alias.old_name()),
+                annotations: annotations(&alias.annotations()),
             }),
             Node::ModuleAlias(alias) => Ok(Decl::ModuleAlias {
                 new_name: self.type_name(&alias.new_name()),
                 old_name: self.type_name(&alias.old_name()),
+                annotations: annotations(&alias.annotations()),
             }),
             _ => Err("unexpected declaration".to_string()),
         }

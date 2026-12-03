@@ -1,0 +1,752 @@
+//! `Steep::TypeConstruction#synthesize`, as the fork has it, grown one rung
+//! of node kinds at a time (#818, step 4.5). The hooks that read a fork
+//! store (postconditions, contracts, specializations, callbacks, the
+//! registries) are Phase 3; with those stores empty they do nothing, and so
+//! they are not here.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use steep_rbs::definition::Res;
+use steep_syntax::{Child, Tree};
+use steep_types::{Symbol, TypeId};
+
+use steep_rbs::constant_resolver::{Constant, ConstantResolver, ContextKey};
+
+use crate::builder::Builder;
+use crate::local_assignments::Analysis;
+use crate::subtyping::{Constraints, R};
+use crate::type_env::{Env, TypeEnv};
+
+type Id = *const Tree;
+
+/// What the whole file is read for once: `Source#local_assignments`.
+pub struct FileSource<'t> {
+    pub tree: &'t Tree,
+    pub local_assignments: Analysis,
+}
+
+impl<'t> FileSource<'t> {
+    pub fn new(tree: &'t Tree) -> FileSource<'t> {
+        FileSource {
+            tree,
+            local_assignments: Analysis::analyze(tree),
+        }
+    }
+}
+
+/// `Typing`: each node's type and the errors reported, by node identity.
+#[derive(Default)]
+pub struct Typing {
+    pub types: HashMap<Id, TypeId>,
+    /// The diagnostic's class below `Steep::Diagnostic`, and its node.
+    pub errors: Vec<(&'static str, Option<Id>)>,
+}
+
+impl Typing {
+    pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
+        self.types.get(&(node as Id)).copied()
+    }
+
+    fn add_typing(&mut self, node: &Tree, ty: TypeId) {
+        self.types.insert(node as Id, ty);
+    }
+
+    pub fn add_error(&mut self, class: &'static str, node: &Tree) {
+        self.errors.push((class, Some(node as Id)));
+    }
+}
+
+/// `TypeInference::Context`, as far as the rungs ported so far read it.
+#[derive(Clone)]
+pub struct Context {
+    pub env: Env,
+    pub self_type: TypeId,
+    pub instance_type: Option<TypeId>,
+    pub module_type: Option<TypeId>,
+    /// `variable_context.upper_bounds`.
+    pub upper_bounds: Vec<(Symbol, TypeId)>,
+    /// `type_env.constant_env.context`.
+    pub constant_context: ContextKey,
+    /// `module_context.nesting`.
+    pub nesting: Option<ContextKey>,
+}
+
+impl Context {
+    fn with_env(&self, env: TypeEnv) -> Context {
+        Context {
+            env: Rc::new(env),
+            ..self.clone()
+        }
+    }
+
+    /// `TypeConstruction#self_type`.
+    pub fn self_type(&self) -> TypeId {
+        self.env.refined_self.unwrap_or(self.self_type)
+    }
+}
+
+/// `TypeConstruction::Pair`: a type, and the context after it.
+pub type Pair = (TypeId, Context);
+
+pub struct Construction<'c, 'a> {
+    pub builder: &'c mut Builder<'a>,
+    pub resolver: &'c RefCell<ConstantResolver>,
+    pub source: &'c FileSource<'c>,
+    pub typing: &'c RefCell<Typing>,
+    pub underscore_casts: bool,
+}
+
+fn sym(child: Option<&Child>) -> Option<String> {
+    match child {
+        Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
+        _ => None,
+    }
+}
+
+fn escape(bytes: &[u8]) -> String {
+    let mut out = Vec::new();
+    for &b in bytes {
+        match b {
+            b'\\' => out.extend_from_slice(b"\\\\"),
+            b'\n' => out.extend_from_slice(b"\\n"),
+            b'\t' => out.extend_from_slice(b"\\t"),
+            b'(' => out.extend_from_slice(b"\\("),
+            b')' => out.extend_from_slice(b"\\)"),
+            b' ' => out.extend_from_slice(b"\\s"),
+            b',' => out.extend_from_slice(b"\\c"),
+            b'?' => out.extend_from_slice(b"\\q"),
+            other => out.push(other),
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The `Literal` atom of an `int`, `str` or `sym` node's value.
+pub fn literal_atom(node: &Tree) -> Option<String> {
+    match (node.kind, node.children.first()) {
+        ("int", Some(Child::Int(text))) => Some(format!("i:{text}")),
+        ("str", Some(Child::Str(text))) => Some(format!("s:{}", escape(text))),
+        ("sym", Some(Child::Sym(text))) => Some(format!("y:{}", escape(text))),
+        _ => None,
+    }
+}
+
+impl Construction<'_, '_> {
+    fn steep(&mut self) -> &mut crate::types::Steep {
+        &mut self.builder.factory.steep
+    }
+
+    fn base(&mut self, kind: fn(&crate::types::Kinds) -> Symbol) -> TypeId {
+        let k = kind(&self.builder.factory.steep.k);
+        self.steep().base(k)
+    }
+
+    fn any(&mut self) -> TypeId {
+        self.base(|k| k.any)
+    }
+
+    fn nil(&mut self) -> TypeId {
+        self.base(|k| k.nil)
+    }
+
+    fn kind_is(&self, ty: TypeId, kind: fn(&crate::types::Kinds) -> Symbol) -> bool {
+        let steep = &self.builder.factory.steep;
+        steep.kind(ty) == kind(&steep.k)
+    }
+
+    fn instance(&mut self, name: &str) -> TypeId {
+        let k = self.builder.factory.steep.k.name_instance;
+        self.steep().intern(k, name, &[])
+    }
+
+    fn literal(&mut self, atom: &str) -> TypeId {
+        let k = self.builder.factory.steep.k.literal;
+        self.steep().intern(k, atom, &[])
+    }
+
+    fn add_typing(&mut self, node: &Tree, ty: TypeId, ctx: Context) -> Pair {
+        self.typing.borrow_mut().add_typing(node, ty);
+        (ty, ctx)
+    }
+
+    /// `Union.used_as_untyped?`.
+    fn used_as_untyped(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        let any = |t: TypeId| steep.kind(t) == steep.k.any;
+        any(ty) || (steep.kind(ty) == steep.k.union && steep.kids(ty).iter().any(|&t| any(t)))
+    }
+
+    /// `Union.without_untyped`.
+    fn without_untyped(&mut self, ty: TypeId) -> TypeId {
+        if !self.kind_is(ty, |k| k.union) {
+            return ty;
+        }
+        let members: Vec<TypeId> = self
+            .builder
+            .factory
+            .steep
+            .kids(ty)
+            .iter()
+            .copied()
+            .filter(|&t| !self.kind_is(t, |k| k.any))
+            .collect();
+        self.steep().union(&members)
+    }
+
+    /// `TypeConstruction#check_relation`.
+    pub fn check_relation(&mut self, ctx: &Context, sub: TypeId, sup: TypeId) -> Res<R> {
+        let self_type = ctx.self_type();
+        let any = self.any();
+        let instance = ctx.instance_type.unwrap_or(any);
+        let class = ctx.module_type.unwrap_or(any);
+        let bounds = ctx
+            .upper_bounds
+            .iter()
+            .map(|&(n, t)| (n, Some(t)))
+            .collect();
+        self.builder.push_variable_bounds(0, bounds, |b| {
+            let constraints = Rc::new(RefCell::new(Constraints::default()));
+            b.check(0, sub, sup, constraints, self_type, instance, class)
+        })
+    }
+
+    fn fallback_to_any(&mut self, node: &Tree, ctx: Context) -> Pair {
+        self.typing
+            .borrow_mut()
+            .add_error("Ruby::FallbackAny", node);
+        let any = self.any();
+        self.add_typing(node, any, ctx)
+    }
+
+    fn cast_lvar(&self, name: &str) -> bool {
+        name == "__any__" || name == "__skip__" || (name == "_" && self.underscore_casts)
+    }
+
+    /// `TypeConstruction#test_literal_type`.
+    fn test_literal_type(
+        &mut self,
+        ctx: &Context,
+        atom: &str,
+        hint: Option<TypeId>,
+    ) -> Res<Option<TypeId>> {
+        let Some(hint) = hint else { return Ok(None) };
+        if self.kind_is(hint, |k| k.any) {
+            return Ok(None);
+        }
+        let literal = self.literal(atom);
+        let sup = self.without_untyped(hint);
+        Ok(self
+            .check_relation(ctx, literal, sup)?
+            .success()
+            .then_some(literal))
+    }
+
+    pub fn synthesize(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+        condition: bool,
+    ) -> Res<Pair> {
+        match node.kind {
+            "begin" | "kwbegin" => self.synthesize_begin(ctx, node, hint, condition),
+            "lvasgn" => self.synthesize_lvasgn(ctx, node, hint),
+            "lvar" => {
+                let name = sym(node.children.first()).ok_or("local name")?;
+                if self.cast_lvar(&name) || (name == "_" && ctx.env.name(&name).is_none()) {
+                    let any = self.any();
+                    return Ok(self.add_typing(node, any, ctx.clone()));
+                }
+                match ctx.env.name(&name) {
+                    Some(ty) => Ok(self.add_typing(node, ty, ctx.clone())),
+                    None => Ok(self.fallback_to_any(node, ctx.clone())),
+                }
+            }
+            "ivasgn" | "cvasgn" => {
+                let name = sym(node.children.first()).ok_or("ivar name")?;
+                let rhs = node.node(1).ok_or("assigned value")?;
+                let hint = ctx.env.name(&name);
+                let (rhs_type, ctx) = self.synthesize(ctx, rhs, hint, false)?;
+                self.ivasgn(&ctx, node, &name, rhs_type)
+            }
+            "ivar" => {
+                let name = sym(node.children.first()).ok_or("ivar name")?;
+                match ctx.env.name(&name) {
+                    Some(ty) => Ok(self.add_typing(node, ty, ctx.clone())),
+                    None => Ok(self.fallback_to_any(node, ctx.clone())),
+                }
+            }
+            "float" => {
+                let ty = self.instance("::Float");
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "rational" => {
+                let ty = self.instance("::Rational");
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "complex" => {
+                let ty = self.instance("::Complex");
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "nil" => {
+                let ty = self.nil();
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "int" | "sym" | "str" => {
+                let atom = literal_atom(node).ok_or("literal value")?;
+                let ty = match self.test_literal_type(ctx, &atom, hint)? {
+                    Some(literal) => literal,
+                    None => {
+                        let class = match node.kind {
+                            "int" => "::Integer",
+                            "sym" => "::Symbol",
+                            _ => "::String",
+                        };
+                        self.instance(class)
+                    }
+                };
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "true" | "false" => {
+                let literal = self.literal(if node.kind == "true" {
+                    "b:true"
+                } else {
+                    "b:false"
+                });
+                let fits_hint = match hint {
+                    Some(hint)
+                        if !self.kind_is(hint, |k| k.any) && !self.kind_is(hint, |k| k.top) =>
+                    {
+                        let sup = self.without_untyped(hint);
+                        self.check_relation(ctx, literal, sup)?.success()
+                    }
+                    _ => false,
+                };
+                let ty = if condition || fits_hint {
+                    literal
+                } else {
+                    self.base(|k| k.boolean)
+                };
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "self" => {
+                let ty = self.base(|k| k.self_type);
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "cbase" => {
+                let ty = self.base(|k| k.void);
+                Ok(self.add_typing(node, ty, ctx.clone()))
+            }
+            "const" => {
+                let name = sym(node.children.get(1)).ok_or("constant name")?;
+                let (ty, ctx, constant) =
+                    self.synthesize_constant(ctx, Some(node), node.node(0), &name, None)?;
+                if let Some(constant) = constant {
+                    let location = node.loc.as_ref().and_then(|l| l.expression);
+                    self.check_deprecation_constant(&constant, node, location);
+                }
+                Ok((ty, ctx))
+            }
+            "casgn" => self.synthesize_casgn(ctx, node),
+            other => Err(format!("unsupported node `{other}`")),
+        }
+    }
+
+    fn synthesize_begin(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+        condition: bool,
+    ) -> Res<Pair> {
+        let children: Vec<&Tree> = node
+            .children
+            .iter()
+            .filter_map(|c| match c {
+                Child::Node(t) => Some(t),
+                _ => None,
+            })
+            .collect();
+        let Some((last, mid)) = children.split_last() else {
+            let nil = self.nil();
+            return Ok(self.add_typing(node, nil, ctx.clone()));
+        };
+        let nil = self.nil();
+        let mut pair: Pair = (nil, ctx.clone());
+        for child in mid {
+            let next = self.synthesize(&pair.1, child, None, false)?;
+            pair = self.plus(pair, next);
+        }
+        let next = self.synthesize(&pair.1, last, hint, condition)?;
+        let (ty, ctx) = self.plus(pair, next);
+        Ok(self.add_typing(node, ty, ctx))
+    }
+
+    /// `Pair#+`: once a statement is `bot`, what follows is unreachable.
+    fn plus(&self, pair: Pair, other: Pair) -> Pair {
+        if self.kind_is(pair.0, |k| k.bot) {
+            (pair.0, other.1)
+        } else {
+            other
+        }
+    }
+
+    fn synthesize_lvasgn(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        mut hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let name = sym(node.children.first()).ok_or("local name")?;
+        let rhs = node.node(1);
+        if name == "__skip__" {
+            let any = self.any();
+            return Ok(self.add_typing(node, any, ctx.clone()));
+        }
+        if self.cast_lvar(&name) {
+            let any = self.any();
+            let (_, ctx) = match rhs {
+                Some(rhs) => self.synthesize(ctx, rhs, Some(any), false)?,
+                None => (any, ctx.clone()),
+            };
+            return Ok(self.add_typing(node, any, ctx));
+        }
+        let enforced = ctx.env.locals.get(&name).and_then(|entry| entry.1);
+        if let Some(enforced) = enforced {
+            match hint {
+                None => hint = Some(enforced),
+                Some(h) => {
+                    if self.check_relation(ctx, enforced, h)?.success() {
+                        hint = Some(enforced);
+                    }
+                }
+            }
+        }
+        let Some(rhs) = rhs else {
+            let ty = match enforced {
+                Some(enforced) => enforced,
+                None => self.any(),
+            };
+            return Ok(self.add_typing(node, ty, ctx.clone()));
+        };
+        let (rhs_type, rhs_ctx) = self.synthesize(ctx, rhs, hint, false)?;
+        let mut var_type = rhs_type;
+        let analysis = &self.source.local_assignments;
+        if analysis.interpolated.contains(&(node as Id)) && enforced.is_none() {
+            if let Some(literal) = self.decided_literal(rhs) {
+                var_type = literal;
+            }
+        }
+        if self
+            .source
+            .local_assignments
+            .decided
+            .contains(&(node as Id))
+            && enforced.is_none()
+        {
+            var_type = self.literal(if rhs.kind == "true" {
+                "b:true"
+            } else {
+                "b:false"
+            });
+        }
+        if let Some(enforced) = enforced {
+            if self.check_relation(ctx, rhs_type, enforced)?.failure() {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::IncompatibleAssignment", node);
+                var_type = enforced;
+            }
+            if self.used_as_untyped(rhs_type) {
+                var_type = enforced;
+            }
+        }
+        let env = rhs_ctx.env.assign_local_variable(&name, var_type, enforced);
+        let ctx = rhs_ctx.with_env(env);
+        Ok(self.add_typing(node, rhs_type, ctx))
+    }
+
+    /// `ModuleHelper#module_name_from_node`: the name a constant node writes,
+    /// or `None` where its parent is not a constant path.
+    fn module_name_from_node(parent: Option<&Tree>, name: &str) -> Option<String> {
+        fn namespace(node: Option<&Tree>) -> Option<String> {
+            let Some(node) = node else {
+                return Some(String::new());
+            };
+            match node.kind {
+                "cbase" => Some("::".to_string()),
+                "const" => {
+                    let parent = namespace(node.node(0))?;
+                    let name = sym(node.children.get(1))?;
+                    Some(format!("{parent}{name}::"))
+                }
+                _ => None,
+            }
+        }
+        namespace(parent).map(|ns| format!("{ns}{name}"))
+    }
+
+    fn constant_type(&mut self, constant: &Constant) -> TypeId {
+        self.builder.factory.ty(constant.ty)
+    }
+
+    /// `TypeEnv#constant(name, false)`.
+    fn resolve_constant(&mut self, ctx: &Context, name: &str) -> Res<Option<Constant>> {
+        let rbs = &mut self.builder.factory.builder;
+        self.resolver
+            .borrow_mut()
+            .resolve(rbs, name, &ctx.constant_context)
+    }
+
+    /// `TypeConstruction#synthesize_constant`: the type, the context after
+    /// it, and the constant's absolute name where one was found. `unknown`
+    /// replaces the `UnknownConstant` error a missing constant reports.
+    fn synthesize_constant(
+        &mut self,
+        ctx: &Context,
+        node: Option<&Tree>,
+        parent: Option<&Tree>,
+        name: &str,
+        unknown: Option<&Tree>,
+    ) -> Res<(TypeId, Context, Option<String>)> {
+        if let Some(annotated) = Self::module_name_from_node(parent, name)
+            .and_then(|full| ctx.env.constant_types.get(&full).copied())
+        {
+            return Ok(match node {
+                Some(node) => {
+                    let ctx = self.synthesize_children(ctx, node)?;
+                    let (ty, ctx) = self.add_typing(node, annotated, ctx);
+                    (ty, ctx, None)
+                }
+                None => (annotated, ctx.clone(), None),
+            });
+        }
+        let found = match parent {
+            None => self.resolve_constant(ctx, name)?,
+            Some(parent) if parent.kind == "cbase" => {
+                let nil = self.nil();
+                self.add_typing(parent, nil, ctx.clone());
+                self.resolver.borrow().toplevel(name).cloned()
+            }
+            Some(parent) => {
+                let (parent_type, _) = self.synthesize(ctx, parent, None, false)?;
+                let parent_type = if self.kind_is(parent_type, |k| k.self_type) {
+                    ctx.self_type()
+                } else {
+                    parent_type
+                };
+                let parent_type = self.builder.factory.deep_expand_alias(parent_type)?;
+                match parent_type {
+                    Some(t) if self.kind_is(t, |k| k.singleton) => {
+                        let steep = &self.builder.factory.steep;
+                        let module = steep.types.text(steep.atom(t)).to_string();
+                        let rbs = &mut self.builder.factory.builder;
+                        self.resolver
+                            .borrow_mut()
+                            .resolve_child(rbs, &module, name)?
+                    }
+                    Some(t) if self.used_as_untyped(t) => {
+                        if let Some(node) = node {
+                            self.add_typing(node, t, ctx.clone());
+                        }
+                        return Ok((t, ctx.clone(), None));
+                    }
+                    _ => None,
+                }
+            }
+        };
+        if let Some(constant) = found {
+            let ty = self.constant_type(&constant);
+            if let Some(node) = node {
+                self.add_typing(node, ty, ctx.clone());
+            }
+            return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
+        }
+        if let Some(at) = unknown.or(node) {
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::UnknownConstant", at);
+        }
+        let any = self.any();
+        if let Some(node) = node {
+            self.add_typing(node, any, ctx.clone());
+        }
+        Ok((any, ctx.clone(), None))
+    }
+
+    fn synthesize_children(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
+        let mut ctx = ctx.clone();
+        for child in node.children.iter() {
+            if let Child::Node(child) = child {
+                ctx = self.synthesize(&ctx, child, None, false)?.1;
+            }
+        }
+        Ok(ctx)
+    }
+
+    fn synthesize_casgn(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let parent = node.node(0);
+        let name = sym(node.children.get(1)).ok_or("constant name")?;
+        let (constant_type, constr, constant) =
+            self.synthesize_constant_decl(ctx, node, parent, &name)?;
+        if let Some(constant) = &constant {
+            let location = node.loc.as_ref().and_then(|l| l.get("name"));
+            self.check_deprecation_constant(constant, node, location);
+        }
+        let value = match node.children.last() {
+            Some(Child::Node(value)) => value,
+            _ => return Err("casgn value".to_string()),
+        };
+        let (value_type, constr) = self.synthesize(&constr, value, Some(constant_type), false)?;
+        if self
+            .check_relation(ctx, value_type, constant_type)?
+            .failure()
+        {
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::IncompatibleAssignment", node);
+            Ok(self.add_typing(node, constant_type, constr))
+        } else {
+            Ok(self.add_typing(node, value_type, constr))
+        }
+    }
+
+    /// `TypeConstruction#synthesize_constant_decl`, with no node of its own:
+    /// a constant it cannot find is reported on the `casgn`.
+    fn synthesize_constant_decl(
+        &mut self,
+        ctx: &Context,
+        casgn: &Tree,
+        parent: Option<&Tree>,
+        name: &str,
+    ) -> Res<(TypeId, Context, Option<String>)> {
+        if let Some(annotated) = Self::module_name_from_node(parent, name)
+            .and_then(|full| ctx.env.constant_types.get(&full).copied())
+        {
+            return Ok((annotated, ctx.clone(), None));
+        }
+        if parent.is_some() {
+            return self.synthesize_constant(ctx, None, parent, name, Some(casgn));
+        }
+        let Some(nesting) = &ctx.nesting else {
+            return self.synthesize_constant(ctx, None, None, name, Some(casgn));
+        };
+        if let Some(Some(parent_nesting)) = nesting.last() {
+            let found = self
+                .resolver
+                .borrow()
+                .table_children(parent_nesting)
+                .and_then(|children| children.get(name).cloned().flatten());
+            if let Some(constant) = found {
+                let ty = self.constant_type(&constant);
+                return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
+            }
+        }
+        self.typing
+            .borrow_mut()
+            .add_error("Ruby::UnknownConstant", casgn);
+        let any = self.any();
+        Ok((any, ctx.clone(), None))
+    }
+
+    /// `TypeConstruction#check_deprecation_constant`.
+    fn check_deprecation_constant(
+        &mut self,
+        name: &str,
+        node: &Tree,
+        _location: Option<steep_syntax::builder::Range>,
+    ) {
+        let deprecated = self
+            .builder
+            .factory
+            .builder
+            .env()
+            .constant_annotations(name)
+            .is_some_and(|annotations| annotations.iter().any(|a| a.contains("deprecated")));
+        if deprecated {
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::DeprecatedReference", node);
+        }
+    }
+
+    /// `TypeConstruction#decided_literal`, for the nodes a rung covers.
+    fn decided_literal(&mut self, node: &Tree) -> Option<TypeId> {
+        match node.kind {
+            "str" => literal_atom(node).map(|atom| self.literal(&atom)),
+            "begin" => match node.children.last() {
+                Some(Child::Node(last)) => self.decided_literal(last),
+                _ => None,
+            },
+            _ => {
+                let ty = self.typing.borrow().type_of(node)?;
+                self.kind_is(ty, |k| k.literal).then_some(ty)
+            }
+        }
+    }
+
+    /// `TypeConstruction#ivasgn`.
+    fn ivasgn(&mut self, ctx: &Context, node: &Tree, name: &str, rhs_type: TypeId) -> Res<Pair> {
+        let declared = ctx.env.declared_ivar(name);
+        let mut passed = false;
+        match declared {
+            Some(declared) => {
+                if self.check_relation(ctx, rhs_type, declared)?.failure() {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::IncompatibleAssignment", node);
+                } else {
+                    passed = true;
+                }
+            }
+            None => {
+                let class = if node.kind == "cvasgn" {
+                    "Ruby::FallbackAny"
+                } else {
+                    "Ruby::UnknownInstanceVariable"
+                };
+                self.typing.borrow_mut().add_error(class, node);
+            }
+        }
+        let narrowed = self.assigned_ivar(ctx.env.name(name), declared, rhs_type, passed);
+        let mut env = ctx.env.invalidate_variable(name);
+        if let Some(narrowed) = narrowed {
+            env = env.refine_types(&[], &[(name.to_string(), narrowed)], &[]);
+        }
+        let ctx = ctx.with_env(env);
+        Ok(self.add_typing(node, rhs_type, ctx))
+    }
+
+    /// `ObjectStates.assigned_ivar`.
+    fn assigned_ivar(
+        &mut self,
+        current: Option<TypeId>,
+        declared: Option<TypeId>,
+        rhs: TypeId,
+        passed: bool,
+    ) -> Option<TypeId> {
+        let refined = match (declared, current) {
+            (Some(declared), Some(current)) => !self.steep().same(current, declared),
+            (Some(_), None) => true,
+            (None, _) => false,
+        };
+        let union = declared.is_some_and(|d| self.kind_is(d, |k| k.union));
+        if passed && (union || refined || self.state_in(rhs)) {
+            return Some(rhs);
+        }
+        if refined {
+            declared
+        } else {
+            None
+        }
+    }
+
+    /// `ObjectStates.state_in`: whether the type is, or holds, an object
+    /// state. The port has no `ObjectState` type yet; a record naming one is
+    /// skipped by the oracle.
+    fn state_in(&self, _ty: TypeId) -> bool {
+        false
+    }
+}
