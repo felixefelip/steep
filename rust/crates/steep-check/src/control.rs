@@ -17,7 +17,7 @@ type Id = *const Tree;
 
 impl Construction<'_, '_> {
     /// `LogicTypeInterpreter#eval` with the construction's `builder_config`.
-    fn logic_eval(
+    pub(crate) fn logic_eval(
         &mut self,
         ctx: &Context,
         env: &Env,
@@ -129,7 +129,7 @@ impl Construction<'_, '_> {
     }
 
     /// `for_branch`: the branch's local annotations imported.
-    fn for_branch(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
+    pub(crate) fn for_branch(&mut self, ctx: &Context, node: &Tree) -> Res<Context> {
         let annots = self.annotations_of(ctx, node)?;
         if annots.vars.is_empty() {
             return Ok(ctx.clone());

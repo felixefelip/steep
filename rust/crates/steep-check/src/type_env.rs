@@ -214,6 +214,23 @@ impl TypeEnv {
         )
     }
 
+    /// `merge(local_variable_types: pin_local_variables(nil))`: every
+    /// local not declared with a type keeps the one it holds.
+    pub fn pin_locals(&self) -> TypeEnv {
+        let pins: Vec<(String, (TypeId, Option<TypeId>))> = self
+            .locals
+            .iter()
+            .filter(|(_, (_, enforced))| enforced.is_none())
+            .map(|(name, &(ty, _))| (name.clone(), (ty, Some(ty))))
+            .collect();
+        self.merge_locals(&pins)
+    }
+
+    /// `merge(pure_method_calls: { node => [call, type] })`.
+    pub fn merge_pure_call(&self, call: PureCall) -> TypeEnv {
+        self.merged(BTreeMap::new(), BTreeMap::new(), vec![call])
+    }
+
     pub fn assign_local_variables_pub(&self, assignments: &[(String, TypeId)]) -> TypeEnv {
         self.assign_local_variables(assignments)
     }
