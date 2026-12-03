@@ -78,6 +78,31 @@ module Canon
     end
   end
 
+  # A definition RBS's DefinitionBuilder built: each method, by name, with its
+  # accessibility, the method it aliases, and every type it has with where the
+  # type is declared and implemented; then the instance and class variables.
+  def definition(defn)
+    out = +""
+    defn.methods.keys.sort.each do |name|
+      method = defn.methods[name]
+      out << name.to_s << "=" << method.accessibility.to_s << "|" << (method.alias_member ? method.alias_member.old_name.to_s : "-") << "|"
+      method.defs.each do |type_def|
+        type(type_def.type, out)
+        out << "@" << type_def.defined_in.to_s << ">" << (type_def.implemented_in || "-").to_s << ";"
+      end
+      out << "\n"
+    end
+    { "IV" => defn.instance_variables, "CV" => defn.class_variables }.each do |tag, variables|
+      variables.keys.sort.each do |name|
+        variable = variables[name]
+        out << tag << " " << name.to_s << ":"
+        type(variable.type, out)
+        out << "@" << variable.declared_in.to_s << "\n"
+      end
+    end
+    out
+  end
+
   # Every declaration and member of a parsed file, one per line, nested ones
   # indented under their declaration.
   def signature(dirs, decls)
