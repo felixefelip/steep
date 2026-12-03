@@ -688,7 +688,8 @@ impl Entries {
                 if !self.alias_annotations.contains_key(&alias) {
                     self.alias_order.push(alias.clone());
                 }
-                self.alias_annotations.insert(alias.clone(), annotations.clone());
+                self.alias_annotations
+                    .insert(alias.clone(), annotations.clone());
                 raw_aliases.insert(alias, names.get(&old_name.render(types)));
             }
             Decl::Constant {
@@ -1788,7 +1789,10 @@ impl<'a> Builder<'a> {
 
     /// Each instance ancestor's name with `Ancestor::Instance#source`: what
     /// brought it in, as `instance_ancestors` fills it.
-    pub fn instance_ancestor_sources(&mut self, type_name: &str) -> Option<Rc<Vec<(Name, AncestorSource)>>> {
+    pub fn instance_ancestor_sources(
+        &mut self,
+        type_name: &str,
+    ) -> Option<Rc<Vec<(Name, AncestorSource)>>> {
         let name = self.env.classes.get_key_value(type_name)?.0.clone();
         if let Some(found) = self.ancestor_sources.get(&name) {
             return Some(found.clone());

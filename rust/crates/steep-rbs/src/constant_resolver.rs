@@ -68,14 +68,19 @@ impl ConstantResolver {
             table.insert(last_segment(name).to_string(), Some(constant));
         }
         for alias in &env.alias_order {
-            if env.alias_target(alias).is_none_or(|target| !env.contains_class(target)) {
+            if env
+                .alias_target(alias)
+                .is_none_or(|target| !env.contains_class(target))
+            {
                 continue;
             }
             let constant = module_constant(alias, types);
             let table = match parent_of(alias) {
                 Some(parent) => {
                     let parent = env.normalize_module_name(parent).ok_or("alias parent")?;
-                    children.get_mut(parent.as_str()).ok_or("alias parent table")?
+                    children
+                        .get_mut(parent.as_str())
+                        .ok_or("alias parent table")?
                 }
                 None => &mut toplevel,
             };
@@ -112,25 +117,45 @@ impl ConstantResolver {
     }
 
     /// `ConstantResolver#resolve`: `Err` for a broken context.
-    pub fn resolve(&mut self, builder: &mut Builder<'_>, name: &str, context: &ContextKey) -> Res<Option<Constant>> {
-        let constants = self.constants(builder, context)?.ok_or("Broken context is given")?;
+    pub fn resolve(
+        &mut self,
+        builder: &mut Builder<'_>,
+        name: &str,
+        context: &ContextKey,
+    ) -> Res<Option<Constant>> {
+        let constants = self
+            .constants(builder, context)?
+            .ok_or("Broken context is given")?;
         Ok(constants.get(name).cloned().flatten())
     }
 
     /// `ConstantResolver#resolve_child`.
-    pub fn resolve_child(&mut self, builder: &mut Builder<'_>, module: &str, name: &str) -> Res<Option<Constant>> {
-        Ok(self.children_of(builder, module)?.get(name).cloned().flatten())
+    pub fn resolve_child(
+        &mut self,
+        builder: &mut Builder<'_>,
+        module: &str,
+        name: &str,
+    ) -> Res<Option<Constant>> {
+        Ok(self
+            .children_of(builder, module)?
+            .get(name)
+            .cloned()
+            .flatten())
     }
 
-    fn constants(&mut self, builder: &mut Builder<'_>, context: &ContextKey) -> Res<Option<Rc<Table>>> {
+    fn constants(
+        &mut self,
+        builder: &mut Builder<'_>,
+        context: &ContextKey,
+    ) -> Res<Option<Rc<Table>>> {
         if let Some(found) = self.context_constants.get(context) {
             return Ok(found.clone());
         }
         let mut constants = Table::new();
         let last = context.last().cloned().flatten();
         let from = last.clone().unwrap_or_else(|| self.object.clone());
-        self.from_ancestors(builder, &from, &mut constants)?;
-        if !self.from_context(builder.env(), context, &mut constants) {
+        self.constants_from_ancestors(builder, &from, &mut constants)?;
+        if !self.constants_from_context(builder.env(), context, &mut constants) {
             return Ok(None);
         }
         if let Some(typename) = last {
@@ -151,11 +176,17 @@ impl ConstantResolver {
             constants.insert(last_segment(&typename).to_string(), constant);
         }
         let constants = Rc::new(constants);
-        self.context_constants.insert(context.clone(), Some(constants.clone()));
+        self.context_constants
+            .insert(context.clone(), Some(constants.clone()));
         Ok(Some(constants))
     }
 
-    fn from_context(&self, env: &Entries, context: &[Option<Name>], constants: &mut Table) -> bool {
+    fn constants_from_context(
+        &self,
+        env: &Entries,
+        context: &[Option<Name>],
+        constants: &mut Table,
+    ) -> bool {
         for last in context.iter().flatten() {
             let Some(normalized) = env.normalize_module_name(last) else {
                 return false;
@@ -168,23 +199,42 @@ impl ConstantResolver {
         true
     }
 
-    fn from_ancestors(&mut self, builder: &mut Builder<'_>, module: &str, constants: &mut Table) -> Res<()> {
+    fn constants_from_ancestors(
+        &mut self,
+        builder: &mut Builder<'_>,
+        module: &str,
+        constants: &mut Table,
+    ) -> Res<()> {
         let env = builder.env();
-        let name = env.normalize_module_name(module).ok_or("constants_from_ancestors")?;
+        let name = env
+            .normalize_module_name(module)
+            .ok_or("constants_from_ancestors")?;
         let is_class = env.is_class(&name);
-        let object = self.children.get(&*self.object).cloned().ok_or("Object's children")?;
+        let object = self
+            .children
+            .get(&*self.object)
+            .cloned()
+            .ok_or("Object's children")?;
         constants.extend(object);
         constants.extend(self.toplevel.iter().map(|(k, v)| (k.clone(), v.clone())));
-        let ancestors = builder.instance_ancestor_sources(&name).ok_or("ancestors")?;
+        let ancestors = builder
+            .instance_ancestor_sources(&name)
+            .ok_or("ancestors")?;
         for (ancestor, source) in ancestors.iter().rev() {
             if *source == AncestorSource::Prepend {
                 continue;
             }
             if **ancestor == *self.object && is_class {
                 let toplevel = self.toplevel.clone();
-                self.children.get_mut(&*self.object).ok_or("Object")?.extend(toplevel);
+                self.children
+                    .get_mut(&*self.object)
+                    .ok_or("Object")?
+                    .extend(toplevel);
             }
-            let consts = self.children.get(&**ancestor).ok_or("ancestor's children")?;
+            let consts = self
+                .children
+                .get(&**ancestor)
+                .ok_or("ancestor's children")?;
             constants.extend(consts.iter().map(|(k, v)| (k.clone(), v.clone())));
         }
         Ok(())
@@ -201,7 +251,9 @@ impl ConstantResolver {
         }
         let mut constants = Table::new();
         if self.children.contains_key(&name) {
-            let ancestors = builder.instance_ancestor_sources(&name).ok_or("ancestors")?;
+            let ancestors = builder
+                .instance_ancestor_sources(&name)
+                .ok_or("ancestors")?;
             for (ancestor, source) in ancestors.iter().rev() {
                 if *ancestor == self.object && name != self.object {
                     continue;
@@ -209,7 +261,10 @@ impl ConstantResolver {
                 if *source == AncestorSource::Prepend {
                     continue;
                 }
-                let consts = self.children.get(&**ancestor).ok_or("ancestor's children")?;
+                let consts = self
+                    .children
+                    .get(&**ancestor)
+                    .ok_or("ancestor's children")?;
                 constants.extend(consts.iter().map(|(k, v)| (k.clone(), v.clone())));
             }
         }

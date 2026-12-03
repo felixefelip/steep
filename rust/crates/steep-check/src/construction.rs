@@ -495,7 +495,9 @@ impl Construction<'_, '_> {
     /// `TypeEnv#constant(name, false)`.
     fn resolve_constant(&mut self, ctx: &Context, name: &str) -> Res<Option<Constant>> {
         let rbs = &mut self.builder.factory.builder;
-        self.resolver.borrow_mut().resolve(rbs, name, &ctx.constant_context)
+        self.resolver
+            .borrow_mut()
+            .resolve(rbs, name, &ctx.constant_context)
     }
 
     /// `TypeConstruction#synthesize_constant`: the type, the context after
@@ -541,7 +543,9 @@ impl Construction<'_, '_> {
                         let steep = &self.builder.factory.steep;
                         let module = steep.types.text(steep.atom(t)).to_string();
                         let rbs = &mut self.builder.factory.builder;
-                        self.resolver.borrow_mut().resolve_child(rbs, &module, name)?
+                        self.resolver
+                            .borrow_mut()
+                            .resolve_child(rbs, &module, name)?
                     }
                     Some(t) if self.used_as_untyped(t) => {
                         if let Some(node) = node {
@@ -561,7 +565,9 @@ impl Construction<'_, '_> {
             return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
         }
         if let Some(at) = unknown.or(node) {
-            self.typing.borrow_mut().add_error("Ruby::UnknownConstant", at);
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::UnknownConstant", at);
         }
         let any = self.any();
         if let Some(node) = node {
@@ -583,7 +589,8 @@ impl Construction<'_, '_> {
     fn synthesize_casgn(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
         let parent = node.node(0);
         let name = sym(node.children.get(1)).ok_or("constant name")?;
-        let (constant_type, constr, constant) = self.synthesize_constant_decl(ctx, node, parent, &name)?;
+        let (constant_type, constr, constant) =
+            self.synthesize_constant_decl(ctx, node, parent, &name)?;
         if let Some(constant) = &constant {
             let location = node.loc.as_ref().and_then(|l| l.get("name"));
             self.check_deprecation_constant(constant, node, location);
@@ -593,8 +600,13 @@ impl Construction<'_, '_> {
             _ => return Err("casgn value".to_string()),
         };
         let (value_type, constr) = self.synthesize(&constr, value, Some(constant_type), false)?;
-        if self.check_relation(ctx, value_type, constant_type)?.failure() {
-            self.typing.borrow_mut().add_error("Ruby::IncompatibleAssignment", node);
+        if self
+            .check_relation(ctx, value_type, constant_type)?
+            .failure()
+        {
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::IncompatibleAssignment", node);
             Ok(self.add_typing(node, constant_type, constr))
         } else {
             Ok(self.add_typing(node, value_type, constr))
@@ -632,13 +644,20 @@ impl Construction<'_, '_> {
                 return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
             }
         }
-        self.typing.borrow_mut().add_error("Ruby::UnknownConstant", casgn);
+        self.typing
+            .borrow_mut()
+            .add_error("Ruby::UnknownConstant", casgn);
         let any = self.any();
         Ok((any, ctx.clone(), None))
     }
 
     /// `TypeConstruction#check_deprecation_constant`.
-    fn check_deprecation_constant(&mut self, name: &str, node: &Tree, _location: Option<steep_syntax::builder::Range>) {
+    fn check_deprecation_constant(
+        &mut self,
+        name: &str,
+        node: &Tree,
+        _location: Option<steep_syntax::builder::Range>,
+    ) {
         let deprecated = self
             .builder
             .factory
@@ -647,7 +666,9 @@ impl Construction<'_, '_> {
             .constant_annotations(name)
             .is_some_and(|annotations| annotations.iter().any(|a| a.contains("deprecated")));
         if deprecated {
-            self.typing.borrow_mut().add_error("Ruby::DeprecatedReference", node);
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::DeprecatedReference", node);
         }
     }
 

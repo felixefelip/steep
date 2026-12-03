@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::time::Instant;
 
+use std::rc::Rc;
 use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
 use steep_check::differential;
@@ -20,7 +21,6 @@ use steep_check::factory::Factory;
 use steep_check::record::{fields, preorder, Records};
 use steep_check::source;
 use steep_check::type_env::Env;
-use std::rc::Rc;
 
 use steep_rbs::constant_resolver::{ConstantResolver, ContextKey};
 use steep_rbs::definition::Builder;
@@ -215,7 +215,8 @@ fn main() {
     for pass in 0..=passes {
         let mut types = Types::new();
         let entries = differential::entries(&args[1], &mut types);
-        let resolver = RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
+        let resolver =
+            RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
         let mut builder = InterfaceBuilder::new(
             Factory::new(Builder::new(&entries, &mut types)),
             implicitly_returns_nil,
