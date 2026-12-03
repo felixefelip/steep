@@ -6,19 +6,19 @@
 //! files.tsv is any listing whose first column is the environment's files in
 //! load order (`RESOLVE=1 canonical_signatures.rb` writes one).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::rc::Rc;
 use std::time::Instant;
 
 use steep_check::builder::{Builder as InterfaceBuilder, Config};
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::logic::{Call, Interpreter, Outcome, Typing};
-use steep_check::type_env::{Env, PureCall, TypeEnv};
+use steep_check::record::{fields, preorder, unescape, Records};
+use steep_check::type_env::Env;
 use steep_rbs::definition::Builder;
-use steep_syntax::{Child, Tree};
-use steep_types::{TypeId, Types};
+use steep_syntax::Tree;
+use steep_types::Types;
 
 /// One recorded query, as text: the lines going in and the lines Ruby's
 /// results rendered to.
@@ -34,52 +34,6 @@ struct Query {
     calls: Vec<(usize, String, String, Vec<String>)>,
     env: Vec<String>,
     expected: String,
-}
-
-/// The inverse of `Canon.escape`.
-fn unescape(text: &str) -> String {
-    let mut out = String::new();
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        out.push(match chars.next() {
-            Some('n') => '\n',
-            Some('t') => '\t',
-            Some('s') => ' ',
-            Some('c') => ',',
-            Some('q') => '?',
-            Some(other) => other,
-            None => '\\',
-        });
-    }
-    out
-}
-
-/// Splits a line into fields, keeping each parenthesized type or tree whole.
-fn fields(line: &str) -> Vec<&str> {
-    let bytes = line.as_bytes();
-    let mut out = Vec::new();
-    let mut at = 0;
-    while at < bytes.len() {
-        let start = at;
-        let mut depth = 0i32;
-        while at < bytes.len() {
-            match bytes[at] {
-                b'\\' => at += 1,
-                b'(' => depth += 1,
-                b')' => depth -= 1,
-                b' ' if depth == 0 => break,
-                _ => {}
-            }
-            at += 1;
-        }
-        out.push(&line[start..at.min(bytes.len())]);
-        at += 1;
-    }
-    out
 }
 
 fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
@@ -137,11 +91,11 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
         }
         let f = fields(line);
         match f[0] {
-            "N" => {
+            "V" => {
                 query
                     .logic
                     .push((f[1].to_string(), f[2].to_string(), Vec::new()));
-                section = "N";
+                section = "V";
             }
             "G" => query.tree = line[2..].to_string(),
             "C" => query.config = f[1..].iter().map(|s| s.to_string()).collect(),
@@ -160,7 +114,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.expected.push('\n');
             }
             _ => match section {
-                "N" => query.logic.last_mut().unwrap().2.push(line.to_string()),
+                "V" => query.logic.last_mut().unwrap().2.push(line.to_string()),
                 "E" => query.env.push(line.to_string()),
                 "R" => {
                     query.expected.push_str(line);
@@ -173,151 +127,15 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
     (flags.0, flags.1, queries)
 }
 
-struct Replay<'b, 'a> {
-    builder: &'b mut InterfaceBuilder<'a>,
-    prefix: String,
-    logic_types: HashSet<TypeId>,
-}
-
-impl Replay<'_, '_> {
-    fn ty(&mut self, text: &str) -> TypeId {
-        let text = text.replace("(Logic::Env ", &format!("(Logic::Env {}", self.prefix));
-        let steep = &mut self.builder.factory.steep;
-        let id = steep.types.parse_canonical(&text).expect("type");
-        if text.contains("(Logic::Env ") {
-            let logic = steep.k.logic_env;
-            let mut stack = vec![id];
-            while let Some(t) = stack.pop() {
-                if steep.kind(t) == logic {
-                    self.logic_types.insert(t);
-                }
-                stack.extend(steep.kids(t).iter().copied());
-            }
-        }
-        id
+fn render(r: &Records, results: &(Outcome, Outcome)) -> String {
+    let mut out = String::new();
+    for (role, result) in [("truthy", &results.0), ("falsy", &results.1)] {
+        out.push_str(&format!("R {role} "));
+        r.render_type(result.ty, &mut out);
+        out.push_str(if result.unreachable { " 1\n" } else { " 0\n" });
+        r.render_env(&result.env, &mut out);
     }
-
-    fn optional(&mut self, text: &str) -> Option<TypeId> {
-        (text != "-").then(|| self.ty(text))
-    }
-
-    fn env(&mut self, lines: &[String]) -> Env {
-        let mut env = TypeEnv::default();
-        let mut declared = BTreeMap::new();
-        for line in lines {
-            let f = fields(line);
-            match f[0] {
-                "L" => {
-                    let enforced = self.optional(f[3]);
-                    env.locals
-                        .insert(f[1].to_string(), (self.ty(f[2]), enforced));
-                }
-                "I" => {
-                    env.ivars.insert(f[1].to_string(), self.ty(f[2]));
-                }
-                "D" => {
-                    declared.insert(f[1].to_string(), self.ty(f[2]));
-                }
-                "P" => {
-                    let node = Tree::parse_canonical(f[1]).expect("pure call node");
-                    let ty = self.optional(f[3]);
-                    env.pure_calls.push(PureCall {
-                        node: Rc::new(node),
-                        return_type: self.ty(f[2]),
-                        ty,
-                    });
-                }
-                "S" => env.refined_self = Some(self.ty(f[1])),
-                "X" => {
-                    for state in line[2..].split(';') {
-                        let brace = state.find('{').expect("class state");
-                        env.class_states
-                            .insert(state[..brace].to_string(), state[brace..].to_string());
-                    }
-                }
-                other => panic!("unexpected env line {other}"),
-            }
-        }
-        env.declared_ivars = Rc::new(declared);
-        Rc::new(env)
-    }
-
-    fn render_type(&self, ty: TypeId, out: &mut String) {
-        let mut text = String::new();
-        self.builder.factory.steep.canonical(ty, &mut text);
-        out.push_str(&text.replace(&format!("(Logic::Env {}", self.prefix), "(Logic::Env "));
-    }
-
-    fn render_env(&self, env: &TypeEnv, out: &mut String) {
-        let ty = |t: TypeId| {
-            let mut s = String::new();
-            self.render_type(t, &mut s);
-            s
-        };
-        for (name, (t, enforced)) in &env.locals {
-            out.push_str(&format!(
-                "L {name} {} {}\n",
-                ty(*t),
-                enforced.map_or("-".to_string(), ty)
-            ));
-        }
-        for (name, t) in &env.ivars {
-            out.push_str(&format!("I {name} {}\n", ty(*t)));
-        }
-        for (name, t) in env.declared_ivars.iter() {
-            out.push_str(&format!("D {name} {}\n", ty(*t)));
-        }
-        let mut pure: Vec<String> = env
-            .pure_calls
-            .iter()
-            .map(|call| {
-                let mut node = Vec::new();
-                call.node.render(&mut node);
-                format!(
-                    "P {} {} {}",
-                    String::from_utf8_lossy(&node),
-                    ty(call.return_type),
-                    call.ty.map_or("-".to_string(), ty)
-                )
-            })
-            .collect();
-        pure.sort();
-        for line in pure {
-            out.push_str(&line);
-            out.push('\n');
-        }
-        if let Some(refined) = env.refined_self {
-            out.push_str(&format!("S {}\n", ty(refined)));
-        }
-        if !env.class_states.is_empty() {
-            let states: Vec<String> = env
-                .class_states
-                .iter()
-                .map(|(name, ivars)| format!("{name}{ivars}"))
-                .collect();
-            out.push_str(&format!("X {}\n", states.join(";")));
-        }
-    }
-
-    fn render(&self, results: &(Outcome, Outcome)) -> String {
-        let mut out = String::new();
-        for (role, result) in [("truthy", &results.0), ("falsy", &results.1)] {
-            out.push_str(&format!("R {role} "));
-            self.render_type(result.ty, &mut out);
-            out.push_str(if result.unreachable { " 1\n" } else { " 0\n" });
-            self.render_env(&result.env, &mut out);
-        }
-        out
-    }
-}
-
-fn preorder<'t>(tree: &'t Tree, out: &mut Vec<&'t Tree>) {
-    out.push(tree);
-    for child in &tree.children {
-        if let Child::Node(child) = child {
-            preorder(child, out);
-        }
-    }
+    out
 }
 
 /// Replays one query: `Ok` with the rendered results, or the error the
@@ -328,7 +146,7 @@ fn replay(
     underscore_casts: bool,
     eval_time: &mut f64,
 ) -> Result<String, String> {
-    let mut r = Replay {
+    let mut r = Records {
         builder,
         prefix: format!("q{}:", query.number),
         logic_types: HashSet::new(),
@@ -405,7 +223,7 @@ fn replay(
         *eval_time += start.elapsed().as_secs_f64();
         results?
     };
-    Ok(r.render(&results))
+    Ok(render(&r, &results))
 }
 
 fn main() {

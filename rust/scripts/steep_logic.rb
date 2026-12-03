@@ -21,7 +21,7 @@
 #     B <var> <type>                                     its variable bounds
 #     T <index> <type>                                    `typing.type_of` of the query's subtree
 #     M <index> <method> <return type> <decl method type>…  `typing.call_of`, when typed
-#     N <id>, then env lines                             a `Logic::Env` the types name
+#     V <id>, then env lines                             a `Logic::Env` the types name
 #     E in, then env lines                               the env going in
 #     R truthy|falsy <type> <unreachable 0|1>, then env lines   each result
 #     .
@@ -31,72 +31,10 @@
 ENV.delete("STEEP_ERB_CONVENTION")
 ENV.delete("STEEP_MODULE_CONVENTION")
 require "steep"
-require_relative "steep_canon"
-require_relative "tree_canon"
+require_relative "env_canon"
 
 module LogicCanon
-  T = Steep::AST::Types
-  module_function
-
-  def name(symbol) = Canon.escape(symbol.to_s)
-
-  class Writer
-    def initialize(out)
-      @out = out
-    end
-
-    def tree(node)
-      out = +""
-      Trees.node(node, out)
-      out
-    end
-
-    def type(type)
-      out = +""
-      write_type(type, out)
-      out
-    end
-
-    def write_type(type, out)
-      if type.is_a?(T::Logic::Env)
-        id = (@logic_envs[type] ||= @logic_envs.size)
-        out << "(Logic::Env " << id.to_s << " "
-        write_type(type.type, out)
-        return out << ")"
-      end
-      kind, atom, kids = SteepCanon.describe(type)
-      out << "(" << kind << " " << atom
-      kids.each { |kid| out << " "; write_type(kid, out) }
-      out << ")"
-    end
-
-    def optional(type) = type ? type(type) : "-"
-
-    def env(env)
-      lines = []
-      env.local_variable_types.sort_by { |name, _| name.to_s }.each do |name, (type, enforced)|
-        lines << "L #{LogicCanon.name(name)} #{type(type)} #{optional(enforced)}"
-      end
-      env.instance_variable_types.sort_by { |name, _| name.to_s }.each do |name, type|
-        lines << "I #{LogicCanon.name(name)} #{type(type)}"
-      end
-      env.declared_instance_variable_types.sort_by { |name, _| name.to_s }.each do |name, type|
-        lines << "D #{LogicCanon.name(name)} #{type(type)}"
-      end
-      pure = env.pure_method_calls.map do |node, (call, type)|
-        "P #{tree(node)} #{type(call.return_type)} #{optional(type)}"
-      end
-      lines.concat(pure.sort)
-      lines << "S #{type(env.refined_self_type)}" if env.refined_self_type
-      unless env.class_states.empty?
-        states = env.class_states.sort_by { |name, _| name.to_s }.map do |name, ivars|
-          "#{name}{#{ivars.sort_by { |ivar, _| ivar.to_s }.map { |ivar, ty| "#{ivar}:#{type(ty)}" }.join(",")}}"
-        end
-        lines << "X #{Canon.escape(states.join(";"))}"
-      end
-      lines
-    end
-
+  class Writer < EnvCanon::Writer
     # A query whose types the canonical text has no form for (the fork's own
     # types, Phase 3 of #818) is written as `Q !` and skipped by the replay.
     def query(interpreter, env, node, results, path)
@@ -110,12 +48,12 @@ module LogicCanon
     end
 
     def query_text(interpreter, env, node, results, path)
-      @logic_envs = {}.compare_by_identity
+      reset_logic_envs
       body = ["G #{tree(node)}"]
       config = interpreter.config
       body << "C #{optional(config.self_type)} #{optional(config.instance_type)} #{optional(config.class_type)}"
       config.variable_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
-        body << "B #{LogicCanon.name(name)} #{optional(bound)}"
+        body << "B #{EnvCanon.name(name)} #{optional(bound)}"
       end
       typing = interpreter.typing
       index = {}.compare_by_identity
@@ -130,7 +68,7 @@ module LogicCanon
         call = (typing.call_of(node: child) rescue nil)
         if call.is_a?(Steep::TypeInference::MethodCall::Typed)
           decls = call.method_decls.map { type(interpreter.factory.method_type(_1.method_type)) }
-          body << "M #{i} #{LogicCanon.name(call.method_name)} #{type(call.return_type)} #{decls.join(" ")}".rstrip
+          body << "M #{i} #{EnvCanon.name(call.method_name)} #{type(call.return_type)} #{decls.join(" ")}".rstrip
         end
       end
       body << "E in"
@@ -139,18 +77,7 @@ module LogicCanon
         body << "R #{role} #{type(result.type)} #{result.unreachable ? 1 : 0}"
         body.concat(env(result.env))
       end
-      # Logic::Env types can only be numbered once every type is written; an
-      # env they hold may name further ones.
-      written = 0
-      logic = []
-      while written < @logic_envs.size
-        type, id = @logic_envs.to_a[written]
-        logic << "N #{id} truthy"
-        logic.concat(env(type.truthy))
-        logic << "N #{id} falsy"
-        logic.concat(env(type.falsy))
-        written += 1
-      end
+      logic = logic_env_lines
       out = +"Q #{optional(interpreter.self_type)} #{path}\n"
       (logic + body).each { out << _1 << "\n" }
       out << ".\n"

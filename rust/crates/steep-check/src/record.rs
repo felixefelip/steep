@@ -1,0 +1,196 @@
+//! What the record/replay oracles' binaries share (`logic_check`,
+//! `construction_check`): reading a record's lines back into types, trees and
+//! envs, and writing envs as `rust/scripts/env_canon.rb` does.
+
+use std::collections::{BTreeMap, HashSet};
+use std::rc::Rc;
+
+use steep_syntax::{Child, Tree};
+use steep_types::TypeId;
+
+use crate::builder::Builder;
+use crate::type_env::{Env, PureCall, TypeEnv};
+
+/// The inverse of `Canon.escape`.
+pub fn unescape(text: &str) -> String {
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        out.push(match chars.next() {
+            Some('n') => '\n',
+            Some('t') => '\t',
+            Some('s') => ' ',
+            Some('c') => ',',
+            Some('q') => '?',
+            Some(other) => other,
+            None => '\\',
+        });
+    }
+    out
+}
+
+/// Splits a line into fields, keeping each parenthesized type or tree whole.
+pub fn fields(line: &str) -> Vec<&str> {
+    let bytes = line.as_bytes();
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let start = at;
+        let mut depth = 0i32;
+        while at < bytes.len() {
+            match bytes[at] {
+                b'\\' => at += 1,
+                b'(' => depth += 1,
+                b')' => depth -= 1,
+                b' ' if depth == 0 => break,
+                _ => {}
+            }
+            at += 1;
+        }
+        out.push(&line[start..at.min(bytes.len())]);
+        at += 1;
+    }
+    out
+}
+
+/// Reads a record's types and envs into one builder's store. A `Logic::Env`
+/// id is prefixed with the record's own, since every record numbers its own.
+pub struct Records<'b, 'a> {
+    pub builder: &'b mut Builder<'a>,
+    pub prefix: String,
+    pub logic_types: HashSet<TypeId>,
+}
+
+impl Records<'_, '_> {
+    pub fn ty(&mut self, text: &str) -> TypeId {
+        let text = text.replace("(Logic::Env ", &format!("(Logic::Env {}", self.prefix));
+        let steep = &mut self.builder.factory.steep;
+        let id = steep.types.parse_canonical(&text).expect("type");
+        if text.contains("(Logic::Env ") {
+            let logic = steep.k.logic_env;
+            let mut stack = vec![id];
+            while let Some(t) = stack.pop() {
+                if steep.kind(t) == logic {
+                    self.logic_types.insert(t);
+                }
+                stack.extend(steep.kids(t).iter().copied());
+            }
+        }
+        id
+    }
+
+    pub fn optional(&mut self, text: &str) -> Option<TypeId> {
+        (text != "-").then(|| self.ty(text))
+    }
+
+    pub fn env(&mut self, lines: &[String]) -> Env {
+        let mut env = TypeEnv::default();
+        let mut declared = BTreeMap::new();
+        for line in lines {
+            let f = fields(line);
+            match f[0] {
+                "L" => {
+                    let enforced = self.optional(f[3]);
+                    env.locals
+                        .insert(f[1].to_string(), (self.ty(f[2]), enforced));
+                }
+                "I" => {
+                    env.ivars.insert(f[1].to_string(), self.ty(f[2]));
+                }
+                "D" => {
+                    declared.insert(f[1].to_string(), self.ty(f[2]));
+                }
+                "P" => {
+                    let node = Tree::parse_canonical(f[1]).expect("pure call node");
+                    let ty = self.optional(f[3]);
+                    env.pure_calls.push(PureCall {
+                        node: Rc::new(node),
+                        return_type: self.ty(f[2]),
+                        ty,
+                    });
+                }
+                "S" => env.refined_self = Some(self.ty(f[1])),
+                "X" => {
+                    for state in line[2..].split(';') {
+                        let brace = state.find('{').expect("class state");
+                        env.class_states
+                            .insert(state[..brace].to_string(), state[brace..].to_string());
+                    }
+                }
+                other => panic!("unexpected env line {other}"),
+            }
+        }
+        env.declared_ivars = Rc::new(declared);
+        Rc::new(env)
+    }
+
+    pub fn render_type(&self, ty: TypeId, out: &mut String) {
+        let mut text = String::new();
+        self.builder.factory.steep.canonical(ty, &mut text);
+        out.push_str(&text.replace(&format!("(Logic::Env {}", self.prefix), "(Logic::Env "));
+    }
+
+    pub fn render_env(&self, env: &TypeEnv, out: &mut String) {
+        let ty = |t: TypeId| {
+            let mut s = String::new();
+            self.render_type(t, &mut s);
+            s
+        };
+        for (name, (t, enforced)) in &env.locals {
+            out.push_str(&format!(
+                "L {name} {} {}\n",
+                ty(*t),
+                enforced.map_or("-".to_string(), ty)
+            ));
+        }
+        for (name, t) in &env.ivars {
+            out.push_str(&format!("I {name} {}\n", ty(*t)));
+        }
+        for (name, t) in env.declared_ivars.iter() {
+            out.push_str(&format!("D {name} {}\n", ty(*t)));
+        }
+        let mut pure: Vec<String> = env
+            .pure_calls
+            .iter()
+            .map(|call| {
+                let mut node = Vec::new();
+                call.node.render(&mut node);
+                format!(
+                    "P {} {} {}",
+                    String::from_utf8_lossy(&node),
+                    ty(call.return_type),
+                    call.ty.map_or("-".to_string(), ty)
+                )
+            })
+            .collect();
+        pure.sort();
+        for line in pure {
+            out.push_str(&line);
+            out.push('\n');
+        }
+        if let Some(refined) = env.refined_self {
+            out.push_str(&format!("S {}\n", ty(refined)));
+        }
+        if !env.class_states.is_empty() {
+            let states: Vec<String> = env
+                .class_states
+                .iter()
+                .map(|(name, ivars)| format!("{name}{ivars}"))
+                .collect();
+            out.push_str(&format!("X {}\n", states.join(";")));
+        }
+    }
+}
+
+pub fn preorder<'t>(tree: &'t Tree, out: &mut Vec<&'t Tree>) {
+    out.push(tree);
+    for child in &tree.children {
+        if let Child::Node(child) = child {
+            preorder(child, out);
+        }
+    }
+}

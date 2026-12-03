@@ -6,11 +6,14 @@
 
 pub mod annotation;
 pub mod builder;
+pub mod construction;
 pub mod differential;
 pub mod factory;
 pub mod fold;
 pub mod iface;
+pub mod local_assignments;
 pub mod logic;
+pub mod record;
 pub mod shape;
 pub mod source;
 pub mod subtyping;

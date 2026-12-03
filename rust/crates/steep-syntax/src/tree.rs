@@ -164,7 +164,15 @@ impl Reader<'_> {
             Some(b'"') => {
                 self.at += 1;
                 let start = self.at;
-                while self.text.get(self.at).is_some_and(|b| *b != b'"') {
+                // `escape` leaves `"` as it is, but escapes every space and
+                // parenthesis, so only the closing quote is followed by one.
+                while self.at < self.text.len()
+                    && !(self.text[self.at] == b'"'
+                        && matches!(self.text.get(self.at + 1), None | Some(b' ' | b')')))
+                {
+                    if self.text[self.at] == b'\\' {
+                        self.at += 1;
+                    }
                     self.at += 1;
                 }
                 let text = unescape(&self.text[start..self.at]);
@@ -359,7 +367,7 @@ mod tests {
 
     #[test]
     fn canonical_text_reads_back_into_the_same_tree() {
-        let text = r#"(send (lvar :a\s\q) :== (str "x\(y\)\n") (int -3) (float 1.0e+16) nil true r:1/2 #4-9)"#;
+        let text = r#"(send (lvar :a\s\q) :== (str "x\(y\)"\n") (int -3) (float 1.0e+16) nil true r:1/2 #4-9)"#;
         let tree = Tree::parse_canonical(text).unwrap();
         let mut out = Vec::new();
         tree.render(&mut out);

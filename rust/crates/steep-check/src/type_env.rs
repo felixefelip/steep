@@ -205,6 +205,30 @@ impl TypeEnv {
         self.merged(locals, BTreeMap::new(), invalidation)
     }
 
+    /// `TypeEnv#assign_local_variable`: a local declared with a type keeps
+    /// it.
+    pub fn assign_local_variable(
+        &self,
+        name: &str,
+        ty: TypeId,
+        enforced: Option<TypeId>,
+    ) -> TypeEnv {
+        let mut invalidated = Vec::new();
+        self.invalidated_pure_nodes(&lvar(name), &mut invalidated);
+        let invalidation = self.pure_node_invalidation(&invalidated);
+        let locals = BTreeMap::from([(name.to_string(), (enforced.unwrap_or(ty), enforced))]);
+        self.merged(locals, BTreeMap::new(), invalidation)
+    }
+
+    /// `invalidate_pure_node(variable_node(name))`: forgets the pure calls
+    /// an ivar or cvar is a part of.
+    pub fn invalidate_variable(&self, name: &str) -> TypeEnv {
+        let mut invalidated = Vec::new();
+        self.invalidated_pure_nodes(&variable(name), &mut invalidated);
+        let invalidation = self.pure_node_invalidation(&invalidated);
+        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+    }
+
     pub fn with_refined_self(&self, ty: TypeId) -> TypeEnv {
         TypeEnv {
             refined_self: Some(ty),
