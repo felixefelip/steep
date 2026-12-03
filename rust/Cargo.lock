@@ -401,6 +401,7 @@ name = "steep-rbs"
 version = "0.1.0"
 dependencies = [
  "ruby-rbs",
+ "steep-types",
 ]
 
 [[package]]

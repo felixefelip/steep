@@ -1,7 +1,10 @@
 //! RBS signatures for the Rust port (felixefelip/steep#818), read with the
 //! official parser (`ruby-rbs`, the C parser RBS itself uses).
 
+pub mod ast;
 pub mod canonical;
+pub mod env;
+pub mod render;
 
 use std::collections::BTreeMap;
 
