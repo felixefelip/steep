@@ -177,6 +177,12 @@ pub struct Param {
     unchecked: bool,
 }
 
+impl Param {
+    pub fn name(&self) -> Symbol {
+        self.name
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Acc {
     Public,
@@ -206,8 +212,11 @@ enum Member {
         visibility: Option<Acc>,
         overloading: bool,
         overloads: Vec<TypeId>,
+        annotations: Rc<[Name]>,
+        overload_annotations: Vec<Rc<[Name]>>,
     },
     Attr {
+        annotations: Rc<[Name]>,
         reader: bool,
         writer: bool,
         instance: bool,
@@ -429,12 +438,19 @@ impl Entries {
                 visibility,
                 overloading,
                 overloads,
+                annotations,
+                overload_annotations,
             } => Member::Def {
                 kind: *kind,
                 name: names.get(types.text(*name)),
                 visibility: acc(*visibility),
                 overloading: *overloading,
                 overloads: overloads.clone(),
+                annotations: annotations.iter().map(|a| names.get(a)).collect(),
+                overload_annotations: overload_annotations
+                    .iter()
+                    .map(|list| list.iter().map(|a| names.get(a)).collect())
+                    .collect(),
             },
             AstMember::Attr {
                 which,
@@ -443,7 +459,9 @@ impl Entries {
                 ivar,
                 visibility,
                 ty,
+                annotations,
             } => Member::Attr {
+                annotations: annotations.iter().map(|a| names.get(a)).collect(),
                 reader: !matches!(which, crate::ast::AttrWhich::Writer),
                 writer: !matches!(which, crate::ast::AttrWhich::Reader),
                 instance: !singleton,
@@ -769,7 +787,7 @@ impl Entries {
 
     /// `Environment#normalize_module_name?`: the class or module `name`
     /// absolute and through its alias, where one is declared.
-    fn normalize_module_name(&self, name: &str) -> Option<String> {
+    pub fn normalize_module_name(&self, name: &str) -> Option<String> {
         let absolute = if name.starts_with("::") {
             name.to_string()
         } else {
@@ -1037,13 +1055,52 @@ impl Methods {
 
 // ------------------------------------------------------------ definitions ----
 
-struct TypeDef {
+pub struct TypeDef {
     ty: TypeId,
     defined_in: Name,
     implemented_in: Option<Name>,
+    member: Rc<Member>,
+    overload_annotations: Rc<[Name]>,
 }
 
-struct Method {
+/// What a method's type is written as: a `def` of some kind, or an attribute.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MemberKind {
+    Def(MethodKind),
+    Attr,
+}
+
+impl TypeDef {
+    pub fn ty(&self) -> TypeId {
+        self.ty
+    }
+
+    pub fn defined_in(&self) -> &Name {
+        &self.defined_in
+    }
+
+    pub fn implemented_in(&self) -> Option<&Name> {
+        self.implemented_in.as_ref()
+    }
+
+    pub fn member_kind(&self) -> MemberKind {
+        match &*self.member {
+            Member::Def { kind, .. } => MemberKind::Def(*kind),
+            _ => MemberKind::Attr,
+        }
+    }
+
+    /// `TypeDef#each_annotation`: the member's, then the overload's.
+    pub fn annotations(&self) -> impl Iterator<Item = &Name> {
+        let member: &[Name] = match &*self.member {
+            Member::Def { annotations, .. } | Member::Attr { annotations, .. } => annotations,
+            _ => &[],
+        };
+        member.iter().chain(self.overload_annotations.iter())
+    }
+}
+
+pub struct Method {
     defs: Vec<TypeDef>,
     accessibility: Acc,
     alias_of: Option<Rc<Method>>,
@@ -1051,6 +1108,14 @@ struct Method {
 }
 
 impl Method {
+    pub fn defs(&self) -> &[TypeDef] {
+        &self.defs
+    }
+
+    pub fn is_private(&self) -> bool {
+        self.accessibility == Acc::Private
+    }
+
     fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Method {
         Method {
             defs: self
@@ -1060,6 +1125,8 @@ impl Method {
                     ty: subst.sub(d.ty, kinds, types),
                     defined_in: d.defined_in.clone(),
                     implemented_in: d.implemented_in.clone(),
+                    member: d.member.clone(),
+                    overload_annotations: d.overload_annotations.clone(),
                 })
                 .collect(),
             accessibility: self.accessibility,
@@ -1140,6 +1207,17 @@ impl Definition {
 
     pub fn method_count(&self) -> usize {
         self.methods.len()
+    }
+
+    /// Each method, by name.
+    pub fn methods(&self) -> Vec<(&Name, &Method)> {
+        let mut methods: Vec<(&Name, &Method)> = self
+            .methods
+            .iter()
+            .map(|(name, method)| (name, &**method))
+            .collect();
+        methods.sort_by(|a, b| a.0.cmp(b.0));
+        methods
     }
 
     /// Each method's name and the method types it is defined with, by name.
@@ -1771,6 +1849,8 @@ impl<'a> Builder<'a> {
                         visibility,
                         overloading,
                         overloads,
+                        annotations,
+                        overload_annotations,
                     } => {
                         let member = match &align {
                             Some(subst) => Rc::new(Member::Def {
@@ -1779,6 +1859,8 @@ impl<'a> Builder<'a> {
                                 visibility: *visibility,
                                 overloading: *overloading,
                                 overloads: overloads.iter().map(|&o| self.sub(subst, o)).collect(),
+                                annotations: annotations.clone(),
+                                overload_annotations: overload_annotations.clone(),
                             }),
                             None => member.clone(),
                         };
@@ -1798,10 +1880,12 @@ impl<'a> Builder<'a> {
                         ivar,
                         visibility,
                         ty,
+                        annotations,
                     } => {
                         let setter = self.setter(name);
                         let member = match &align {
                             Some(subst) => Rc::new(Member::Attr {
+                                annotations: annotations.clone(),
                                 reader: *reader,
                                 writer: *writer,
                                 instance: true,
@@ -1923,6 +2007,7 @@ impl<'a> Builder<'a> {
             .get(name)
             .or_else(|| definition.methods.get(name))
             .cloned();
+        let original_member = mdef.originals.first().cloned();
         let mut method = match mdef.originals.first().map(|m| &**m) {
             Some(Member::Alias {
                 instance,
@@ -1943,6 +2028,8 @@ impl<'a> Builder<'a> {
                             ty: d.ty,
                             defined_in: defined_in.clone(),
                             implemented_in: implemented_in.cloned(),
+                            member: d.member.clone(),
+                            overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect(),
                     accessibility: special_accessibility(*instance, new_name)
@@ -1955,6 +2042,7 @@ impl<'a> Builder<'a> {
                 kind,
                 visibility,
                 overloads,
+                overload_annotations,
                 ..
             }) => {
                 if methods.contains_key(name) {
@@ -1962,12 +2050,16 @@ impl<'a> Builder<'a> {
                 }
                 let is_instance =
                     matches!(kind, MethodKind::Instance | MethodKind::SingletonInstance);
+                let member = original_member.clone().expect("member");
                 let defs = overloads
                     .iter()
-                    .map(|&o| TypeDef {
+                    .zip(overload_annotations)
+                    .map(|(&o, annotations)| TypeDef {
                         ty: self.sub(subst, o),
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
+                        member: member.clone(),
+                        overload_annotations: annotations.clone(),
                     })
                     .collect();
                 Method {
@@ -2001,6 +2093,8 @@ impl<'a> Builder<'a> {
                         ty: method_type,
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
+                        member: original_member.clone().expect("member"),
+                        overload_annotations: Rc::from([]),
                     }],
                     accessibility: visibility
                         .or(special_accessibility(*instance, name))
@@ -2020,6 +2114,8 @@ impl<'a> Builder<'a> {
                             ty: d.ty,
                             defined_in: d.defined_in.clone(),
                             implemented_in: implemented_in.cloned(),
+                            member: d.member.clone(),
+                            overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect(),
                     accessibility: existing.accessibility,
@@ -2030,10 +2126,15 @@ impl<'a> Builder<'a> {
             Some(_) => unreachable!(),
         };
         for overloading in &mdef.overloads {
-            let Member::Def { overloads, .. } = &**overloading else {
+            let Member::Def {
+                overloads,
+                overload_annotations,
+                ..
+            } = &**overloading
+            else {
                 unreachable!()
             };
-            for &overload in overloads.iter().rev() {
+            for (&overload, annotations) in overloads.iter().zip(overload_annotations).rev() {
                 let ty = self.sub(subst, overload);
                 method.defs.insert(
                     0,
@@ -2041,6 +2142,8 @@ impl<'a> Builder<'a> {
                         ty,
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
+                        member: overloading.clone(),
+                        overload_annotations: annotations.clone(),
                     },
                 );
             }
@@ -2516,6 +2619,8 @@ impl<'a> Builder<'a> {
                             ty: self.typed_new_type(&type_name, d.ty),
                             defined_in: d.defined_in.clone(),
                             implemented_in: d.implemented_in.clone(),
+                            member: d.member.clone(),
+                            overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect();
                     let typed_new = Rc::new(Method {
@@ -2537,6 +2642,8 @@ impl<'a> Builder<'a> {
                                     ty: d.ty,
                                     defined_in: d.defined_in.clone(),
                                     implemented_in: d.implemented_in.clone(),
+                                    member: d.member.clone(),
+                                    overload_annotations: d.overload_annotations.clone(),
                                 })
                                 .collect(),
                             accessibility: old.accessibility,

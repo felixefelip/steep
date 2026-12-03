@@ -52,6 +52,8 @@ module SteepCanon
     when I::TypeParam
       bounds = [type.upper_bound, type.default_type]
       ["TypeParam", "#{type.name}|#{type.variance}|#{flag(type.unchecked)}|#{bounds.map { flag(_1) }.join}", bounds.compact]
+    when T::Logic::Env then raise "unexpected type #{type.class}"
+    when T::Logic::Base then ["Logic::#{type.class.name.split("::").last}", "", []]
     when T::Any, T::Class, T::Instance, T::Self, T::Top, T::Bot, T::Boolean, T::Void, T::Nil
       [type.class.name.split("::").last, "", []]
     else raise "unexpected type #{type.class}"

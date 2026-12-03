@@ -12,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 use steep_types::{Subst, Symbol, TypeId, Types};
 
+#[derive(Clone, Copy)]
 pub struct Kinds {
     pub any: Symbol,
     pub class: Symbol,
@@ -43,6 +44,12 @@ pub struct Kinds {
     pub block: Symbol,
     pub method_type: Symbol,
     pub type_param: Symbol,
+    pub receiver_is_arg: Symbol,
+    pub receiver_is_nil: Symbol,
+    pub not: Symbol,
+    pub arg_is_receiver: Symbol,
+    pub arg_equals_receiver: Symbol,
+    pub arg_is_ancestor: Symbol,
     pub empty: Symbol,
 }
 
@@ -80,6 +87,12 @@ impl Kinds {
             block: s("Block"),
             method_type: s("MethodType"),
             type_param: s("TypeParam"),
+            receiver_is_arg: s("Logic::ReceiverIsArg"),
+            receiver_is_nil: s("Logic::ReceiverIsNil"),
+            not: s("Logic::Not"),
+            arg_is_receiver: s("Logic::ArgIsReceiver"),
+            arg_equals_receiver: s("Logic::ArgEqualsReceiver"),
+            arg_is_ancestor: s("Logic::ArgIsAncestor"),
             empty: s(""),
         }
     }
@@ -284,6 +297,256 @@ impl Steep {
         self.types.intern(kind, atom, &replaced)
     }
 
+    /// `type.subst(s)` for an `Interface::Substitution`. A parameter's type,
+    /// a function, a block or a method type that comes out `==` to what it
+    /// was stays what it was, as Ruby's `subst` returns `self` there.
+    pub fn apply(&mut self, id: TypeId, s: &Substitution) -> TypeId {
+        let kind = self.kind(id);
+        let k = &self.k;
+        if kind == k.var {
+            return s.get(self.atom(id)).unwrap_or(id);
+        }
+        if kind == k.self_type {
+            return s.self_type.unwrap_or(id);
+        }
+        if kind == k.instance {
+            return s.instance_type.unwrap_or(id);
+        }
+        if kind == k.class {
+            return s.module_type.unwrap_or(id);
+        }
+        let inner;
+        let s = if kind == k.method_type {
+            let bound = self.method_type_params(id);
+            if bound.iter().any(|name| s.get(*name).is_some()) {
+                inner = s.except(&bound);
+                &inner
+            } else {
+                s
+            }
+        } else {
+            s
+        };
+        let kids: Vec<TypeId> = self.kids(id).to_vec();
+        if kids.is_empty() {
+            return id;
+        }
+        if (kind == self.k.method_type || kind == self.k.params || kind == self.k.keywords)
+            && !self.each_type(id).into_iter().any(|ty| self.applies(ty, s))
+        {
+            return id;
+        }
+        if kind == self.k.params {
+            return self.apply_params(id, &kids, s);
+        }
+        let kept = if kind == self.k.method_type {
+            kids.iter()
+                .take_while(|&&kid| self.kind(kid) == self.k.type_param)
+                .count()
+        } else {
+            0
+        };
+        let k = self.k;
+        let keeps_equal_kids =
+            kind == k.params || kind == k.keywords || kind == k.key || kind == k.optional_key;
+        let replaced: Vec<TypeId> = kids
+            .iter()
+            .enumerate()
+            .map(|(index, &kid)| {
+                if index < kept {
+                    return kid;
+                }
+                let applied = self.apply(kid, s);
+                let structural = [k.keywords, k.key, k.optional_key].contains(&self.kind(kid));
+                if keeps_equal_kids && !structural && self.same(applied, kid) {
+                    kid
+                } else {
+                    applied
+                }
+            })
+            .collect();
+        if kind == k.union {
+            return self.union(&replaced);
+        }
+        if kind == k.intersection {
+            return self.intersection(&replaced);
+        }
+        if replaced == kids {
+            return id;
+        }
+        let atom = self.atom(id);
+        let applied = self.types.intern(kind, atom, &replaced);
+        if (kind == k.function || kind == k.block || kind == k.method_type)
+            && self.same(applied, id)
+        {
+            return id;
+        }
+        applied
+    }
+
+    /// `Params#subst`: the positional and the keyword parameters are each
+    /// left as they are where no type among them `apply?`.
+    fn apply_params(&mut self, id: TypeId, kids: &[TypeId], s: &Substitution) -> TypeId {
+        let (positionals, keywords) = kids.split_at(kids.len() - 1);
+        let positionals_apply = positionals.iter().any(|&ty| self.applies(ty, s));
+        let mut replaced: Vec<TypeId> = positionals
+            .iter()
+            .map(|&ty| {
+                if !positionals_apply {
+                    return ty;
+                }
+                let applied = self.apply(ty, s);
+                if self.same(applied, ty) {
+                    ty
+                } else {
+                    applied
+                }
+            })
+            .collect();
+        replaced.push(self.apply(keywords[0], s));
+        if replaced == kids {
+            return id;
+        }
+        let (kind, atom) = (self.kind(id), self.atom(id));
+        self.types.intern(kind, atom, &replaced)
+    }
+
+    /// The types `each_type` yields: for a method type, its function's
+    /// parameter and return types and its block's self, parameter and return
+    /// types; for parameters, each parameter's type.
+    pub fn each_type(&self, id: TypeId) -> Vec<TypeId> {
+        let kind = self.kind(id);
+        let k = &self.k;
+        let mut out = Vec::new();
+        if kind == k.method_type {
+            for &kid in self.kids(id) {
+                let kid_kind = self.kind(kid);
+                if kid_kind == k.function {
+                    out.extend(self.each_type(kid));
+                } else if kid_kind == k.block {
+                    let block = self.kids(kid);
+                    out.extend(block.get(1).copied());
+                    out.extend(self.each_type(block[0]));
+                }
+            }
+        } else if kind == k.function {
+            let kids = self.kids(id);
+            if kids.len() == 2 {
+                out.extend(self.each_type(kids[0]));
+            }
+            out.extend(kids.last().copied());
+        } else if kind == k.params || kind == k.keywords {
+            for &kid in self.kids(id) {
+                let kid_kind = self.kind(kid);
+                if kid_kind == k.keywords {
+                    out.extend(self.each_type(kid));
+                } else if kid_kind == k.key || kid_kind == k.optional_key {
+                    out.push(self.kids(kid)[0]);
+                } else {
+                    out.push(kid);
+                }
+            }
+        }
+        out
+    }
+
+    /// `Substitution#apply?`.
+    pub fn applies(&self, id: TypeId, s: &Substitution) -> bool {
+        let kind = self.kind(id);
+        let k = &self.k;
+        let replaces = |to: Option<TypeId>, own: Symbol| {
+            to.is_none_or(|to| self.kind(to) != own || self.atom(to) != k.empty)
+        };
+        if kind == k.var {
+            return s.get(self.atom(id)).is_some();
+        }
+        if kind == k.self_type {
+            return replaces(s.self_type, k.self_type);
+        }
+        if kind == k.instance {
+            return replaces(s.instance_type, k.instance);
+        }
+        if kind == k.class {
+            return replaces(s.module_type, k.class);
+        }
+        self.each_child(id)
+            .into_iter()
+            .any(|child| self.applies(child, s))
+    }
+
+    /// `each_child`: a proc's are its function's and its block's types and
+    /// its self type's children, not the self type itself.
+    fn each_child(&self, id: TypeId) -> Vec<TypeId> {
+        let kind = self.kind(id);
+        let k = &self.k;
+        if kind == k.proc {
+            let mut out = Vec::new();
+            for &kid in self.kids(id) {
+                let kid_kind = self.kind(kid);
+                if kid_kind == k.function {
+                    out.extend(self.each_type(kid));
+                } else if kid_kind == k.block {
+                    out.extend(self.each_type(self.kids(kid)[0]));
+                } else {
+                    out.extend(self.each_child(kid));
+                }
+            }
+            return out;
+        }
+        if kind == k.record {
+            return self
+                .kids(id)
+                .iter()
+                .map(|&field| self.kids(field)[0])
+                .collect();
+        }
+        if kind == k.function || kind == k.params || kind == k.keywords || kind == k.method_type {
+            return self.each_type(id);
+        }
+        self.kids(id).to_vec()
+    }
+
+    /// Whether `free_variables` of `id` is not empty: it holds a type
+    /// variable, `self`, `instance` or `class` that nothing in it binds.
+    pub fn has_free_variables(&self, id: TypeId) -> bool {
+        self.has_free_besides(id, &[])
+    }
+
+    fn has_free_besides(&self, id: TypeId, bound: &[&str]) -> bool {
+        let kind = self.kind(id);
+        let k = &self.k;
+        if kind == k.var {
+            return !bound.contains(&self.types.text(self.atom(id)));
+        }
+        if kind == k.self_type || kind == k.instance || kind == k.class {
+            return true;
+        }
+        if kind == k.method_type {
+            let atom = self.types.text(self.atom(id));
+            let mut inner: Vec<&str> = bound.to_vec();
+            inner.extend(
+                atom.split('|')
+                    .next()
+                    .unwrap_or("")
+                    .split(',')
+                    .filter(|n| !n.is_empty()),
+            );
+            return self
+                .kids(id)
+                .iter()
+                .any(|&kid| self.has_free_besides(kid, &inner));
+        }
+        self.kids(id)
+            .iter()
+            .any(|&kid| self.has_free_besides(kid, bound))
+    }
+
+    /// Whether `self` is among the free variables of `id`.
+    pub fn mentions_self(&self, id: TypeId) -> bool {
+        self.kind(id) == self.k.self_type
+            || self.kids(id).iter().any(|&kid| self.mentions_self(kid))
+    }
+
     /// The names a `MethodType` node binds, from its atom (`names|block`).
     pub fn method_type_params(&mut self, method_type: TypeId) -> Vec<Symbol> {
         let atom = self.types.text(self.atom(method_type)).to_string();
@@ -293,6 +556,93 @@ impl Steep {
             .filter(|name| !name.is_empty())
             .map(|name| self.types.symbol(name))
             .collect()
+    }
+}
+
+/// `Interface::Substitution`: type variables, by name, to types, and what
+/// `instance`, `class` and `self` become. `None` leaves that one as it is.
+#[derive(Clone, Default, Debug)]
+pub struct Substitution {
+    pub dictionary: Vec<(Symbol, TypeId)>,
+    pub instance_type: Option<TypeId>,
+    pub module_type: Option<TypeId>,
+    pub self_type: Option<TypeId>,
+}
+
+impl Substitution {
+    /// `Substitution.empty`: each of `instance`, `class` and `self` to itself.
+    pub fn empty(steep: &mut Steep) -> Substitution {
+        Substitution {
+            dictionary: Vec::new(),
+            instance_type: Some(steep.base(steep.k.instance)),
+            module_type: Some(steep.base(steep.k.class)),
+            self_type: Some(steep.base(steep.k.self_type)),
+        }
+    }
+
+    pub fn build(vars: &[Symbol], types: &[TypeId]) -> Substitution {
+        Substitution {
+            dictionary: vars.iter().copied().zip(types.iter().copied()).collect(),
+            ..Substitution::default()
+        }
+    }
+
+    pub fn get(&self, name: Symbol) -> Option<TypeId> {
+        self.dictionary
+            .iter()
+            .find(|(var, _)| *var == name)
+            .map(|&(_, ty)| ty)
+    }
+
+    pub fn except(&self, names: &[Symbol]) -> Substitution {
+        Substitution {
+            dictionary: self
+                .dictionary
+                .iter()
+                .filter(|(var, _)| !names.contains(var))
+                .copied()
+                .collect(),
+            ..self.clone()
+        }
+    }
+
+    /// `merge!(s, overwrite:)`: what this one maps, with `s` applied, then
+    /// what `s` maps. A variable both map differently is `s`'s with
+    /// `overwrite`, and an error without it.
+    pub fn merge(
+        &self,
+        s: &Substitution,
+        overwrite: bool,
+        steep: &mut Steep,
+    ) -> Result<Substitution, String> {
+        let mut dictionary: Vec<(Symbol, TypeId)> = self
+            .dictionary
+            .iter()
+            .map(|&(var, ty)| (var, steep.apply(ty, s)))
+            .collect();
+        for &(var, ty) in &s.dictionary {
+            match dictionary.iter_mut().find(|(name, _)| *name == var) {
+                Some(slot) => {
+                    if !steep.same(slot.1, ty) {
+                        if !overwrite {
+                            return Err(format!(
+                                "Duplicated key on merge!: {}",
+                                steep.types.text(var)
+                            ));
+                        }
+                        slot.1 = ty;
+                    }
+                }
+                None => dictionary.push((var, ty)),
+            }
+        }
+        let mut applied = |ty: Option<TypeId>| ty.map(|ty| steep.apply(ty, s));
+        Ok(Substitution {
+            dictionary,
+            instance_type: applied(self.instance_type),
+            module_type: applied(self.module_type),
+            self_type: applied(self.self_type),
+        })
     }
 }
 
