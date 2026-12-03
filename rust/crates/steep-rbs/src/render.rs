@@ -172,6 +172,7 @@ fn member(member: &Member, types: &Types, out: &mut String, indent: &str) {
             visibility,
             overloading,
             overloads,
+            ..
         } => {
             let _ = writeln!(
                 out,
@@ -192,6 +193,7 @@ fn member(member: &Member, types: &Types, out: &mut String, indent: &str) {
             ivar,
             visibility,
             ty: attr,
+            ..
         } => {
             let ivar = match ivar {
                 Ivar::Default => "-",

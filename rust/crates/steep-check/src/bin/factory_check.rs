@@ -13,39 +13,18 @@ use std::fs;
 use std::rc::Rc;
 use std::time::Instant;
 
+use steep_check::differential::{self, crc32};
 use steep_check::factory::Factory;
 use steep_check::types::Steep;
-use steep_rbs::definition::{Builder, Definition, Entries, Res};
-use steep_rbs::{ast, env::Environment};
+use steep_rbs::definition::{Builder, Definition, Res};
 use steep_types::{TypeId, Types};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let passes: usize = args.get(3).map(|p| p.parse().expect("passes")).unwrap_or(3);
     let print = args.get(4).cloned();
-    let listing = fs::read_to_string(&args[1]).expect("files listing");
-    let paths: Vec<&str> = listing
-        .lines()
-        .map(|line| line.split('\t').next().unwrap())
-        .collect();
-
     let mut types = Types::new();
-    let signatures: Vec<_> = paths
-        .iter()
-        .map(|path| {
-            ast::read(&fs::read_to_string(path).expect("file"), &mut types)
-                .unwrap_or_else(|e| panic!("{path}: {e}"))
-        })
-        .collect();
-    let mut environment = Environment::new();
-    for signature in &signatures {
-        environment.insert(signature);
-    }
-    let resolved: Vec<_> = signatures
-        .iter()
-        .map(|s| environment.resolve(s, &mut types).expect("resolve"))
-        .collect();
-    let entries = Entries::build(&resolved, &mut types);
+    let entries = differential::entries(&args[1], &mut types);
 
     let oracle = fs::read_to_string(&args[2]).expect("factory oracle");
     let mut expected: HashMap<(String, String), (u32, usize)> = HashMap::new();
@@ -217,24 +196,4 @@ fn shown(result: Res<Option<TypeId>>, steep: &Steep) -> String {
         Ok(ty) => optional(ty, steep),
         Err(_) => "!".to_string(),
     }
-}
-
-fn crc32(bytes: &[u8]) -> u32 {
-    let mut table = [0u32; 256];
-    for (i, slot) in table.iter_mut().enumerate() {
-        let mut c = i as u32;
-        for _ in 0..8 {
-            c = if c & 1 != 0 {
-                0xEDB8_8320 ^ (c >> 1)
-            } else {
-                c >> 1
-            };
-        }
-        *slot = c;
-    }
-    let mut crc = 0xFFFF_FFFFu32;
-    for &b in bytes {
-        crc = table[((crc ^ b as u32) & 0xFF) as usize] ^ (crc >> 8);
-    }
-    crc ^ 0xFFFF_FFFF
 }

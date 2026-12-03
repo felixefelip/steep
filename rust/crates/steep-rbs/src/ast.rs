@@ -226,6 +226,8 @@ pub enum Member {
         visibility: Visibility,
         overloading: bool,
         overloads: Vec<TypeId>,
+        annotations: Vec<String>,
+        overload_annotations: Vec<Vec<String>>,
     },
     Attr {
         which: AttrWhich,
@@ -234,6 +236,7 @@ pub enum Member {
         ivar: Ivar,
         visibility: Visibility,
         ty: TypeId,
+        annotations: Vec<String>,
     },
     Alias {
         singleton: bool,
@@ -345,6 +348,16 @@ fn flag(value: bool) -> char {
     } else {
         '0'
     }
+}
+
+/// What each `%a{…}` in `list` says.
+fn annotations(list: &NodeList<'_>) -> Vec<String> {
+    list.iter()
+        .filter_map(|node| match node {
+            Node::Annotation(annotation) => Some(annotation.string().as_str().to_string()),
+            _ => None,
+        })
+        .collect()
 }
 
 fn escape(text: &str) -> String {
@@ -808,11 +821,13 @@ impl Reader<'_, '_> {
             | Node::ModuleAlias(_) => Member::Decl(self.declaration(node)?),
             Node::MethodDefinition(method) => {
                 let mut overloads = Vec::new();
+                let mut overload_annotations = Vec::new();
                 for overload in method.overloads().iter() {
                     let Node::MethodDefinitionOverload(overload) = overload else {
                         return Err("unexpected overload".to_string());
                     };
                     overloads.push(self.ty(&overload.method_type())?);
+                    overload_annotations.push(annotations(&overload.annotations()));
                 }
                 Member::Def {
                     kind: match method.kind() {
@@ -828,6 +843,8 @@ impl Reader<'_, '_> {
                     },
                     overloading: method.overloading(),
                     overloads,
+                    annotations: annotations(&method.annotations()),
+                    overload_annotations,
                 }
             }
             Node::AttrReader(a) => Member::Attr {
@@ -837,6 +854,7 @@ impl Reader<'_, '_> {
                 ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
                 visibility: attr_visibility(a.visibility()),
                 ty: self.ty(&a.type_())?,
+                annotations: annotations(&a.annotations()),
             },
             Node::AttrWriter(a) => Member::Attr {
                 which: AttrWhich::Writer,
@@ -845,6 +863,7 @@ impl Reader<'_, '_> {
                 ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
                 visibility: attr_visibility(a.visibility()),
                 ty: self.ty(&a.type_())?,
+                annotations: annotations(&a.annotations()),
             },
             Node::AttrAccessor(a) => Member::Attr {
                 which: AttrWhich::Accessor,
@@ -853,6 +872,7 @@ impl Reader<'_, '_> {
                 ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
                 visibility: attr_visibility(a.visibility()),
                 ty: self.ty(&a.type_())?,
+                annotations: annotations(&a.annotations()),
             },
             Node::Alias(alias) => Member::Alias {
                 singleton: matches!(alias.kind(), AliasKind::Singleton),

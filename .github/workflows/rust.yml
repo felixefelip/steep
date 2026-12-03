@@ -93,6 +93,11 @@ jobs:
       run: bundle exec ruby rust/scripts/steep_factory.rb . tmp/differential/factory.tsv 1
     - name: Factory matches
       run: ./target/release/factory_check ../tmp/differential/resolved.tsv ../tmp/differential/factory.tsv 1
+    - name: Record the shape Steep's Interface::Builder builds for every type the definitions hold
+      working-directory: .
+      run: bundle exec ruby rust/scripts/steep_shapes.rb . tmp/differential/shapes.tsv 0
+    - name: Shapes match
+      run: ./target/release/shapes_check ../tmp/differential/resolved.tsv ../tmp/differential/shapes.tsv 1 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |
