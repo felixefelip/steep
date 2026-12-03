@@ -593,6 +593,8 @@ impl Construction<'_, '_> {
                 Ok((ty, ctx))
             }
             "casgn" => self.synthesize_casgn(ctx, node),
+            "block" => self.synthesize_block_call(ctx, node, hint),
+            "procarg0" => self.synthesize_procarg0(ctx, node),
             "def" => self.synthesize_def(ctx, node, hint),
             "defs" => self.synthesize_defs(ctx, node, hint),
             "args" => self.synthesize_args(ctx, node),

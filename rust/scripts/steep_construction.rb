@@ -38,7 +38,7 @@ require "steep"
 require_relative "env_canon"
 
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
-          def defs args arg optarg restarg kwarg kwoptarg kwrestarg].to_set.freeze
+          def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
 # block passes and argument forwarding.
@@ -47,6 +47,7 @@ UNCOVERED_ARGUMENTS = %i[splat kwsplat block_pass forwarded_args].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
   def file(source)
+    @source = source
     @index = {}.compare_by_identity
     walk = lambda do |node|
       @index[node] = @index.size
@@ -55,8 +56,16 @@ class ConstructionWriter < EnvCanon::Writer
     walk.(source.node) if source.node
   end
 
+  # Not covered yet: annotations (`Source#annotations`), destructured block
+  # parameters, and the default block of `Hash.new`.
   def covered?(node)
     return false unless KINDS.include?(node.type)
+    return false unless (@source.mapping[node] || []).empty?
+    return false if node.type == :procarg0 && node.children.size > 1
+    if node.type == :block
+      receiver, name = node.children[0].children
+      return false if name == :new && receiver&.type == :const && receiver.children[1] == :Hash
+    end
     if node.type == :send
       _, name, *args = node.children
       return false if UNCOVERED_METHODS.include?(name) || name.to_s.match?(/\w=\z/)
