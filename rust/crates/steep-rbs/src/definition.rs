@@ -255,6 +255,11 @@ struct ClassEntry {
     self_types: Vec<(Name, Vec<TypeId>)>,
 }
 
+struct AliasEntry {
+    params: Vec<Param>,
+    body: TypeId,
+}
+
 struct InterfaceEntry {
     params: Vec<Param>,
     includes: Vec<(Name, Vec<TypeId>)>,
@@ -267,7 +272,7 @@ pub struct Entries {
     classes: HashMap<Name, ClassEntry>,
     interfaces: HashMap<Name, InterfaceEntry>,
     aliases: HashMap<Name, Name>,
-    type_aliases: HashMap<Name, Vec<Param>>,
+    type_aliases: HashMap<Name, AliasEntry>,
     pub class_order: Vec<Name>,
     pub interface_order: Vec<Name>,
     object: Name,
@@ -606,10 +611,11 @@ impl Entries {
                     },
                 );
             }
-            Decl::TypeAlias { name, params, .. } => {
+            Decl::TypeAlias { name, params, ty } => {
                 let key = names.get(&name.with_prefix(namespace).render(types));
                 let params: Vec<Param> = params.iter().map(|&p| param_of(types, p)).collect();
-                self.type_aliases.insert(key, params);
+                self.type_aliases
+                    .insert(key, AliasEntry { params, body: *ty });
             }
             Decl::ClassAlias { new_name, old_name } | Decl::ModuleAlias { new_name, old_name } => {
                 let alias = names.get(&new_name.with_prefix(namespace).render(types));
@@ -757,8 +763,121 @@ impl Entries {
         } else {
             self.type_aliases
                 .get(full.as_str())
-                .map(|params| &params[..])
+                .map(|entry| &entry.params[..])
         }
+    }
+
+    /// `Environment#normalize_module_name?`: the class or module `name`
+    /// absolute and through its alias, where one is declared.
+    fn normalize_module_name(&self, name: &str) -> Option<String> {
+        let absolute = if name.starts_with("::") {
+            name.to_string()
+        } else {
+            format!("::{name}")
+        };
+        let normalized = self
+            .aliases
+            .get(absolute.as_str())
+            .map_or(absolute.as_str(), |n| &**n);
+        self.classes
+            .contains_key(normalized)
+            .then(|| normalized.to_string())
+    }
+
+    /// `Environment#normalize_type_name`: `name` with its path normalized, or
+    /// `name` itself where that names nothing.
+    fn normalize_type_name(&self, name: &str) -> String {
+        let (namespace, last) = match name.rfind("::") {
+            Some(index) => (Some(&name[..index]), &name[index + 2..]),
+            None => (None, name),
+        };
+        if !(last.starts_with('_') || last.starts_with(|c: char| c.is_ascii_lowercase())) {
+            return self
+                .normalize_module_name(name)
+                .unwrap_or_else(|| name.to_string());
+        }
+        let candidate = match namespace {
+            Some("") | None => name.to_string(),
+            Some(namespace) => match self.normalize_module_name(namespace) {
+                Some(parent) => format!("{parent}::{last}"),
+                None => return name.to_string(),
+            },
+        };
+        let known = if last.starts_with('_') {
+            self.interfaces.contains_key(candidate.as_str())
+        } else {
+            self.type_aliases.contains_key(candidate.as_str())
+        };
+        if known {
+            candidate
+        } else {
+            name.to_string()
+        }
+    }
+
+    /// The type parameters `Factory#normalize_args` reads for a name: the
+    /// class's (through a class alias), or the interface's or type alias's
+    /// as written.
+    pub fn declared_params(&self, name: &str) -> Option<&[Param]> {
+        match name
+            .rsplit("::")
+            .next()
+            .and_then(|last| last.chars().next())
+        {
+            Some('_') => self.interfaces.get(name).map(|entry| &entry.params[..]),
+            Some(c) if c.is_ascii_lowercase() => {
+                self.type_aliases.get(name).map(|entry| &entry.params[..])
+            }
+            _ => self
+                .normalize_module_name(name)
+                .and_then(|name| self.classes.get(name.as_str()))
+                .map(|entry| &entry.params[..]),
+        }
+    }
+
+    /// `RBS::AST::TypeParam.normalize_args`.
+    pub fn normalize_args_of(
+        &self,
+        params: &[Param],
+        args: Vec<TypeId>,
+        types: &mut Types,
+    ) -> Vec<TypeId> {
+        self.normalize_args(params, args, types)
+    }
+
+    pub fn type_alias_names(&self) -> Vec<&Name> {
+        self.type_aliases.keys().collect()
+    }
+
+    /// The parameter names a type alias declares, as written.
+    pub fn type_alias_params(&self, name: &str) -> Option<Vec<Symbol>> {
+        self.type_aliases
+            .get(name)
+            .map(|entry| entry.params.iter().map(|p| p.name).collect())
+    }
+
+    /// `DefinitionBuilder#expand_alias2`.
+    pub fn expand_alias(&self, name: &str, args: &[TypeId], types: &mut Types) -> Res<TypeId> {
+        let normalized = self.normalize_type_name(name);
+        let entry = self
+            .type_aliases
+            .get(normalized.as_str())
+            .ok_or_else(|| format!("Unknown alias name: {name}"))?;
+        let mut namespace = normalized.rsplit_once("::").map_or("", |(ns, _)| ns);
+        while !namespace.is_empty() {
+            if !self.classes.contains_key(namespace) && !self.aliases.contains_key(namespace) {
+                return Err(format!("NoTypeFoundError: {namespace}"));
+            }
+            namespace = namespace.rsplit_once("::").map_or("", |(ns, _)| ns);
+        }
+        if entry.params.len() != args.len() {
+            return Err(format!("Invalid type application: type = {name}"));
+        }
+        if args.is_empty() {
+            return Ok(entry.body);
+        }
+        let names: Vec<Symbol> = entry.params.iter().map(|p| p.name).collect();
+        Ok(Subst::build(&names, args).sub(entry.body, &self.kinds, types))
     }
 
     pub fn contains_class(&self, name: &str) -> bool {
@@ -1023,6 +1142,28 @@ impl Definition {
         self.methods.len()
     }
 
+    /// Each method's name and the method types it is defined with, by name.
+    pub fn method_types(&self) -> Vec<(&Name, Vec<TypeId>)> {
+        let mut methods: Vec<(&Name, Vec<TypeId>)> = self
+            .methods
+            .iter()
+            .map(|(name, method)| (name, method.defs.iter().map(|def| def.ty).collect()))
+            .collect();
+        methods.sort_by(|a, b| a.0.cmp(b.0));
+        methods
+    }
+
+    /// Instance variables, then class variables, each by name, with their types.
+    pub fn variable_types(&self) -> Vec<(&'static str, &Name, TypeId)> {
+        let mut variables = Vec::new();
+        for (tag, vars) in [("IV", &self.ivars), ("CV", &self.cvars)] {
+            let mut names: Vec<&Name> = vars.keys().collect();
+            names.sort();
+            variables.extend(names.into_iter().map(|name| (tag, name, vars[name].ty)));
+        }
+        variables
+    }
+
     /// `Canon.definition` (`rust/scripts/canon.rb`).
     pub fn render(&self, types: &Types, out: &mut String) {
         let mut names: Vec<&Name> = self.methods.keys().collect();
@@ -1127,6 +1268,14 @@ impl<'a> Builder<'a> {
 
     pub fn types(&self) -> &Types {
         self.types
+    }
+
+    pub fn types_mut(&mut self) -> &mut Types {
+        self.types
+    }
+
+    pub fn env(&self) -> &'a Entries {
+        self.env
     }
 
     fn sub(&mut self, subst: &Subst, ty: TypeId) -> TypeId {

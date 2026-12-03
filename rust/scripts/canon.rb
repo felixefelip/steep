@@ -18,7 +18,7 @@ module Canon
     end
   end
 
-  def escape(text) = text.gsub("\\", "\\\\\\\\").gsub("\n", "\\n").gsub("\t", "\\t").gsub("(", "\\(").gsub(")", "\\)").gsub(" ", "\\s")
+  def escape(text) = text.gsub("\\", "\\\\\\\\").gsub("\n", "\\n").gsub("\t", "\\t").gsub("(", "\\(").gsub(")", "\\)").gsub(" ", "\\s").gsub(",", "\\c").gsub("?", "\\q")
 
   def flag(bool) = bool ? "1" : "0"
 

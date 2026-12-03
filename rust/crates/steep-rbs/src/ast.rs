@@ -357,6 +357,8 @@ fn escape(text: &str) -> String {
             '(' => out.push_str("\\("),
             ')' => out.push_str("\\)"),
             ' ' => out.push_str("\\s"),
+            ',' => out.push_str("\\c"),
+            '?' => out.push_str("\\q"),
             other => out.push(other),
         }
     }
