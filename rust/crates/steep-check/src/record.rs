@@ -107,10 +107,12 @@ impl Records<'_, '_> {
                 "P" => {
                     let node = Tree::parse_canonical(f[1]).expect("pure call node");
                     let ty = self.optional(f[3]);
+                    let receiver_type = f.get(4).map(|t| self.ty(t));
                     env.pure_calls.push(PureCall {
                         node: Rc::new(node),
                         return_type: self.ty(f[2]),
                         ty,
+                        receiver_type,
                     });
                 }
                 "S" => env.refined_self = Some(self.ty(f[1])),
@@ -162,12 +164,17 @@ impl Records<'_, '_> {
             .map(|call| {
                 let mut node = Vec::new();
                 call.node.render(&mut node);
-                format!(
+                let mut line = format!(
                     "P {} {} {}",
                     String::from_utf8_lossy(&node),
                     ty(call.return_type),
                     call.ty.map_or("-".to_string(), ty)
-                )
+                );
+                if let Some(receiver) = call.receiver_type {
+                    line.push(' ');
+                    line.push_str(&ty(receiver));
+                }
+                line
             })
             .collect();
         pure.sort();

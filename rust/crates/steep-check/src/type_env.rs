@@ -20,6 +20,9 @@ pub struct PureCall {
     pub node: Rc<Tree>,
     pub return_type: TypeId,
     pub ty: Option<TypeId>,
+    /// The call's receiver type: with the node and the return type, what
+    /// tells two calls apart (`MethodCall::Base#==`).
+    pub receiver_type: Option<TypeId>,
 }
 
 impl PureCall {
@@ -239,13 +242,34 @@ impl TypeEnv {
 
     /// `TypeEnv#add_pure_call`: `node`'s call, returning `return_type`,
     /// known to have that type; the pure calls it is a part of forgotten.
-    pub fn add_pure_call(&self, node: &Tree, return_type: TypeId) -> TypeEnv {
-        self.add_pure_call_typed(node, return_type, return_type)
+    pub fn add_pure_call(
+        &self,
+        node: &Tree,
+        return_type: TypeId,
+        receiver_type: TypeId,
+        steep: &mut Steep,
+    ) -> TypeEnv {
+        self.add_pure_call_typed(node, return_type, receiver_type, return_type, steep)
     }
 
     /// `add_pure_call(node, call, ty)`: the call returning `return_type`,
     /// known to have `ty`.
-    pub fn add_pure_call_typed(&self, node: &Tree, return_type: TypeId, ty: TypeId) -> TypeEnv {
+    pub fn add_pure_call_typed(
+        &self,
+        node: &Tree,
+        return_type: TypeId,
+        receiver_type: TypeId,
+        ty: TypeId,
+        steep: &mut Steep,
+    ) -> TypeEnv {
+        if let Some(existing) = self.pure_call(node) {
+            let same_receiver = existing
+                .receiver_type
+                .is_some_and(|r| steep.same(r, receiver_type));
+            if same_receiver && steep.same(existing.return_type, return_type) {
+                return self.clone();
+            }
+        }
         let mut invalidated = Vec::new();
         self.invalidated_pure_nodes(node, &mut invalidated);
         let mut updates = self.pure_node_invalidation(&invalidated);
@@ -254,6 +278,7 @@ impl TypeEnv {
             node: Rc::new(node.clone()),
             return_type,
             ty: Some(ty),
+            receiver_type: Some(receiver_type),
         });
         self.merged(BTreeMap::new(), BTreeMap::new(), updates)
     }
@@ -393,11 +418,13 @@ mod tests {
                     node: tree("(send (lvar :a) :size)"),
                     return_type: int,
                     ty: Some(one),
+                    receiver_type: None,
                 },
                 PureCall {
                     node: tree("(send (lvar :b) :size)"),
                     return_type: int,
                     ty: Some(one),
+                    receiver_type: None,
                 },
             ],
             ..TypeEnv::default()
@@ -435,6 +462,7 @@ mod tests {
             node: tree("(send nil :x)"),
             return_type: int,
             ty: Some(ty),
+            receiver_type: None,
         };
         let left = TypeEnv {
             locals: BTreeMap::from([("v".to_string(), (int, None))]),

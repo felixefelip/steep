@@ -1,0 +1,165 @@
+//! The Ruby a Rust check calls into, embedded: the fork's literal intrinsics
+//! fold a literal by running the Ruby core method itself on its value
+//! (`LiteralIntrinsics.fold_values`), and so does the port (#818).
+
+use magnus::{embed::Cleanup, prelude::*, RModule, Ruby};
+use steep_check::literal::{Folder, Value};
+
+/// Encodes values for the bridge, one space-separated token each: `i<n>`,
+/// `s<hex>`, `y<hex>`, `t`, `f`, `n`, `a<count>` followed by its elements,
+/// `m<module name>`.
+const BRIDGE: &str = r#"
+module SteepRustFold
+  module_function
+
+  def decode(tokens)
+    token = tokens.shift
+    case token[0]
+    when "i" then Integer(token[1..])
+    when "s" then [token[1..]].pack("H*").force_encoding(Encoding::UTF_8)
+    when "y" then [token[1..]].pack("H*").force_encoding(Encoding::UTF_8).to_sym
+    when "t" then true
+    when "f" then false
+    when "n" then nil
+    when "a" then Array.new(Integer(token[1..])) { decode(tokens) }
+    when "m" then Object.const_get(token[1..])
+    end
+  end
+
+  def encode(value, out)
+    case value
+    when Integer then out << "i#{value}"
+    when String then out << "s#{value.b.unpack1("H*")}"
+    when Symbol then out << "y#{value.to_s.b.unpack1("H*")}"
+    when true then out << "t"
+    when false then out << "f"
+    when nil then out << "n"
+    when Array
+      out << "a#{value.size}"
+      value.each { encode(_1, out) }
+    else raise ArgumentError, "no literal for #{value.class}"
+    end
+  end
+
+  REGISTRY = Steep::Project::LiteralMethodRegistry.new
+
+  def call(key, receiver, arguments)
+    if receiver.empty?
+      return "" unless Steep::LiteralIntrinsics::ENTRIES[key]&.module_function
+      receiver_value = nil
+    else
+      receiver_value = decode(receiver.split(" "))
+    end
+    tokens = arguments.split(" ")
+    values = []
+    values << decode(tokens) until tokens.empty?
+    folded = Steep::LiteralIntrinsics.fold_values(key: key, receiver: receiver_value, arguments: values, override_registry: REGISTRY)
+    return "" unless folded
+
+    out = []
+    encode(folded.first, out)
+    "=" + out.join(" ")
+  rescue ArgumentError
+    ""
+  end
+end
+"#;
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn unhex(text: &str) -> Option<Vec<u8>> {
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok())
+        .collect()
+}
+
+fn encode(value: &Value, out: &mut Vec<String>) {
+    match value {
+        Value::Int(text) => out.push(format!("i{text}")),
+        Value::Str(bytes) => out.push(format!("s{}", hex(bytes))),
+        Value::Sym(bytes) => out.push(format!("y{}", hex(bytes))),
+        Value::Bool(true) => out.push("t".to_string()),
+        Value::Bool(false) => out.push("f".to_string()),
+        Value::Nil => out.push("n".to_string()),
+        Value::Array(values) => {
+            out.push(format!("a{}", values.len()));
+            for v in values {
+                encode(v, out);
+            }
+        }
+        Value::Module(name) => out.push(format!("m{}", name.trim_start_matches("::"))),
+    }
+}
+
+fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
+    let token = tokens.next()?;
+    let (tag, rest) = token.split_at(1);
+    Some(match tag {
+        "i" => Value::Int(rest.to_string()),
+        "s" => Value::Str(unhex(rest)?),
+        "y" => Value::Sym(unhex(rest)?),
+        "t" => Value::Bool(true),
+        "f" => Value::Bool(false),
+        "n" => Value::Nil,
+        "a" => {
+            let count: usize = rest.parse().ok()?;
+            Value::Array((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
+        }
+        _ => return None,
+    })
+}
+
+/// A Ruby embedded in this process, with the fork's `steep` loaded through
+/// the bundle of the directory it runs in.
+pub struct RubyFolder {
+    _cleanup: Cleanup,
+}
+
+impl RubyFolder {
+    /// Starts Ruby, sets up the bundle of the current directory and loads
+    /// `steep` from `steep_lib` (this repository's `lib`, ahead of whatever
+    /// the bundle names).
+    ///
+    /// # Safety
+    /// Call once, from the main thread, before any other Ruby call.
+    pub unsafe fn start(steep_lib: &str) -> Result<RubyFolder, String> {
+        let cleanup = unsafe { magnus::embed::init() };
+        let ruby = Ruby::get().map_err(|e| e.to_string())?;
+        let setup = format!(
+            "require 'bundler/setup'; $LOAD_PATH.unshift({steep_lib:?}); require 'steep'; {BRIDGE}; true"
+        );
+        ruby.eval::<bool>(&setup).map_err(|e| e.to_string())?;
+        Ok(RubyFolder { _cleanup: cleanup })
+    }
+
+    /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.
+    pub fn repository_lib() -> String {
+        format!("{}/../../../lib", env!("CARGO_MANIFEST_DIR"))
+    }
+}
+
+impl Folder for RubyFolder {
+    fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {
+        let ruby = Ruby::get().ok()?;
+        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let mut receiver_tokens = Vec::new();
+        if let Some(receiver) = receiver {
+            encode(receiver, &mut receiver_tokens);
+        }
+        let mut argument_tokens = Vec::new();
+        for argument in arguments {
+            encode(argument, &mut argument_tokens);
+        }
+        let answer: String = module
+            .funcall(
+                "call",
+                (key, receiver_tokens.join(" "), argument_tokens.join(" ")),
+            )
+            .ok()?;
+        let encoded = answer.strip_prefix('=')?;
+        decode(&mut encoded.split(' '))
+    }
+}

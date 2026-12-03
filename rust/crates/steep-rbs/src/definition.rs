@@ -966,6 +966,23 @@ impl Entries {
         self.classes.contains_key(name)
     }
 
+    /// Each class, in declaration order, with the superclass each of its
+    /// declarations names (`None` for one naming none).
+    pub fn class_supers(&self) -> Vec<(Name, Vec<Option<Name>>)> {
+        self.class_order
+            .iter()
+            .filter(|name| self.classes[*name].is_class)
+            .map(|name| {
+                let supers = self.classes[name]
+                    .decls
+                    .iter()
+                    .map(|d| d.super_class.as_ref().map(|(n, _)| n.clone()))
+                    .collect();
+                (name.clone(), supers)
+            })
+            .collect()
+    }
+
     /// The classes and modules, in declaration order.
     pub fn class_names(&self) -> &[Name] {
         &self.class_order
@@ -1290,6 +1307,15 @@ impl Method {
         self.accessibility == Acc::Private
     }
 
+    pub fn is_public(&self) -> bool {
+        self.accessibility == Acc::Public
+    }
+
+    /// `Method#defined_in`: the last def's.
+    pub fn defined_in(&self) -> Option<&Name> {
+        self.defs.last().map(|d| d.defined_in())
+    }
+
     fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Method {
         Method {
             defs: self
@@ -1349,6 +1375,11 @@ pub struct Definition {
 }
 
 impl Definition {
+    /// `definition.methods[name]`.
+    pub fn method(&self, name: &str) -> Option<&Method> {
+        self.methods.get(name).map(|method| &**method)
+    }
+
     fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Definition {
         if subst.is_empty() {
             return self.copy();
@@ -1855,6 +1886,23 @@ impl<'a> Builder<'a> {
         let result = Rc::new(ancestors);
         self.ancestor_sources.insert(name, result.clone());
         Some(result)
+    }
+
+    /// The instance ancestors among a class's singleton ancestors (`Class`,
+    /// `Module`, `Object`, `Kernel`, …), by name.
+    pub fn singleton_ancestor_instance_names(&mut self, type_name: &str) -> Option<Vec<Name>> {
+        let name = self.env.classes.get_key_value(type_name)?.0.clone();
+        let ancestors = self.singleton_ancestors(&name);
+        Some(
+            ancestors
+                .ancestors
+                .iter()
+                .filter_map(|ancestor| match ancestor {
+                    Ancestor::Instance(name, _) => Some(name.clone()),
+                    Ancestor::Singleton(_) => None,
+                })
+                .collect(),
+        )
     }
 
     /// The name of every instance ancestor of a class or module the

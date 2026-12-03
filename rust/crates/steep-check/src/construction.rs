@@ -48,6 +48,7 @@ pub struct CallRecord {
     pub pure: bool,
     pub method_name: String,
     pub return_type: TypeId,
+    pub receiver_type: TypeId,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,6 +199,9 @@ pub type Pair = (TypeId, Context);
 pub struct Construction<'c, 'a> {
     pub builder: &'c mut Builder<'a>,
     pub resolver: &'c RefCell<ConstantResolver>,
+    /// Runs the Ruby core methods literal intrinsics fold with.
+    pub folder: &'c RefCell<dyn crate::literal::Folder + 'c>,
+    pub descendants: &'c crate::reflection::DescendantIndex,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,

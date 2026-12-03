@@ -1,0 +1,12 @@
+[package]
+name = "steep-ruby"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+magnus = { version = "0.9.4", features = ["embed"] }
+steep-check = { path = "../steep-check" }
+steep-rbs = { path = "../steep-rbs" }
+steep-syntax = { path = "../steep-syntax" }
+steep-types = { path = "../steep-types" }

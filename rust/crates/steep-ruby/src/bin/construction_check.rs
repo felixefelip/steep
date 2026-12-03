@@ -5,6 +5,9 @@
 //! holds for its subtree, and the errors it reported. Then times the
 //! replay.
 //!
+//! Literal intrinsics fold in an embedded Ruby, with this repository's
+//! `steep` loaded through the bundle of the directory it runs in.
+//!
 //! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
 //! Run from the project dir the records' paths are relative to.
 
@@ -18,9 +21,12 @@ use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
 use steep_check::differential;
 use steep_check::factory::Factory;
+use steep_check::literal::Folder;
 use steep_check::record::{fields, preorder, Records};
+use steep_check::reflection::DescendantIndex;
 use steep_check::source;
 use steep_check::type_env::Env;
+use steep_ruby::RubyFolder;
 
 use steep_rbs::constant_resolver::{ConstantResolver, ContextKey};
 use steep_rbs::definition::Builder;
@@ -130,9 +136,12 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
     (flags.0, flags.1, queries)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn replay(
     builder: &mut InterfaceBuilder<'_>,
     resolver: &RefCell<ConstantResolver>,
+    folder: &RefCell<dyn Folder + '_>,
+    descendants: &DescendantIndex,
     source: &FileSource,
     nodes: &[&Tree],
     query: &Query,
@@ -173,6 +182,8 @@ fn replay(
     let result = Construction {
         builder: &mut *r.builder,
         resolver,
+        folder,
+        descendants,
         source,
         typing: &typing,
         underscore_casts,
@@ -214,6 +225,9 @@ fn main() {
     let (underscore_casts, implicitly_returns_nil, queries) =
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
 
+    // SAFETY: the first and only Ruby started, from the main thread.
+    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
+    let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let mut times = Vec::new();
     let (mut checked, mut mismatches, mut skipped) = (0, 0, 0);
     for pass in 0..=passes {
@@ -225,6 +239,7 @@ fn main() {
             Factory::new(Builder::new(&entries, &mut types)),
             implicitly_returns_nil,
         );
+        let descendants = DescendantIndex::new(&builder.factory);
         let mut time = 0.0;
         let mut index = 0;
         while index < queries.len() {
@@ -249,6 +264,8 @@ fn main() {
                 let got = replay(
                     &mut builder,
                     &resolver,
+                    &folder,
+                    &descendants,
                     &file,
                     &nodes,
                     query,

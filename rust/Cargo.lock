@@ -450,6 +450,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "steep-ruby"
+version = "0.1.0"
+dependencies = [
+ "magnus",
+ "steep-check",
+ "steep-rbs",
+ "steep-syntax",
+ "steep-types",
+]
+
+[[package]]
 name = "steep-rust-pilot"
 version = "0.1.0"
 

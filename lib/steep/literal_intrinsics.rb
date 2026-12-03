@@ -173,26 +173,10 @@ module Steep
         return nil unless entry.module_function || operand?(receiver_type)
         return nil unless argument_types.all? { |type| operand?(type) }
 
-        return nil if override_registry.blocked?(key)
-        return nil if entry.depends_on&.any? { |dependency| override_registry.blocked?(dependency) }
-        source_location = entry.method.source_location
-        return nil if source_location && !source_location.first.start_with?("<internal:") && !entry.native
-        return nil unless entry.arity === argument_types.size
-
         receiver = operand_value(receiver_type) unless entry.module_function
         arguments = argument_types.map { |type| operand_value(type) }
-        return nil unless within_input_budget?(receiver, arguments)
-        return nil unless entry.preflight.call(receiver, arguments)
-
-        value = entry.native ? entry.native.call(receiver, arguments) : entry.method.bind(receiver).call(*arguments)
-        type = folded_type(value) or return nil
-        # Measured the way the operands are. The type's printed form is not that
-        # measure: `Set{…}` spells three bytes its elements do not, so a set
-        # reassembled from a long enough array came out over the budget its own
-        # elements set — `RESERVED_METHOD_NAMES`'s `to_set` declined.
-        return nil if operand_width(value) > result_budget(receiver, arguments)
-
-        type
+        folded = fold_values(key: key, receiver: receiver, arguments: arguments, override_registry: override_registry) or return nil
+        folded_type(folded.first)
       rescue ArgumentError, EncodingError, RangeError, ZeroDivisionError, Regexp::TimeoutError => exn
         Steep.logger.debug do
           "[literal_intrinsics] declined #{key}: #{exn.class}: #{exn.message}"
@@ -201,6 +185,44 @@ module Steep
       rescue StandardError => exn
         # Folding is optional, so an evaluator bug must not take down type
         # checking. Unlike expected runtime failures above, it must be visible.
+        Steep.logger.warn do
+          "[literal_intrinsics] unexpected failure for #{key}: #{exn.class}: #{exn.message}"
+        end
+        Steep.logger.debug { exn.full_message(highlight: false) }
+        nil
+      end
+
+      # The value the method `key` names answers for `receiver` and
+      # `arguments`, as `[value]`, or nil where the table declines: a method
+      # redefined in the program, an arity it does not take, operands or a
+      # result over budget, or a preflight that fails. Values in, a value out,
+      # so a caller that is not Ruby can fold by calling it.
+      def fold_values(key:, receiver:, arguments:, override_registry:)
+        entry = ENTRIES[key] or return nil
+        return nil if override_registry.blocked?(key)
+        return nil if entry.depends_on&.any? { |dependency| override_registry.blocked?(dependency) }
+        source_location = entry.method.source_location
+        return nil if source_location && !source_location.first.start_with?("<internal:") && !entry.native
+        return nil unless entry.arity === arguments.size
+
+        receiver = nil if entry.module_function
+        return nil unless within_input_budget?(receiver, arguments)
+        return nil unless entry.preflight.call(receiver, arguments)
+
+        value = entry.native ? entry.native.call(receiver, arguments) : entry.method.bind(receiver).call(*arguments)
+        # Measured the way the operands are. The type's printed form is not that
+        # measure: `Set{…}` spells three bytes its elements do not, so a set
+        # reassembled from a long enough array came out over the budget its own
+        # elements set — `RESERVED_METHOD_NAMES`'s `to_set` declined.
+        return nil if operand_width(value) > result_budget(receiver, arguments)
+
+        [value]
+      rescue ArgumentError, EncodingError, RangeError, ZeroDivisionError, Regexp::TimeoutError => exn
+        Steep.logger.debug do
+          "[literal_intrinsics] declined #{key}: #{exn.class}: #{exn.message}"
+        end
+        nil
+      rescue StandardError => exn
         Steep.logger.warn do
           "[literal_intrinsics] unexpected failure for #{key}: #{exn.class}: #{exn.message}"
         end
