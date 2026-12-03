@@ -17,6 +17,7 @@
 # no form for):
 #   Q <path>
 #   N <node> <hint|-> <condition 0|1>
+#   F <n>                                           how many fresh variables `Var.fresh_name` made before it
 #   C <self type> <instance type> <module type>     the context
 #   K <level>… | K -                                the constant env's resolver context, outermost first
 #   J <level>… | J -                                `module_context.nesting`
@@ -32,7 +33,12 @@
 require "steep"
 require_relative "env_canon"
 
-KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn].to_set.freeze
+KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send].to_set.freeze
+
+# Calls this step does not cover yet: dispatch by name, setters, splats,
+# keyword arguments, block passes and argument forwarding.
+UNCOVERED_METHODS = %i[send __send__ public_send block_given? []=].to_set.freeze
+UNCOVERED_ARGUMENTS = %i[splat kwsplat kwargs block_pass forwarded_args].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
   def file(source)
@@ -45,7 +51,13 @@ class ConstructionWriter < EnvCanon::Writer
   end
 
   def covered?(node)
-    KINDS.include?(node.type) && Steep::Source.each_child_node(node).all? { covered?(_1) }
+    return false unless KINDS.include?(node.type)
+    if node.type == :send
+      _, name, *args = node.children
+      return false if UNCOVERED_METHODS.include?(name) || name.to_s.match?(/\w=\z/)
+      return false if args.any? { UNCOVERED_ARGUMENTS.include?(_1.type) }
+    end
+    Steep::Source.each_child_node(node).all? { covered?(_1) }
   end
 
   def index(node) = @index[node]
@@ -64,6 +76,7 @@ class ConstructionWriter < EnvCanon::Writer
     reset_logic_envs
     context = constr.context
     lines = ["N #{index(node)} #{optional(hint)} #{condition ? 1 : 0}"]
+    lines << "F #{FRESH_AT_START[0]}"
     module_context = context.module_context
     lines << "C #{type(context.self_type)} #{optional(module_context&.instance_type)} #{optional(module_context&.module_type)}"
     lines << "K #{resolver_context(context.type_env.constant_env.context)}"
@@ -128,6 +141,7 @@ resolver = RBS::Resolver::ConstantResolver.new(builder: factory.definition_build
 WRITER = ConstructionWriter.new(OUT)
 CURRENT = [nil]
 RECORDING = [false]
+FRESH_AT_START = [0]
 TIME = [0.0]
 OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
 Steep::TypeConstruction.prepend(Module.new do
@@ -140,6 +154,7 @@ Steep::TypeConstruction.prepend(Module.new do
     # its own, so each one starts from an empty cache, as its replay does.
     checker.instance_variable_set(:@cache, Steep::Subtyping::Cache.new)
     errors_before = typing.errors.size
+    FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     pair = super
     TIME[0] += Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

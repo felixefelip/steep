@@ -27,6 +27,14 @@ pub struct MethodDef {
     pub rbs_type: TypeId,
     pub member: usize,
     pub origin: u64,
+    /// The member's own name (`initialize` for `new`), and whether it is
+    /// declared on the singleton: what `MethodDecl#method_name` reads.
+    pub member_name: Option<Name>,
+    pub singleton_member: bool,
+    /// `each_annotation`: the member's, then the overload's.
+    pub annotations: Rc<[Name]>,
+    /// `TypeDef::attr_ivar`.
+    pub attr_ivar: Option<Option<Name>>,
 }
 
 impl PartialEq for MethodDef {

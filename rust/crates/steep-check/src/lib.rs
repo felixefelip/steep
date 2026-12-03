@@ -14,6 +14,7 @@ pub mod iface;
 pub mod local_assignments;
 pub mod logic;
 pub mod record;
+mod send;
 pub mod shape;
 pub mod source;
 pub mod subtyping;

@@ -275,6 +275,15 @@ impl<'a> Builder<'a> {
         result
     }
 
+    /// Opens a scope of variable bounds; `pop_bounds` closes it.
+    pub fn push_bounds(&mut self, c: usize, bounds: Vec<(Symbol, Option<TypeId>)>) {
+        self.st(c).bounds.push(bounds);
+    }
+
+    pub fn pop_bounds(&mut self, c: usize) {
+        self.st(c).bounds.pop();
+    }
+
     pub fn push_variable_bounds<T>(
         &mut self,
         c: usize,
@@ -568,6 +577,20 @@ impl<'a> Builder<'a> {
         sup: Option<TypeId>,
     ) -> Res<()> {
         let constraints = self.constraints(c)?;
+        self.add_bound(&constraints, var, sub, sup, false)
+    }
+
+    /// `Constraints#add`: a lower and an upper bound of `var`, each with the
+    /// unknowns it mentions eliminated; `skip` also records them as bounds
+    /// `solution` leaves out where others exist.
+    pub fn add_bound(
+        &mut self,
+        constraints: &Rc<RefCell<Constraints>>,
+        var: Symbol,
+        sub: Option<TypeId>,
+        sup: Option<TypeId>,
+        skip: bool,
+    ) -> Res<()> {
         let k = self.factory.steep.k;
         let boolean = self.factory.steep.base(k.boolean);
         let logic = |b: &Self, t: TypeId| b.is_logic(b.factory.steep.kind(t));
@@ -586,11 +609,17 @@ impl<'a> Builder<'a> {
             let top = steep.base(k.top);
             let ty = eliminate_variable(steep, &vars, sup, top);
             insert_set(&mut entry.supers, ty, steep);
+            if skip {
+                insert_set(&mut entry.skips, ty, steep);
+            }
         }
         if let Some(sub) = sub.filter(|&t| steep.kind(t) != k.bot) {
             let bot = steep.base(k.bot);
             let ty = eliminate_variable(steep, &vars, sub, bot);
             insert_set(&mut entry.subs, ty, steep);
+            if skip {
+                insert_set(&mut entry.skips, ty, steep);
+            }
         }
         let (subs, supers) = (entry.subs.clone(), entry.supers.clone());
         let unknowns: Vec<Symbol> = cs.dictionary.iter().map(|(v, _)| *v).collect();
@@ -1701,7 +1730,231 @@ fn eliminate_variable(
             steep.intersection(&members)
         };
     }
+    if kind == k.record || kind == k.proc {
+        return map_component_types(steep, ty, &mut |steep, t| {
+            eliminate_variable(steep, vars, t, any)
+        });
+    }
     ty
+}
+
+/// `map_type` of a record or a proc: `f` applied to each type its fields,
+/// parameters, block and return hold, through the nodes that only group them.
+fn map_component_types(
+    steep: &mut crate::types::Steep,
+    ty: TypeId,
+    f: &mut dyn FnMut(&mut crate::types::Steep, TypeId) -> TypeId,
+) -> TypeId {
+    let k = steep.k;
+    let grouping = [
+        k.field,
+        k.optional_field,
+        k.function,
+        k.params,
+        k.keywords,
+        k.key,
+        k.optional_key,
+        k.block,
+    ];
+    let kind = steep.kind(ty);
+    let atom = steep.atom(ty);
+    let kids = steep.kids(ty).to_vec();
+    let mapped: Vec<TypeId> = kids
+        .into_iter()
+        .map(|kid| {
+            if grouping.contains(&steep.kind(kid)) {
+                map_component_types(steep, kid, f)
+            } else {
+                f(steep, kid)
+            }
+        })
+        .collect();
+    steep.types.intern(kind, atom, &mapped)
+}
+
+/// `Subtyping::VariableVariance`.
+#[derive(Default, Debug)]
+pub struct Variance {
+    pub covariants: Vec<Symbol>,
+    pub contravariants: Vec<Symbol>,
+}
+
+impl Variance {
+    pub fn covariant(&self, var: Symbol) -> bool {
+        self.covariants.contains(&var) && !self.contravariants.contains(&var)
+    }
+
+    pub fn contravariant(&self, var: Symbol) -> bool {
+        self.contravariants.contains(&var) && !self.covariants.contains(&var)
+    }
+
+    /// `VariableVariance.from_method_type`.
+    pub fn from_method_type(
+        steep: &crate::types::Steep,
+        method_type: &crate::iface::MethodType,
+    ) -> Variance {
+        let mut v = Variance::default();
+        if let Some(params) = &method_type.function.params {
+            for t in params_types(params) {
+                v.add_type(steep, t, Kind::Co, false);
+            }
+        }
+        v.add_type(steep, method_type.function.return_type, Kind::Co, false);
+        if let Some(block) = &method_type.block {
+            if let Some(params) = &block.function.params {
+                for t in params_types(params) {
+                    v.add_type(steep, t, Kind::Contra, false);
+                }
+            }
+            v.add_type(steep, block.function.return_type, Kind::Contra, false);
+        }
+        v
+    }
+
+    fn push(&mut self, var: Symbol, kind: Kind, flipped: bool) {
+        let (co, contra) = if flipped {
+            (&mut self.contravariants, &mut self.covariants)
+        } else {
+            (&mut self.covariants, &mut self.contravariants)
+        };
+        match kind {
+            Kind::Co => co.push(var),
+            Kind::Contra => contra.push(var),
+            Kind::In => {
+                co.push(var);
+                contra.push(var);
+            }
+        }
+    }
+
+    /// `add_type`, where `flipped` swaps the two sets as Ruby swaps the
+    /// `covariants:`/`contravariants:` arguments.
+    fn add_type(&mut self, steep: &crate::types::Steep, ty: TypeId, kind: Kind, flipped: bool) {
+        let k = steep.k;
+        let tk = steep.kind(ty);
+        if tk == k.var {
+            self.push(steep.atom(ty), kind, flipped);
+        } else if tk == k.proc {
+            let proc = steep.read_proc(ty);
+            if let Some(params) = &proc.function.params {
+                for t in params_types(params) {
+                    self.add_type(steep, t, kind, !flipped);
+                }
+            }
+            self.add_type(steep, proc.function.return_type, kind, flipped);
+            if let Some(block) = &proc.block {
+                if let Some(params) = &block.function.params {
+                    for t in params_types(params) {
+                        self.add_type(steep, t, kind, flipped);
+                    }
+                }
+                self.add_type(steep, proc.function.return_type, kind, !flipped);
+            }
+        } else if tk == k.union || tk == k.intersection || tk == k.tuple {
+            for &kid in steep.kids(ty) {
+                self.add_type(steep, kid, kind, flipped);
+            }
+        } else if tk == k.interface || tk == k.name_instance || tk == k.alias {
+            for &kid in steep.kids(ty) {
+                self.add_type(steep, kid, Kind::In, flipped);
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Co,
+    Contra,
+    In,
+}
+
+/// `Params#each_type`: positionals, then required and optional keywords,
+/// then the keyword rest.
+fn params_types(params: &crate::iface::Params) -> Vec<TypeId> {
+    let mut out: Vec<TypeId> = params.positionals.iter().map(|&(_, t)| t).collect();
+    out.extend(params.keywords.requireds.iter().map(|&(_, t)| t));
+    out.extend(params.keywords.optionals.iter().map(|&(_, t)| t));
+    out.extend(params.keywords.rest);
+    out
+}
+
+/// `Constraints::UnsatisfiableConstraint`.
+pub struct UnsatisfiableConstraint {
+    pub var: Symbol,
+}
+
+impl<'a> Builder<'a> {
+    /// `Constraints#solution`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn solution(
+        &mut self,
+        constraints: &Rc<RefCell<Constraints>>,
+        variables: &[Symbol],
+        variance: &Variance,
+        self_type: TypeId,
+        instance_type: TypeId,
+        class_type: TypeId,
+    ) -> Res<Result<Substitution, UnsatisfiableConstraint>> {
+        let mut vars = Vec::new();
+        let mut types = Vec::new();
+        let unknowns: Vec<Symbol> = constraints
+            .borrow()
+            .dictionary
+            .iter()
+            .map(|(v, _)| *v)
+            .collect();
+        for var in unknowns {
+            if !variables.contains(&var) {
+                continue;
+            }
+            let has = constraints
+                .borrow()
+                .has_constraint(var, &mut self.factory.steep)?;
+            if !has {
+                vars.push(var);
+                types.push(self.factory.steep.base(self.factory.steep.k.any));
+                continue;
+            }
+            let (lower, upper) = {
+                let cs = constraints.borrow();
+                (
+                    cs.lower_bound(var, &mut self.factory.steep)?,
+                    cs.upper_bound(var, false, &mut self.factory.steep)?,
+                )
+            };
+            let empty = Rc::new(RefCell::new(Constraints::default()));
+            let result =
+                self.check(0, lower, upper, empty, self_type, instance_type, class_type)?;
+            if !result.success() {
+                return Ok(Err(UnsatisfiableConstraint { var }));
+            }
+            vars.push(var);
+            let (upper, lower) = {
+                let cs = constraints.borrow();
+                (
+                    cs.upper_bound(var, true, &mut self.factory.steep)?,
+                    cs.lower_bound(var, &mut self.factory.steep)?,
+                )
+            };
+            let ty = if variance.contravariant(var) {
+                upper
+            } else if variance.covariant(var) {
+                lower
+            } else {
+                let join =
+                    |levels: Vec<i64>| levels.iter().map(|l| l.to_string()).collect::<String>();
+                let steep = &self.factory.steep;
+                if join(steep.level(lower)) > join(steep.level(upper)) {
+                    upper
+                } else {
+                    lower
+                }
+            };
+            types.push(ty);
+        }
+        Ok(Ok(Substitution::build(&vars, &types)))
+    }
 }
 
 #[cfg(test)]

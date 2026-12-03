@@ -21,6 +21,9 @@ use crate::type_env::{Env, TypeEnv};
 
 type Id = *const Tree;
 
+/// The prefix of the error a node kind the port does not cover yet gives.
+pub const UNSUPPORTED: &str = "unsupported node";
+
 /// What the whole file is read for once: `Source#local_assignments`.
 pub struct FileSource<'t> {
     pub tree: &'t Tree,
@@ -36,25 +39,119 @@ impl<'t> FileSource<'t> {
     }
 }
 
-/// `Typing`: each node's type and the errors reported, by node identity.
+/// What `Typing#add_call` records for a node: the call's kind, the method
+/// it named and the type it returned.
+#[derive(Clone, Debug)]
+pub struct CallRecord {
+    pub kind: CallKind,
+    /// `call.pure? || KNOWN_PURE_METHODS.superset?(decl names)`.
+    pub pure: bool,
+    pub method_name: String,
+    pub return_type: TypeId,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CallKind {
+    Typed,
+    Error,
+    NoMethod,
+    Untyped,
+    Unreachable,
+}
+
 #[derive(Default)]
+pub(crate) struct Layer {
+    types: HashMap<Id, TypeId>,
+    calls: HashMap<Id, CallRecord>,
+    errors: Vec<(&'static str, Option<Id>)>,
+}
+
+/// `Typing`: each node's type, call and the errors reported, by node
+/// identity, in layers: `new_child` opens one, `save` merges it into the one
+/// below, `discard` drops it.
 pub struct Typing {
-    pub types: HashMap<Id, TypeId>,
-    /// The diagnostic's class below `Steep::Diagnostic`, and its node.
-    pub errors: Vec<(&'static str, Option<Id>)>,
+    layers: Vec<Layer>,
+}
+
+impl Default for Typing {
+    fn default() -> Typing {
+        Typing {
+            layers: vec![Layer::default()],
+        }
+    }
+}
+
+impl Layer {
+    pub(crate) fn type_of(&self, node: &Tree) -> Option<TypeId> {
+        self.types.get(&(node as Id)).copied()
+    }
 }
 
 impl Typing {
-    pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
-        self.types.get(&(node as Id)).copied()
+    /// Removes the layer `new_child` opened, to `merge` later or drop.
+    pub(crate) fn take_child(&mut self) -> Layer {
+        self.layers.pop().expect("a child typing")
     }
 
-    fn add_typing(&mut self, node: &Tree, ty: TypeId) {
-        self.types.insert(node as Id, ty);
+    /// `save!` of a layer `take_child` removed.
+    pub(crate) fn merge(&mut self, layer: Layer) {
+        let below = self.top();
+        below.types.extend(layer.types);
+        below.calls.extend(layer.calls);
+        below.errors.extend(layer.errors);
+    }
+
+    pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
+        let id = node as Id;
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.types.get(&id).copied())
+    }
+
+    pub fn call_of(&self, node: &Tree) -> Option<&CallRecord> {
+        let id = node as Id;
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.calls.get(&id))
+    }
+
+    fn top(&mut self) -> &mut Layer {
+        self.layers.last_mut().expect("a typing layer")
+    }
+
+    pub(crate) fn add_typing(&mut self, node: &Tree, ty: TypeId) {
+        self.top().types.insert(node as Id, ty);
+    }
+
+    pub(crate) fn add_call(&mut self, node: &Tree, call: CallRecord) {
+        self.top().calls.insert(node as Id, call);
+    }
+
+    /// The errors a layer `take_child` removed reported.
+    pub(crate) fn layer_errors(layer: &Layer) -> usize {
+        layer.errors.len()
+    }
+
+    pub(crate) fn layer_call<'l>(layer: &'l Layer, node: &Tree) -> Option<&'l CallRecord> {
+        layer.calls.get(&(node as Id))
     }
 
     pub fn add_error(&mut self, class: &'static str, node: &Tree) {
-        self.errors.push((class, Some(node as Id)));
+        self.top().errors.push((class, Some(node as Id)));
+    }
+
+    /// Every error reported, outermost layer first.
+    pub fn errors(&self) -> Vec<(&'static str, Option<Id>)> {
+        self.layers
+            .iter()
+            .flat_map(|l| l.errors.iter().copied())
+            .collect()
+    }
+
+    pub(crate) fn new_child(&mut self) {
+        self.layers.push(Layer::default());
     }
 }
 
@@ -74,7 +171,15 @@ pub struct Context {
 }
 
 impl Context {
-    fn with_env(&self, env: TypeEnv) -> Context {
+    /// `update_type_env { other.context.type_env }`.
+    pub(crate) fn with_env_of(&self, other: &Context) -> Context {
+        Context {
+            env: other.env.clone(),
+            ..self.clone()
+        }
+    }
+
+    pub(crate) fn with_env(&self, env: TypeEnv) -> Context {
         Context {
             env: Rc::new(env),
             ..self.clone()
@@ -197,6 +302,18 @@ impl Construction<'_, '_> {
 
     /// `TypeConstruction#check_relation`.
     pub fn check_relation(&mut self, ctx: &Context, sub: TypeId, sup: TypeId) -> Res<R> {
+        let constraints = Rc::new(RefCell::new(Constraints::default()));
+        self.check_relation_with(ctx, sub, sup, &constraints)
+    }
+
+    /// `check_relation(..., constraints:)`.
+    pub fn check_relation_with(
+        &mut self,
+        ctx: &Context,
+        sub: TypeId,
+        sup: TypeId,
+        constraints: &Rc<RefCell<Constraints>>,
+    ) -> Res<R> {
         let self_type = ctx.self_type();
         let any = self.any();
         let instance = ctx.instance_type.unwrap_or(any);
@@ -206,8 +323,8 @@ impl Construction<'_, '_> {
             .iter()
             .map(|&(n, t)| (n, Some(t)))
             .collect();
+        let constraints = constraints.clone();
         self.builder.push_variable_bounds(0, bounds, |b| {
-            let constraints = Rc::new(RefCell::new(Constraints::default()));
             b.check(0, sub, sup, constraints, self_type, instance, class)
         })
     }
@@ -243,7 +360,40 @@ impl Construction<'_, '_> {
             .then_some(literal))
     }
 
+    /// `synthesize`: what an error raised while typing the node leaves is an
+    /// `UnexpectedError` and `untyped` for the whole subtree. A node kind the
+    /// port does not cover yet stays an `Err`.
     pub fn synthesize(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+        condition: bool,
+    ) -> Res<Pair> {
+        match self.synthesize_node(ctx, node, hint, condition) {
+            Err(error) if !error.starts_with(UNSUPPORTED) => {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnexpectedError", node);
+                self.type_any_rec(node);
+                let any = self.any();
+                Ok((any, ctx.clone()))
+            }
+            result => result,
+        }
+    }
+
+    fn type_any_rec(&mut self, node: &Tree) {
+        let any = self.any();
+        self.typing.borrow_mut().add_typing(node, any);
+        for child in node.children.iter() {
+            if let Child::Node(child) = child {
+                self.type_any_rec(child);
+            }
+        }
+    }
+
+    fn synthesize_node(
         &mut self,
         ctx: &Context,
         node: &Tree,
@@ -350,7 +500,8 @@ impl Construction<'_, '_> {
                 Ok((ty, ctx))
             }
             "casgn" => self.synthesize_casgn(ctx, node),
-            other => Err(format!("unsupported node `{other}`")),
+            "send" => self.type_send(ctx, node, hint),
+            other => Err(format!("{UNSUPPORTED} `{other}`")),
         }
     }
 

@@ -34,6 +34,7 @@ struct Query {
     node: usize,
     hint: String,
     condition: bool,
+    fresh: u64,
     context: Vec<String>,
     constant_context: Vec<String>,
     nesting: Option<Vec<String>>,
@@ -76,6 +77,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 node: 0,
                 hint: String::new(),
                 condition: false,
+                fresh: 0,
                 context: Vec::new(),
                 constant_context: Vec::new(),
                 nesting: None,
@@ -99,6 +101,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.hint = f[2].to_string();
                 query.condition = f[3] == "1";
             }
+            ("F", _) => query.fresh = f[1].parse().unwrap(),
             ("C", _) => query.context = f[1..].iter().map(|s| s.to_string()).collect(),
             ("K", _) => query.constant_context = context_items(&f[1..]).unwrap_or_default(),
             ("J", _) => query.nesting = context_items(&f[1..]),
@@ -165,6 +168,7 @@ fn replay(
 
     let typing = RefCell::new(Typing::default());
     r.builder.reset_check_cache();
+    r.builder.factory.steep.set_fresh(query.fresh);
     let start = Instant::now();
     let result = Construction {
         builder: &mut *r.builder,
@@ -196,7 +200,7 @@ fn replay(
             out.push('\n');
         }
     }
-    for (class, node) in &typing.errors {
+    for (class, node) in &typing.errors() {
         let at = node.map_or("-".to_string(), |n| index[&n].to_string());
         out.push_str(&format!("W {class} {at}\n"));
     }

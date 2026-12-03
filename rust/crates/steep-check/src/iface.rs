@@ -72,6 +72,14 @@ pub struct Block {
     pub self_type: Option<TypeId>,
 }
 
+/// A `Proc` type's parts.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ProcType {
+    pub function: Function,
+    pub block: Option<Block>,
+    pub self_type: Option<TypeId>,
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TypeParam {
     pub name: Symbol,
@@ -157,6 +165,23 @@ impl Steep {
         let mut kids: Vec<TypeId> = params.positionals.iter().map(|&(_, ty)| ty).collect();
         kids.push(keywords);
         self.intern(k.params, &atom, &kids)
+    }
+
+    pub fn read_proc(&self, id: TypeId) -> ProcType {
+        let atom = self.types.text(self.atom(id)).to_string();
+        let kids = self.kids(id).to_vec();
+        let mut rest = kids[1..].iter();
+        let block = atom
+            .starts_with('1')
+            .then(|| self.read_block(*rest.next().expect("proc block")));
+        let self_type = atom
+            .ends_with('1')
+            .then(|| *rest.next().expect("proc self"));
+        ProcType {
+            function: self.read_function(kids[0]),
+            block,
+            self_type,
+        }
     }
 
     pub fn read_function(&self, id: TypeId) -> Function {

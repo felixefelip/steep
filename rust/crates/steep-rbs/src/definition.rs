@@ -1241,6 +1241,29 @@ impl TypeDef {
         }
     }
 
+    /// The member's own name, and whether it is declared on the singleton
+    /// (`def self.x`, `attr_reader self.x`).
+    pub fn member_signature(&self) -> (Option<&Name>, bool) {
+        match &*self.member {
+            Member::Def { kind, name, .. } => (Some(name), *kind == MethodKind::Singleton),
+            Member::Attr { name, instance, .. } => (Some(name), !*instance),
+            _ => (None, false),
+        }
+    }
+
+    /// The instance variable an `attr_*` member reads or writes: `None` for
+    /// any other member, `Some(None)` for an attribute with no ivar.
+    pub fn attr_ivar(&self) -> Option<Option<Name>> {
+        match &*self.member {
+            Member::Attr { ivar, name, .. } => Some(match ivar {
+                Ivar::Default => Some(Rc::from(format!("@{name}").as_str())),
+                Ivar::None => None,
+                Ivar::Named(ivar) => Some(ivar.clone()),
+            }),
+            _ => None,
+        }
+    }
+
     /// `TypeDef#each_annotation`: the member's, then the overload's.
     pub fn annotations(&self) -> impl Iterator<Item = &Name> {
         let member: &[Name] = match &*self.member {
