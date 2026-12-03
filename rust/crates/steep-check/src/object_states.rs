@@ -1,0 +1,394 @@
+//! `ObjectStates.after_call`, for what a call on values with no object
+//! state of their own reaches: `Aliases.followed` (which runs the method
+//! context's `HeldIvars`), `HashMutation.handed_back` (a record a local holds
+//! and hands to a call is no longer known) and `HashMutation.answer_taken`.
+//! Branches that need a type the port does not have yet answer
+//! `UNSUPPORTED`.
+
+use std::rc::Rc;
+
+use steep_rbs::definition::Res;
+use steep_syntax::{Child, Tree};
+use steep_types::TypeId;
+
+use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::held_locals::HeldLocals;
+use crate::local_assignments::sym;
+use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
+
+const READS: &[&str] = &[
+    "::Hash#[]",
+    "::Hash#key?",
+    "::Hash#has_key?",
+    "::Hash#include?",
+    "::Hash#member?",
+    "::Hash#size",
+    "::Hash#length",
+    "::Hash#empty?",
+    "::Hash#any?",
+    "::Hash#keys",
+    "::Hash#values",
+    "::Hash#==",
+    "::Hash#eql?",
+    "::Hash#hash",
+    "::Hash#inspect",
+    "::Hash#to_s",
+    "::Hash#fetch",
+    "::Hash#dig",
+    "::Hash#values_at",
+    "::Hash#fetch_values",
+    "::Hash#key",
+    "::Hash#to_a",
+    "::Hash#merge",
+    "::Hash#except",
+    "::Hash#slice",
+    "::Hash#compact",
+    "::Hash#select",
+    "::Hash#reject",
+    "::Hash#transform_values",
+    "::Enumerable#count",
+    "::Enumerable#none?",
+    "::Enumerable#all?",
+    "::Enumerable#find",
+    "::Enumerable#map",
+    "::Enumerable#filter_map",
+    "::Kernel#!~",
+    "::Kernel#class",
+    "::Kernel#clone",
+    "::Kernel#dup",
+    "::Kernel#frozen?",
+    "::Kernel#instance_of?",
+    "::Kernel#is_a?",
+    "::Kernel#itself",
+    "::Kernel#kind_of?",
+    "::Kernel#nil?",
+    "::Kernel#object_id",
+    "::Kernel#respond_to?",
+    "::BasicObject#!",
+    "::BasicObject#!=",
+    "::BasicObject#equal?",
+    "::BasicObject#__id__",
+];
+const WRITES: &[&str] = &[
+    "::Hash#[]=",
+    "::Hash#store",
+    "::Hash#clear",
+    "::Hash#delete",
+];
+
+impl Construction<'_, '_> {
+    /// The analyses of the method context's body, memoized per file.
+    pub(crate) fn analyses(&self, method: &MethodContext) -> Rc<MethodAnalyses> {
+        let mut cache = self.source.analyses.borrow_mut();
+        cache
+            .entry(method.node)
+            .or_insert_with(|| Rc::new(MethodAnalyses::of(method.def_node())))
+            .clone()
+    }
+
+    /// `HeldIvar.reader_ivar(constr, self_type, name)`: the ivar an attribute
+    /// reader of `self` reads. An unknown class raises, as `build_instance`
+    /// does; any other RBS error answers nothing.
+    fn reader_ivar(&mut self, ctx: &Context, name: &str) -> Res<Option<String>> {
+        let self_type = ctx.self_type();
+        let steep = &self.builder.factory.steep;
+        if steep.kind(self_type) != steep.k.name_instance {
+            return Ok(None);
+        }
+        let class = steep.types.text(steep.atom(self_type)).to_string();
+        if !self.builder.factory.builder.env().contains_class(&class)
+            && self
+                .builder
+                .factory
+                .builder
+                .env()
+                .normalize_module_name(&class)
+                .is_none()
+        {
+            return Err(format!("Unknown name for build_instance: {class}"));
+        }
+        let Ok(definition) = self
+            .builder
+            .factory
+            .builder
+            .build_instance(&class.as_str().into())
+        else {
+            return Ok(None);
+        };
+        let Some(method) = definition.method(name) else {
+            return Ok(None);
+        };
+        let ivars: Option<Vec<Option<String>>> = method
+            .defs()
+            .iter()
+            .map(|def| def.attr_ivar().map(|ivar| ivar.map(|n| n.to_string())))
+            .collect();
+        if let Some(ivars) = ivars {
+            let mut unique: Vec<Option<String>> = Vec::new();
+            for ivar in ivars {
+                if !unique.contains(&ivar) {
+                    unique.push(ivar);
+                }
+            }
+            if unique.len() == 1 {
+                return Ok(unique.remove(0));
+            }
+        }
+        Ok(None)
+    }
+
+    /// `method_context.held_ivars`, memoized once built; a build that
+    /// raises is tried again, as Ruby's `||=` does.
+    fn held_ivars(&mut self, ctx: &Context, method: &MethodContext) -> Res<Rc<HeldIvars>> {
+        if let Some(held) = self.source.held_ivars.borrow().get(&method.node) {
+            return Ok(held.clone());
+        }
+        let def_node = method.def_node();
+        let mut reader = |name: &str| self.reader_ivar(ctx, name);
+        let held = Rc::new(HeldIvars::of(def_node, &mut reader)?);
+        self.source
+            .held_ivars
+            .borrow_mut()
+            .insert(method.node, held.clone());
+        Ok(held)
+    }
+
+    /// `ObjectStates.held_value?`.
+    fn held_value(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+        let Some(method) = ctx.method.clone() else {
+            return Ok(false);
+        };
+        if self.analyses(&method).held_locals.held_value(node) {
+            return Ok(true);
+        }
+        Ok(self.held_ivars(ctx, &method)?.held_value(node))
+    }
+
+    /// `Aliases.followed?`.
+    fn followed(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+        let Some(method) = ctx.method.clone() else {
+            return Ok(false);
+        };
+        if self.held_value(ctx, node)? {
+            return Ok(true);
+        }
+        let uses = &self.analyses(&method).value_uses;
+        Ok(uses.receiver(node) || uses.argument(node) || uses.left(node))
+    }
+
+    /// `ObjectStates.after_call`, for the parts that reach values with no
+    /// object state.
+    pub(crate) fn after_call(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        arguments: &[&Tree],
+    ) -> Res<Context> {
+        if self.typing.borrow().call_of(node).is_some() {
+            self.followed(&ctx, node)?;
+        }
+        let ctx = self.handed_back(ctx, arguments)?;
+        self.answer_taken(ctx, node)
+    }
+
+    /// `HashMutation.held_local?`.
+    fn held_local(&mut self, ctx: &Context, method: &MethodContext, name: &str) -> bool {
+        let analyses = self.analyses(method);
+        let held = &analyses.held_locals;
+        if held.held_up_to_its_return(name) || self.decided_held(method, &analyses, name) {
+            return true;
+        }
+        if !held.held_but_for_calls_on_it(name) {
+            return false;
+        }
+        held.calls_on_it(name).iter().all(|&call| {
+            // SAFETY: a call node of the method body.
+            let call = unsafe { &*call };
+            let key = self.called_key(ctx, call);
+            let is = |list: &[&str]| key.as_deref().is_some_and(|k| list.contains(&k));
+            is(READS) || (held.before_a_call_on_it(call) && is(WRITES))
+        })
+    }
+
+    /// `held.decided(typing)&.held_up_to_its_return?(name)`.
+    fn decided_held(&self, method: &MethodContext, analyses: &MethodAnalyses, name: &str) -> bool {
+        let typing = self.typing.borrow();
+        let steep = &self.builder.factory.steep;
+        let decided = |condition: &Tree| -> Option<usize> {
+            let ty = typing.type_of(condition)?;
+            let kind = steep.kind(ty);
+            if kind == steep.k.nil {
+                return Some(2);
+            }
+            if kind != steep.k.literal {
+                return None;
+            }
+            match steep.types.text(steep.atom(ty)) {
+                "b:true" => Some(1),
+                "b:false" => Some(2),
+                _ => None,
+            }
+        };
+        match without_decided_branches(method.def_node(), &decided) {
+            Some(pruned) => {
+                HeldLocals::of(&pruned, &analyses.reassigned).held_up_to_its_return(name)
+            }
+            None => false,
+        }
+    }
+
+    /// `HashMutation.called_key`.
+    fn called_key(&self, ctx: &Context, call: &Tree) -> Option<String> {
+        if let Some(receiver) = call.node(0).filter(|r| r.kind == "lvar") {
+            let local = sym(receiver.children.first())?;
+            if ctx
+                .env
+                .name(&local)
+                .is_some_and(|t| self.is_kind(t, |k| k.record))
+            {
+                return Some(format!("::Hash#{}", sym(call.children.get(1))?));
+            }
+        }
+        self.typing.borrow().call_key(call)
+    }
+
+    /// `HashMutation.followed_local?`, with no specialization running.
+    fn followed_local(&mut self, ctx: &Context, name: &str) -> bool {
+        let Some(method) = ctx.method.clone() else {
+            return false;
+        };
+        self.held_local(ctx, &method, name) && self.analyses(&method).held_locals.written_hash(name)
+    }
+
+    /// `HashMutation.handed_back`: a record a held local hands to a call may
+    /// come back changed, so the local holds an unknown hash after it.
+    fn handed_back(&mut self, ctx: Context, arguments: &[&Tree]) -> Res<Context> {
+        let mut values: Vec<&Tree> = arguments.to_vec();
+        if let Some(kwargs) = values.pop_if(|a| a.kind == "kwargs") {
+            for pair in kwargs.children.iter().filter_map(|c| match c {
+                Child::Node(t)
+                    if t.kind == "pair" && t.node(0).is_some_and(|k| k.kind == "sym") =>
+                {
+                    Some(t)
+                }
+                _ => None,
+            }) {
+                values.extend(pair.node(1));
+            }
+        }
+        let mut handed = Vec::new();
+        for argument in values {
+            if argument.kind != "lvar" {
+                continue;
+            }
+            let Some(name) = sym(argument.children.first()) else {
+                continue;
+            };
+            if !self.followed_local(&ctx, &name) {
+                continue;
+            }
+            let Some(method) = ctx.method.clone() else {
+                continue;
+            };
+            if !self.held_local(&ctx, &method, &name) {
+                continue;
+            }
+            let record = self
+                .typing
+                .borrow()
+                .type_of(argument)
+                .filter(|&t| self.is_kind(t, |k| k.record));
+            if record.is_some() {
+                handed.push(name);
+            }
+        }
+        if handed.is_empty() {
+            return Ok(ctx);
+        }
+        let any = self.base_of(|k| k.any);
+        let hash = {
+            let k = self.builder.factory.steep.k.name_instance;
+            self.builder.factory.steep.intern(k, "::Hash", &[any, any])
+        };
+        let mut ctx = ctx;
+        for name in handed {
+            ctx = refine_local(ctx, &name, hash, &mut self.builder.factory.steep);
+        }
+        Ok(ctx)
+    }
+
+    /// `HashMutation.answer_taken`: a call whose answer holds a record and is
+    /// taken makes every local holding a nested record forget it.
+    fn answer_taken(&mut self, ctx: Context, node: &Tree) -> Res<Context> {
+        if let Some(method) = ctx.method.clone() {
+            if !self.analyses(&method).value_uses.taken(node) {
+                return Ok(ctx);
+            }
+        }
+        let returns = self.typing.borrow().call_of(node).map(|c| c.return_type);
+        let Some(returns) = returns else {
+            return Ok(ctx);
+        };
+        if !self.record_in(returns) {
+            return Ok(ctx);
+        }
+        let locals: Vec<(String, TypeId)> = ctx
+            .env
+            .locals
+            .iter()
+            .map(|(n, (t, _))| (n.clone(), *t))
+            .collect();
+        for (name, ty) in locals {
+            if self.nested_in(ty) && self.followed_local(&ctx, &name) {
+                return Err(format!("{UNSUPPORTED} `forgotten nested record`"));
+            }
+        }
+        Ok(ctx)
+    }
+
+    fn record_in(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.record {
+            return true;
+        }
+        (kind == steep.k.union || kind == steep.k.intersection || kind == steep.k.tuple)
+            && steep.kids(ty).iter().any(|&t| self.record_in(t))
+    }
+
+    fn nested_in(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.record {
+            return steep.kids(ty).iter().any(|&field| {
+                steep
+                    .kids(field)
+                    .iter()
+                    .any(|&v| steep.kind(v) == steep.k.record)
+            });
+        }
+        (kind == steep.k.union || kind == steep.k.intersection)
+            && steep.kids(ty).iter().any(|&t| self.nested_in(t))
+    }
+}
+
+/// `ObjectStates.refine_local`.
+fn refine_local(ctx: Context, name: &str, ty: TypeId, steep: &mut crate::types::Steep) -> Context {
+    if ctx
+        .env
+        .name(name)
+        .is_some_and(|current| steep.same(current, ty))
+    {
+        return ctx;
+    }
+    let lvar = Tree {
+        kind: "lvar",
+        children: vec![Child::Sym(name.as_bytes().to_vec())],
+        loc: None,
+    };
+    let env = ctx
+        .env
+        .invalidate_pure_node(&lvar)
+        .refine_types(&[(name.to_string(), ty)], &[], &[]);
+    ctx.with_env(env)
+}

@@ -96,6 +96,13 @@ impl Construction<'_, '_> {
         node: &Tree,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
+        let (ty, ctx) = self.dispatch_send(ctx, node, hint)?;
+        let ctx = self.after_call(ctx, node, &arguments(node))?;
+        Ok((ty, ctx))
+    }
+
+    /// `type_send` up to `ObjectStates.after_call`.
+    fn dispatch_send(&mut self, ctx: &Context, node: &Tree, hint: Option<TypeId>) -> Res<Pair> {
         let receiver = node.node(0);
         let method_name = sym(node.children.get(1)).ok_or("method name")?;
         let arguments = arguments(node);
@@ -113,6 +120,12 @@ impl Construction<'_, '_> {
             receiver_type = self_type;
         }
         let private = receiver.is_none_or(|r| r.kind == "self");
+        let (receiver_type, constr) = match receiver {
+            Some(receiver) => {
+                self.widen_receiver(&constr, receiver, receiver_type, &method_name, private)?
+            }
+            None => (receiver_type, constr),
+        };
 
         if self.untyped(receiver_type) || self.is_kind(receiver_type, |k| k.bot) {
             let constr = self.synthesize_children_skipping(&constr, node, receiver)?;
@@ -158,6 +171,99 @@ impl Construction<'_, '_> {
             &arguments,
             hint,
         )
+    }
+
+    /// `StringMutation.widen_receiver`, for a receiver holding a `String`
+    /// literal: a call that may change the string in place widens what the
+    /// variable holds to `String`.
+    fn widen_receiver(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        private: bool,
+    ) -> Res<(TypeId, Context)> {
+        let widened = self.widen_string(receiver_type);
+        if widened == receiver_type {
+            return Ok((receiver_type, ctx.clone()));
+        }
+        let keys = self.string_method_keys(ctx, method_name, private)?;
+        let preserved = !keys.is_empty()
+            && keys
+                .iter()
+                .all(|key| crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str()));
+        if preserved {
+            return Ok((receiver_type, ctx.clone()));
+        }
+        let name = sym(receiver.children.first());
+        let env = match (receiver.kind, name) {
+            ("lvar", Some(name)) => Some(ctx.env.refine_types(&[(name, widened)], &[], &[])),
+            ("ivar", Some(name)) => Some(ctx.env.refine_types(&[], &[(name, widened)], &[])),
+            _ => None,
+        };
+        Ok((
+            widened,
+            env.map_or_else(|| ctx.clone(), |env| ctx.with_env(env)),
+        ))
+    }
+
+    /// `StringMutation.widen`: each `String` literal member to `String`.
+    fn widen_string(&mut self, ty: TypeId) -> TypeId {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.literal {
+            let atom = steep.types.text(steep.atom(ty));
+            return if atom.starts_with("s:") {
+                self.instance("::String")
+            } else {
+                ty
+            };
+        }
+        if kind == steep.k.union || kind == steep.k.intersection {
+            let members = steep.kids(ty).to_vec();
+            let widened: Vec<TypeId> = members.iter().map(|&m| self.widen_string(m)).collect();
+            if widened == members {
+                return ty;
+            }
+            let steep = &mut self.builder.factory.steep;
+            return if kind == steep.k.union {
+                steep.union(&widened)
+            } else {
+                steep.intersection(&widened)
+            };
+        }
+        ty
+    }
+
+    /// `MethodIdentity.keys(String, method_name)`.
+    fn string_method_keys(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        private: bool,
+    ) -> Res<Vec<String>> {
+        let string = self.instance("::String");
+        let Some(shape) = self.calculate_interface(ctx, string, private)? else {
+            return Ok(Vec::new());
+        };
+        let Some(entry) = self.builder.entry(&shape.methods, method_name)? else {
+            return Ok(Vec::new());
+        };
+        let mut keys: Vec<String> = Vec::new();
+        for overload in entry.overloads.iter() {
+            for name in decl_names(overload, method_name) {
+                let key = if name.starts_with("::") {
+                    name
+                } else {
+                    format!("::{name}")
+                };
+                if !keys.contains(&key) {
+                    keys.push(key);
+                }
+            }
+        }
+        Ok(keys)
     }
 
     fn self_kind(&mut self) -> TypeId {
@@ -235,6 +341,32 @@ impl Construction<'_, '_> {
         errors: &[(&'static str, *const Tree)],
         ctx: Context,
     ) -> Pair {
+        self.add_call_keyed(
+            node,
+            kind,
+            pure,
+            None,
+            method_name,
+            receiver_type,
+            return_type,
+            errors,
+            ctx,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn add_call_keyed(
+        &mut self,
+        node: &Tree,
+        kind: CallKind,
+        pure: bool,
+        key: Option<String>,
+        method_name: &str,
+        receiver_type: TypeId,
+        return_type: TypeId,
+        errors: &[(&'static str, *const Tree)],
+        ctx: Context,
+    ) -> Pair {
         let mut typing = self.typing.borrow_mut();
         for &(class, at) in errors {
             // SAFETY: every error node is a node of the tree being checked.
@@ -249,6 +381,7 @@ impl Construction<'_, '_> {
                 method_name: method_name.to_string(),
                 return_type,
                 receiver_type,
+                key,
             },
         );
         drop(typing);
@@ -357,10 +490,14 @@ impl Construction<'_, '_> {
         }
         let errors = call.errors.clone();
         let pure = call.pure || known_pure(&call.decl_names);
-        Ok(self.add_call(
+        let key = (call.kind == CallKind::Typed)
+            .then(|| method_key(&call.decl_names))
+            .flatten();
+        Ok(self.add_call_keyed(
             node,
             call.kind,
             pure,
+            key,
             method_name,
             receiver_type,
             call.return_type,

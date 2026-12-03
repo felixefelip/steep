@@ -28,6 +28,10 @@ pub const UNSUPPORTED: &str = "unsupported node";
 pub struct FileSource<'t> {
     pub tree: &'t Tree,
     pub local_assignments: Analysis,
+    /// Each method context's analyses, by its `def` node.
+    pub analyses: RefCell<HashMap<Id, Rc<crate::method_context::MethodAnalyses>>>,
+    /// Each method context's `HeldIvars`, once built.
+    pub held_ivars: RefCell<HashMap<Id, Rc<crate::method_context::HeldIvars>>>,
 }
 
 impl<'t> FileSource<'t> {
@@ -35,6 +39,8 @@ impl<'t> FileSource<'t> {
         FileSource {
             tree,
             local_assignments: Analysis::analyze(tree),
+            analyses: RefCell::new(HashMap::new()),
+            held_ivars: RefCell::new(HashMap::new()),
         }
     }
 }
@@ -49,6 +55,8 @@ pub struct CallRecord {
     pub method_name: String,
     pub return_type: TypeId,
     pub receiver_type: TypeId,
+    /// `MethodIdentity.key` of a typed call.
+    pub key: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,12 +80,19 @@ pub(crate) struct Layer {
 /// below, `discard` drops it.
 pub struct Typing {
     layers: Vec<Layer>,
+    /// What the typing knew before the call being replayed, as far as the
+    /// method context's analyses read it: types of `if` conditions, and the
+    /// method keys of typed calls.
+    pub outer_types: HashMap<Id, TypeId>,
+    pub outer_call_keys: HashMap<Id, String>,
 }
 
 impl Default for Typing {
     fn default() -> Typing {
         Typing {
             layers: vec![Layer::default()],
+            outer_types: HashMap::new(),
+            outer_call_keys: HashMap::new(),
         }
     }
 }
@@ -108,6 +123,16 @@ impl Typing {
             .iter()
             .rev()
             .find_map(|layer| layer.types.get(&id).copied())
+            .or_else(|| self.outer_types.get(&id).copied())
+    }
+
+    /// The method key of the typed call at `node`.
+    pub fn call_key(&self, node: &Tree) -> Option<String> {
+        match self.call_of(node) {
+            Some(call) if call.kind == CallKind::Typed => call.key.clone(),
+            Some(_) => None,
+            None => self.outer_call_keys.get(&(node as Id)).cloned(),
+        }
     }
 
     pub fn call_of(&self, node: &Tree) -> Option<&CallRecord> {
@@ -163,6 +188,8 @@ pub struct Context {
     pub self_type: TypeId,
     pub instance_type: Option<TypeId>,
     pub module_type: Option<TypeId>,
+    /// `method_context`.
+    pub method: Option<Rc<crate::method_context::MethodContext>>,
     /// `variable_context.upper_bounds`.
     pub upper_bounds: Vec<(Symbol, TypeId)>,
     /// `type_env.constant_env.context`.
@@ -265,7 +292,7 @@ impl Construction<'_, '_> {
         steep.kind(ty) == kind(&steep.k)
     }
 
-    fn instance(&mut self, name: &str) -> TypeId {
+    pub(crate) fn instance(&mut self, name: &str) -> TypeId {
         let k = self.builder.factory.steep.k.name_instance;
         self.steep().intern(k, name, &[])
     }

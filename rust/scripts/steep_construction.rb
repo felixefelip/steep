@@ -19,6 +19,9 @@
 #   N <node> <hint|-> <condition 0|1>
 #   F <n>                                           how many fresh variables `Var.fresh_name` made before it
 #   C <self type> <instance type> <module type>     the context
+#   M <def node> <method name>                      the method context, when there is one
+#   Y <condition node> <type>                       its `if` conditions typed true, false or nil
+#   H <call node> <method key>                      its typed calls' method keys
 #   K <level>… | K -                                the constant env's resolver context, outermost first
 #   J <level>… | J -                                `module_context.nesting`
 #   B <var> <upper bound>                           its variable bounds
@@ -62,6 +65,17 @@ class ConstructionWriter < EnvCanon::Writer
 
   def index(node) = @index[node]
 
+  # The method context and its typing facts, taken before the call runs.
+  def take_facts(constr)
+    @facts = []
+    method_context = constr.context.method_context
+    def_node = method_context&.node
+    return unless def_node && index(def_node)
+
+    @facts << "M #{index(def_node)} #{EnvCanon.name(method_context.name)}"
+    @facts.concat(method_facts(def_node, constr.typing))
+  end
+
   def query(constr, node, hint, condition, errors_before, pair, path)
     text = query_text(constr, node, hint, condition, errors_before, pair, path)
   rescue RuntimeError => e
@@ -79,6 +93,7 @@ class ConstructionWriter < EnvCanon::Writer
     lines << "F #{FRESH_AT_START[0]}"
     module_context = context.module_context
     lines << "C #{type(context.self_type)} #{optional(module_context&.instance_type)} #{optional(module_context&.module_type)}"
+    lines.concat(@facts)
     lines << "K #{resolver_context(context.type_env.constant_env.context)}"
     lines << "J #{resolver_context(module_context&.nesting)}"
     context.variable_context.upper_bounds.sort_by { |name, _| name.to_s }.each do |name, bound|
@@ -101,6 +116,29 @@ class ConstructionWriter < EnvCanon::Writer
     out = +"Q #{path}\n"
     lines.each { out << _1 << "\n" }
     out << ".\n"
+  end
+
+  # What the method context's analyses read of `typing` outside the node:
+  # each `if` condition typed `true`, `false` or `nil` (`HeldLocals.decided`),
+  # and the method key of each typed call (`HashMutation.called_key`).
+  def method_facts(def_node, typing)
+    facts = []
+    each_node(def_node) do |node|
+      case node.type
+      when :if
+        condition = node.children[0]
+        type = (typing.type_of(node: condition) rescue nil)
+        if type.is_a?(Steep::AST::Types::Nil) || (type.is_a?(Steep::AST::Types::Literal) && [true, false].include?(type.value))
+          facts << "Y #{index(condition)} #{type(type)}"
+        end
+      when :send, :csend
+        call = (typing.call_of(node: node) rescue nil)
+        if call.is_a?(Steep::TypeInference::MethodCall::Typed) && (key = Steep::MethodIdentity.key(call))
+          facts << "H #{index(node)} #{EnvCanon.name(key)}"
+        end
+      end
+    end
+    facts
   end
 
   # `nil`, or `[parent, name | false]`, as its levels outermost first.
@@ -155,6 +193,7 @@ Steep::TypeConstruction.prepend(Module.new do
     checker.instance_variable_set(:@cache, Steep::Subtyping::Cache.new)
     errors_before = typing.errors.size
     FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
+    WRITER.take_facts(self)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     pair = super
     TIME[0] += Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

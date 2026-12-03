@@ -119,17 +119,17 @@ pub struct RubyFolder {
 }
 
 impl RubyFolder {
-    /// Starts Ruby, sets up the bundle of the current directory and loads
-    /// `steep` from `steep_lib` (this repository's `lib`, ahead of whatever
-    /// the bundle names).
+    /// Starts Ruby, sets up the bundle of the repository `steep_lib` is the
+    /// `lib` of, and loads `steep` from it.
     ///
     /// # Safety
     /// Call once, from the main thread, before any other Ruby call.
     pub unsafe fn start(steep_lib: &str) -> Result<RubyFolder, String> {
         let cleanup = unsafe { magnus::embed::init() };
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
+        let gemfile = format!("{steep_lib}/../Gemfile");
         let setup = format!(
-            "require 'bundler/setup'; $LOAD_PATH.unshift({steep_lib:?}); require 'steep'; {BRIDGE}; true"
+            "ENV['BUNDLE_GEMFILE'] = {gemfile:?}; require 'bundler/setup'; $LOAD_PATH.unshift({steep_lib:?}); require 'steep'; {BRIDGE}; true"
         );
         ruby.eval::<bool>(&setup).map_err(|e| e.to_string())?;
         Ok(RubyFolder { _cleanup: cleanup })

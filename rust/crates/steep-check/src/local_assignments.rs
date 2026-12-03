@@ -17,14 +17,14 @@ const COMPARISONS: &[&str] = &["==", "!=", "!"];
 
 type Id = *const Tree;
 
-fn nodes(node: &Tree) -> impl Iterator<Item = &Tree> {
+pub(crate) fn nodes(node: &Tree) -> impl Iterator<Item = &Tree> {
     node.children.iter().filter_map(|c| match c {
         Child::Node(t) => Some(t),
         _ => None,
     })
 }
 
-fn sym(child: Option<&Child>) -> Option<String> {
+pub(crate) fn sym(child: Option<&Child>) -> Option<String> {
     match child {
         Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
         _ => None,
@@ -52,10 +52,59 @@ pub fn each_node<'t>(node: &'t Tree, f: &mut impl FnMut(&'t Tree)) {
     }
 }
 
+/// `LocalReach.mentions`: how many `lvar`/`lvasgn` of `name` the node holds.
+pub fn mentions(node: &Tree, name: &str) -> usize {
+    let mut count = 0;
+    each_node(node, &mut |child| {
+        if (child.kind == "lvar" || child.kind == "lvasgn")
+            && sym(child.children.first()).as_deref() == Some(name)
+        {
+            count += 1;
+        }
+    });
+    count
+}
+
+/// `LocalReach.mentions_after?`: a mention of the local after `mention`
+/// ends.
+pub fn mentions_after(body: Option<&Tree>, mention: &Tree) -> bool {
+    let Some(body) = body else { return false };
+    let name = sym(mention.children.first());
+    let finish = expression_end(mention).unwrap_or(0);
+    let mut found = false;
+    each_node(body, &mut |node| {
+        if (node.kind == "lvar" || node.kind == "lvasgn")
+            && sym(node.children.first()) == name
+            && expression_begin(node).is_some_and(|b| b >= finish)
+        {
+            found = true;
+        }
+    });
+    found
+}
+
+/// `LocalReach.argument_values`: the arguments, with keyword arguments'
+/// values in place of their `kwargs`.
+pub fn argument_values<'t>(arguments: &[&'t Tree]) -> Vec<&'t Tree> {
+    let mut out = Vec::new();
+    for &argument in arguments {
+        if argument.kind == "kwargs" {
+            for pair in nodes(argument) {
+                if pair.kind == "pair" {
+                    out.extend(pair.node(1));
+                }
+            }
+        } else {
+            out.push(argument);
+        }
+    }
+    out
+}
+
 /// `LocalReach::Reach`.
 pub struct Reach {
-    every: bool,
-    names: HashSet<String>,
+    pub every: bool,
+    pub names: HashSet<String>,
 }
 
 impl Reach {
