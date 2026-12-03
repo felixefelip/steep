@@ -3,6 +3,7 @@
 
 pub mod ast;
 pub mod canonical;
+pub mod definition;
 pub mod env;
 pub mod render;
 

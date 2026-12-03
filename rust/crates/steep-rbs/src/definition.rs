@@ -1,0 +1,2538 @@
+//! RBS's `DefinitionBuilder` over a resolved environment: ancestors, the
+//! methods each declaration contributes (`MethodBuilder`), and the instance,
+//! singleton and interface definitions built from them.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use steep_types::{Symbol, TypeId, Types};
+
+use crate::ast::{
+    Decl, Ivar as AstIvar, Member as AstMember, MethodKind, Namespace, Signature, Visibility,
+};
+
+pub type Name = Rc<str>;
+pub type Res<T> = Result<T, String>;
+
+// ----------------------------------------------------------- substitution ----
+
+/// `RBS::Substitution`: type variables, by name, to types.
+#[derive(Clone, Default)]
+pub struct Subst {
+    mapping: Vec<(Symbol, TypeId)>,
+}
+
+impl Subst {
+    fn build(variables: &[Symbol], types: &[TypeId]) -> Subst {
+        assert_eq!(variables.len(), types.len(), "broken substitution");
+        let mut subst = Subst::default();
+        for (&variable, &ty) in variables.iter().zip(types) {
+            subst.add(variable, ty);
+        }
+        subst
+    }
+
+    fn is_empty(&self) -> bool {
+        self.mapping.is_empty()
+    }
+
+    fn add(&mut self, from: Symbol, to: TypeId) {
+        match self.mapping.iter_mut().find(|(name, _)| *name == from) {
+            Some(slot) => slot.1 = to,
+            None => self.mapping.push((from, to)),
+        }
+    }
+
+    fn get(&self, name: Symbol) -> Option<TypeId> {
+        self.mapping
+            .iter()
+            .find(|(from, _)| *from == name)
+            .map(|&(_, to)| to)
+    }
+
+    /// `Substitution#+`.
+    fn plus(&self, other: &Subst, kinds: &Kinds, types: &Types) -> Subst {
+        if other.is_empty() {
+            return self.clone();
+        }
+        if self.is_empty() {
+            return other.clone();
+        }
+        let mut result = self.clone();
+        for &(var, ty) in &other.mapping {
+            if self.get(var).is_some() {
+                result.add(var, self.apply(ty, kinds, types));
+            } else {
+                result.add(var, ty);
+            }
+        }
+        result
+    }
+
+    /// `Substitution#[]`: `ty` itself replaced where it is a mapped variable.
+    fn apply(&self, ty: TypeId, kinds: &Kinds, types: &Types) -> TypeId {
+        let node = types.node(ty);
+        if node.kind == kinds.variable {
+            if let Some(to) = self.get(node.atom) {
+                return to;
+            }
+        }
+        ty
+    }
+
+    fn without(&self, names: &[Symbol]) -> Subst {
+        Subst {
+            mapping: self
+                .mapping
+                .iter()
+                .filter(|(from, _)| !names.contains(from))
+                .copied()
+                .collect(),
+        }
+    }
+
+    fn sub(&self, ty: TypeId, kinds: &Kinds, types: &mut Types) -> TypeId {
+        if self.is_empty() {
+            return ty;
+        }
+        let (kind, atom) = (types.node(ty).kind, types.node(ty).atom);
+        if kind == kinds.variable {
+            return self.get(atom).unwrap_or(ty);
+        }
+        if kind == kinds.method_type {
+            let bound = bound_names(types, ty);
+            let inner = self.without(&bound);
+            if inner.is_empty() {
+                return ty;
+            }
+            return inner.sub_kids(ty, kinds, types);
+        }
+        self.sub_kids(ty, kinds, types)
+    }
+
+    fn sub_kids(&self, ty: TypeId, kinds: &Kinds, types: &mut Types) -> TypeId {
+        let kids: Vec<TypeId> = types.node(ty).kids.to_vec();
+        if kids.is_empty() {
+            return ty;
+        }
+        let replaced: Vec<TypeId> = kids
+            .iter()
+            .map(|&kid| self.sub(kid, kinds, types))
+            .collect();
+        if replaced == kids {
+            return ty;
+        }
+        let (kind, atom) = (types.node(ty).kind, types.node(ty).atom);
+        types.intern(kind, atom, &replaced)
+    }
+}
+
+/// The names a `MethodType` binds, from its atom (`names|block`).
+fn bound_names(types: &Types, method_type: TypeId) -> Vec<Symbol> {
+    let atom = types.text(types.node(method_type).atom);
+    atom.split('|')
+        .next()
+        .unwrap_or("")
+        .split(',')
+        .filter(|name| !name.is_empty())
+        .filter_map(|name| types.find_symbol(name))
+        .collect()
+}
+
+pub struct Kinds {
+    variable: Symbol,
+    class_instance: Symbol,
+    method_type: Symbol,
+    self_kind: Symbol,
+    any: TypeId,
+}
+
+impl Kinds {
+    fn new(types: &mut Types) -> Kinds {
+        let (any_kind, empty) = (types.symbol("Any"), types.symbol(""));
+        Kinds {
+            variable: types.symbol("Variable"),
+            class_instance: types.symbol("ClassInstance"),
+            method_type: types.symbol("MethodType"),
+            self_kind: types.symbol("Self"),
+            any: types.intern(any_kind, empty, &[]),
+        }
+    }
+}
+
+// --------------------------------------------------------------- entries ----
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Variance {
+    Invariant,
+    Covariant,
+    Contravariant,
+}
+
+#[derive(Clone)]
+pub struct Param {
+    name: Symbol,
+    default: Option<TypeId>,
+    variance: Variance,
+    unchecked: bool,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Acc {
+    Public,
+    Private,
+}
+
+impl Acc {
+    fn as_str(self) -> &'static str {
+        match self {
+            Acc::Public => "public",
+            Acc::Private => "private",
+        }
+    }
+}
+
+enum Ivar {
+    Default,
+    None,
+    Named(Name),
+}
+
+enum Member {
+    Visibility(Acc),
+    Def {
+        kind: MethodKind,
+        name: Name,
+        visibility: Option<Acc>,
+        overloading: bool,
+        overloads: Vec<TypeId>,
+    },
+    Attr {
+        reader: bool,
+        writer: bool,
+        instance: bool,
+        name: Name,
+        ivar: Ivar,
+        visibility: Option<Acc>,
+        ty: TypeId,
+    },
+    Alias {
+        instance: bool,
+        new_name: Name,
+        old_name: Name,
+    },
+    InstanceVariable(Name, TypeId),
+    ClassInstanceVariable(Name, TypeId),
+    ClassVariable(Name, TypeId),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum MixinOp {
+    Include,
+    Prepend,
+    Extend,
+}
+
+struct Mixin {
+    op: MixinOp,
+    target: Name,
+    args: Vec<TypeId>,
+}
+
+struct DeclEntry {
+    params: Vec<Symbol>,
+    super_class: Option<(Name, Vec<TypeId>)>,
+    self_types: Vec<(Name, Vec<TypeId>)>,
+    mixins: Vec<Mixin>,
+    members: Vec<Rc<Member>>,
+}
+
+struct ClassEntry {
+    is_class: bool,
+    params: Vec<Param>,
+    param_nodes: Vec<TypeId>,
+    decls: Vec<DeclEntry>,
+    self_types: Vec<(Name, Vec<TypeId>)>,
+}
+
+struct InterfaceEntry {
+    params: Vec<Param>,
+    includes: Vec<(Name, Vec<TypeId>)>,
+    members: Vec<Rc<Member>>,
+}
+
+/// The class, module and interface entries of an environment, as RBS's
+/// `Environment` keeps them, read from resolved signatures.
+pub struct Entries {
+    classes: HashMap<Name, ClassEntry>,
+    interfaces: HashMap<Name, InterfaceEntry>,
+    aliases: HashMap<Name, Name>,
+    type_aliases: HashMap<Name, Vec<Param>>,
+    pub class_order: Vec<Name>,
+    pub interface_order: Vec<Name>,
+    object: Name,
+    basic_object: Name,
+    class: Name,
+    module: Name,
+    new_name: Name,
+    initialize_name: Name,
+    kinds: Kinds,
+}
+
+fn is_interface(name: &str) -> bool {
+    name.rsplit("::")
+        .next()
+        .is_some_and(|last| last.starts_with('_'))
+}
+
+fn acc(visibility: Visibility) -> Option<Acc> {
+    match visibility {
+        Visibility::Public => Some(Acc::Public),
+        Visibility::Private => Some(Acc::Private),
+        Visibility::Unspecified => None,
+    }
+}
+
+/// A `TypeParam` node's name and default, from its atom (`name|variance|unchecked|bounds`).
+fn param_of(types: &mut Types, node: TypeId) -> Param {
+    let n = types.node(node);
+    let atom = types.text(n.atom).to_string();
+    let last_kid = n.kids.last().copied();
+    let parts: Vec<&str> = atom.split('|').collect();
+    let name = parts.first().copied().unwrap_or("");
+    let variance = match parts.get(1).copied() {
+        Some("covariant") => Variance::Covariant,
+        Some("contravariant") => Variance::Contravariant,
+        _ => Variance::Invariant,
+    };
+    let unchecked = parts.get(2).copied() == Some("1");
+    let bounds: Vec<bool> = parts
+        .get(3)
+        .copied()
+        .unwrap_or("000")
+        .chars()
+        .map(|c| c == '1')
+        .collect();
+    let default = if bounds.get(2).copied().unwrap_or(false) {
+        last_kid
+    } else {
+        None
+    };
+    Param {
+        name: types.symbol(name),
+        default,
+        variance,
+        unchecked,
+    }
+}
+
+struct Interner(HashMap<String, Name>);
+
+impl Interner {
+    fn get(&mut self, s: &str) -> Name {
+        if let Some(found) = self.0.get(s) {
+            return found.clone();
+        }
+        let name: Name = Rc::from(s);
+        self.0.insert(s.to_string(), name.clone());
+        name
+    }
+}
+
+impl Entries {
+    pub fn build(signatures: &[Signature], types: &mut Types) -> Entries {
+        let mut names = Interner(HashMap::new());
+        let kinds = Kinds::new(types);
+        let mut entries = Entries {
+            classes: HashMap::new(),
+            interfaces: HashMap::new(),
+            aliases: HashMap::new(),
+            type_aliases: HashMap::new(),
+            class_order: Vec::new(),
+            interface_order: Vec::new(),
+            object: names.get("::Object"),
+            basic_object: names.get("::BasicObject"),
+            class: names.get("::Class"),
+            module: names.get("::Module"),
+            new_name: names.get("new"),
+            initialize_name: names.get("initialize"),
+            kinds,
+        };
+        let mut raw_aliases: HashMap<Name, Name> = HashMap::new();
+        let mut primary: HashMap<Name, Vec<TypeId>> = HashMap::new();
+        for signature in signatures {
+            for decl in &signature.decls {
+                entries.insert(
+                    decl,
+                    &Namespace::root(),
+                    types,
+                    &mut names,
+                    &mut raw_aliases,
+                    &mut primary,
+                );
+            }
+        }
+        for name in entries.class_order.clone() {
+            let nodes = primary.remove(&name).unwrap_or_default();
+            let params: Vec<Param> = nodes.iter().map(|&node| param_of(types, node)).collect();
+            let entry = entries.classes.get_mut(&name).unwrap();
+            entry.params = params;
+            entry.param_nodes = nodes;
+        }
+        for name in entries.class_order.clone() {
+            let entry = &entries.classes[&name];
+            if entry.is_class {
+                continue;
+            }
+            let mut self_types = Vec::new();
+            for decl in &entry.decls {
+                let align = entries.align_params(entry, decl, types);
+                for (target, args) in &decl.self_types {
+                    let args = match &align {
+                        Some(subst) => args
+                            .iter()
+                            .map(|&arg| subst.sub(arg, &entries.kinds, types))
+                            .collect(),
+                        None => args.clone(),
+                    };
+                    self_types.push((target.clone(), args));
+                }
+            }
+            entries.classes.get_mut(&name).unwrap().self_types = self_types;
+        }
+        for (alias, target) in &raw_aliases {
+            let mut current = target.clone();
+            let mut seen = HashSet::new();
+            while let Some(next) = raw_aliases.get(&current) {
+                if !seen.insert(current.clone()) {
+                    break;
+                }
+                current = next.clone();
+            }
+            entries.aliases.insert(alias.clone(), current);
+        }
+        entries
+    }
+
+    fn member_of(member: &AstMember, types: &Types, names: &mut Interner) -> Option<Member> {
+        Some(match member {
+            AstMember::Public => Member::Visibility(Acc::Public),
+            AstMember::Private => Member::Visibility(Acc::Private),
+            AstMember::Def {
+                kind,
+                name,
+                visibility,
+                overloading,
+                overloads,
+            } => Member::Def {
+                kind: *kind,
+                name: names.get(types.text(*name)),
+                visibility: acc(*visibility),
+                overloading: *overloading,
+                overloads: overloads.clone(),
+            },
+            AstMember::Attr {
+                which,
+                singleton,
+                name,
+                ivar,
+                visibility,
+                ty,
+            } => Member::Attr {
+                reader: !matches!(which, crate::ast::AttrWhich::Writer),
+                writer: !matches!(which, crate::ast::AttrWhich::Reader),
+                instance: !singleton,
+                name: names.get(types.text(*name)),
+                ivar: match ivar {
+                    AstIvar::Default => Ivar::Default,
+                    AstIvar::None => Ivar::None,
+                    AstIvar::Named(name) => Ivar::Named(names.get(name)),
+                },
+                visibility: acc(*visibility),
+                ty: *ty,
+            },
+            AstMember::Alias {
+                singleton,
+                new_name,
+                old_name,
+            } => Member::Alias {
+                instance: !singleton,
+                new_name: names.get(types.text(*new_name)),
+                old_name: names.get(types.text(*old_name)),
+            },
+            AstMember::InstanceVariable { name, ty } => {
+                Member::InstanceVariable(names.get(types.text(*name)), *ty)
+            }
+            AstMember::ClassInstanceVariable { name, ty } => {
+                Member::ClassInstanceVariable(names.get(types.text(*name)), *ty)
+            }
+            AstMember::ClassVariable { name, ty } => {
+                Member::ClassVariable(names.get(types.text(*name)), *ty)
+            }
+            _ => return None,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn insert(
+        &mut self,
+        decl: &Decl,
+        namespace: &Namespace,
+        types: &mut Types,
+        names: &mut Interner,
+        raw_aliases: &mut HashMap<Name, Name>,
+        primary: &mut HashMap<Name, Vec<TypeId>>,
+    ) {
+        match decl {
+            Decl::Class {
+                name,
+                params,
+                members,
+                ..
+            }
+            | Decl::Module {
+                name,
+                params,
+                members,
+                ..
+            } => {
+                let full = name.with_prefix(namespace);
+                let key = names.get(&full.render(types));
+                let is_class = matches!(decl, Decl::Class { .. });
+                let mut entry_decl = DeclEntry {
+                    params: params.iter().map(|&p| param_of(types, p).name).collect(),
+                    super_class: None,
+                    self_types: Vec::new(),
+                    mixins: Vec::new(),
+                    members: Vec::new(),
+                };
+                match decl {
+                    Decl::Class {
+                        super_class: Some(s),
+                        ..
+                    } => {
+                        entry_decl.super_class =
+                            Some((names.get(&s.name.render(types)), s.args.clone()));
+                    }
+                    Decl::Module { self_types, .. } => {
+                        entry_decl.self_types = self_types
+                            .iter()
+                            .map(|s| (names.get(&s.name.render(types)), s.args.clone()))
+                            .collect();
+                    }
+                    _ => {}
+                }
+                for member in members {
+                    match member {
+                        AstMember::Include(m) | AstMember::Prepend(m) | AstMember::Extend(m) => {
+                            let op = match member {
+                                AstMember::Include(_) => MixinOp::Include,
+                                AstMember::Prepend(_) => MixinOp::Prepend,
+                                _ => MixinOp::Extend,
+                            };
+                            entry_decl.mixins.push(Mixin {
+                                op,
+                                target: names.get(&m.name.render(types)),
+                                args: m.args.clone(),
+                            });
+                        }
+                        other => {
+                            if let Some(converted) = Self::member_of(other, types, names) {
+                                entry_decl.members.push(Rc::new(converted));
+                            }
+                        }
+                    }
+                }
+                let is_primary = match self.classes.get(&key) {
+                    None => true,
+                    Some(entry) => {
+                        entry.is_class
+                            && entry_decl.super_class.is_some()
+                            && entry.decls.iter().all(|d| d.super_class.is_none())
+                    }
+                };
+                if is_primary {
+                    primary.insert(key.clone(), params.clone());
+                }
+                if !self.classes.contains_key(&key) {
+                    self.class_order.push(key.clone());
+                    self.classes.insert(
+                        key.clone(),
+                        ClassEntry {
+                            is_class,
+                            params: Vec::new(),
+                            param_nodes: Vec::new(),
+                            decls: Vec::new(),
+                            self_types: Vec::new(),
+                        },
+                    );
+                }
+                self.classes.get_mut(&key).unwrap().decls.push(entry_decl);
+                let inner = full.to_namespace();
+                for member in members {
+                    if let AstMember::Decl(nested) = member {
+                        self.insert(nested, &inner, types, names, raw_aliases, primary);
+                    }
+                }
+            }
+            Decl::Interface {
+                name,
+                params,
+                members,
+            } => {
+                let key = names.get(&name.with_prefix(namespace).render(types));
+                let params: Vec<Param> = params.iter().map(|&p| param_of(types, p)).collect();
+                let mut includes = Vec::new();
+                let mut interface_members = Vec::new();
+                for member in members {
+                    match member {
+                        AstMember::Include(m) => {
+                            includes.push((names.get(&m.name.render(types)), m.args.clone()))
+                        }
+                        other => {
+                            if let Some(converted) = Self::member_of(other, types, names) {
+                                interface_members.push(Rc::new(converted));
+                            }
+                        }
+                    }
+                }
+                self.interface_order.push(key.clone());
+                self.interfaces.insert(
+                    key,
+                    InterfaceEntry {
+                        params,
+                        includes,
+                        members: interface_members,
+                    },
+                );
+            }
+            Decl::TypeAlias { name, params, .. } => {
+                let key = names.get(&name.with_prefix(namespace).render(types));
+                let params: Vec<Param> = params.iter().map(|&p| param_of(types, p)).collect();
+                self.type_aliases.insert(key, params);
+            }
+            Decl::ClassAlias { new_name, old_name } | Decl::ModuleAlias { new_name, old_name } => {
+                let alias = names.get(&new_name.with_prefix(namespace).render(types));
+                raw_aliases.insert(alias, names.get(&old_name.render(types)));
+            }
+            _ => {}
+        }
+    }
+
+    fn normalize(&self, name: &Name) -> Name {
+        self.aliases
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| name.clone())
+    }
+
+    fn variables(&self, params: &[Param], types: &mut Types) -> Vec<TypeId> {
+        let empty = types.symbol("");
+        let _ = empty;
+        params
+            .iter()
+            .map(|p| types.intern(self.kinds.variable, p.name, &[]))
+            .collect()
+    }
+
+    fn align_params(
+        &self,
+        entry: &ClassEntry,
+        decl: &DeclEntry,
+        types: &mut Types,
+    ) -> Option<Subst> {
+        if decl.params.len() == entry.params.len()
+            && decl
+                .params
+                .iter()
+                .zip(&entry.params)
+                .all(|(a, b)| *a == b.name)
+        {
+            return None;
+        }
+        let variables = self.variables(&entry.params, types);
+        Some(Subst::build(&decl.params, &variables))
+    }
+
+    fn application(&self, params: &[Param], args: &[TypeId], types: &mut Types) -> Option<Subst> {
+        if params.is_empty() {
+            return None;
+        }
+        let required: Vec<&Param> = params.iter().filter(|p| p.default.is_none()).collect();
+        let optional: Vec<&Param> = params.iter().filter(|p| p.default.is_some()).collect();
+        let mut param_subst = Subst::default();
+        let mut app_subst = Subst::default();
+        for (index, param) in required.iter().enumerate() {
+            let arg = args.get(index).copied().unwrap_or(self.kinds.any);
+            param_subst.add(param.name, arg);
+            app_subst.add(param.name, arg);
+        }
+        for param in &optional {
+            param_subst.add(param.name, self.kinds.any);
+        }
+        for (index, param) in optional.iter().enumerate() {
+            match args.get(required.len() + index) {
+                Some(&arg) => app_subst.add(param.name, arg),
+                None => {
+                    let default = param_subst.sub(param.default.unwrap(), &self.kinds, types);
+                    app_subst.add(param.name, default);
+                }
+            }
+        }
+        Some(app_subst)
+    }
+
+    fn normalize_args(
+        &self,
+        params: &[Param],
+        args: Vec<TypeId>,
+        types: &mut Types,
+    ) -> Vec<TypeId> {
+        let Some(app) = self.application(params, &args, types) else {
+            return args;
+        };
+        let min_count = params.iter().filter(|p| p.default.is_none()).count();
+        if !(min_count <= args.len() && args.len() <= params.len()) {
+            return args;
+        }
+        params
+            .iter()
+            .enumerate()
+            .map(|(index, param)| match args.get(index) {
+                Some(&arg) => arg,
+                None => match param.default {
+                    Some(default) => app.sub(default, &self.kinds, types),
+                    None => self.kinds.any,
+                },
+            })
+            .collect()
+    }
+
+    fn params_of(&self, name: &Name) -> &[Param] {
+        if is_interface(name) {
+            &self.interfaces[name].params
+        } else {
+            &self.classes[&self.normalize(name)].params
+        }
+    }
+
+    fn tapp_subst(&self, name: &Name, args: &[TypeId], types: &mut Types) -> Subst {
+        let params: Vec<Param> = self.params_of(name).to_vec();
+        self.application(&params, args, types).unwrap_or_default()
+    }
+
+    /// `Environment#normalize_type_name?`, with the parameters the name
+    /// declares: `None` where no class, interface or type alias has that name.
+    fn type_params_of(&self, name: &str) -> Option<&[Param]> {
+        let absolute;
+        let name = if name.starts_with("::") {
+            name
+        } else {
+            absolute = format!("::{name}");
+            absolute.as_str()
+        };
+        let (namespace, last) = match name.rfind("::") {
+            Some(index) => (&name[..index], &name[index + 2..]),
+            None => ("", name),
+        };
+        if !(last.starts_with('_') || last.starts_with(|c: char| c.is_ascii_lowercase())) {
+            let normalized = self.aliases.get(name).map_or(name, |n| &**n);
+            return self.classes.get(normalized).map(|entry| &entry.params[..]);
+        }
+        let parent: String = if namespace.is_empty() {
+            String::new()
+        } else {
+            self.aliases
+                .get(namespace)
+                .map_or(namespace.to_string(), |n| n.to_string())
+        };
+        if !parent.is_empty() && !self.classes.contains_key(parent.as_str()) {
+            return None;
+        }
+        let full = format!("{parent}::{last}");
+        if last.starts_with('_') {
+            self.interfaces
+                .get(full.as_str())
+                .map(|entry| &entry.params[..])
+        } else {
+            self.type_aliases
+                .get(full.as_str())
+                .map(|params| &params[..])
+        }
+    }
+
+    pub fn contains_class(&self, name: &str) -> bool {
+        self.classes.contains_key(name)
+    }
+}
+
+// -------------------------------------------------------------- ancestors ----
+
+#[derive(Clone)]
+enum Ancestor {
+    Instance(Name, Vec<TypeId>),
+    Singleton(Name),
+}
+
+#[derive(Default)]
+struct OneAncestors {
+    super_class: Option<Ancestor>,
+    self_types: Vec<(Name, Vec<TypeId>)>,
+    included_modules: Vec<(Name, Vec<TypeId>)>,
+    included_interfaces: Vec<(Name, Vec<TypeId>)>,
+    prepended_modules: Vec<(Name, Vec<TypeId>)>,
+    extended_modules: Vec<(Name, Vec<TypeId>)>,
+    extended_interfaces: Vec<(Name, Vec<TypeId>)>,
+}
+
+struct Ancestors {
+    params: Vec<Symbol>,
+    ancestors: Vec<Ancestor>,
+}
+
+// -------------------------------------------------------- method builder ----
+
+struct MDef {
+    name: Name,
+    originals: Vec<Rc<Member>>,
+    overloads: Vec<Rc<Member>>,
+    accessibilities: Vec<Acc>,
+}
+
+#[derive(Default)]
+struct Methods {
+    order: Vec<Name>,
+    map: HashMap<Name, MDef>,
+}
+
+impl Methods {
+    fn entry(&mut self, name: &Name) -> &mut MDef {
+        if !self.map.contains_key(name) {
+            self.order.push(name.clone());
+            self.map.insert(
+                name.clone(),
+                MDef {
+                    name: name.clone(),
+                    originals: vec![],
+                    overloads: vec![],
+                    accessibilities: vec![],
+                },
+            );
+        }
+        self.map.get_mut(name).unwrap()
+    }
+
+    fn method(&mut self, member: Rc<Member>, accessibility: Acc) {
+        let Member::Def {
+            name, overloading, ..
+        } = &*member
+        else {
+            unreachable!()
+        };
+        let (name, overloading) = (name.clone(), *overloading);
+        let defn = self.entry(&name);
+        if overloading {
+            defn.overloads.push(member);
+        } else {
+            defn.accessibilities.push(accessibility);
+            defn.originals.push(member);
+        }
+    }
+
+    fn attribute(&mut self, member: Rc<Member>, accessibility: Acc, setter: Name) {
+        let Member::Attr {
+            reader,
+            writer,
+            name,
+            ..
+        } = &*member
+        else {
+            unreachable!()
+        };
+        let (reader, writer, name) = (*reader, *writer, name.clone());
+        if reader {
+            let defn = self.entry(&name);
+            defn.accessibilities.push(accessibility);
+            defn.originals.push(member.clone());
+        }
+        if writer {
+            let defn = self.entry(&setter);
+            defn.accessibilities.push(accessibility);
+            defn.originals.push(member);
+        }
+    }
+
+    fn alias(&mut self, member: Rc<Member>) {
+        let Member::Alias { new_name, .. } = &*member else {
+            unreachable!()
+        };
+        let new_name = new_name.clone();
+        self.entry(&new_name).originals.push(member);
+    }
+
+    fn validate(self) -> Res<Methods> {
+        if let Some(name) = self
+            .order
+            .iter()
+            .find(|name| self.map[*name].originals.len() > 1)
+        {
+            return Err(format!("DuplicatedMethodDefinitionError {name}"));
+        }
+        Ok(self)
+    }
+
+    /// The definitions with each alias after the method it names (`TSort`).
+    fn sorted(&self) -> Res<Vec<&MDef>> {
+        fn visit<'a>(
+            methods: &'a Methods,
+            name: &'a Name,
+            state: &mut HashMap<&'a str, u8>,
+            out: &mut Vec<&'a MDef>,
+        ) -> Res<()> {
+            match state.get(&**name) {
+                Some(2) => return Ok(()),
+                Some(1) => return Err(format!("RecursiveAliasDefinitionError {name}")),
+                _ => {}
+            }
+            state.insert(name, 1);
+            let defn = &methods.map[name];
+            if let Some(original) = defn.originals.first() {
+                if let Member::Alias { old_name, .. } = &**original {
+                    if methods.map.contains_key(old_name) {
+                        visit(methods, old_name, state, out)?;
+                    }
+                }
+            }
+            state.insert(name, 2);
+            out.push(defn);
+            Ok(())
+        }
+        let mut out = Vec::with_capacity(self.order.len());
+        let mut state = HashMap::new();
+        for name in &self.order {
+            visit(self, name, &mut state, &mut out)?;
+        }
+        Ok(out)
+    }
+}
+
+// ------------------------------------------------------------ definitions ----
+
+struct TypeDef {
+    ty: TypeId,
+    defined_in: Name,
+    implemented_in: Option<Name>,
+}
+
+struct Method {
+    defs: Vec<TypeDef>,
+    accessibility: Acc,
+    alias_of: Option<Rc<Method>>,
+    alias_member: Option<Name>,
+}
+
+impl Method {
+    fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Method {
+        Method {
+            defs: self
+                .defs
+                .iter()
+                .map(|d| TypeDef {
+                    ty: subst.sub(d.ty, kinds, types),
+                    defined_in: d.defined_in.clone(),
+                    implemented_in: d.implemented_in.clone(),
+                })
+                .collect(),
+            accessibility: self.accessibility,
+            alias_of: self
+                .alias_of
+                .as_ref()
+                .map(|m| Rc::new(m.sub(subst, kinds, types))),
+            alias_member: self.alias_member.clone(),
+        }
+    }
+
+    fn same(a: &Rc<Method>, b: &Rc<Method>) -> bool {
+        Rc::ptr_eq(a, b)
+            || (a.accessibility == b.accessibility
+                && a.alias_member == b.alias_member
+                && a.defs.len() == b.defs.len()
+                && a.defs.iter().zip(&b.defs).all(|(x, y)| {
+                    x.ty == y.ty
+                        && x.defined_in == y.defined_in
+                        && x.implemented_in == y.implemented_in
+                })
+                && match (&a.alias_of, &b.alias_of) {
+                    (None, None) => true,
+                    (Some(x), Some(y)) => Method::same(x, y),
+                    _ => false,
+                })
+    }
+}
+
+#[derive(Clone)]
+struct Variable {
+    ty: TypeId,
+    declared_in: Name,
+}
+
+#[derive(Default)]
+pub struct Definition {
+    methods: HashMap<Name, Rc<Method>>,
+    ivars: HashMap<Name, Variable>,
+    cvars: HashMap<Name, Variable>,
+}
+
+impl Definition {
+    fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Definition {
+        if subst.is_empty() {
+            return self.copy();
+        }
+        let var = |v: &Variable, types: &mut Types| Variable {
+            ty: subst.sub(v.ty, kinds, types),
+            declared_in: v.declared_in.clone(),
+        };
+        Definition {
+            methods: self
+                .methods
+                .iter()
+                .map(|(k, m)| (k.clone(), Rc::new(m.sub(subst, kinds, types))))
+                .collect(),
+            ivars: self
+                .ivars
+                .iter()
+                .map(|(k, v)| (k.clone(), var(v, types)))
+                .collect(),
+            cvars: self
+                .cvars
+                .iter()
+                .map(|(k, v)| (k.clone(), var(v, types)))
+                .collect(),
+        }
+    }
+
+    fn copy(&self) -> Definition {
+        Definition {
+            methods: self.methods.clone(),
+            ivars: self.ivars.clone(),
+            cvars: self.cvars.clone(),
+        }
+    }
+
+    pub fn method_count(&self) -> usize {
+        self.methods.len()
+    }
+
+    /// `Canon.definition` (`rust/scripts/canon.rb`).
+    pub fn render(&self, types: &Types, out: &mut String) {
+        let mut names: Vec<&Name> = self.methods.keys().collect();
+        names.sort();
+        for name in names {
+            let method = &self.methods[name];
+            out.push_str(name);
+            out.push('=');
+            out.push_str(method.accessibility.as_str());
+            out.push('|');
+            out.push_str(method.alias_member.as_deref().unwrap_or("-"));
+            out.push('|');
+            for def in &method.defs {
+                types.canonical(def.ty, out);
+                out.push('@');
+                out.push_str(&def.defined_in);
+                out.push('>');
+                out.push_str(def.implemented_in.as_deref().unwrap_or("-"));
+                out.push(';');
+            }
+            out.push('\n');
+        }
+        for (prefix, vars) in [("IV ", &self.ivars), ("CV ", &self.cvars)] {
+            let mut names: Vec<&Name> = vars.keys().collect();
+            names.sort();
+            for name in names {
+                let var = &vars[name];
+                out.push_str(prefix);
+                out.push_str(name);
+                out.push(':');
+                types.canonical(var.ty, out);
+                out.push('@');
+                out.push_str(&var.declared_in);
+                out.push('\n');
+            }
+        }
+    }
+}
+
+fn negate(variance: Variance) -> Variance {
+    match variance {
+        Variance::Invariant => Variance::Invariant,
+        Variance::Covariant => Variance::Contravariant,
+        Variance::Contravariant => Variance::Covariant,
+    }
+}
+
+const SPECIAL_PRIVATE: [&str; 5] = [
+    "initialize",
+    "initialize_copy",
+    "initialize_clone",
+    "initialize_dup",
+    "respond_to_missing?",
+];
+
+fn special_accessibility(is_instance: bool, name: &str) -> Option<Acc> {
+    (is_instance && SPECIAL_PRIVATE.contains(&name)).then_some(Acc::Private)
+}
+
+pub struct Builder<'a> {
+    env: &'a Entries,
+    types: &'a mut Types,
+    names: Interner,
+    fresh: usize,
+    one_instance: HashMap<Name, Rc<OneAncestors>>,
+    one_singleton: HashMap<Name, Rc<OneAncestors>>,
+    one_interface: HashMap<Name, Rc<OneAncestors>>,
+    instance_ancestors: HashMap<Name, Rc<Ancestors>>,
+    singleton_ancestors: HashMap<Name, Rc<Ancestors>>,
+    interface_ancestors: HashMap<Name, Rc<Ancestors>>,
+    instance_methods: HashMap<Name, Rc<Methods>>,
+    singleton_methods: HashMap<Name, Rc<Methods>>,
+    interface_methods: HashMap<Name, Rc<Methods>>,
+    instance_cache: HashMap<Name, Rc<Definition>>,
+    singleton0_cache: HashMap<Name, Rc<Definition>>,
+    singleton_cache: HashMap<Name, Rc<Definition>>,
+    interface_cache: HashMap<Name, Rc<Definition>>,
+}
+
+impl<'a> Builder<'a> {
+    pub fn new(env: &'a Entries, types: &'a mut Types) -> Builder<'a> {
+        Builder {
+            env,
+            types,
+            names: Interner(HashMap::new()),
+            fresh: 0,
+            one_instance: HashMap::new(),
+            one_singleton: HashMap::new(),
+            one_interface: HashMap::new(),
+            instance_ancestors: HashMap::new(),
+            singleton_ancestors: HashMap::new(),
+            interface_ancestors: HashMap::new(),
+            instance_methods: HashMap::new(),
+            singleton_methods: HashMap::new(),
+            interface_methods: HashMap::new(),
+            instance_cache: HashMap::new(),
+            singleton0_cache: HashMap::new(),
+            singleton_cache: HashMap::new(),
+            interface_cache: HashMap::new(),
+        }
+    }
+
+    pub fn types(&self) -> &Types {
+        self.types
+    }
+
+    fn sub(&mut self, subst: &Subst, ty: TypeId) -> TypeId {
+        subst.sub(ty, &self.env.kinds, self.types)
+    }
+
+    fn plus(&self, a: &Subst, b: &Subst) -> Subst {
+        a.plus(b, &self.env.kinds, self.types)
+    }
+
+    // ---- ancestors
+
+    fn mixins(&mut self, entry: &ClassEntry, one: &mut OneAncestors, instance_side: bool) {
+        let env = self.env;
+        for decl in &entry.decls {
+            let align = env.align_params(entry, decl, self.types);
+            for mixin in &decl.mixins {
+                let aligned: Vec<TypeId> = match &align {
+                    Some(subst) if mixin.op != MixinOp::Extend => mixin
+                        .args
+                        .iter()
+                        .map(|&arg| subst.sub(arg, &env.kinds, self.types))
+                        .collect(),
+                    _ => mixin.args.clone(),
+                };
+                match (mixin.op, instance_side) {
+                    (MixinOp::Include, true) => {
+                        if is_interface(&mixin.target) {
+                            let args = env.normalize_args(
+                                &env.interfaces[&mixin.target].params,
+                                aligned,
+                                self.types,
+                            );
+                            one.included_interfaces.push((mixin.target.clone(), args));
+                        } else {
+                            let args = env.normalize_args(
+                                env.params_of(&mixin.target),
+                                aligned,
+                                self.types,
+                            );
+                            one.included_modules
+                                .push((env.normalize(&mixin.target), args));
+                        }
+                    }
+                    (MixinOp::Prepend, true) => {
+                        let name = env.normalize(&mixin.target);
+                        let args =
+                            env.normalize_args(&env.classes[&name].params, aligned, self.types);
+                        one.prepended_modules.push((name, args));
+                    }
+                    (MixinOp::Extend, false) => {
+                        if is_interface(&mixin.target) {
+                            let args = env.normalize_args(
+                                &env.interfaces[&mixin.target].params,
+                                aligned,
+                                self.types,
+                            );
+                            one.extended_interfaces.push((mixin.target.clone(), args));
+                        } else {
+                            let args = env.normalize_args(
+                                env.params_of(&mixin.target),
+                                aligned,
+                                self.types,
+                            );
+                            one.extended_modules
+                                .push((env.normalize(&mixin.target), args));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    fn primary_decl(entry: &ClassEntry) -> &DeclEntry {
+        entry
+            .decls
+            .iter()
+            .find(|decl| decl.super_class.is_some())
+            .unwrap_or(&entry.decls[0])
+    }
+
+    fn one_instance_ancestors(&mut self, type_name: &Name) -> Rc<OneAncestors> {
+        let env = self.env;
+        let name = env.normalize(type_name);
+        if let Some(found) = self.one_instance.get(&name) {
+            return found.clone();
+        }
+        let entry = &env.classes[&name];
+        let mut one = OneAncestors::default();
+        if entry.is_class {
+            if name != env.basic_object {
+                let primary = Builder::primary_decl(entry);
+                let (super_name, super_args) = match &primary.super_class {
+                    Some((super_name, args)) => (super_name.clone(), args.clone()),
+                    None => (env.object.clone(), vec![]),
+                };
+                let super_name = env.normalize(&super_name);
+                let super_args =
+                    env.normalize_args(&env.classes[&super_name].params, super_args, self.types);
+                one.super_class = Some(Ancestor::Instance(super_name, super_args));
+            }
+        } else if entry.self_types.is_empty() {
+            one.self_types.push((env.object.clone(), vec![]));
+        } else {
+            for (target, args) in &entry.self_types {
+                if is_interface(target) {
+                    let args = env.normalize_args(
+                        &env.interfaces[target].params,
+                        args.clone(),
+                        self.types,
+                    );
+                    one.self_types.push((target.clone(), args));
+                } else {
+                    let target = env.normalize(target);
+                    let args =
+                        env.normalize_args(&env.classes[&target].params, args.clone(), self.types);
+                    one.self_types.push((target, args));
+                }
+            }
+        }
+        self.mixins(entry, &mut one, true);
+        let one = Rc::new(one);
+        self.one_instance.insert(name, one.clone());
+        one
+    }
+
+    fn one_singleton_ancestors(&mut self, type_name: &Name) -> Rc<OneAncestors> {
+        let env = self.env;
+        let name = env.normalize(type_name);
+        if let Some(found) = self.one_singleton.get(&name) {
+            return found.clone();
+        }
+        let entry = &env.classes[&name];
+        let super_class = Some(if entry.is_class {
+            if name != env.basic_object {
+                let primary = Builder::primary_decl(entry);
+                let super_name = primary
+                    .super_class
+                    .as_ref()
+                    .map_or_else(|| env.object.clone(), |(super_name, _)| super_name.clone());
+                Ancestor::Singleton(env.normalize(&super_name))
+            } else {
+                Ancestor::Instance(env.class.clone(), vec![])
+            }
+        } else {
+            Ancestor::Instance(env.module.clone(), vec![])
+        });
+        let mut one = OneAncestors {
+            super_class,
+            ..OneAncestors::default()
+        };
+        self.mixins(entry, &mut one, false);
+        let one = Rc::new(one);
+        self.one_singleton.insert(name, one.clone());
+        one
+    }
+
+    fn one_interface_ancestors(&mut self, type_name: &Name) -> Rc<OneAncestors> {
+        let env = self.env;
+        if let Some(found) = self.one_interface.get(type_name) {
+            return found.clone();
+        }
+        let mut one = OneAncestors::default();
+        for (target, args) in &env.interfaces[type_name].includes {
+            let args = env.normalize_args(&env.interfaces[target].params, args.clone(), self.types);
+            one.included_interfaces.push((target.clone(), args));
+        }
+        let one = Rc::new(one);
+        self.one_interface.insert(type_name.clone(), one.clone());
+        one
+    }
+
+    fn apply(&mut self, ancestors: &Ancestors, args: &[TypeId]) -> Vec<Ancestor> {
+        let subst = Subst::build(&ancestors.params, args);
+        ancestors
+            .ancestors
+            .iter()
+            .map(|ancestor| match ancestor {
+                Ancestor::Instance(name, ancestor_args) if !ancestor_args.is_empty() => {
+                    Ancestor::Instance(
+                        name.clone(),
+                        ancestor_args
+                            .iter()
+                            .map(|&arg| self.sub(&subst, arg))
+                            .collect(),
+                    )
+                }
+                other => other.clone(),
+            })
+            .collect()
+    }
+
+    fn instance_ancestors(&mut self, type_name: &Name) -> Rc<Ancestors> {
+        if let Some(found) = self.instance_ancestors.get(type_name) {
+            return found.clone();
+        }
+        let env = self.env;
+        let entry = &env.classes[type_name];
+        let params: Vec<Symbol> = entry.params.iter().map(|p| p.name).collect();
+        let one = self.one_instance_ancestors(type_name);
+        let mut ancestors: Vec<Ancestor> = Vec::new();
+        if entry.is_class {
+            if let Some(Ancestor::Instance(super_name, super_args)) = &one.super_class {
+                let inherited = self.instance_ancestors(super_name);
+                let applied = self.apply(&inherited, super_args);
+                ancestors.splice(0..0, applied);
+            }
+        }
+        for (name, _) in &one.self_types {
+            if !is_interface(name) {
+                self.instance_ancestors(name);
+            }
+        }
+        for (name, args) in &one.included_modules {
+            let included = self.instance_ancestors(name);
+            let applied = self.apply(&included, args);
+            ancestors.splice(0..0, applied);
+        }
+        let variables = env.variables(&entry.params, self.types);
+        ancestors.insert(0, Ancestor::Instance(type_name.clone(), variables));
+        for (name, args) in &one.prepended_modules {
+            let prepended = self.instance_ancestors(name);
+            let applied = self.apply(&prepended, args);
+            ancestors.splice(0..0, applied);
+        }
+        let result = Rc::new(Ancestors { params, ancestors });
+        self.instance_ancestors
+            .insert(type_name.clone(), result.clone());
+        result
+    }
+
+    fn interface_ancestors(&mut self, type_name: &Name) -> Rc<Ancestors> {
+        if let Some(found) = self.interface_ancestors.get(type_name) {
+            return found.clone();
+        }
+        let env = self.env;
+        let params: Vec<Symbol> = env.interfaces[type_name]
+            .params
+            .iter()
+            .map(|p| p.name)
+            .collect();
+        let one = self.one_interface_ancestors(type_name);
+        let mut ancestors: Vec<Ancestor> = Vec::new();
+        for (name, args) in &one.included_interfaces {
+            let included = self.interface_ancestors(name);
+            let applied = self.apply(&included, args);
+            ancestors.splice(0..0, applied);
+        }
+        let variables = env.variables(&env.interfaces[type_name].params, self.types);
+        ancestors.insert(0, Ancestor::Instance(type_name.clone(), variables));
+        let result = Rc::new(Ancestors { params, ancestors });
+        self.interface_ancestors
+            .insert(type_name.clone(), result.clone());
+        result
+    }
+
+    fn singleton_ancestors(&mut self, type_name: &Name) -> Rc<Ancestors> {
+        if let Some(found) = self.singleton_ancestors.get(type_name) {
+            return found.clone();
+        }
+        let one = self.one_singleton_ancestors(type_name);
+        let mut ancestors: Vec<Ancestor> = Vec::new();
+        match &one.super_class {
+            Some(Ancestor::Instance(super_name, super_args)) => {
+                let inherited = self.instance_ancestors(super_name);
+                let applied = self.apply(&inherited, super_args);
+                ancestors.splice(0..0, applied);
+            }
+            Some(Ancestor::Singleton(super_name)) => {
+                let inherited = self.singleton_ancestors(super_name).ancestors.clone();
+                ancestors.splice(0..0, inherited);
+            }
+            None => {}
+        }
+        for (name, args) in &one.extended_modules {
+            let extended = self.instance_ancestors(name);
+            let applied = self.apply(&extended, args);
+            ancestors.splice(0..0, applied);
+        }
+        ancestors.insert(0, Ancestor::Singleton(type_name.clone()));
+        let result = Rc::new(Ancestors {
+            params: vec![],
+            ancestors,
+        });
+        self.singleton_ancestors
+            .insert(type_name.clone(), result.clone());
+        result
+    }
+
+    // ---- type parameter validation (`VarianceCalculator`)
+
+    fn variance_of(
+        &self,
+        ty: TypeId,
+        context: Variance,
+        result: &mut Vec<(Symbol, Option<Variance>)>,
+    ) -> Res<()> {
+        let types = &*self.types;
+        let node = types.node(ty);
+        let kind = types.text(node.kind);
+        match kind {
+            "Variable" => {
+                if let Some(slot) = result.iter_mut().find(|(name, _)| *name == node.atom) {
+                    slot.1 = Some(match (slot.1, context) {
+                        (_, Variance::Invariant) => Variance::Invariant,
+                        (None, other) => other,
+                        (Some(current), other) if current == other => current,
+                        _ => Variance::Invariant,
+                    });
+                }
+                Ok(())
+            }
+            "ClassInstance" | "Interface" | "Alias" => {
+                let name = types.text(node.atom);
+                let params = self
+                    .env
+                    .type_params_of(name)
+                    .ok_or_else(|| format!("NoTypeFoundError {name}"))?
+                    .to_vec();
+                for (index, &arg) in node.kids.iter().enumerate() {
+                    if let Some(param) = params.get(index) {
+                        let inner = match param.variance {
+                            Variance::Invariant => Variance::Invariant,
+                            Variance::Covariant => context,
+                            Variance::Contravariant => negate(context),
+                        };
+                        self.variance_of(arg, inner, result)?;
+                    }
+                }
+                Ok(())
+            }
+            "Proc" => self.variance_of_function(node.kids[0], context, result),
+            _ => {
+                for &kid in node.kids.iter() {
+                    self.variance_of(kid, context, result)?;
+                }
+                Ok(())
+            }
+        }
+    }
+
+    fn variance_of_function(
+        &self,
+        function: TypeId,
+        context: Variance,
+        result: &mut Vec<(Symbol, Option<Variance>)>,
+    ) -> Res<()> {
+        let kids = self.types.node(function).kids.to_vec();
+        let (ret, params) = kids.split_last().expect("a function returns");
+        for &param in params {
+            self.variance_of(param, negate(context), result)?;
+        }
+        self.variance_of(*ret, context, result)
+    }
+
+    fn validate_params(
+        types: &Types,
+        params: &[Param],
+        result: &[(Symbol, Option<Variance>)],
+    ) -> Res<()> {
+        for param in params.iter().filter(|p| !p.unchecked) {
+            let variance = result
+                .iter()
+                .find(|(name, _)| *name == param.name)
+                .map(|(_, v)| *v);
+            let compatible = match variance {
+                Some(None) => true,
+                _ if param.variance == Variance::Invariant => true,
+                Some(Some(found)) => found == param.variance,
+                None => false,
+            };
+            if !compatible {
+                return Err(format!(
+                    "InvalidVarianceAnnotationError {}",
+                    types.text(param.name)
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_type_params(
+        &mut self,
+        params: &[Param],
+        one: &OneAncestors,
+        methods: &Methods,
+    ) -> Res<()> {
+        let variables: Vec<Symbol> = params.iter().map(|p| p.name).collect();
+        let fresh = || {
+            variables
+                .iter()
+                .map(|&name| (name, None))
+                .collect::<Vec<_>>()
+        };
+        let mut inherited: Vec<(Name, Vec<TypeId>)> = Vec::new();
+        if let Some(Ancestor::Instance(name, args)) = &one.super_class {
+            inherited.push((name.clone(), args.clone()));
+        }
+        for list in [
+            &one.self_types,
+            &one.included_modules,
+            &one.included_interfaces,
+            &one.prepended_modules,
+            &one.extended_modules,
+            &one.extended_interfaces,
+        ] {
+            inherited.extend(list.iter().cloned());
+        }
+        for (name, args) in &inherited {
+            let mut result = fresh();
+            let params_of = self
+                .env
+                .type_params_of(name)
+                .ok_or_else(|| format!("NoTypeFoundError {name}"))?
+                .to_vec();
+            for (index, &arg) in args.iter().enumerate() {
+                if let Some(param) = params_of.get(index) {
+                    let inner = param.variance;
+                    self.variance_of(arg, inner, &mut result)?;
+                }
+            }
+            Self::validate_params(self.types, params, &result)?;
+        }
+        let initialize = &self.env.initialize_name;
+        for mdef in methods.sorted()? {
+            if &mdef.name == initialize {
+                continue;
+            }
+            let method_types: Vec<TypeId> = match mdef.originals.first().map(|m| &**m) {
+                Some(Member::Def { overloads, .. }) => overloads.clone(),
+                Some(Member::Attr { ty, .. }) => {
+                    let setter = mdef.name.ends_with('=');
+                    let attr_name = if setter {
+                        mdef.name[..mdef.name.len() - 1].to_string()
+                    } else {
+                        mdef.name.to_string()
+                    };
+                    vec![self.attr_method_type(&attr_name, setter, *ty)]
+                }
+                _ => continue,
+            };
+            for method_type in method_types {
+                let bound = bound_names(self.types, method_type);
+                let count = bound.len();
+                let kids = self.types.node(method_type).kids.to_vec();
+                let mut merged: Vec<Param> = params
+                    .iter()
+                    .filter(|p| !bound.contains(&p.name))
+                    .cloned()
+                    .collect();
+                for &param in &kids[..count] {
+                    merged.push(param_of(self.types, param));
+                }
+                let mut result = fresh();
+                self.variance_of_function(kids[count], Variance::Covariant, &mut result)?;
+                if let Some(&block) = kids.get(count + 1) {
+                    let block_function = self.types.node(block).kids[0];
+                    self.variance_of_function(
+                        block_function,
+                        Variance::Contravariant,
+                        &mut result,
+                    )?;
+                }
+                Self::validate_params(self.types, &merged, &result)?;
+            }
+        }
+        Ok(())
+    }
+
+    // ---- method builder
+
+    fn setter(&mut self, name: &Name) -> Name {
+        self.names.get(&format!("{name}="))
+    }
+
+    fn build_instance_methods(&mut self, type_name: &Name) -> Res<Rc<Methods>> {
+        if let Some(found) = self.instance_methods.get(type_name) {
+            return Ok(found.clone());
+        }
+        let env = self.env;
+        let entry = &env.classes[type_name];
+        let mut methods = Methods::default();
+        for decl in &entry.decls {
+            let align = env.align_params(entry, decl, self.types);
+            let mut accessibility = Acc::Public;
+            for member in &decl.members {
+                match &**member {
+                    Member::Visibility(acc) => accessibility = *acc,
+                    Member::Def {
+                        kind,
+                        name,
+                        visibility,
+                        overloading,
+                        overloads,
+                    } => {
+                        let member = match &align {
+                            Some(subst) => Rc::new(Member::Def {
+                                kind: *kind,
+                                name: name.clone(),
+                                visibility: *visibility,
+                                overloading: *overloading,
+                                overloads: overloads.iter().map(|&o| self.sub(subst, o)).collect(),
+                            }),
+                            None => member.clone(),
+                        };
+                        match kind {
+                            MethodKind::Instance => {
+                                methods.method(member, visibility.unwrap_or(accessibility))
+                            }
+                            MethodKind::SingletonInstance => methods.method(member, Acc::Private),
+                            MethodKind::Singleton => {}
+                        }
+                    }
+                    Member::Attr {
+                        instance: true,
+                        reader,
+                        writer,
+                        name,
+                        ivar,
+                        visibility,
+                        ty,
+                    } => {
+                        let setter = self.setter(name);
+                        let member = match &align {
+                            Some(subst) => Rc::new(Member::Attr {
+                                reader: *reader,
+                                writer: *writer,
+                                instance: true,
+                                name: name.clone(),
+                                ivar: match ivar {
+                                    Ivar::Default => Ivar::Default,
+                                    Ivar::None => Ivar::None,
+                                    Ivar::Named(n) => Ivar::Named(n.clone()),
+                                },
+                                visibility: *visibility,
+                                ty: self.sub(subst, *ty),
+                            }),
+                            None => member.clone(),
+                        };
+                        methods.attribute(member, visibility.unwrap_or(accessibility), setter);
+                    }
+                    Member::Alias { instance: true, .. } => methods.alias(member.clone()),
+                    _ => {}
+                }
+            }
+        }
+        let methods = Rc::new(methods.validate()?);
+        self.instance_methods
+            .insert(type_name.clone(), methods.clone());
+        Ok(methods)
+    }
+
+    fn build_singleton_methods(&mut self, type_name: &Name) -> Res<Rc<Methods>> {
+        if let Some(found) = self.singleton_methods.get(type_name) {
+            return Ok(found.clone());
+        }
+        let entry = &self.env.classes[type_name];
+        let mut methods = Methods::default();
+        for decl in &entry.decls {
+            for member in &decl.members {
+                match &**member {
+                    Member::Def {
+                        kind: MethodKind::Singleton | MethodKind::SingletonInstance,
+                        visibility,
+                        ..
+                    } => methods.method(member.clone(), visibility.unwrap_or(Acc::Public)),
+                    Member::Attr {
+                        instance: false,
+                        visibility,
+                        name,
+                        ..
+                    } => {
+                        let setter = self.setter(name);
+                        methods.attribute(
+                            member.clone(),
+                            visibility.unwrap_or(Acc::Public),
+                            setter,
+                        );
+                    }
+                    Member::Alias {
+                        instance: false, ..
+                    } => methods.alias(member.clone()),
+                    _ => {}
+                }
+            }
+        }
+        let methods = Rc::new(methods.validate()?);
+        self.singleton_methods
+            .insert(type_name.clone(), methods.clone());
+        Ok(methods)
+    }
+
+    fn build_interface_methods(&mut self, type_name: &Name) -> Res<Rc<Methods>> {
+        if let Some(found) = self.interface_methods.get(type_name) {
+            return Ok(found.clone());
+        }
+        let mut methods = Methods::default();
+        for member in &self.env.interfaces[type_name].members {
+            match &**member {
+                Member::Def { .. } => methods.method(member.clone(), Acc::Public),
+                Member::Alias { .. } => methods.alias(member.clone()),
+                _ => {}
+            }
+        }
+        let methods = Rc::new(methods.validate()?);
+        self.interface_methods
+            .insert(type_name.clone(), methods.clone());
+        Ok(methods)
+    }
+
+    // ---- definitions
+
+    fn intern(&mut self, kind: &str, atom: &str, kids: &[TypeId]) -> TypeId {
+        let (kind, atom) = (self.types.symbol(kind), self.types.symbol(atom));
+        self.types.intern(kind, atom, kids)
+    }
+
+    fn attr_method_type(&mut self, name: &str, setter: bool, attr_type: TypeId) -> TypeId {
+        let function = if setter {
+            self.intern(
+                "Function",
+                &format!("1|0|0|0|||0|{name}"),
+                &[attr_type, attr_type],
+            )
+        } else {
+            self.intern("Function", "0|0|0|0|||0|", &[attr_type])
+        };
+        self.intern("MethodType", "|0", &[function])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn define_method(
+        &mut self,
+        methods: &mut HashMap<Name, Rc<Method>>,
+        definition: &Definition,
+        mdef: &MDef,
+        subst: &Subst,
+        self_type_methods: Option<&HashMap<Name, Rc<Method>>>,
+        defined_in: &Name,
+        implemented_in: Option<&Name>,
+    ) -> Res<()> {
+        let name = &mdef.name;
+        let existing = methods
+            .get(name)
+            .or_else(|| definition.methods.get(name))
+            .cloned();
+        let mut method = match mdef.originals.first().map(|m| &**m) {
+            Some(Member::Alias {
+                instance,
+                new_name,
+                old_name,
+            }) => {
+                let original = methods
+                    .get(old_name)
+                    .or_else(|| definition.methods.get(old_name))
+                    .or_else(|| self_type_methods.and_then(|m| m.get(old_name)))
+                    .cloned()
+                    .ok_or_else(|| format!("UnknownMethodAliasError {old_name}"))?;
+                Method {
+                    defs: original
+                        .defs
+                        .iter()
+                        .map(|d| TypeDef {
+                            ty: d.ty,
+                            defined_in: defined_in.clone(),
+                            implemented_in: implemented_in.cloned(),
+                        })
+                        .collect(),
+                    accessibility: special_accessibility(*instance, new_name)
+                        .unwrap_or(original.accessibility),
+                    alias_of: Some(original.clone()),
+                    alias_member: Some(old_name.clone()),
+                }
+            }
+            Some(Member::Def {
+                kind,
+                visibility,
+                overloads,
+                ..
+            }) => {
+                if methods.contains_key(name) {
+                    return Err(format!("DuplicatedMethodDefinitionError {name}"));
+                }
+                let is_instance =
+                    matches!(kind, MethodKind::Instance | MethodKind::SingletonInstance);
+                let defs = overloads
+                    .iter()
+                    .map(|&o| TypeDef {
+                        ty: self.sub(subst, o),
+                        defined_in: defined_in.clone(),
+                        implemented_in: implemented_in.cloned(),
+                    })
+                    .collect();
+                Method {
+                    defs,
+                    accessibility: visibility
+                        .or(special_accessibility(is_instance, name))
+                        .unwrap_or(mdef.accessibilities[0]),
+                    alias_of: None,
+                    alias_member: None,
+                }
+            }
+            Some(Member::Attr {
+                instance,
+                visibility,
+                ty,
+                ..
+            }) => {
+                if methods.contains_key(name) {
+                    return Err(format!("DuplicatedMethodDefinitionError {name}"));
+                }
+                let attr_type = self.sub(subst, *ty);
+                let setter = name.ends_with('=');
+                let attr_name = if setter {
+                    &name[..name.len() - 1]
+                } else {
+                    &name[..]
+                };
+                let method_type = self.attr_method_type(attr_name, setter, attr_type);
+                Method {
+                    defs: vec![TypeDef {
+                        ty: method_type,
+                        defined_in: defined_in.clone(),
+                        implemented_in: implemented_in.cloned(),
+                    }],
+                    accessibility: visibility
+                        .or(special_accessibility(*instance, name))
+                        .unwrap_or(mdef.accessibilities[0]),
+                    alias_of: None,
+                    alias_member: None,
+                }
+            }
+            None => {
+                let existing =
+                    existing.ok_or_else(|| format!("InvalidOverloadMethodError {name}"))?;
+                Method {
+                    defs: existing
+                        .defs
+                        .iter()
+                        .map(|d| TypeDef {
+                            ty: d.ty,
+                            defined_in: d.defined_in.clone(),
+                            implemented_in: implemented_in.cloned(),
+                        })
+                        .collect(),
+                    accessibility: existing.accessibility,
+                    alias_of: existing.alias_of.clone(),
+                    alias_member: None,
+                }
+            }
+            Some(_) => unreachable!(),
+        };
+        for overloading in &mdef.overloads {
+            let Member::Def { overloads, .. } = &**overloading else {
+                unreachable!()
+            };
+            for &overload in overloads.iter().rev() {
+                let ty = self.sub(subst, overload);
+                method.defs.insert(
+                    0,
+                    TypeDef {
+                        ty,
+                        defined_in: defined_in.clone(),
+                        implemented_in: implemented_in.cloned(),
+                    },
+                );
+            }
+        }
+        methods.insert(name.clone(), Rc::new(method));
+        Ok(())
+    }
+
+    fn interface_ancestors_with_sources(
+        &mut self,
+        interfaces: &[(Name, Vec<TypeId>)],
+    ) -> Vec<(Name, Vec<TypeId>)> {
+        let mut all = Vec::new();
+        for (name, args) in interfaces {
+            all.push((name.clone(), args.clone()));
+            for ancestor in self.interface_ancestors(name).ancestors.iter().skip(1) {
+                if let Ancestor::Instance(n, a) = ancestor {
+                    all.push((n.clone(), a.clone()));
+                }
+            }
+        }
+        all
+    }
+
+    fn import_methods(
+        &mut self,
+        definition: &mut Definition,
+        module_name: &Name,
+        module_methods: &Methods,
+        interfaces: &[(Name, Vec<TypeId>)],
+        subst: &Subst,
+        self_type_methods: Option<&HashMap<Name, Rc<Method>>>,
+    ) -> Res<()> {
+        let mut new_methods: HashMap<Name, Rc<Method>> = HashMap::new();
+        let mut seen: HashSet<Name> = HashSet::new();
+        for (iface, args) in interfaces {
+            let methods = self.build_interface_methods(iface)?;
+            let subst_ = if args.is_empty() {
+                subst.clone()
+            } else {
+                let params: Vec<Param> = self.env.interfaces[iface].params.clone();
+                match self.env.application(&params, args, self.types) {
+                    Some(s) => self.plus(subst, &s),
+                    None => subst.clone(),
+                }
+            };
+            for mdef in methods.sorted()? {
+                if !seen.insert(mdef.name.clone()) {
+                    return Err(format!(
+                        "DuplicatedInterfaceMethodDefinitionError {}",
+                        mdef.name
+                    ));
+                }
+                self.define_method(
+                    &mut new_methods,
+                    definition,
+                    mdef,
+                    &subst_,
+                    None,
+                    iface,
+                    Some(module_name),
+                )?;
+            }
+        }
+        let implemented_in = if is_interface(module_name) {
+            None
+        } else {
+            Some(module_name)
+        };
+        for mdef in module_methods.sorted()? {
+            self.define_method(
+                &mut new_methods,
+                definition,
+                mdef,
+                subst,
+                self_type_methods,
+                module_name,
+                implemented_in,
+            )?;
+        }
+        definition.methods.extend(new_methods);
+        Ok(())
+    }
+
+    fn define_interface(
+        &mut self,
+        definition: &mut Definition,
+        type_name: &Name,
+        subst: &Subst,
+    ) -> Res<()> {
+        let included: Vec<(Name, Vec<TypeId>)> = self
+            .interface_ancestors(type_name)
+            .ancestors
+            .iter()
+            .skip(1)
+            .filter_map(|a| {
+                if let Ancestor::Instance(n, args) = a {
+                    Some((n.clone(), args.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let methods = self.build_interface_methods(type_name)?;
+        self.import_methods(definition, type_name, &methods, &included, subst, None)
+    }
+
+    fn define_instance(
+        &mut self,
+        definition: &mut Definition,
+        type_name: &Name,
+        subst: &Subst,
+        define_class_vars: bool,
+    ) -> Res<()> {
+        let env = self.env;
+        let one = self.one_instance_ancestors(type_name);
+        let methods = self.build_instance_methods(type_name)?;
+        let mut self_type_methods: HashMap<Name, Rc<Method>> = HashMap::new();
+        for (name, args) in &one.self_types {
+            let defn = if is_interface(name) {
+                self.build_interface(name)?
+            } else {
+                self.build_instance(name)?
+            };
+            let tapp = env.tapp_subst(name, args, self.types);
+            let s = self.plus(subst, &tapp);
+            for (method_name, method) in &defn.methods {
+                let substituted = method.sub(&s, &env.kinds, self.types);
+                self_type_methods.insert(method_name.clone(), Rc::new(substituted));
+            }
+        }
+        for (name, args) in &one.included_modules {
+            let tapp = env.tapp_subst(name, args, self.types);
+            let s = self.plus(subst, &tapp);
+            self.define_instance(definition, name, &s, define_class_vars)?;
+        }
+        let interfaces = self.interface_ancestors_with_sources(&one.included_interfaces);
+        self.import_methods(
+            definition,
+            type_name,
+            &methods,
+            &interfaces,
+            subst,
+            Some(&self_type_methods),
+        )?;
+        for (name, args) in &one.prepended_modules {
+            let tapp = env.tapp_subst(name, args, self.types);
+            let s = self.plus(subst, &tapp);
+            self.define_instance(definition, name, &s, define_class_vars)?;
+        }
+        let entry = &env.classes[type_name];
+        for decl in &entry.decls {
+            let subst_ = match env.align_params(entry, decl, self.types) {
+                Some(align) => self.plus(subst, &align),
+                None => subst.clone(),
+            };
+            for member in &decl.members {
+                match &**member {
+                    Member::Attr {
+                        instance: true,
+                        name,
+                        ivar,
+                        ty,
+                        ..
+                    } => {
+                        let ivar_name = match ivar {
+                            Ivar::None => None,
+                            Ivar::Named(n) => Some(n.clone()),
+                            Ivar::Default => Some(self.names.get(&format!("@{name}"))),
+                        };
+                        if let Some(ivar_name) = ivar_name {
+                            let ty = self.sub(&subst_, *ty);
+                            definition.ivars.insert(
+                                ivar_name,
+                                Variable {
+                                    ty,
+                                    declared_in: type_name.clone(),
+                                },
+                            );
+                        }
+                    }
+                    Member::InstanceVariable(name, ty) => {
+                        let ty = self.sub(&subst_, *ty);
+                        definition.ivars.insert(
+                            name.clone(),
+                            Variable {
+                                ty,
+                                declared_in: type_name.clone(),
+                            },
+                        );
+                    }
+                    Member::ClassVariable(name, ty) if define_class_vars => {
+                        definition.cvars.insert(
+                            name.clone(),
+                            Variable {
+                                ty: *ty,
+                                declared_in: type_name.clone(),
+                            },
+                        );
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn build_instance(&mut self, type_name: &Name) -> Res<Rc<Definition>> {
+        let env = self.env;
+        let type_name = env.normalize(type_name);
+        if let Some(found) = self.instance_cache.get(&type_name) {
+            return Ok(found.clone());
+        }
+        self.instance_ancestors(&type_name);
+        let entry = &env.classes[&type_name];
+        let one = self.one_instance_ancestors(&type_name);
+        let methods = self.build_instance_methods(&type_name)?;
+        self.validate_type_params(&entry.params, &one, &methods)?;
+        let mut definition = Definition::default();
+        if entry.is_class {
+            if let Some(Ancestor::Instance(super_name, super_args)) = &one.super_class {
+                let defn = self.build_instance(super_name)?;
+                let defn = if super_args.is_empty() {
+                    defn.copy()
+                } else {
+                    let tapp = env.tapp_subst(super_name, super_args, self.types);
+                    defn.sub(&tapp, &env.kinds, self.types)
+                };
+                definition.methods.extend(defn.methods);
+                definition.ivars.extend(defn.ivars);
+                definition.cvars.extend(defn.cvars);
+            }
+        } else {
+            for (name, args) in &one.self_types {
+                let subst = env.tapp_subst(name, args, self.types);
+                if is_interface(name) {
+                    self.define_interface(&mut definition, name, &subst)?;
+                } else {
+                    self.define_instance(&mut definition, name, &subst, true)?;
+                }
+            }
+        }
+        self.define_instance(&mut definition, &type_name, &Subst::default(), true)?;
+        let definition = Rc::new(definition);
+        self.instance_cache.insert(type_name, definition.clone());
+        Ok(definition)
+    }
+
+    fn build_singleton0(&mut self, type_name: &Name) -> Res<Rc<Definition>> {
+        if let Some(found) = self.singleton0_cache.get(type_name) {
+            return Ok(found.clone());
+        }
+        let env = self.env;
+        self.singleton_ancestors(type_name);
+        let one = self.one_singleton_ancestors(type_name);
+        let methods = self.build_singleton_methods(type_name)?;
+        let mut definition = Definition::default();
+        if let Some(super_class) = &one.super_class {
+            let defn = match super_class {
+                Ancestor::Instance(name, _) => self.build_instance(name)?,
+                Ancestor::Singleton(name) => self.build_singleton0(name)?,
+            };
+            definition
+                .methods
+                .extend(defn.methods.iter().map(|(k, v)| (k.clone(), v.clone())));
+            definition
+                .ivars
+                .extend(defn.ivars.iter().map(|(k, v)| (k.clone(), v.clone())));
+        }
+        for (name, args) in &one.extended_modules {
+            let tapp = env.tapp_subst(name, args, self.types);
+            self.define_instance(&mut definition, name, &tapp, false)?;
+        }
+        let interfaces = self.interface_ancestors_with_sources(&one.extended_interfaces);
+        self.import_methods(
+            &mut definition,
+            type_name,
+            &methods,
+            &interfaces,
+            &Subst::default(),
+            None,
+        )?;
+        let entry = &env.classes[type_name];
+        for decl in &entry.decls {
+            for member in &decl.members {
+                match &**member {
+                    Member::Attr {
+                        instance: false,
+                        name,
+                        ivar,
+                        ty,
+                        ..
+                    } => {
+                        let ivar_name = match ivar {
+                            Ivar::None => None,
+                            Ivar::Named(n) => Some(n.clone()),
+                            Ivar::Default => Some(self.names.get(&format!("@{name}"))),
+                        };
+                        if let Some(ivar_name) = ivar_name {
+                            definition.ivars.insert(
+                                ivar_name,
+                                Variable {
+                                    ty: *ty,
+                                    declared_in: type_name.clone(),
+                                },
+                            );
+                        }
+                    }
+                    Member::ClassInstanceVariable(name, ty) => {
+                        definition.ivars.insert(
+                            name.clone(),
+                            Variable {
+                                ty: *ty,
+                                declared_in: type_name.clone(),
+                            },
+                        );
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let instance = self.build_instance(type_name)?;
+        definition.cvars = instance.cvars.clone();
+        let definition = Rc::new(definition);
+        self.singleton0_cache
+            .insert(type_name.clone(), definition.clone());
+        Ok(definition)
+    }
+
+    /// `initialize`'s method type as the `new` RBS types for a class.
+    fn typed_new_type(&mut self, entry_name: &Name, method_type: TypeId) -> TypeId {
+        let env = self.env;
+        let kinds = &env.kinds;
+        let entry = &env.classes[entry_name];
+        let class_params: Vec<Symbol> = entry.params.iter().map(|p| p.name).collect();
+        let atom = self
+            .types
+            .text(self.types.node(method_type).atom)
+            .to_string();
+        let (names_part, block_part) = atom.split_once('|').unwrap_or(("", "0"));
+        let method_params: Vec<String> = names_part
+            .split(',')
+            .filter(|n| !n.is_empty())
+            .map(String::from)
+            .collect();
+        let all_kids: Vec<TypeId> = self.types.node(method_type).kids.to_vec();
+        let count = method_params.len();
+        let mut param_nodes: Vec<TypeId> = all_kids[..count].to_vec();
+        let mut body: Vec<TypeId> = all_kids[count..].to_vec();
+        let mut new_names: Vec<String> = method_params.clone();
+        let clashes = method_params
+            .iter()
+            .any(|n| class_params.iter().any(|c| self.types.text(*c) == n));
+        if clashes {
+            let mut renames = Subst::default();
+            for (index, name) in method_params.iter().enumerate() {
+                if class_params.iter().any(|c| self.types.text(*c) == name) {
+                    self.fresh += 1;
+                    let fresh = format!("{name}@{}", self.fresh);
+                    let from = self.types.symbol(name);
+                    let fresh_variable = self.intern("Variable", &fresh, &[]);
+                    renames.add(from, fresh_variable);
+                    let node_atom = self
+                        .types
+                        .text(self.types.node(param_nodes[index]).atom)
+                        .to_string();
+                    let rest = node_atom
+                        .split_once('|')
+                        .map_or("", |(_, rest)| rest)
+                        .to_string();
+                    let kids = self.types.node(param_nodes[index]).kids.to_vec();
+                    param_nodes[index] =
+                        self.intern("TypeParam", &format!("{fresh}|{rest}"), &kids);
+                    new_names[index] = fresh;
+                }
+            }
+            body = body.iter().map(|&kid| self.sub(&renames, kid)).collect();
+        }
+        let mut all_names: Vec<String> = class_params
+            .iter()
+            .map(|n| self.types.text(*n).to_string())
+            .collect();
+        all_names.extend(new_names);
+        let mut kids: Vec<TypeId> = entry.param_nodes.clone();
+        kids.extend(param_nodes);
+        let variables = env.variables(&entry.params, self.types);
+        let name_atom = self.types.symbol(entry_name);
+        let instance = self
+            .types
+            .intern(kinds.class_instance, name_atom, &variables);
+        let self_kind = kinds.self_kind;
+        let map_function = |types: &mut Types, function: TypeId, with_return: bool| -> TypeId {
+            let node = types.node(function);
+            let (kind, atom) = (node.kind, node.atom);
+            let mut function_kids: Vec<TypeId> = node
+                .kids
+                .iter()
+                .map(|&kid| {
+                    if types.node(kid).kind == self_kind {
+                        instance
+                    } else {
+                        kid
+                    }
+                })
+                .collect();
+            if with_return {
+                *function_kids.last_mut().unwrap() = instance;
+            }
+            types.intern(kind, atom, &function_kids)
+        };
+        let function = map_function(self.types, body[0], true);
+        let mut rest: Vec<TypeId> = vec![function];
+        if let Some(&block) = body.get(1) {
+            let block_node_kids: Vec<TypeId> = self.types.node(block).kids.to_vec();
+            let (block_kind, block_atom) =
+                (self.types.node(block).kind, self.types.node(block).atom);
+            let mut block_kids = vec![map_function(self.types, block_node_kids[0], false)];
+            if let Some(&self_type) = block_node_kids.get(1) {
+                block_kids.push(if self.types.node(self_type).kind == self_kind {
+                    instance
+                } else {
+                    self_type
+                });
+            }
+            rest.push(self.types.intern(block_kind, block_atom, &block_kids));
+        }
+        kids.extend(rest);
+        let method_atom = self
+            .types
+            .symbol(&format!("{}|{}", all_names.join(","), block_part));
+        self.types.intern(kinds.method_type, method_atom, &kids)
+    }
+
+    pub fn build_singleton(&mut self, type_name: &Name) -> Res<Rc<Definition>> {
+        let env = self.env;
+        let type_name = env.normalize(type_name);
+        if let Some(found) = self.singleton_cache.get(&type_name) {
+            return Ok(found.clone());
+        }
+        self.singleton_ancestors(&type_name);
+        let entry = &env.classes[&type_name];
+        let mut definition = self.build_singleton0(&type_name)?.copy();
+        if entry.is_class {
+            let new_method = definition
+                .methods
+                .get(&env.new_name)
+                .cloned()
+                .ok_or("no new")?;
+            if new_method.defs.iter().all(|d| d.defined_in == env.class) {
+                let alias_methods: Vec<Name> = definition
+                    .methods
+                    .iter()
+                    .filter(|(_, method)| {
+                        let mut current = Some((*method).clone());
+                        while let Some(m) = current {
+                            if let Some(of) = &m.alias_of {
+                                if Method::same(of, &new_method) {
+                                    return true;
+                                }
+                            }
+                            current = m.alias_of.clone();
+                        }
+                        false
+                    })
+                    .map(|(name, _)| name.clone())
+                    .collect();
+                let instance = self.build_instance(&type_name)?;
+                if let Some(initialize) = instance.methods.get(&env.initialize_name).cloned() {
+                    let defs: Vec<TypeDef> = initialize
+                        .defs
+                        .iter()
+                        .map(|d| TypeDef {
+                            ty: self.typed_new_type(&type_name, d.ty),
+                            defined_in: d.defined_in.clone(),
+                            implemented_in: d.implemented_in.clone(),
+                        })
+                        .collect();
+                    let typed_new = Rc::new(Method {
+                        defs,
+                        accessibility: Acc::Public,
+                        alias_of: None,
+                        alias_member: None,
+                    });
+                    definition
+                        .methods
+                        .insert(env.new_name.clone(), typed_new.clone());
+                    for alias_name in alias_methods {
+                        let old = definition.methods[&alias_name].clone();
+                        let updated = Method {
+                            defs: typed_new
+                                .defs
+                                .iter()
+                                .map(|d| TypeDef {
+                                    ty: d.ty,
+                                    defined_in: d.defined_in.clone(),
+                                    implemented_in: d.implemented_in.clone(),
+                                })
+                                .collect(),
+                            accessibility: old.accessibility,
+                            alias_of: Some(typed_new.clone()),
+                            alias_member: old.alias_member.clone(),
+                        };
+                        definition.methods.insert(alias_name, Rc::new(updated));
+                    }
+                }
+            }
+        }
+        let definition = Rc::new(definition);
+        self.singleton_cache.insert(type_name, definition.clone());
+        Ok(definition)
+    }
+
+    pub fn build_interface(&mut self, type_name: &Name) -> Res<Rc<Definition>> {
+        if let Some(found) = self.interface_cache.get(type_name) {
+            return Ok(found.clone());
+        }
+        let env = self.env;
+        let params: Vec<Symbol> = env.interfaces[type_name]
+            .params
+            .iter()
+            .map(|p| p.name)
+            .collect();
+        let variables = env.variables(&env.interfaces[type_name].params, self.types);
+        let subst = Subst::build(&params, &variables);
+        let one = self.one_interface_ancestors(type_name);
+        let methods = self.build_interface_methods(type_name)?;
+        let interface_params = env.interfaces[type_name].params.clone();
+        self.validate_type_params(&interface_params, &one, &methods)?;
+        let mut definition = Definition::default();
+        self.define_interface(&mut definition, type_name, &subst)?;
+        let definition = Rc::new(definition);
+        self.interface_cache
+            .insert(type_name.clone(), definition.clone());
+        Ok(definition)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Builder, Entries};
+    use crate::{ast, env::Environment};
+    use steep_types::Types;
+
+    const CORE: &str = "class BasicObject\nend\nclass Object < BasicObject\nend\nclass Module\nend\nclass Class < Module\n  def new: () -> untyped\nend\nclass Integer\nend\nclass String\nend\n";
+
+    fn build(source: &str) -> (Types, Entries) {
+        let mut types = Types::new();
+        let signatures = vec![
+            ast::read(CORE, &mut types).unwrap(),
+            ast::read(source, &mut types).unwrap(),
+        ];
+        let mut environment = Environment::new();
+        for signature in &signatures {
+            environment.insert(signature);
+        }
+        let resolved: Vec<_> = signatures
+            .iter()
+            .map(|s| environment.resolve(s, &mut types).unwrap())
+            .collect();
+        let entries = Entries::build(&resolved, &mut types);
+        (types, entries)
+    }
+
+    fn rendered(source: &str, kind: &str, name: &str) -> Result<String, String> {
+        let (mut types, entries) = build(source);
+        let mut builder = Builder::new(&entries, &mut types);
+        let name = name.into();
+        let definition = match kind {
+            "instance" => builder.build_instance(&name)?,
+            "singleton" => builder.build_singleton(&name)?,
+            _ => builder.build_interface(&name)?,
+        };
+        let mut text = String::new();
+        definition.render(builder.types(), &mut text);
+        Ok(text)
+    }
+
+    #[test]
+    fn a_superclass_method_is_substituted_with_the_arguments_it_is_inherited_with() {
+        let text = rendered(
+            "class Box[T]\n  def get: () -> T\nend\nclass IntBox < Box[Integer]\nend\n",
+            "instance",
+            "::IntBox",
+        )
+        .unwrap();
+
+        assert!(text.contains("get=public|-|(MethodType |0 (Function 0|0|0|0|||0| (ClassInstance ::Integer)))@::Box>::Box;"), "{text}");
+    }
+
+    #[test]
+    fn an_overloading_definition_comes_before_the_inherited_ones() {
+        let text = rendered("class A\n  def f: () -> Integer\nend\nclass B < A\n  def f: (Integer) -> String | ...\nend\n", "instance", "::B").unwrap();
+
+        let line = text.lines().find(|line| line.starts_with("f=")).unwrap();
+        assert!(
+            line.find("(ClassInstance ::String)").unwrap() < line.find("@::A>::B").unwrap(),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn new_takes_the_parameters_of_initialize_and_returns_the_instance() {
+        let text = rendered(
+            "class Point\n  def initialize: (Integer x) -> void\nend\n",
+            "singleton",
+            "::Point",
+        )
+        .unwrap();
+
+        assert!(text.contains("new=public|-|(MethodType |0 (Function 1|0|0|0|||0|x (ClassInstance ::Integer) (ClassInstance ::Point)))"), "{text}");
+    }
+
+    #[test]
+    fn an_alias_reads_the_types_of_the_method_it_names() {
+        let text = rendered(
+            "class A\n  def f: () -> Integer\n  alias g f\nend\n",
+            "instance",
+            "::A",
+        )
+        .unwrap();
+
+        assert!(text.contains("g=public|f|(MethodType |0 (Function 0|0|0|0|||0| (ClassInstance ::Integer)))@::A>::A;"), "{text}");
+    }
+
+    #[test]
+    fn a_covariant_parameter_used_as_an_argument_is_an_error() {
+        let error = rendered(
+            "class Box[out T]\n  def set: (T) -> void\nend\n",
+            "instance",
+            "::Box",
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "InvalidVarianceAnnotationError T");
+    }
+
+    #[test]
+    fn a_type_the_environment_does_not_have_is_an_error() {
+        let error =
+            rendered("class A\n  def f: () -> Missing\nend\n", "instance", "::A").unwrap_err();
+
+        assert_eq!(error, "NoTypeFoundError Missing");
+    }
+}

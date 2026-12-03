@@ -83,6 +83,11 @@ jobs:
       run: RESOLVE=1 bundle exec ruby rust/scripts/canonical_signatures.rb . tmp/differential/resolved.tsv
     - name: Resolved names match
       run: ./target/release/resolve_check ../tmp/differential/resolved.tsv
+    - name: Record every definition RBS's DefinitionBuilder builds
+      working-directory: .
+      run: bundle exec ruby rust/scripts/canonical_definitions.rb . tmp/differential/definitions.tsv 1
+    - name: Definitions match, and fail where RBS's do
+      run: ./target/release/definitions_check ../tmp/differential/resolved.tsv ../tmp/differential/definitions.tsv 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |
