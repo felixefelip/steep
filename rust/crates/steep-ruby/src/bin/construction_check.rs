@@ -34,7 +34,7 @@ use steep_ruby::RubyFolder;
 use steep_rbs::constant_resolver::{ConstantResolver, ContextKey};
 use steep_rbs::definition::Builder;
 use steep_syntax::Tree;
-use steep_types::Types;
+use steep_types::{TypeId, Types};
 
 struct Query {
     number: usize,
@@ -49,6 +49,7 @@ struct Query {
     class_name: Option<String>,
     annotated_methods: Vec<String>,
     block_body_type: String,
+    break_context: Option<(String, String)>,
     instance_definition: Option<(String, bool)>,
     checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
@@ -67,6 +68,8 @@ struct Query {
     bounds: Vec<(String, String)>,
     env: Vec<String>,
     logic: Vec<(String, String, Vec<String>)>,
+    /// How many `Logic::Env`s the record numbered before the output.
+    logic_base: usize,
     expected: String,
 }
 
@@ -109,6 +112,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 class_name: None,
                 annotated_methods: Vec::new(),
                 block_body_type: "-".to_string(),
+                break_context: None,
                 instance_definition: None,
                 checker_bounds: Vec::new(),
                 decided: Vec::new(),
@@ -124,6 +128,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 bounds: Vec::new(),
                 env: Vec::new(),
                 logic: Vec::new(),
+                logic_base: 0,
                 expected: String::new(),
             });
             section = "";
@@ -133,6 +138,21 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
         if line == "." {
             queries.push(current.take().unwrap());
             continue;
+        }
+        let output = ["R ", "O", "T ", "W ", "V "]
+            .iter()
+            .any(|tag| line.starts_with(tag));
+        if section != "R" && section != "V" && !output {
+            let mut rest = line;
+            while let Some(at) = rest.find("(Logic::Env ") {
+                rest = &rest[at + "(Logic::Env ".len()..];
+                let digits = rest
+                    .find(|c: char| !c.is_ascii_digit())
+                    .unwrap_or(rest.len());
+                if let Ok(id) = rest[..digits].parse::<usize>() {
+                    query.logic_base = query.logic_base.max(id + 1);
+                }
+            }
         }
         let f = fields(line);
         match (f[0], section) {
@@ -149,6 +169,9 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             }
             ("AM", _) => query.annotated_methods = f[1..].iter().map(|n| unescape(n)).collect(),
             ("BB", _) => query.block_body_type = f[1].to_string(),
+            ("BC", _) => {
+                query.break_context = (f[1] != "-").then(|| (f[1].to_string(), f[2].to_string()))
+            }
             ("MG", _) => query.class_name = (f[1] != "-").then(|| unescape(f[1])),
             ("MD", _) => {
                 query.instance_definition =
@@ -188,6 +211,8 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query
                     .logic
                     .push((f[1].to_string(), f[2].to_string(), Vec::new()));
+                query.expected.push_str(line);
+                query.expected.push('\n');
                 section = "V";
             }
             ("R" | "O" | "T" | "W", _) => {
@@ -196,7 +221,11 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.expected.push('\n');
             }
             (_, "E") => query.env.push(line.to_string()),
-            (_, "V") => query.logic.last_mut().unwrap().2.push(line.to_string()),
+            (_, "V") => {
+                query.logic.last_mut().unwrap().2.push(line.to_string());
+                query.expected.push_str(line);
+                query.expected.push('\n');
+            }
             (_, "R") => {
                 query.expected.push_str(line);
                 query.expected.push('\n');
@@ -223,6 +252,8 @@ fn replay(
         builder,
         prefix: format!("q{}:", query.number),
         logic_types: HashSet::new(),
+        logic_base: query.logic_base,
+        logic_order: Default::default(),
     };
     let node = *nodes.get(query.node).ok_or("node index")?;
     let hint = r.optional(&query.hint);
@@ -253,6 +284,10 @@ fn replay(
         class_name: query.class_name.as_deref().map(Rc::from),
         annotated_methods: Rc::from(query.annotated_methods.clone()),
         block_body_type: r.optional(&query.block_body_type),
+        break_context: query
+            .break_context
+            .as_ref()
+            .map(|(b, n)| (r.ty(b), r.optional(n))),
         instance_definition: query
             .instance_definition
             .as_ref()
@@ -306,6 +341,38 @@ fn replay(
         let passes = iterations(&mut r, nodes, query, path);
         typing.outer_iterations.insert(block, passes);
     }
+    let mut handled: HashSet<TypeId> = HashSet::new();
+    loop {
+        let pending: Vec<TypeId> = r
+            .logic_types
+            .iter()
+            .copied()
+            .filter(|t| !handled.contains(t))
+            .collect();
+        if pending.is_empty() {
+            break;
+        }
+        for ty in pending {
+            handled.insert(ty);
+            let id = {
+                let steep = &r.builder.factory.steep;
+                let atom = steep.types.text(steep.atom(ty)).to_string();
+                atom.trim_start_matches(&r.prefix).to_string()
+            };
+            let lines = |kind: &str| {
+                query
+                    .logic
+                    .iter()
+                    .find(|(i, k, _)| *i == id && k == kind)
+                    .map(|(_, _, lines)| lines.clone())
+            };
+            if let (Some(truthy), Some(falsy)) = (lines("truthy"), lines("falsy")) {
+                let truthy = r.env(&truthy);
+                let falsy = r.env(&falsy);
+                typing.logic_envs.insert(ty, (truthy, falsy));
+            }
+        }
+    }
     let typing = RefCell::new(typing);
     r.builder.reset_check_cache();
     let mut checker_bounds = Vec::new();
@@ -353,6 +420,35 @@ fn replay(
     for (class, node) in &typing.errors() {
         let at = node.map_or("-".to_string(), |n| index[&n].to_string());
         out.push_str(&format!("W {class} {at}\n"));
+    }
+    let mut written = 0;
+    loop {
+        let total = r.logic_base + r.logic_order.borrow().len();
+        if written >= total {
+            break;
+        }
+        for id in written..total {
+            if id < r.logic_base {
+                for (i, kind, lines) in &query.logic {
+                    if *i == id.to_string() {
+                        out.push_str(&format!("V {i} {kind}\n"));
+                        for line in lines {
+                            out.push_str(line);
+                            out.push('\n');
+                        }
+                    }
+                }
+                continue;
+            }
+            let index = r.logic_order.borrow()[id - r.logic_base];
+            let made = typing.logic_made[index];
+            let (truthy, falsy) = typing.logic_envs[&made].clone();
+            out.push_str(&format!("V {id} truthy\n"));
+            r.render_env(&truthy, &mut out);
+            out.push_str(&format!("V {id} falsy\n"));
+            r.render_env(&falsy, &mut out);
+        }
+        written = total;
     }
     Ok(out)
 }

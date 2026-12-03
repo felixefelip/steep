@@ -221,7 +221,7 @@ fn operand(steep: &Steep, ty: TypeId) -> bool {
 }
 
 /// `operand_value`.
-fn operand_value(steep: &Steep, ty: TypeId) -> Option<Value> {
+pub(crate) fn operand_value(steep: &Steep, ty: TypeId) -> Option<Value> {
     let k = &steep.k;
     let kind = steep.kind(ty);
     let atom = steep.types.text(steep.atom(ty));

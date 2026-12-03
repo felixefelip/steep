@@ -295,6 +295,8 @@ impl Construction<'_, '_> {
         block_hint: Option<&Block>,
         self_hint: Option<TypeId>,
         implicit_reopen: bool,
+        next_type: Option<TypeId>,
+        node_type_hint: Option<TypeId>,
     ) -> Res<Context> {
         let annots = self.annotations_of(ctx, block.node)?;
         let any = self.base_of(|k| k.any);
@@ -427,10 +429,19 @@ impl Construction<'_, '_> {
         if self.is_kind(self_type, |k| k.self_type) {
             self_type = ctx.self_type();
         }
+        let any = self.base_of(|k| k.any);
+        let break_type = match (node_type_hint, annots.break_type) {
+            (Some(hint), Some(annotated)) => {
+                Some(self.builder.factory.steep.union(&[hint, annotated]))
+            }
+            (hint, None) => hint,
+            (None, annotated) => annotated,
+        };
         Ok(Context {
             env: Rc::new(env),
             self_type,
             block_body_type: annots.block_type,
+            break_context: Some((break_type.unwrap_or(any), Some(next_type.unwrap_or(any)))),
             ..module
         })
     }
@@ -471,7 +482,7 @@ impl Construction<'_, '_> {
         let annots = self.annotations_of(ctx, block.node)?;
         let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
-        let mut constr = self.for_block(ctx, block, &params, None, None, None, true)?;
+        let mut constr = self.for_block(ctx, block, &params, None, None, None, true, None, None)?;
         for param in params.ordered() {
             constr = self
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
@@ -622,6 +633,8 @@ impl Construction<'_, '_> {
             None,
             method_block.self_type,
             true,
+            Some(method_block.function.return_type),
+            Some(method_type.function.return_type),
         )?;
         self.typing.borrow_mut().new_child();
         let result = self.given_block_body(
@@ -817,10 +830,35 @@ impl Construction<'_, '_> {
         if keys.len() != 1 || !ITERATION_ENTRIES.contains(&keys[0].as_str()) {
             return Ok(());
         }
-        if keys[0] == "::String#scan" {
-            return Err(format!("{UNSUPPORTED} `IterationIntrinsics.matches`"));
-        }
         let send = block.node.node(0).ok_or("block call")?;
+        if keys[0] == "::String#scan" {
+            let mut arguments = crate::local_assignments::nodes(send).skip(1);
+            let (Some(receiver), Some(pattern), None) =
+                (send.node(0), arguments.next(), arguments.next())
+            else {
+                return Ok(());
+            };
+            if self.typing.borrow().type_of(pattern).is_none() {
+                return Ok(());
+            }
+            let recorded = self
+                .typing
+                .borrow()
+                .type_of(receiver)
+                .unwrap_or(receiver_type);
+            let string = self.literal_operand_type(ctx, Some(receiver), recorded)?;
+            let literal_string =
+                self.is_kind(string, |k| k.literal) && self.atom_text(string).starts_with("s:");
+            let pattern_type = self.typing.borrow().type_of(pattern).expect("typed");
+            let pattern_type = self.literal_operand_type(ctx, Some(pattern), pattern_type)?;
+            let literal_pattern = pattern.kind == "regexp"
+                || (self.is_kind(pattern_type, |k| k.literal)
+                    && self.atom_text(pattern_type).starts_with("s:"));
+            if literal_string && literal_pattern {
+                return Err(format!("{UNSUPPORTED} `IterationIntrinsics.matches`"));
+            }
+            return Ok(());
+        }
         let collection = match self.accumulated_type(ctx, send)? {
             Some(tuple) => Some(tuple),
             None => {
@@ -1243,6 +1281,8 @@ impl Construction<'_, '_> {
             block_hint.as_ref(),
             self_hint,
             false,
+            return_hint,
+            None,
         )?;
         for param in params.ordered() {
             constr = self
@@ -1326,5 +1366,12 @@ fn flatten_union(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<TypeId>)
         }
     } else {
         out.push(ty);
+    }
+}
+
+impl Construction<'_, '_> {
+    fn atom_text(&self, ty: TypeId) -> String {
+        let steep = &self.builder.factory.steep;
+        steep.types.text(steep.atom(ty)).to_string()
     }
 }

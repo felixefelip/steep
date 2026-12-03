@@ -556,6 +556,7 @@ impl Construction<'_, '_> {
             nesting: ctx.nesting.clone(),
             annotated_methods: Rc::from(Vec::<String>::new()),
             block_body_type: None,
+            break_context: None,
             class_name: ctx.class_name.clone(),
             instance_definition: ctx.instance_definition.clone(),
         };

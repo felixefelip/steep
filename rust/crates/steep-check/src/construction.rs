@@ -69,6 +69,8 @@ pub struct CallRecord {
     pub receiver_type: TypeId,
     /// `MethodIdentity.key` of a typed call.
     pub key: Option<String>,
+    /// The method type of the overload a typed call took.
+    pub decls: Vec<TypeId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,6 +84,7 @@ pub enum CallKind {
 
 #[derive(Default)]
 pub(crate) struct Layer {
+    arms: HashMap<Id, Option<crate::contents::Arm>>,
     types: HashMap<Id, TypeId>,
     calls: HashMap<Id, CallRecord>,
     errors: Vec<(&'static str, Option<Id>)>,
@@ -107,6 +110,14 @@ pub struct Typing {
     pub references: HashMap<Id, Rc<str>>,
     /// Nodes whose recorded type names a type the port does not have.
     pub outer_unrepresentable: std::collections::HashSet<Id>,
+    /// The truthy and falsy envs of every `Logic::Env` type, those a record
+    /// hands in and those the construction makes.
+    pub logic_envs: HashMap<TypeId, (Env, Env)>,
+    /// The `Logic::Env` types the construction made, in order: the atom of
+    /// each is `r:<index>`.
+    pub logic_made: Vec<TypeId>,
+    /// The interpreter's map from a copied node's children to the originals.
+    shared: RefCell<HashMap<Id, Id>>,
 }
 
 impl Default for Typing {
@@ -120,6 +131,9 @@ impl Default for Typing {
             outer_vouched: HashMap::new(),
             references: HashMap::new(),
             outer_unrepresentable: std::collections::HashSet::new(),
+            logic_envs: HashMap::new(),
+            logic_made: Vec::new(),
+            shared: RefCell::new(HashMap::new()),
         }
     }
 }
@@ -139,6 +153,7 @@ impl Typing {
     /// `save!` of a layer `take_child` removed.
     pub(crate) fn merge(&mut self, layer: Layer) {
         let below = self.top();
+        below.arms.extend(layer.arms);
         below.types.extend(layer.types);
         below.calls.extend(layer.calls);
         below.errors.extend(layer.errors);
@@ -164,7 +179,33 @@ impl Typing {
 
     /// `arm_of`.
     pub fn arm_of(&self, node: &Tree) -> Option<crate::contents::Arm> {
-        self.outer_arms.get(&(node as Id)).copied()
+        let id = node as Id;
+        for layer in self.layers.iter().rev() {
+            if let Some(arm) = layer.arms.get(&id) {
+                return *arm;
+            }
+        }
+        self.outer_arms.get(&id).copied()
+    }
+
+    /// `add_arm`.
+    pub(crate) fn add_arm(&mut self, node: &Tree, arm: Option<crate::contents::Arm>) {
+        self.top().arms.insert(node as Id, arm);
+    }
+
+    /// A `Logic::Env` over `ty`, with the envs each branch of it narrows to.
+    pub(crate) fn make_logic_env(
+        &mut self,
+        steep: &mut crate::types::Steep,
+        truthy: Env,
+        falsy: Env,
+        ty: TypeId,
+    ) -> TypeId {
+        let atom = format!("r:{}", self.logic_made.len());
+        let logic = steep.intern(steep.k.logic_env, &atom, &[ty]);
+        self.logic_made.push(logic);
+        self.logic_envs.insert(logic, (truthy, falsy));
+        logic
     }
 
     /// `iterations_of`.
@@ -237,6 +278,33 @@ impl Typing {
     }
 }
 
+impl crate::logic::LogicTyping for Typing {
+    fn logic_type_of(&self, node: Id) -> Option<TypeId> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.types.get(&node).copied())
+            .or_else(|| self.outer_types.get(&node).copied())
+    }
+
+    fn logic_call_of(&self, node: Id) -> Option<crate::logic::Call> {
+        let call = self
+            .layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.calls.get(&node))?;
+        (call.kind == CallKind::Typed).then(|| crate::logic::Call {
+            method_name: call.method_name.clone(),
+            return_type: call.return_type,
+            decls: call.decls.clone(),
+        })
+    }
+
+    fn shared(&self) -> &RefCell<HashMap<Id, Id>> {
+        &self.shared
+    }
+}
+
 /// `TypeInference::Context`, as far as the rungs ported so far read it.
 #[derive(Clone)]
 pub struct Context {
@@ -263,6 +331,9 @@ pub struct Context {
     /// `block_context.body_type`: what a `@type block:` annotation says the
     /// block's body is.
     pub block_body_type: Option<TypeId>,
+    /// `break_context`: the type a `break` hands the call, and a `next` the
+    /// block, where the code is inside one.
+    pub break_context: Option<(TypeId, Option<TypeId>)>,
 }
 
 impl Context {
@@ -603,6 +674,16 @@ impl Construction<'_, '_> {
             }
             "casgn" => self.synthesize_casgn(ctx, node),
             "block" => self.synthesize_block_call(ctx, node, hint),
+            "if" => self.synthesize_if(ctx, node, hint),
+            "and" | "or" => self.synthesize_and_or(ctx, node, hint, condition),
+            "return" => self.synthesize_return(ctx, node),
+            "dstr" | "dsym" | "xstr" => self.synthesize_dstr(ctx, node),
+            "break" => self.synthesize_break(ctx, node),
+            "next" => self.synthesize_next(ctx, node),
+            "retry" => {
+                let bot = self.base_of(|k| k.bot);
+                Ok(self.add_typing(node, bot, ctx.clone()))
+            }
             "procarg0" => self.synthesize_procarg0(ctx, node),
             "def" => self.synthesize_def(ctx, node, hint),
             "defs" => self.synthesize_defs(ctx, node, hint),

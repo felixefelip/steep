@@ -27,38 +27,32 @@ pub struct Call {
     pub decls: Vec<TypeId>,
 }
 
-/// `Typing`, read only: the type and the typed call of each node, by
-/// identity.
-#[derive(Default)]
-pub struct Typing {
-    pub types: HashMap<*const Tree, TypeId>,
-    pub calls: HashMap<*const Tree, Call>,
+/// What the interpreter reads of `typing`: each node's type and typed call.
+pub trait LogicTyping {
+    fn logic_type_of(&self, node: *const Tree) -> Option<TypeId>;
+    fn logic_call_of(&self, node: *const Tree) -> Option<Call>;
     /// The nodes of a copy that Ruby would have shared with the original
     /// (`node.updated` keeps its children), mapped to the originals while the
     /// copy is in use.
-    shared: RefCell<HashMap<*const Tree, *const Tree>>,
-}
+    fn shared(&self) -> &RefCell<HashMap<*const Tree, *const Tree>>;
 
-impl Typing {
     fn identity(&self, node: &Tree) -> *const Tree {
         let node = node as *const Tree;
-        self.shared.borrow().get(&node).copied().unwrap_or(node)
+        self.shared().borrow().get(&node).copied().unwrap_or(node)
     }
 
-    pub fn type_of(&self, node: &Tree) -> Res<TypeId> {
-        self.types
-            .get(&self.identity(node))
-            .copied()
+    fn type_of(&self, node: &Tree) -> Res<TypeId> {
+        self.logic_type_of(self.identity(node))
             .ok_or_else(|| format!("no type for `{}`", node.kind))
     }
 
-    fn call_of(&self, node: &Tree) -> Option<&Call> {
-        self.calls.get(&self.identity(node))
+    fn call_of(&self, node: &Tree) -> Option<Call> {
+        self.logic_call_of(self.identity(node))
     }
 
     /// Lets the children of `copy` answer as those of `original` do.
     fn share_children(&self, original: &Tree, copy: &Tree) {
-        let mut shared = self.shared.borrow_mut();
+        let mut shared = self.shared().borrow_mut();
         let pairs = original.children.iter().zip(&copy.children);
         let mut stack: Vec<(&Tree, &Tree)> = pairs
             .filter_map(|pair| match pair {
@@ -82,7 +76,7 @@ impl Typing {
     }
 
     fn unshare_children(&self, copy: &Tree) {
-        let mut shared = self.shared.borrow_mut();
+        let mut shared = self.shared().borrow_mut();
         let mut stack: Vec<&Tree> = vec![copy];
         while let Some(node) = stack.pop() {
             for child in &node.children {
@@ -92,6 +86,32 @@ impl Typing {
                 }
             }
         }
+    }
+}
+
+/// `Typing`, read only: the type and the typed call of each node, by
+/// identity.
+#[derive(Default)]
+pub struct Typing {
+    pub types: HashMap<*const Tree, TypeId>,
+    pub calls: HashMap<*const Tree, Call>,
+    /// The nodes of a copy that Ruby would have shared with the original
+    /// (`node.updated` keeps its children), mapped to the originals while the
+    /// copy is in use.
+    shared: RefCell<HashMap<*const Tree, *const Tree>>,
+}
+
+impl LogicTyping for Typing {
+    fn logic_type_of(&self, node: *const Tree) -> Option<TypeId> {
+        self.types.get(&node).copied()
+    }
+
+    fn logic_call_of(&self, node: *const Tree) -> Option<Call> {
+        self.calls.get(&node).cloned()
+    }
+
+    fn shared(&self) -> &RefCell<HashMap<*const Tree, *const Tree>> {
+        &self.shared
     }
 }
 
@@ -115,7 +135,7 @@ impl Outcome {
 
 pub struct Interpreter<'i, 'a> {
     pub builder: &'i mut Builder<'a>,
-    pub typing: &'i Typing,
+    pub typing: &'i dyn LogicTyping,
     pub config: &'i Config,
     pub underscore_casts: bool,
     pub self_type: Option<TypeId>,
@@ -925,7 +945,7 @@ impl Interpreter<'_, '_> {
         receiver: &Tree,
         receiver_type: TypeId,
     ) -> Res<Option<(Outcome, Outcome)>> {
-        let Some(call) = self.typing.call_of(node).cloned() else {
+        let Some(call) = self.typing.call_of(node) else {
             return Ok(None);
         };
         let mut truthy_types = Vec::new();
