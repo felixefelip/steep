@@ -73,6 +73,11 @@ jobs:
       run: bundle exec ruby rust/scripts/parse_summary.rb . tmp/differential/parse-summary.tsv 1
     - name: Parser matches
       run: ./target/release/parse_check ../tmp/differential/parse-summary.tsv 1
+    - name: Record each signature file's canonical text with Ruby
+      working-directory: .
+      run: bundle exec ruby rust/scripts/canonical_signatures.rb . tmp/differential/canonical.tsv
+    - name: Canonical text matches
+      run: ./target/release/canonical_check ../tmp/differential/canonical.tsv
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |

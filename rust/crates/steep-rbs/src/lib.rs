@@ -1,6 +1,8 @@
 //! RBS signatures for the Rust port (felixefelip/steep#818), read with the
 //! official parser (`ruby-rbs`, the C parser RBS itself uses).
 
+pub mod canonical;
+
 use std::collections::BTreeMap;
 
 use ruby_rbs::node::{parse, Node};
