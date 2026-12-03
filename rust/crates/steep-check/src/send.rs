@@ -14,6 +14,7 @@ use crate::construction::{CallKind, CallRecord, Construction, Context, Pair, UNS
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, Overload};
 use crate::subtyping::{Constraints, Variance};
+use crate::type_env::{PureCall, TypeEnv};
 use crate::types::Substitution;
 
 /// `MethodCall::MethodDecl#method_name`, as `Type#name` or `Type.name`.
@@ -148,10 +149,16 @@ impl Construction<'_, '_> {
         let receiver = send_node.node(0);
         let method_name = sym(send_node.children.get(1)).ok_or("method name")?;
         let arguments = arguments(send_node);
-        let (recv_type, constr) = match receiver {
+        let (mut recv_type, constr) = match receiver {
             Some(receiver) => self.synthesize(ctx, receiver, None, false)?,
             None => (self.self_kind(), ctx.clone()),
         };
+        if send_node.kind == "csend" {
+            recv_type = match self.builder.factory.unwrap_optional(recv_type)? {
+                Some(unwrapped) => unwrapped,
+                None => self.base_of(|k| k.bot),
+            };
+        }
         let mut receiver_type = self
             .builder
             .factory
@@ -472,7 +479,7 @@ impl Construction<'_, '_> {
 
     /// `builder_config`, then `checker.builder.shape`, public unless the call
     /// is on `self`.
-    fn calculate_interface(
+    pub(crate) fn calculate_interface(
         &mut self,
         ctx: &Context,
         ty: TypeId,
@@ -681,6 +688,12 @@ impl Construction<'_, '_> {
                 call.errors
                     .push(("Ruby::DeprecatedReference", node as *const Tree));
             }
+        }
+        let csend = node.kind == "csend"
+            || (node.kind == "block" && node.node(0).is_some_and(|s| s.kind == "csend"));
+        if csend && self.csend_receiver_may_be_nil(&constr, receiver)? {
+            let nil = self.base_of(|k| k.nil);
+            call.return_type = self.builder.factory.steep.union(&[call.return_type, nil]);
         }
         let errors = call.errors.clone();
         let pure = call.pure || known_pure(&call.decl_names);
@@ -1877,4 +1890,77 @@ fn pure_arguments(receiver: Option<&Tree>, arguments: &[&Tree], ctx: &Context) -
         .copied()
         .chain(receiver)
         .all(|node| value_node(node) || ctx.env.node(node).is_some())
+}
+
+impl Construction<'_, '_> {
+    /// `synthesize_sendish` of a `:csend`: the call may not have happened,
+    /// so the env is joined with the one before it and the value may be nil.
+    pub(crate) fn synthesize_csend(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let (send_type, constr) = self.type_send(ctx, node, hint)?;
+        let receiver = node.node(0);
+        let ty = if self.csend_receiver_may_be_nil(&constr, receiver)? {
+            let nil = self.base_of(|k| k.nil);
+            self.builder.factory.steep.union(&[send_type, nil])
+        } else {
+            send_type
+        };
+        let env = self.csend_env_join(&ctx.env, &constr.env, receiver);
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, constr.with_env(env)))
+    }
+
+    /// `csend_receiver_may_be_nil?`.
+    fn csend_receiver_may_be_nil(&mut self, ctx: &Context, receiver: Option<&Tree>) -> Res<bool> {
+        let Some(recorded) = receiver.and_then(|r| self.typing.borrow().type_of(r)) else {
+            return Ok(true);
+        };
+        let receiver_type = self
+            .builder
+            .factory
+            .deep_expand_alias(recorded)?
+            .unwrap_or(recorded);
+        let steep = &self.builder.factory.steep;
+        let members = if steep.kind(receiver_type) == steep.k.union {
+            steep.kids(receiver_type).to_vec()
+        } else {
+            vec![receiver_type]
+        };
+        if members.iter().any(|&m| steep.kind(m) == steep.k.var) {
+            return Ok(true);
+        }
+        let nil = self.base_of(|k| k.nil);
+        Ok(self.check_relation(ctx, nil, receiver_type)?.success())
+    }
+
+    /// `csend_env_join`: the receiver always ran, so the pure calls its
+    /// subtree registered are carried past the join.
+    fn csend_env_join(
+        &mut self,
+        pre: &TypeEnv,
+        post: &TypeEnv,
+        receiver: Option<&Tree>,
+    ) -> TypeEnv {
+        let mut joined = pre.join(&[post, pre], &mut self.builder.factory.steep);
+        let Some(receiver) = receiver else {
+            return joined;
+        };
+        let mut subtree = Vec::new();
+        crate::record::preorder(receiver, &mut subtree);
+        let carried: Vec<PureCall> = post
+            .pure_calls
+            .iter()
+            .filter(|call| subtree.iter().any(|n| call.node.same_shape(n)))
+            .filter(|call| joined.pure_call(&call.node).is_none())
+            .cloned()
+            .collect();
+        for call in carried {
+            joined = joined.merge_pure_call(call);
+        }
+        joined
+    }
 }

@@ -39,7 +39,7 @@ require_relative "env_canon"
 
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
           def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym
-          case when while until while_post until_post rescue resbody ensure].to_set.freeze
+          case when while until while_post until_post rescue resbody ensure array csend masgn mlhs].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
 # block passes and argument forwarding.
@@ -57,11 +57,12 @@ class ConstructionWriter < EnvCanon::Writer
     walk.(source.node) if source.node
   end
 
-  # Not covered yet: destructured block parameters, and the default block of
+  # Not covered yet: destructured parameters, and the default block of
   # `Hash.new`.
   def covered?(node)
     return false unless KINDS.include?(node.type)
     return false if node.type == :procarg0 && node.children.size > 1
+    return false if node.type == :args && node.children.any? { _1.type == :mlhs }
     if node.type == :resbody
       classes, assignment, body = node.children
       return false if assignment && assignment.type != :lvasgn
@@ -71,7 +72,7 @@ class ConstructionWriter < EnvCanon::Writer
       receiver, name = node.children[0].children
       return false if name == :new && receiver&.type == :const && receiver.children[1] == :Hash
     end
-    if node.type == :send
+    if node.type == :send || node.type == :csend
       _, name, *args = node.children
       return false if UNCOVERED_METHODS.include?(name) || name.to_s.match?(/\w=\z/)
       return false if args.any? { UNCOVERED_ARGUMENTS.include?(_1.type) }
@@ -125,6 +126,7 @@ class ConstructionWriter < EnvCanon::Writer
 
   def query_text(constr, node, hint, condition, errors_before, pair, path)
     raise "unexpected type in a fact" if @facts_unrecordable
+    raise "unexpected type: iterated passes" if ITERATED[0]
 
     reset_logic_envs
     context = constr.context
@@ -326,6 +328,7 @@ CURRENT = [nil]
 RECORDING = [false]
 FRESH_AT_START = [0]
 CASE_VARIABLES = [0]
+ITERATED = [false]
 TIME = [0.0]
 OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
 Steep::TypeConstruction.prepend(Module.new do
@@ -340,6 +343,7 @@ Steep::TypeConstruction.prepend(Module.new do
     errors_before = typing.errors.size
     FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
     CASE_VARIABLES[0] = 0
+    ITERATED[0] = false
     WRITER.take_facts(self, node)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     pair = super
@@ -358,6 +362,19 @@ SecureRandom.singleton_class.prepend(Module.new do
     return super unless RECORDING[0]
 
     format("%05d", CASE_VARIABLES[0] += 1)
+  end
+end)
+
+# Not ported yet: a block checked once per element of a collection the
+# checker knows (`IterationIntrinsics`). A record where one ran is skipped.
+Steep::TypeConstruction.prepend(Module.new do
+  def iterated_collection(...)
+    super.tap { ITERATED[0] = true if _1 && RECORDING[0] }
+  end
+end)
+Steep::IterationIntrinsics.singleton_class.prepend(Module.new do
+  def passes(...)
+    super.tap { ITERATED[0] = true if _1 && RECORDING[0] }
   end
 end)
 

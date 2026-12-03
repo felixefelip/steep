@@ -123,7 +123,7 @@ impl BlockParams {
 }
 
 impl Construction<'_, '_> {
-    fn array_of(&mut self, element: TypeId) -> TypeId {
+    pub(crate) fn array_of(&mut self, element: TypeId) -> TypeId {
         let k = self.builder.factory.steep.k.name_instance;
         self.builder.factory.steep.intern(k, "::Array", &[element])
     }
@@ -1098,7 +1098,7 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         let send = node.node(0).ok_or("block call")?;
         let params = node.node(1).ok_or("block params")?;
-        if send.kind != "send" {
+        if send.kind != "send" && send.kind != "csend" {
             return Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind));
         }
         let define_method = sym(send.children.get(1)).as_deref() == Some("define_method");
@@ -1363,7 +1363,7 @@ impl Construction<'_, '_> {
 }
 
 /// `Factory#flatten_union`.
-fn flatten_union(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<TypeId>) {
+pub(crate) fn flatten_union(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<TypeId>) {
     if steep.kind(ty) == steep.k.union {
         for &member in steep.kids(ty) {
             flatten_union(steep, member, out);
@@ -1374,7 +1374,7 @@ fn flatten_union(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<TypeId>)
 }
 
 impl Construction<'_, '_> {
-    fn atom_text(&self, ty: TypeId) -> String {
+    pub(crate) fn atom_text(&self, ty: TypeId) -> String {
         let steep = &self.builder.factory.steep;
         steep.types.text(steep.atom(ty)).to_string()
     }
