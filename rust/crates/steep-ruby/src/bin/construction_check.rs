@@ -5,6 +5,9 @@
 //! holds for its subtree, and the errors it reported. Then times the
 //! replay.
 //!
+//! Literal intrinsics fold in an embedded Ruby, with this repository's
+//! `steep` loaded through its own bundle.
+//!
 //! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
 //! Run from the project dir the records' paths are relative to.
 
@@ -18,9 +21,13 @@ use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
 use steep_check::differential;
 use steep_check::factory::Factory;
-use steep_check::record::{fields, preorder, Records};
+use steep_check::literal::Folder;
+use steep_check::method_context::MethodContext;
+use steep_check::record::{fields, preorder, unescape, Records};
+use steep_check::reflection::DescendantIndex;
 use steep_check::source;
 use steep_check::type_env::Env;
+use steep_ruby::RubyFolder;
 
 use steep_rbs::constant_resolver::{ConstantResolver, ContextKey};
 use steep_rbs::definition::Builder;
@@ -34,7 +41,11 @@ struct Query {
     node: usize,
     hint: String,
     condition: bool,
+    fresh: u64,
     context: Vec<String>,
+    method: Option<(usize, String)>,
+    decided: Vec<(usize, String)>,
+    call_keys: Vec<(usize, String)>,
     constant_context: Vec<String>,
     nesting: Option<Vec<String>>,
     bounds: Vec<(String, String)>,
@@ -76,7 +87,11 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 node: 0,
                 hint: String::new(),
                 condition: false,
+                fresh: 0,
                 context: Vec::new(),
+                method: None,
+                decided: Vec::new(),
+                call_keys: Vec::new(),
                 constant_context: Vec::new(),
                 nesting: None,
                 bounds: Vec::new(),
@@ -99,6 +114,14 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.hint = f[2].to_string();
                 query.condition = f[3] == "1";
             }
+            ("M", _) => query.method = Some((f[1].parse().unwrap(), unescape(f[2]))),
+            ("Y", _) => query
+                .decided
+                .push((f[1].parse().unwrap(), f[2].to_string())),
+            ("H", _) => query
+                .call_keys
+                .push((f[1].parse().unwrap(), unescape(f[2]))),
+            ("F", _) => query.fresh = f[1].parse().unwrap(),
             ("C", _) => query.context = f[1..].iter().map(|s| s.to_string()).collect(),
             ("K", _) => query.constant_context = context_items(&f[1..]).unwrap_or_default(),
             ("J", _) => query.nesting = context_items(&f[1..]),
@@ -127,9 +150,12 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
     (flags.0, flags.1, queries)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn replay(
     builder: &mut InterfaceBuilder<'_>,
     resolver: &RefCell<ConstantResolver>,
+    folder: &RefCell<dyn Folder + '_>,
+    descendants: &DescendantIndex,
     source: &FileSource,
     nodes: &[&Tree],
     query: &Query,
@@ -160,15 +186,34 @@ fn replay(
         module_type,
         upper_bounds,
         constant_context: context_key(&query.constant_context),
+        method: query.method.as_ref().map(|(index, name)| {
+            Rc::new(MethodContext {
+                node: nodes[*index] as *const Tree,
+                name: name.clone(),
+            })
+        }),
         nesting: query.nesting.as_deref().map(context_key),
     };
 
-    let typing = RefCell::new(Typing::default());
+    let mut typing = Typing::default();
+    for (index, text) in &query.decided {
+        let ty = r.ty(text);
+        typing.outer_types.insert(nodes[*index] as *const Tree, ty);
+    }
+    for (index, key) in &query.call_keys {
+        typing
+            .outer_call_keys
+            .insert(nodes[*index] as *const Tree, key.clone());
+    }
+    let typing = RefCell::new(typing);
     r.builder.reset_check_cache();
+    r.builder.factory.steep.set_fresh(query.fresh);
     let start = Instant::now();
     let result = Construction {
         builder: &mut *r.builder,
         resolver,
+        folder,
+        descendants,
         source,
         typing: &typing,
         underscore_casts,
@@ -196,7 +241,7 @@ fn replay(
             out.push('\n');
         }
     }
-    for (class, node) in &typing.errors {
+    for (class, node) in &typing.errors() {
         let at = node.map_or("-".to_string(), |n| index[&n].to_string());
         out.push_str(&format!("W {class} {at}\n"));
     }
@@ -210,6 +255,9 @@ fn main() {
     let (underscore_casts, implicitly_returns_nil, queries) =
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
 
+    // SAFETY: the first and only Ruby started, from the main thread.
+    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
+    let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let mut times = Vec::new();
     let (mut checked, mut mismatches, mut skipped) = (0, 0, 0);
     for pass in 0..=passes {
@@ -221,6 +269,7 @@ fn main() {
             Factory::new(Builder::new(&entries, &mut types)),
             implicitly_returns_nil,
         );
+        let descendants = DescendantIndex::new(&builder.factory);
         let mut time = 0.0;
         let mut index = 0;
         while index < queries.len() {
@@ -245,6 +294,8 @@ fn main() {
                 let got = replay(
                     &mut builder,
                     &resolver,
+                    &folder,
+                    &descendants,
                     &file,
                     &nodes,
                     query,

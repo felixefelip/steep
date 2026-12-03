@@ -20,6 +20,9 @@ pub struct PureCall {
     pub node: Rc<Tree>,
     pub return_type: TypeId,
     pub ty: Option<TypeId>,
+    /// The call's receiver type: with the node and the return type, what
+    /// tells two calls apart (`MethodCall::Base#==`).
+    pub receiver_type: Option<TypeId>,
 }
 
 impl PureCall {
@@ -68,7 +71,7 @@ fn variable(name: &str) -> Tree {
 
 fn has_descendant(node: &Tree, target: &Tree) -> bool {
     node.children.iter().any(|child| match child {
-        Child::Node(child) => child == target || has_descendant(child, target),
+        Child::Node(child) => child.same_shape(target) || has_descendant(child, target),
         _ => false,
     })
 }
@@ -107,7 +110,9 @@ impl TypeEnv {
     }
 
     pub fn pure_call(&self, node: &Tree) -> Option<&PureCall> {
-        self.pure_calls.iter().find(|call| *call.node == *node)
+        self.pure_calls
+            .iter()
+            .find(|call| call.node.same_shape(node))
     }
 
     fn enforced_type(&self, name: &str) -> Option<TypeId> {
@@ -129,7 +134,11 @@ impl TypeEnv {
         env.locals.extend(locals);
         env.ivars.extend(ivars);
         for call in pure_calls {
-            match env.pure_calls.iter_mut().find(|c| *c.node == *call.node) {
+            match env
+                .pure_calls
+                .iter_mut()
+                .find(|c| c.node.same_shape(&call.node))
+            {
                 Some(existing) => *existing = call,
                 None => env.pure_calls.push(call),
             }
@@ -140,7 +149,7 @@ impl TypeEnv {
     /// `TypeEnv#invalidated_pure_nodes`: the pure calls `node` is a part of.
     fn invalidated_pure_nodes(&self, node: &Tree, out: &mut Vec<Rc<Tree>>) {
         for call in &self.pure_calls {
-            if has_descendant(&call.node, node) && !out.iter().any(|n| **n == *call.node) {
+            if has_descendant(&call.node, node) && !out.iter().any(|n| n.same_shape(&call.node)) {
                 out.push(call.node.clone());
             }
         }
@@ -171,7 +180,7 @@ impl TypeEnv {
             .collect();
         let mut invalidated: Vec<Rc<Tree>> = Vec::new();
         for (node, _) in pure_call_types {
-            if !invalidated.iter().any(|n| **n == **node) {
+            if !invalidated.iter().any(|n| n.same_shape(node)) {
                 invalidated.push(node.clone());
             }
         }
@@ -188,7 +197,7 @@ impl TypeEnv {
         for (node, ty) in pure_call_types {
             let update = pure_updates
                 .iter_mut()
-                .find(|call| *call.node == **node)
+                .find(|call| call.node.same_shape(node))
                 .expect("a refined pure call the env holds");
             update.ty = Some(*ty);
         }
@@ -227,6 +236,57 @@ impl TypeEnv {
     pub fn invalidate_variable(&self, name: &str) -> TypeEnv {
         let mut invalidated = Vec::new();
         self.invalidated_pure_nodes(&variable(name), &mut invalidated);
+        let invalidation = self.pure_node_invalidation(&invalidated);
+        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+    }
+
+    /// `TypeEnv#add_pure_call`: `node`'s call, returning `return_type`,
+    /// known to have that type; the pure calls it is a part of forgotten.
+    pub fn add_pure_call(
+        &self,
+        node: &Tree,
+        return_type: TypeId,
+        receiver_type: TypeId,
+        steep: &mut Steep,
+    ) -> TypeEnv {
+        self.add_pure_call_typed(node, return_type, receiver_type, return_type, steep)
+    }
+
+    /// `add_pure_call(node, call, ty)`: the call returning `return_type`,
+    /// known to have `ty`.
+    pub fn add_pure_call_typed(
+        &self,
+        node: &Tree,
+        return_type: TypeId,
+        receiver_type: TypeId,
+        ty: TypeId,
+        steep: &mut Steep,
+    ) -> TypeEnv {
+        if let Some(existing) = self.pure_call(node) {
+            let same_receiver = existing
+                .receiver_type
+                .is_some_and(|r| steep.same(r, receiver_type));
+            if same_receiver && steep.same(existing.return_type, return_type) {
+                return self.clone();
+            }
+        }
+        let mut invalidated = Vec::new();
+        self.invalidated_pure_nodes(node, &mut invalidated);
+        let mut updates = self.pure_node_invalidation(&invalidated);
+        updates.retain(|call| !call.node.same_shape(node));
+        updates.push(PureCall {
+            node: Rc::new(node.clone()),
+            return_type,
+            ty: Some(ty),
+            receiver_type: Some(receiver_type),
+        });
+        self.merged(BTreeMap::new(), BTreeMap::new(), updates)
+    }
+
+    /// `TypeEnv#invalidate_pure_node`.
+    pub fn invalidate_pure_node(&self, node: &Tree) -> TypeEnv {
+        let mut invalidated = Vec::new();
+        self.invalidated_pure_nodes(node, &mut invalidated);
         let invalidation = self.pure_node_invalidation(&invalidated);
         self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
     }
@@ -358,11 +418,13 @@ mod tests {
                     node: tree("(send (lvar :a) :size)"),
                     return_type: int,
                     ty: Some(one),
+                    receiver_type: None,
                 },
                 PureCall {
                     node: tree("(send (lvar :b) :size)"),
                     return_type: int,
                     ty: Some(one),
+                    receiver_type: None,
                 },
             ],
             ..TypeEnv::default()
@@ -400,6 +462,7 @@ mod tests {
             node: tree("(send nil :x)"),
             return_type: int,
             ty: Some(ty),
+            receiver_type: None,
         };
         let left = TypeEnv {
             locals: BTreeMap::from([("v".to_string(), (int, None))]),

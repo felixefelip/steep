@@ -37,6 +37,21 @@ impl Tree {
         self
     }
 
+    /// `Parser::AST::Node#==`: the same type and children, wherever each
+    /// node is.
+    pub fn same_shape(&self, other: &Tree) -> bool {
+        self.kind == other.kind
+            && self.children.len() == other.children.len()
+            && self
+                .children
+                .iter()
+                .zip(&other.children)
+                .all(|pair| match pair {
+                    (Child::Node(a), Child::Node(b)) => a.same_shape(b),
+                    (a, b) => a == b,
+                })
+    }
+
     pub fn node(&self, index: usize) -> Option<&Tree> {
         match self.children.get(index) {
             Some(Child::Node(tree)) => Some(tree),

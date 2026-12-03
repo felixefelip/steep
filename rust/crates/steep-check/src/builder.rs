@@ -625,6 +625,10 @@ impl<'a> Builder<'a> {
                 rbs_type: def.ty(),
                 member: def.member_id(),
                 origin: def.identity(),
+                member_name: def.member_signature().0.cloned(),
+                singleton_member: def.member_signature().1,
+                annotations: def.annotations().cloned().collect(),
+                attr_ivar: def.attr_ivar(),
             }]),
         }
     }

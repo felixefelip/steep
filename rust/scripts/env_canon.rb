@@ -78,7 +78,7 @@ module EnvCanon
         lines << "D #{EnvCanon.name(name)} #{type(type)}"
       end
       pure = env.pure_method_calls.map do |node, (call, type)|
-        "P #{tree(node)} #{type(call.return_type)} #{optional(type)}"
+        "P #{tree(node)} #{type(call.return_type)} #{optional(type)} #{type(call.receiver_type)}"
       end
       lines.concat(pure.sort)
       env.constant_types.sort_by { |name, _| name.to_s }.each do |name, type|

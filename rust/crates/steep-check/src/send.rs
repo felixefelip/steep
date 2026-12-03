@@ -1,0 +1,1297 @@
+//! A method call without a block: `TypeConstruction#type_send`,
+//! `type_send_interface`, `type_method_call`, `try_method_type` and
+//! `type_check_args`, with `SendArgs`' positional and keyword pairing.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use steep_rbs::definition::Res;
+use steep_syntax::{Child, Tree};
+use steep_types::{Symbol, TypeId};
+
+use crate::construction::{CallKind, CallRecord, Construction, Context, Pair};
+use crate::iface::{MethodType, Params, Pos};
+use crate::shape::{Entry, Overload};
+use crate::subtyping::{Constraints, Variance};
+use crate::types::Substitution;
+
+/// `MethodCall::MethodDecl#method_name`, as `Type#name` or `Type.name`.
+fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> {
+    overload
+        .defs
+        .iter()
+        .map(|def| {
+            let type_name = def.implemented_in.as_ref().unwrap_or(&def.defined_in);
+            if method_name == "new" && def.member_name.as_deref() == Some("initialize") {
+                format!("{type_name}.{method_name}")
+            } else if def.singleton_member {
+                format!("{}.{method_name}", def.defined_in)
+            } else {
+                format!("{}#{method_name}", def.defined_in)
+            }
+        })
+        .collect()
+}
+
+/// A call as `try_method_type` answers it.
+struct Call {
+    kind: CallKind,
+    return_type: TypeId,
+    /// `MethodCall::Typed#pure?`: no decl is annotated `%a{impure}`.
+    pure: bool,
+    decl_names: Vec<String>,
+    deprecated: bool,
+    /// `attr_method_backing_ivar(method_decls)`.
+    backing_ivar: Option<String>,
+    errors: Vec<(&'static str, *const Tree)>,
+}
+
+pub(crate) fn sym(child: Option<&Child>) -> Option<String> {
+    match child {
+        Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
+        _ => None,
+    }
+}
+
+fn arguments(node: &Tree) -> Vec<&Tree> {
+    node.children
+        .iter()
+        .skip(2)
+        .filter_map(|c| match c {
+            Child::Node(t) => Some(t),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `NodeHelper#value_node?`.
+fn value_node(node: &Tree) -> bool {
+    let children = || {
+        node.children.iter().filter_map(|c| match c {
+            Child::Node(t) => Some(t),
+            _ => None,
+        })
+    };
+    match node.kind {
+        "self" | "true" | "false" | "str" | "sym" | "int" | "float" | "nil" | "lvar" | "ivar" => {
+            true
+        }
+        "const" => children().all(|c| c.kind == "cbase" || value_node(c)),
+        "array" | "dstr" | "begin" => children().all(value_node),
+        "hash" => children().all(|pair| {
+            pair.children.iter().all(|c| match c {
+                Child::Node(t) => value_node(t),
+                _ => true,
+            })
+        }),
+        _ => false,
+    }
+}
+
+impl Construction<'_, '_> {
+    /// `type_send` of a `:send` with no block.
+    pub(crate) fn type_send(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let (ty, ctx) = self.dispatch_send(ctx, node, hint)?;
+        let ctx = self.after_call(ctx, node, &arguments(node))?;
+        Ok((ty, ctx))
+    }
+
+    /// `type_send` up to `ObjectStates.after_call`.
+    fn dispatch_send(&mut self, ctx: &Context, node: &Tree, hint: Option<TypeId>) -> Res<Pair> {
+        let receiver = node.node(0);
+        let method_name = sym(node.children.get(1)).ok_or("method name")?;
+        let arguments = arguments(node);
+        let (recv_type, constr) = match receiver {
+            Some(receiver) => self.synthesize(ctx, receiver, None, false)?,
+            None => (self.self_kind(), ctx.clone()),
+        };
+        let mut receiver_type = self
+            .builder
+            .factory
+            .deep_expand_alias(recv_type)?
+            .ok_or("a receiver whose alias does not expand")?;
+        let self_type = constr.self_type();
+        if self.is_kind(receiver_type, |k| k.self_type) && self.untyped(self_type) {
+            receiver_type = self_type;
+        }
+        let private = receiver.is_none_or(|r| r.kind == "self");
+        let (receiver_type, constr) = match receiver {
+            Some(receiver) => {
+                self.widen_receiver(&constr, receiver, receiver_type, &method_name, private)?
+            }
+            None => (receiver_type, constr),
+        };
+
+        if self.untyped(receiver_type) || self.is_kind(receiver_type, |k| k.bot) {
+            let constr = self.synthesize_children_skipping(&constr, node, receiver)?;
+            let kind = if self.is_kind(receiver_type, |k| k.bot) {
+                CallKind::Unreachable
+            } else {
+                CallKind::Untyped
+            };
+            let ty = if kind == CallKind::Unreachable {
+                self.base_of(|k| k.bot)
+            } else {
+                self.base_of(|k| k.any)
+            };
+            return Ok(self.add_call(node, kind, false, &method_name, ty, ty, &[], constr));
+        }
+
+        let shape = self.calculate_interface(&constr, receiver_type, private)?;
+        let entry = match &shape {
+            Some(shape) => self.builder.entry(&shape.methods, &method_name)?,
+            None => None,
+        };
+        let Some(entry) = entry else {
+            let constr = self.synthesize_children_skipping(&constr, node, receiver)?;
+            let any = self.base_of(|k| k.any);
+            return Ok(self.add_call(
+                node,
+                CallKind::NoMethod,
+                false,
+                &method_name,
+                receiver_type,
+                any,
+                &[("Ruby::NoMethod", node as *const Tree)],
+                constr,
+            ));
+        };
+        self.type_send_interface(
+            &constr,
+            node,
+            &entry,
+            receiver,
+            receiver_type,
+            &method_name,
+            &arguments,
+            hint,
+        )
+    }
+
+    /// `StringMutation.widen_receiver`, for a receiver holding a `String`
+    /// literal: a call that may change the string in place widens what the
+    /// variable holds to `String`.
+    fn widen_receiver(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        private: bool,
+    ) -> Res<(TypeId, Context)> {
+        let widened = self.widen_string(receiver_type);
+        if widened == receiver_type {
+            return Ok((receiver_type, ctx.clone()));
+        }
+        let keys = self.string_method_keys(ctx, method_name, private)?;
+        let preserved = !keys.is_empty()
+            && keys
+                .iter()
+                .all(|key| crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str()));
+        if preserved {
+            return Ok((receiver_type, ctx.clone()));
+        }
+        let name = sym(receiver.children.first());
+        let env = match (receiver.kind, name) {
+            ("lvar", Some(name)) => Some(ctx.env.refine_types(&[(name, widened)], &[], &[])),
+            ("ivar", Some(name)) => Some(ctx.env.refine_types(&[], &[(name, widened)], &[])),
+            _ => None,
+        };
+        Ok((
+            widened,
+            env.map_or_else(|| ctx.clone(), |env| ctx.with_env(env)),
+        ))
+    }
+
+    /// `StringMutation.widen`: each `String` literal member to `String`.
+    fn widen_string(&mut self, ty: TypeId) -> TypeId {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.literal {
+            let atom = steep.types.text(steep.atom(ty));
+            return if atom.starts_with("s:") {
+                self.instance("::String")
+            } else {
+                ty
+            };
+        }
+        if kind == steep.k.union || kind == steep.k.intersection {
+            let members = steep.kids(ty).to_vec();
+            let widened: Vec<TypeId> = members.iter().map(|&m| self.widen_string(m)).collect();
+            if widened == members {
+                return ty;
+            }
+            let steep = &mut self.builder.factory.steep;
+            return if kind == steep.k.union {
+                steep.union(&widened)
+            } else {
+                steep.intersection(&widened)
+            };
+        }
+        ty
+    }
+
+    /// `MethodIdentity.keys(String, method_name)`.
+    fn string_method_keys(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        private: bool,
+    ) -> Res<Vec<String>> {
+        let string = self.instance("::String");
+        let Some(shape) = self.calculate_interface(ctx, string, private)? else {
+            return Ok(Vec::new());
+        };
+        let Some(entry) = self.builder.entry(&shape.methods, method_name)? else {
+            return Ok(Vec::new());
+        };
+        let mut keys: Vec<String> = Vec::new();
+        for overload in entry.overloads.iter() {
+            for name in decl_names(overload, method_name) {
+                let key = if name.starts_with("::") {
+                    name
+                } else {
+                    format!("::{name}")
+                };
+                if !keys.contains(&key) {
+                    keys.push(key);
+                }
+            }
+        }
+        Ok(keys)
+    }
+
+    fn self_kind(&mut self) -> TypeId {
+        self.base_of(|k| k.self_type)
+    }
+
+    pub(crate) fn base_of(&mut self, kind: fn(&crate::types::Kinds) -> Symbol) -> TypeId {
+        let k = kind(&self.builder.factory.steep.k);
+        self.builder.factory.steep.base(k)
+    }
+
+    pub(crate) fn is_kind(&self, ty: TypeId, kind: fn(&crate::types::Kinds) -> Symbol) -> bool {
+        let steep = &self.builder.factory.steep;
+        steep.kind(ty) == kind(&steep.k)
+    }
+
+    /// `Union.used_as_untyped?`.
+    pub(crate) fn untyped(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        let any = |t: TypeId| steep.kind(t) == steep.k.any;
+        any(ty) || (steep.kind(ty) == steep.k.union && steep.kids(ty).iter().any(|&t| any(t)))
+    }
+
+    /// `synthesize_children(node, skips: [receiver])`.
+    fn synthesize_children_skipping(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        skip: Option<&Tree>,
+    ) -> Res<Context> {
+        let mut ctx = ctx.clone();
+        for child in node.children.iter() {
+            if let Child::Node(child) = child {
+                if skip.is_some_and(|s| std::ptr::eq(s, child)) {
+                    continue;
+                }
+                ctx = self.synthesize(&ctx, child, None, false)?.1;
+            }
+        }
+        Ok(ctx)
+    }
+
+    /// `builder_config`, then `checker.builder.shape`, public unless the call
+    /// is on `self`.
+    fn calculate_interface(
+        &mut self,
+        ctx: &Context,
+        ty: TypeId,
+        private: bool,
+    ) -> Res<Option<crate::shape::Shape>> {
+        let config = crate::builder::Config {
+            self_type: Some(ctx.self_type()),
+            class_type: ctx.module_type,
+            instance_type: ctx.instance_type,
+            variable_bounds: ctx.upper_bounds.iter().copied().collect(),
+        };
+        let shape = self.builder.shape(ty, &config)?;
+        Ok(if private {
+            shape
+        } else {
+            shape.map(|s| s.public_shape())
+        })
+    }
+
+    /// `add_call`: records the call and its errors, and types the node.
+    #[allow(clippy::too_many_arguments)]
+    fn add_call(
+        &mut self,
+        node: &Tree,
+        kind: CallKind,
+        pure: bool,
+        method_name: &str,
+        receiver_type: TypeId,
+        return_type: TypeId,
+        errors: &[(&'static str, *const Tree)],
+        ctx: Context,
+    ) -> Pair {
+        self.add_call_keyed(
+            node,
+            kind,
+            pure,
+            None,
+            method_name,
+            receiver_type,
+            return_type,
+            errors,
+            ctx,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn add_call_keyed(
+        &mut self,
+        node: &Tree,
+        kind: CallKind,
+        pure: bool,
+        key: Option<String>,
+        method_name: &str,
+        receiver_type: TypeId,
+        return_type: TypeId,
+        errors: &[(&'static str, *const Tree)],
+        ctx: Context,
+    ) -> Pair {
+        let mut typing = self.typing.borrow_mut();
+        for &(class, at) in errors {
+            // SAFETY: every error node is a node of the tree being checked.
+            typing.add_error(class, unsafe { &*at });
+        }
+        typing.add_typing(node, return_type);
+        typing.add_call(
+            node,
+            CallRecord {
+                kind,
+                pure,
+                method_name: method_name.to_string(),
+                return_type,
+                receiver_type,
+                key,
+            },
+        );
+        drop(typing);
+        (return_type, ctx)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn type_send_interface(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        entry: &Entry,
+        receiver: Option<&Tree>,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let Some((mut call, mut constr)) = self.type_method_call(
+            ctx,
+            node,
+            entry,
+            receiver_type,
+            method_name,
+            arguments,
+            hint,
+        )?
+        else {
+            let constr = self.synthesize_children_skipping(ctx, node, receiver)?;
+            let any = self.base_of(|k| k.any);
+            return Ok(self.add_call(
+                node,
+                CallKind::Error,
+                false,
+                method_name,
+                receiver_type,
+                any,
+                &[("Ruby::UnresolvedOverloading", node as *const Tree)],
+                constr,
+            ));
+        };
+        if call.kind == CallKind::Typed {
+            let declared = call.return_type;
+            if let Some(folded) = self.literal_intrinsic_call(
+                &constr,
+                node,
+                receiver,
+                receiver_type,
+                arguments,
+                &call,
+                declared,
+            )? {
+                call.return_type = folded;
+            }
+            if let Some(reflected) =
+                self.reflection_intrinsic_call(&constr, receiver_type, arguments, &call, declared)?
+            {
+                call.return_type = reflected;
+            }
+
+            if receiver.is_none_or(|r| r.kind == "self") {
+                if let Some(ivar) = &call.backing_ivar {
+                    let declared = constr.env.declared_ivar(ivar);
+                    if declared.is_some_and(|d| self.is_kind(d, |k| k.union))
+                        && !method_name.ends_with('=')
+                    {
+                        let current = constr.env.ivars.get(ivar).copied();
+                        if let Some(current) = current {
+                            if !self.builder.factory.steep.same(current, call.return_type) {
+                                call.return_type = current;
+                                self.typing.borrow_mut().add_typing(node, current);
+                            }
+                        }
+                    }
+                }
+            }
+            let pure_entry = constr.env.pure_call(node).cloned();
+            if let Some(pure) = pure_entry {
+                if let Some(ty) = pure.ty {
+                    call.return_type = ty;
+                    self.typing.borrow_mut().add_typing(node, ty);
+                }
+            } else if self.pure_send(&call, receiver, arguments, ctx) {
+                let env = constr.env.add_pure_call(
+                    node,
+                    call.return_type,
+                    receiver_type,
+                    &mut self.builder.factory.steep,
+                );
+                constr = constr.with_env(env);
+            } else if let Some(receiver) = receiver {
+                let env = constr.env.invalidate_pure_node(receiver);
+                constr = constr.with_env(env);
+            }
+            constr = self.narrow_attribute_write(
+                &constr,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+            )?;
+            if call.deprecated {
+                call.errors
+                    .push(("Ruby::DeprecatedReference", node as *const Tree));
+            }
+        }
+        let errors = call.errors.clone();
+        let pure = call.pure || known_pure(&call.decl_names);
+        let key = (call.kind == CallKind::Typed)
+            .then(|| method_key(&call.decl_names))
+            .flatten();
+        Ok(self.add_call_keyed(
+            node,
+            call.kind,
+            pure,
+            key,
+            method_name,
+            receiver_type,
+            call.return_type,
+            &errors,
+            constr,
+        ))
+    }
+
+    /// `literal_intrinsic_call`: a call on literal operands answered by the
+    /// Ruby method itself, where the answer fits the declared return type.
+    #[allow(clippy::too_many_arguments)]
+    fn literal_intrinsic_call(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        receiver: Option<&Tree>,
+        receiver_type: TypeId,
+        arguments: &[&Tree],
+        call: &Call,
+        declared: TypeId,
+    ) -> Res<Option<TypeId>> {
+        let receiver_type = self.literal_operand_type(ctx, receiver, receiver_type);
+        let mut argument_types = Vec::new();
+        for argument in arguments {
+            let Some(ty) = self.typing.borrow().type_of(argument) else {
+                return Ok(None);
+            };
+            argument_types.push(ty);
+        }
+        let argument_types: Vec<TypeId> = arguments
+            .iter()
+            .zip(argument_types)
+            .map(|(argument, ty)| self.literal_operand_type(ctx, Some(argument), ty))
+            .collect();
+        let mut names: Vec<String> = Vec::new();
+        for name in &call.decl_names {
+            let normalized = if name.starts_with("::") {
+                name.clone()
+            } else {
+                format!("::{name}")
+            };
+            if !names.contains(&normalized) {
+                names.push(normalized);
+            }
+        }
+        if names.len() != 1 {
+            return Ok(None);
+        }
+        let _ = node;
+        let folded = {
+            let mut folder = self.folder.borrow_mut();
+            crate::literal::fold(
+                &mut self.builder.factory.steep,
+                &mut *folder,
+                &names[0],
+                receiver_type,
+                &argument_types,
+            )
+        };
+        let Some(folded) = folded else {
+            return Ok(None);
+        };
+        let decided = self.builder.factory.steep.is_logic(declared)
+            && self.is_kind(folded, |k| k.literal)
+            && {
+                let steep = &self.builder.factory.steep;
+                matches!(steep.types.text(steep.atom(folded)), "b:true" | "b:false")
+            };
+        if decided || self.check_relation(ctx, folded, declared)?.success() {
+            return Ok(Some(folded));
+        }
+        Ok(None)
+    }
+
+    /// `reflection_intrinsic_call`, for the keys `reflection::fold` knows.
+    fn reflection_intrinsic_call(
+        &mut self,
+        ctx: &Context,
+        receiver_type: TypeId,
+        arguments: &[&Tree],
+        call: &Call,
+        declared: TypeId,
+    ) -> Res<Option<TypeId>> {
+        let mut argument_types = Vec::new();
+        for argument in arguments {
+            let Some(ty) = self.typing.borrow().type_of(argument) else {
+                return Ok(None);
+            };
+            argument_types.push(self.literal_operand_type(ctx, Some(argument), ty));
+        }
+        let Some(key) = method_key(&call.decl_names) else {
+            return Ok(None);
+        };
+        let Some(folded) = crate::reflection::fold(
+            &mut self.builder.factory,
+            self.descendants,
+            &key,
+            receiver_type,
+            &argument_types,
+        ) else {
+            return Ok(None);
+        };
+        Ok(self
+            .check_relation(ctx, folded, declared)?
+            .success()
+            .then_some(folded))
+    }
+
+    /// `literal_operand_type`, for the operands the rungs ported so far
+    /// write.
+    pub(crate) fn literal_operand_type(
+        &mut self,
+        ctx: &Context,
+        node: Option<&Tree>,
+        inferred: TypeId,
+    ) -> TypeId {
+        let self_type = ctx.self_type();
+        let inferred =
+            if self.is_kind(inferred, |k| k.self_type) && self.is_kind(self_type, |k| k.literal) {
+                self_type
+            } else {
+                inferred
+            };
+        if self.is_kind(inferred, |k| k.literal) {
+            return inferred;
+        }
+        let built_here_only = |this: &mut Self| {
+            if this.is_kind(inferred, |k| k.tuple) {
+                this.base_of(|k| k.any)
+            } else {
+                inferred
+            }
+        };
+        let Some(node) = node else {
+            return built_here_only(self);
+        };
+        if node.kind == "begin" && node.children.len() == 1 {
+            if let Some(child) = node.node(0) {
+                let nested = self.literal_operand_type(ctx, Some(child), inferred);
+                if self.is_kind(nested, |k| k.tuple) {
+                    return nested;
+                }
+                if self.is_kind(nested, |k| k.literal) {
+                    return nested;
+                }
+            }
+            return built_here_only(self);
+        }
+        if node.kind == "const" {
+            return built_here_only(self);
+        }
+        match crate::literal::written_literal(node) {
+            Some(atom) => {
+                let k = self.builder.factory.steep.k.literal;
+                self.builder.factory.steep.intern(k, &atom, &[])
+            }
+            None => built_here_only(self),
+        }
+    }
+
+    /// `pure_send?`.
+    fn pure_send(
+        &self,
+        call: &Call,
+        receiver: Option<&Tree>,
+        arguments: &[&Tree],
+        ctx: &Context,
+    ) -> bool {
+        if !(call.pure || known_pure(&call.decl_names)) {
+            return false;
+        }
+        pure_arguments(receiver, arguments, ctx)
+    }
+
+    /// `narrow_attribute_write`: after `x.attr = value`, a read of `x.attr`
+    /// is known to give the value. Any name ending in `=` but `==` and `[]=`
+    /// counts, `!=` included.
+    #[allow(clippy::too_many_arguments)]
+    fn narrow_attribute_write(
+        &mut self,
+        ctx: &Context,
+        receiver: Option<&Tree>,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+    ) -> Res<Context> {
+        let Some(receiver) = receiver else {
+            return Ok(ctx.clone());
+        };
+        let Some(attr) = method_name.strip_suffix('=') else {
+            return Ok(ctx.clone());
+        };
+        if method_name == "==" || method_name == "[]=" || attr.is_empty() || receiver.kind == "self"
+        {
+            return Ok(ctx.clone());
+        }
+        if self.is_kind(receiver_type, |k| k.intersection) {
+            return Ok(ctx.clone());
+        }
+        let narrowable = match receiver.kind {
+            "lvar" | "ivar" | "self" => true,
+            "send" => ctx.env.pure_call(receiver).is_some(),
+            _ => false,
+        };
+        if !narrowable {
+            return Ok(ctx.clone());
+        }
+        let Some(last) = arguments.last() else {
+            return Ok(ctx.clone());
+        };
+        let Some(rhs_type) = self.typing.borrow().type_of(last) else {
+            return Ok(ctx.clone());
+        };
+        Ok(self
+            .cache_attribute_read(ctx, receiver, attr, rhs_type)?
+            .unwrap_or_else(|| ctx.clone()))
+    }
+
+    /// `cache_attribute_read`: `receiver.attr` typed aside, and where it is a
+    /// clean pure read, recorded as a pure call known to give `ty`.
+    fn cache_attribute_read(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        attr: &str,
+        ty: TypeId,
+    ) -> Res<Option<Context>> {
+        let read = Tree {
+            kind: "send",
+            children: vec![
+                Child::Node(receiver.clone()),
+                Child::Sym(attr.as_bytes().to_vec()),
+            ],
+            loc: None,
+        };
+        self.typing.borrow_mut().new_child();
+        let result = self.synthesize(ctx, &read, None, false);
+        let layer = self.typing.borrow_mut().take_child();
+        if result.is_err() {
+            return Ok(None);
+        }
+        let Some(call) = crate::construction::Typing::layer_call(&layer, &read).cloned() else {
+            return Ok(None);
+        };
+        let clean = call.kind == CallKind::Typed
+            && crate::construction::Typing::layer_errors(&layer) == 0
+            && call.pure
+            && pure_arguments(Some(receiver), &[], ctx);
+        if !clean {
+            return Ok(None);
+        }
+        let env = ctx.env.add_pure_call_typed(
+            &read,
+            call.return_type,
+            call.receiver_type,
+            ty,
+            &mut self.builder.factory.steep,
+        );
+        Ok(Some(ctx.with_env(env)))
+    }
+
+    /// `type_method_call`: the first overload that types the call, or the
+    /// only one that fails on something other than arity.
+    #[allow(clippy::too_many_arguments)]
+    fn type_method_call(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        entry: &Entry,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        hint: Option<TypeId>,
+    ) -> Res<Option<(Call, Context)>> {
+        let mut fails = Vec::new();
+        let mut deferred = None;
+        for overload in entry.overloads.iter() {
+            self.typing.borrow_mut().new_child();
+            let result = match self.try_special_method(ctx, node, overload, method_name, arguments)
+            {
+                Ok(Some(special)) => Ok(special),
+                Ok(None) => self.try_method_type(
+                    ctx,
+                    node,
+                    overload,
+                    receiver_type,
+                    method_name,
+                    arguments,
+                    hint,
+                ),
+                Err(error) => Err(error),
+            };
+            let layer = self.typing.borrow_mut().take_child();
+            let (call, constr) = result?;
+            if call.kind == CallKind::Typed {
+                if self.untyped_arg_matched_value_param(node, overload, arguments, &layer) {
+                    if deferred.is_none() {
+                        deferred = Some((call, constr, layer));
+                    }
+                } else {
+                    self.typing.borrow_mut().merge(layer);
+                    let ctx = ctx.with_env_of(&constr);
+                    return Ok(Some((call, ctx)));
+                }
+            } else {
+                fails.push((call, constr, layer));
+            }
+        }
+        if let Some((call, constr, layer)) = deferred {
+            self.typing.borrow_mut().merge(layer);
+            return Ok(Some((call, ctx.with_env_of(&constr))));
+        }
+        const ARITY: &[&str] = &[
+            "Ruby::UnexpectedBlockGiven",
+            "Ruby::RequiredBlockMissing",
+            "Ruby::UnexpectedPositionalArgument",
+            "Ruby::InsufficientPositionalArguments",
+            "Ruby::UnexpectedKeywordArgument",
+            "Ruby::InsufficientKeywordArguments",
+        ];
+        let non_arity: Vec<usize> = fails
+            .iter()
+            .enumerate()
+            .filter(|(_, (call, _, _))| {
+                !(call.kind == CallKind::Error
+                    && call.errors.iter().any(|(class, _)| ARITY.contains(class)))
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if !non_arity.is_empty() {
+            let mut kept = Vec::new();
+            for (i, fail) in fails.into_iter().enumerate() {
+                if non_arity.contains(&i) {
+                    kept.push(fail);
+                }
+            }
+            fails = kept;
+        }
+        if fails.len() == 1 {
+            let (call, constr, layer) = fails.pop().unwrap();
+            self.typing.borrow_mut().merge(layer);
+            return Ok(Some((call, ctx.with_env_of(&constr))));
+        }
+        Ok(None)
+    }
+
+    /// `untyped_arg_matched_value_param?`: the overload matched only because
+    /// an `untyped` argument fits a parameter keyed on a value.
+    fn untyped_arg_matched_value_param(
+        &self,
+        node: &Tree,
+        overload: &Overload,
+        arguments: &[&Tree],
+        layer: &crate::construction::Layer,
+    ) -> bool {
+        let steep = &self.builder.factory.steep;
+        let method_type = steep.read_method_type(overload.method_type);
+        let Some(params) = &method_type.function.params else {
+            return false;
+        };
+        let keyed = |ty: TypeId| value_keyed(steep, ty);
+        if !params.positionals.iter().any(|&(_, t)| keyed(t)) {
+            return false;
+        }
+        let _ = node;
+        let positional = positional_args(arguments, params);
+        let mut index = 0;
+        for arg in positional {
+            if arg.kind == "splat" {
+                return false;
+            }
+            let Some(&(pos, ty)) = params.positionals.get(index) else {
+                break;
+            };
+            if pos != Pos::Rest {
+                index += 1;
+            }
+            if keyed(ty) {
+                let ty = layer
+                    .type_of(arg)
+                    .or_else(|| self.typing.borrow().type_of(arg));
+                if ty.is_some_and(|t| steep.kind(t) == steep.k.any) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// `try_special_method`: `Array#compact` and `Hash#compact` called with
+    /// no argument return their element type without `nil`.
+    fn try_special_method(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        overload: &Overload,
+        method_name: &str,
+        arguments: &[&Tree],
+    ) -> Res<Option<(Call, Context)>> {
+        if !arguments.is_empty() {
+            return Ok(None);
+        }
+        let names = decl_names(overload, method_name);
+        let array = names
+            .iter()
+            .any(|n| n == "::Array#compact" || n == "::Enumerable#compact");
+        let hash = !array && names.iter().any(|n| n == "::Hash#compact");
+        if !array && !hash {
+            return Ok(None);
+        }
+        let method_type = self
+            .builder
+            .factory
+            .steep
+            .read_method_type(overload.method_type);
+        let return_type = method_type.function.return_type;
+        let class = if array { "::Array" } else { "::Hash" };
+        let steep = &self.builder.factory.steep;
+        if steep.kind(return_type) != steep.k.name_instance
+            || steep.types.text(steep.atom(return_type)) != class
+        {
+            return Ok(None);
+        }
+        let mut args = steep.kids(return_type).to_vec();
+        let last = args.len() - 1;
+        let unwrapped = match self.builder.factory.unwrap_optional(args[last])? {
+            Some(t) => t,
+            None => self.base_of(|k| k.bot),
+        };
+        args[last] = unwrapped;
+        let k = self.builder.factory.steep.k.name_instance;
+        let ty = self.builder.factory.steep.intern(k, class, &args);
+        self.typing.borrow_mut().add_typing(node, ty);
+        let pure = overload
+            .defs
+            .iter()
+            .all(|def| !def.annotations.iter().any(|a| &**a == "impure"));
+        let deprecated = overload
+            .defs
+            .iter()
+            .any(|def| def.annotations.iter().any(|a| a.contains("deprecated")));
+        Ok(Some((
+            Call {
+                kind: CallKind::Typed,
+                return_type: ty,
+                pure,
+                decl_names: names,
+                deprecated,
+                backing_ivar: backing_ivar(overload),
+                errors: Vec::new(),
+            },
+            ctx.clone(),
+        )))
+    }
+
+    /// `try_method_type`, for a call with no block and no type
+    /// application.
+    #[allow(clippy::too_many_arguments)]
+    fn try_method_type(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        overload: &Overload,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        _hint: Option<TypeId>,
+    ) -> Res<(Call, Context)> {
+        let _ = receiver_type;
+        let steep = &mut self.builder.factory.steep;
+        let method_type = steep.read_method_type(overload.method_type);
+        let (type_params, instantiation) = steep.rename(&method_type.type_params);
+        let type_param_names: Vec<Symbol> = type_params.iter().map(|p| p.name).collect();
+        let mut method_type = steep.instantiate(&method_type, &instantiation);
+
+        let mut inner = ctx.clone();
+        let mut bounds: Vec<(Symbol, TypeId)> = ctx
+            .upper_bounds
+            .iter()
+            .copied()
+            .filter(|(n, _)| !type_param_names.contains(n))
+            .collect();
+        bounds.extend(
+            type_params
+                .iter()
+                .filter_map(|p| p.upper_bound.map(|ub| (p.name, ub))),
+        );
+        inner.upper_bounds = bounds;
+
+        let variance = Variance::from_method_type(&self.builder.factory.steep, &method_type);
+        let constraints = Rc::new(RefCell::new(Constraints::new(&type_param_names)));
+        let mut upper_bounds = Vec::new();
+        for param in &type_params {
+            if let Some(ub) = param.upper_bound {
+                self.builder
+                    .add_bound(&constraints, param.name, None, Some(ub), true)?;
+                upper_bounds.push((param.name, Some(ub)));
+            }
+        }
+        self.builder.push_bounds(0, upper_bounds);
+        let result = self.try_method_type_body(
+            &inner,
+            node,
+            overload,
+            &mut method_type,
+            &type_param_names,
+            &variance,
+            &constraints,
+            method_name,
+            arguments,
+        );
+        self.builder.pop_bounds(0);
+        let (call, mut constr) = result?;
+        constr.upper_bounds = ctx.upper_bounds.clone();
+        Ok((call, constr))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn try_method_type_body(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        overload: &Overload,
+        method_type: &mut MethodType,
+        type_param_names: &[Symbol],
+        variance: &Variance,
+        constraints: &Rc<RefCell<Constraints>>,
+        method_name: &str,
+        arguments: &[&Tree],
+    ) -> Res<(Call, Context)> {
+        let mut errors: Vec<(&'static str, *const Tree)> = Vec::new();
+        let constr = match method_type.function.params.clone() {
+            Some(params) => {
+                self.type_check_args(ctx, node, &params, arguments, constraints, &mut errors)?
+            }
+            None => self.type_check_untyped_args(ctx, arguments)?,
+        };
+        let mut return_type = None;
+        if method_type.function.params.is_some() {
+            let block_required = method_type.block.as_ref().is_some_and(|b| !b.optional);
+            let (solved_type, solved) = self.apply_solution(
+                &constr,
+                &mut errors,
+                node,
+                method_type,
+                constraints,
+                variance,
+            )?;
+            *method_type = solved_type;
+            if !solved {
+                *method_type = self.eliminate_vars(method_type, type_param_names);
+            }
+            return_type = Some(method_type.function.return_type);
+            if block_required {
+                errors.push(("Ruby::RequiredBlockMissing", node as *const Tree));
+            }
+        }
+        let decl_names = decl_names(overload, method_name);
+        let pure = overload
+            .defs
+            .iter()
+            .all(|def| !def.annotations.iter().any(|a| &**a == "impure"));
+        let deprecated = overload.defs.iter().any(|def| {
+            def.annotations
+                .iter()
+                .rev()
+                .any(|a| a.contains("deprecated"))
+        });
+        let backing_ivar = backing_ivar(overload);
+        let call = Call {
+            backing_ivar,
+            kind: if errors.is_empty() {
+                CallKind::Typed
+            } else {
+                CallKind::Error
+            },
+            return_type: return_type.unwrap_or(method_type.function.return_type),
+            pure,
+            decl_names,
+            deprecated,
+            errors,
+        };
+        Ok((call, constr))
+    }
+
+    /// `apply_solution` over the method type's free variables.
+    fn apply_solution(
+        &mut self,
+        ctx: &Context,
+        errors: &mut Vec<(&'static str, *const Tree)>,
+        node: &Tree,
+        method_type: &MethodType,
+        constraints: &Rc<RefCell<Constraints>>,
+        variance: &Variance,
+    ) -> Res<(MethodType, bool)> {
+        let steep = &mut self.builder.factory.steep;
+        let id = steep.write_method_type(method_type);
+        let mut variables = Vec::new();
+        free_var_names(steep, id, &mut variables);
+        let self_type = ctx.self_type();
+        let instance = ctx
+            .instance_type
+            .unwrap_or_else(|| self.base_of(|k| k.instance));
+        let class = ctx.module_type.unwrap_or_else(|| self.base_of(|k| k.class));
+        match self.builder.solution(
+            constraints,
+            &variables,
+            variance,
+            self_type,
+            instance,
+            class,
+        )? {
+            Ok(s) => Ok((self.subst_method_type(method_type, &s), true)),
+            Err(_) => {
+                errors.push(("Ruby::UnsatisfiableConstraint", node as *const Tree));
+                Ok((method_type.clone(), false))
+            }
+        }
+    }
+
+    fn subst_method_type(&mut self, method_type: &MethodType, s: &Substitution) -> MethodType {
+        let steep = &mut self.builder.factory.steep;
+        let id = steep.write_method_type(method_type);
+        let applied = steep.apply(id, s);
+        steep.read_method_type(applied)
+    }
+
+    /// `eliminate_vars`: each variable to `untyped`.
+    fn eliminate_vars(&mut self, method_type: &MethodType, variables: &[Symbol]) -> MethodType {
+        if variables.is_empty() {
+            return method_type.clone();
+        }
+        let any = self.base_of(|k| k.any);
+        let s = Substitution::build(variables, &vec![any; variables.len()]);
+        self.subst_method_type(method_type, &s)
+    }
+
+    fn type_check_untyped_args(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Context> {
+        let mut ctx = ctx.clone();
+        for arg in arguments {
+            ctx = self.synthesize(&ctx, arg, None, false)?.1;
+        }
+        Ok(ctx)
+    }
+
+    /// `type_check_args` over `SendArgs#each`, for positional arguments and
+    /// keyword parameters the call leaves out.
+    fn type_check_args(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        params: &Params,
+        arguments: &[&Tree],
+        constraints: &Rc<RefCell<Constraints>>,
+        errors: &mut Vec<(&'static str, *const Tree)>,
+    ) -> Res<Context> {
+        let mut constr = ctx.clone();
+        let mut arity = Vec::new();
+        let positional = positional_args(arguments, params);
+        let mut index = 0;
+        let mut exhausted = false;
+        for arg in positional {
+            let param = if exhausted {
+                None
+            } else {
+                params.positionals.get(index).copied()
+            };
+            match param {
+                Some((pos, ty)) => {
+                    if pos != Pos::Rest {
+                        index += 1;
+                    }
+                    constr = self.type_check_argument(&constr, arg, ty, constraints, errors)?;
+                }
+                None => {
+                    constr = self.synthesize(&constr, arg, None, false)?.1;
+                    arity.push(("Ruby::UnexpectedPositionalArgument", arg as *const Tree));
+                }
+            }
+        }
+        if !exhausted {
+            if let Some(&(Pos::Required, _)) = params.positionals.get(index) {
+                arity.push(("Ruby::InsufficientPositionalArguments", node as *const Tree));
+                exhausted = true;
+            }
+        }
+        let _ = exhausted;
+        if !params.keywords.requireds.is_empty() {
+            arity.push(("Ruby::InsufficientKeywordArguments", node as *const Tree));
+        }
+        errors.extend(arity);
+        Ok(constr)
+    }
+
+    /// `type_check_argument`: the argument synthesized with the parameter's
+    /// type as its hint, and checked against it.
+    fn type_check_argument(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        ty: TypeId,
+        constraints: &Rc<RefCell<Constraints>>,
+        errors: &mut Vec<(&'static str, *const Tree)>,
+    ) -> Res<Context> {
+        let (arg_type, constr) = self.synthesize(ctx, node, Some(ty), false)?;
+        if self
+            .check_relation_with(ctx, arg_type, ty, constraints)?
+            .failure()
+        {
+            errors.push(("Ruby::ArgumentTypeMismatch", node as *const Tree));
+        }
+        Ok(constr)
+    }
+}
+
+/// The arguments `SendArgs#positional_arg` pairs with positional
+/// parameters: up to a block pass, and up to the keywords where the method
+/// takes any.
+fn positional_args<'t>(arguments: &[&'t Tree], params: &Params) -> Vec<&'t Tree> {
+    let keywords = &params.keywords;
+    let takes_keywords =
+        !keywords.requireds.is_empty() || !keywords.optionals.is_empty() || keywords.rest.is_some();
+    arguments
+        .iter()
+        .copied()
+        .take_while(|a| a.kind != "block_pass" && !(takes_keywords && a.kind == "kwargs"))
+        .collect()
+}
+
+/// `attr_method_backing_ivar`: the one ivar every decl of the overload is
+/// an `attr_*` of.
+fn backing_ivar(overload: &Overload) -> Option<String> {
+    let mut ivars: Vec<String> = Vec::new();
+    for def in overload.defs.iter() {
+        let ivar = def.attr_ivar.clone()??;
+        if !ivars.contains(&ivar.to_string()) {
+            ivars.push(ivar.to_string());
+        }
+    }
+    (ivars.len() == 1).then(|| ivars.remove(0))
+}
+
+/// `value_keyed_type?`.
+fn value_keyed(steep: &crate::types::Steep, ty: TypeId) -> bool {
+    let kind = steep.kind(ty);
+    if kind == steep.k.nil || kind == steep.k.literal {
+        return true;
+    }
+    kind == steep.k.union && steep.kids(ty).iter().all(|&t| value_keyed(steep, t))
+}
+
+fn free_var_names(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<Symbol>) {
+    if steep.kind(ty) == steep.k.var {
+        let name = steep.atom(ty);
+        if !out.contains(&name) {
+            out.push(name);
+        }
+        return;
+    }
+    for &kid in steep.kids(ty) {
+        free_var_names(steep, kid, out);
+    }
+}
+
+/// `MethodIdentity.key`: the one method every decl names.
+fn method_key(decl_names: &[String]) -> Option<String> {
+    let mut names: Vec<String> = Vec::new();
+    for name in decl_names {
+        let normalized = if name.starts_with("::") {
+            name.clone()
+        } else {
+            format!("::{name}")
+        };
+        if !names.contains(&normalized) {
+            names.push(normalized);
+        }
+    }
+    (names.len() == 1).then(|| names.remove(0))
+}
+
+/// `KNOWN_PURE_METHODS.superset?(decl names)`.
+fn known_pure(decl_names: &[String]) -> bool {
+    !decl_names.is_empty()
+        && decl_names
+            .iter()
+            .all(|name| name == "::Array#[]" || name == "::Hash#[]")
+}
+
+/// Whether every argument and the receiver are values or pure reads
+/// already known: the argument half of `pure_send?`.
+fn pure_arguments(receiver: Option<&Tree>, arguments: &[&Tree], ctx: &Context) -> bool {
+    arguments
+        .iter()
+        .copied()
+        .chain(receiver)
+        .all(|node| value_node(node) || ctx.env.node(node).is_some())
+}
