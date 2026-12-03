@@ -93,7 +93,12 @@ type Ty = Rc<Node>;
 
 impl Node {
     fn new(kind: Kind, atom: Rc<str>, kids: Vec<Ty>) -> Ty {
-        Rc::new(Node { kind, atom, kids, hash: Cell::new(0) })
+        Rc::new(Node {
+            kind,
+            atom,
+            kids,
+            hash: Cell::new(0),
+        })
     }
 
     fn hash_value(&self) -> u64 {
@@ -128,11 +133,18 @@ impl Node {
             return false;
         }
         if a.kind == Kind::Union {
-            if a.kids.len() == b.kids.len() && a.kids.iter().zip(&b.kids).all(|(x, y)| Node::same(x, y)) {
+            if a.kids.len() == b.kids.len()
+                && a.kids.iter().zip(&b.kids).all(|(x, y)| Node::same(x, y))
+            {
                 return true;
             }
-            return a.kids.iter().all(|x| b.kids.iter().any(|y| Node::same(x, y)))
-                && b.kids.iter().all(|y| a.kids.iter().any(|x| Node::same(x, y)));
+            return a
+                .kids
+                .iter()
+                .all(|x| b.kids.iter().any(|y| Node::same(x, y)))
+                && b.kids
+                    .iter()
+                    .all(|y| a.kids.iter().any(|x| Node::same(x, y)));
         }
         a.kids.len() == b.kids.len() && a.kids.iter().zip(&b.kids).all(|(x, y)| Node::same(x, y))
     }
@@ -161,6 +173,9 @@ struct Builtins {
 }
 
 /// Keeps the first of each equal type, in order, as Ruby's `Array#uniq` does.
+// A node caches its hash in a `Cell`, but the cached value never changes once
+// computed, so a node is a stable key.
+#[allow(clippy::mutable_key_type)]
 fn uniq(types: Vec<Ty>) -> Vec<Ty> {
     if types.len() <= 8 {
         let mut out: Vec<Ty> = Vec::with_capacity(types.len());
@@ -172,7 +187,10 @@ fn uniq(types: Vec<Ty>) -> Vec<Ty> {
         return out;
     }
     let mut seen: HashSet<Key> = HashSet::with_capacity(types.len());
-    types.into_iter().filter(|ty| seen.insert(Key(ty.clone()))).collect()
+    types
+        .into_iter()
+        .filter(|ty| seen.insert(Key(ty.clone())))
+        .collect()
 }
 
 fn union_build(types: &[Ty], b: &Builtins) -> Ty {
@@ -183,7 +201,11 @@ fn union_build(types: &[Ty], b: &Builtins) -> Ty {
     }
     let mut flat: Vec<Ty> = Vec::with_capacity(types.len());
     for ty in types {
-        let members: &[Ty] = if ty.kind == Kind::Union { &ty.kids } else { std::slice::from_ref(ty) };
+        let members: &[Ty] = if ty.kind == Kind::Union {
+            &ty.kids
+        } else {
+            std::slice::from_ref(ty)
+        };
         for member in members {
             match member.kind {
                 Kind::Top => return b.top.clone(),
@@ -203,7 +225,11 @@ fn union_build(types: &[Ty], b: &Builtins) -> Ty {
 fn intersection_build(types: &[Ty], b: &Builtins) -> Ty {
     let mut flat: Vec<Ty> = Vec::with_capacity(types.len());
     for ty in types {
-        let members: &[Ty] = if ty.kind == Kind::Intersection { &ty.kids } else { std::slice::from_ref(ty) };
+        let members: &[Ty] = if ty.kind == Kind::Intersection {
+            &ty.kids
+        } else {
+            std::slice::from_ref(ty)
+        };
         for member in members {
             match member.kind {
                 Kind::Any => return b.any.clone(),
@@ -231,7 +257,10 @@ fn ids(field: &str, nodes: &HashMap<u64, Ty>) -> Vec<Ty> {
     if field.is_empty() {
         return Vec::new();
     }
-    field.split(',').map(|id| nodes[&id.parse::<u64>().unwrap()].clone()).collect()
+    field
+        .split(',')
+        .map(|id| nodes[&id.parse::<u64>().unwrap()].clone())
+        .collect()
 }
 
 fn main() {
@@ -248,7 +277,10 @@ fn main() {
         match fields[0] {
             "N" => {
                 let id: u64 = fields[1].parse().unwrap();
-                let atom = atoms.entry(fields[3].to_string()).or_insert_with(|| Rc::from(fields[3])).clone();
+                let atom = atoms
+                    .entry(fields[3].to_string())
+                    .or_insert_with(|| Rc::from(fields[3]))
+                    .clone();
                 let kids = ids(fields.get(4).copied().unwrap_or(""), &nodes);
                 nodes.insert(id, Node::new(Kind::parse(fields[2]), atom, kids));
             }
@@ -268,11 +300,39 @@ fn main() {
     };
     eprintln!("loaded nodes={} calls={}", nodes.len(), calls.len());
 
-    let build = |call: &Call| if call.union { union_build(&call.inputs, &builtins) } else { intersection_build(&call.inputs, &builtins) };
-    let mismatches = calls.iter().filter(|call| !Node::same(&build(call), &call.expected)).count();
-    if let Some(call) = calls.iter().find(|call| !Node::same(&build(call), &call.expected)) {
-        let show = |t: &Ty| format!("{:?}[{}]", t.kind, t.kids.iter().map(|k| format!("{:?}", k.kind)).collect::<Vec<_>>().join(","));
-        eprintln!("first mismatch: union={} inputs={:?} got={} expected={}", call.union, call.inputs.iter().map(show).collect::<Vec<_>>(), show(&build(call)), show(&call.expected));
+    let build = |call: &Call| {
+        if call.union {
+            union_build(&call.inputs, &builtins)
+        } else {
+            intersection_build(&call.inputs, &builtins)
+        }
+    };
+    let mismatches = calls
+        .iter()
+        .filter(|call| !Node::same(&build(call), &call.expected))
+        .count();
+    if let Some(call) = calls
+        .iter()
+        .find(|call| !Node::same(&build(call), &call.expected))
+    {
+        let show = |t: &Ty| {
+            format!(
+                "{:?}[{}]",
+                t.kind,
+                t.kids
+                    .iter()
+                    .map(|k| format!("{:?}", k.kind))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        };
+        eprintln!(
+            "first mismatch: union={} inputs={:?} got={} expected={}",
+            call.union,
+            call.inputs.iter().map(show).collect::<Vec<_>>(),
+            show(&build(call)),
+            show(&call.expected)
+        );
     }
     println!("mismatches={mismatches}");
 
@@ -287,5 +347,13 @@ fn main() {
         std::hint::black_box(sink);
     }
     let best = times.iter().cloned().fold(f64::INFINITY, f64::min);
-    println!("rust passes(s)={:?} best={:.4} calls={}", times.iter().map(|t| (t * 1000.0).round() / 1000.0).collect::<Vec<_>>(), best, calls.len());
+    println!(
+        "rust passes(s)={:?} best={:.4} calls={}",
+        times
+            .iter()
+            .map(|t| (t * 1000.0).round() / 1000.0)
+            .collect::<Vec<_>>(),
+        best,
+        calls.len()
+    );
 }

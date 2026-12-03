@@ -146,4 +146,4 @@ times = PASSES.times.map do
   build_all.(builder)
   Process.clock_gettime(Process::CLOCK_MONOTONIC) - t
 end
-puts "ruby ancestors passes(s)=#{times.map { _1.round(3) }.inspect} best=#{times.min.round(3)} yjit=#{RubyVM::YJIT.enabled?}"
+puts "ruby ancestors passes(s)=#{times.map { _1.round(3) }.inspect} best=#{times.min.round(3)} yjit=#{defined?(RubyVM::YJIT) && RubyVM::YJIT.enabled?}"
