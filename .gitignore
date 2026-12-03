@@ -11,3 +11,4 @@
 /.gem_rbs_collection
 /.vscode/*
 !/.vscode/steep-shared.code-snippets
+/rust/**/target/

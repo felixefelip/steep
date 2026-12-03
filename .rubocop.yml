@@ -16,6 +16,7 @@ AllCops:
     - "coverage/**/*"
     - "tmp/**/*"
     - "vendor/**/*"
+    - "rust/**/*"
 
 Metrics/MethodLength:
   Enabled: true
