@@ -919,6 +919,14 @@ impl Entries {
     pub fn contains_class(&self, name: &str) -> bool {
         self.classes.contains_key(name)
     }
+
+    /// `Environment#module_entry`: a module, or an alias of one.
+    pub fn is_module(&self, name: &str) -> bool {
+        let target = self.aliases.get(name).map_or(name, |target| &**target);
+        self.classes
+            .get(target)
+            .is_some_and(|entry| !entry.is_class)
+    }
 }
 
 // -------------------------------------------------------------- ancestors ----
@@ -1688,6 +1696,23 @@ impl<'a> Builder<'a> {
         self.instance_ancestors
             .insert(type_name.clone(), result.clone());
         result
+    }
+
+    /// The name of every instance ancestor of a class or module the
+    /// environment declares, itself first.
+    pub fn instance_ancestor_names(&mut self, type_name: &str) -> Option<Vec<Name>> {
+        let name = self.env.classes.get_key_value(type_name)?.0.clone();
+        let ancestors = self.instance_ancestors(&name);
+        Some(
+            ancestors
+                .ancestors
+                .iter()
+                .filter_map(|ancestor| match ancestor {
+                    Ancestor::Instance(name, _) => Some(name.clone()),
+                    Ancestor::Singleton(_) => None,
+                })
+                .collect(),
+        )
     }
 
     fn interface_ancestors(&mut self, type_name: &Name) -> Rc<Ancestors> {

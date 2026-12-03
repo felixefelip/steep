@@ -98,6 +98,149 @@ impl Tree {
     }
 }
 
+impl Tree {
+    /// Reads back the canonical text `render` writes, with no source maps:
+    /// every node's `loc` is `None`, and a comment child keeps its offsets
+    /// as written.
+    pub fn parse_canonical(text: &str) -> Result<Tree, String> {
+        let mut reader = Reader {
+            text: text.as_bytes(),
+            at: 0,
+        };
+        let tree = reader.node()?;
+        if reader.at != reader.text.len() {
+            return Err(format!("trailing text at {}", reader.at));
+        }
+        Ok(tree)
+    }
+}
+
+struct Reader<'t> {
+    text: &'t [u8],
+    at: usize,
+}
+
+impl Reader<'_> {
+    fn expect(&mut self, byte: u8) -> Result<(), String> {
+        if self.text.get(self.at) != Some(&byte) {
+            return Err(format!("expected {:?} at {}", byte as char, self.at));
+        }
+        self.at += 1;
+        Ok(())
+    }
+
+    /// The bytes up to the next space or `)`.
+    fn word(&mut self) -> &[u8] {
+        let start = self.at;
+        while self.at < self.text.len() && !matches!(self.text[self.at], b' ' | b')') {
+            self.at += 1;
+        }
+        &self.text[start..self.at]
+    }
+
+    fn node(&mut self) -> Result<Tree, String> {
+        self.expect(b'(')?;
+        let kind = String::from_utf8_lossy(self.word()).into_owned();
+        let mut children = Vec::new();
+        while self.text.get(self.at) == Some(&b' ') {
+            self.at += 1;
+            children.push(self.child()?);
+        }
+        self.expect(b')')?;
+        Ok(Tree {
+            kind: intern_kind(&kind),
+            children,
+            loc: None,
+        })
+    }
+
+    fn child(&mut self) -> Result<Child, String> {
+        match self.text.get(self.at) {
+            Some(b'(') => return self.node().map(Child::Node),
+            Some(b':') => {
+                self.at += 1;
+                return Ok(Child::Sym(unescape(self.word())));
+            }
+            Some(b'"') => {
+                self.at += 1;
+                let start = self.at;
+                while self.text.get(self.at).is_some_and(|b| *b != b'"') {
+                    self.at += 1;
+                }
+                let text = unescape(&self.text[start..self.at]);
+                self.expect(b'"')?;
+                return Ok(Child::Str(text));
+            }
+            _ => {}
+        }
+        let word = String::from_utf8_lossy(self.word()).into_owned();
+        Ok(match word.as_str() {
+            "nil" => Child::Nil,
+            "true" => Child::Bool(true),
+            "false" => Child::Bool(false),
+            "Infinity" => Child::Float(f64::INFINITY),
+            "-Infinity" => Child::Float(f64::NEG_INFINITY),
+            "NaN" => Child::Float(f64::NAN),
+            _ => {
+                if let Some(rational) = word.strip_prefix("r:") {
+                    Child::Rational(rational.to_string())
+                } else if let Some(complex) = word.strip_prefix("c:") {
+                    Child::Complex(complex.to_string())
+                } else if let Some(range) = word.strip_prefix('#') {
+                    let (begin, end) = range.split_once('-').ok_or("comment range")?;
+                    Child::Comment(Range::new(
+                        begin.parse().map_err(|_| "comment begin")?,
+                        end.parse().map_err(|_| "comment end")?,
+                    ))
+                } else if word.contains(['.', 'e']) {
+                    Child::Float(word.parse().map_err(|_| format!("float {word}"))?)
+                } else {
+                    Child::Int(word)
+                }
+            }
+        })
+    }
+}
+
+/// A node type as the `&'static str` a tree holds, each one allocated once.
+fn intern_kind(kind: &str) -> &'static str {
+    use std::collections::HashSet;
+    use std::sync::{Mutex, OnceLock};
+    static KINDS: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
+    let mut kinds = KINDS
+        .get_or_init(Default::default)
+        .lock()
+        .expect("node kinds");
+    if let Some(&known) = kinds.get(kind) {
+        return known;
+    }
+    let leaked: &'static str = Box::leak(kind.to_string().into_boxed_str());
+    kinds.insert(leaked);
+    leaked
+}
+
+/// The inverse of `escape`.
+fn unescape(text: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    let mut bytes = text.iter();
+    while let Some(&byte) = bytes.next() {
+        if byte != b'\\' {
+            out.push(byte);
+            continue;
+        }
+        out.push(match bytes.next() {
+            Some(b'n') => b'\n',
+            Some(b't') => b'\t',
+            Some(b's') => b' ',
+            Some(b'c') => b',',
+            Some(b'q') => b'?',
+            Some(&other) => other,
+            None => b'\\',
+        });
+    }
+    out
+}
+
 fn render_map(map: Option<&Map>, chars: &[u32], out: &mut Vec<u8>) {
     let Some(map) = map else {
         out.extend_from_slice(b"{}");
@@ -213,6 +356,15 @@ pub fn float_inspect(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn canonical_text_reads_back_into_the_same_tree() {
+        let text = r#"(send (lvar :a\s\q) :== (str "x\(y\)\n") (int -3) (float 1.0e+16) nil true r:1/2 #4-9)"#;
+        let tree = Tree::parse_canonical(text).unwrap();
+        let mut out = Vec::new();
+        tree.render(&mut out);
+        assert_eq!(String::from_utf8(out).unwrap(), text);
+    }
 
     #[test]
     fn floats_render_as_ruby_inspects_them() {
