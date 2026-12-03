@@ -618,6 +618,9 @@ fn main() {
         check("interface", name, &interface.ancestors);
     }
     println!("checked={checked} mismatches={mismatches}");
+    if mismatches > 0 {
+        std::process::exit(1);
+    }
 
     let mut times = Vec::new();
     for _ in 0..passes {

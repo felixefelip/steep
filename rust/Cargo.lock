@@ -5,3 +5,7 @@ version = 4
 [[package]]
 name = "steep-rust-pilot"
 version = "0.1.0"
+
+[[package]]
+name = "steep-types"
+version = "0.1.0"

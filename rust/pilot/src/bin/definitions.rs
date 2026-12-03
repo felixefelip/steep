@@ -1611,6 +1611,9 @@ fn main() {
     for example in &examples {
         println!("  {example}");
     }
+    if mismatches > 0 || errors > 0 {
+        std::process::exit(1);
+    }
 
     let mut times = Vec::new();
     for _ in 0..passes {
