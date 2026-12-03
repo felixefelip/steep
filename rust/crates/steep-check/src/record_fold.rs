@@ -1,0 +1,821 @@
+//! `StringMutation.fold_in_place` and the fork's `HashMutation.fold_record`:
+//! after a call with no block, what a call on a record answers and what it
+//! leaves the variable holding — a read by literal key, a query, `except` and
+//! `merge`, and a literal-key write on a held local or along a path into one.
+//! No specialization runs and no class memo is tracked, as in the oracle.
+
+use steep_rbs::definition::Res;
+use steep_syntax::Tree;
+use steep_types::TypeId;
+
+use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::local_assignments::sym;
+use crate::object_states::WRITES;
+
+const KEY_READ: &[&str] = &["::Hash#[]"];
+const KEY_QUERY: &[&str] = &[
+    "::Hash#key?",
+    "::Hash#has_key?",
+    "::Hash#include?",
+    "::Hash#member?",
+];
+const QUIET_READS: &[&str] = &[
+    "::Hash#key?",
+    "::Hash#has_key?",
+    "::Hash#include?",
+    "::Hash#member?",
+    "::Hash#size",
+    "::Hash#length",
+    "::Hash#empty?",
+    "::Hash#keys",
+];
+const STORES: &[&str] = &["::Hash#[]=", "::Hash#store"];
+const CLEARS: &[&str] = &["::Hash#clear"];
+const COMBINES: &[&str] = &["::Hash#except", "::Hash#merge", "::Hash#merge!"];
+
+fn only(keys: &[String], allowed: &[&str]) -> bool {
+    !keys.is_empty() && keys.iter().all(|key| allowed.contains(&key.as_str()))
+}
+
+/// A record's fields in order: key atom, value, required.
+#[derive(Clone)]
+struct Fields(Vec<(String, TypeId, bool)>);
+
+impl Fields {
+    fn get(&self, key: &str) -> Option<(TypeId, bool)> {
+        self.0
+            .iter()
+            .find(|(k, _, _)| k == key)
+            .map(|&(_, v, r)| (v, r))
+    }
+
+    /// `elements.merge(key => value)`, with `required` the key's new
+    /// requiredness.
+    fn with(mut self, key: &str, value: TypeId, required: bool) -> Fields {
+        match self.0.iter_mut().find(|(k, _, _)| k == key) {
+            Some(slot) => {
+                slot.1 = value;
+                slot.2 = required;
+            }
+            None => self.0.push((key.to_string(), value, required)),
+        }
+        self
+    }
+
+    fn without(mut self, key: &str) -> Fields {
+        self.0.retain(|(k, _, _)| k != key);
+        self
+    }
+}
+
+/// The holder of a record a path reads by key: a local's name.
+type Holder = String;
+
+impl Construction<'_, '_> {
+    /// `StringMutation.fold_in_place`, after a call with no block.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn fold_in_place(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        ty: TypeId,
+        private: bool,
+    ) -> Res<Pair> {
+        if self.is_kind(receiver_type, |k| k.record) || self.record_union(receiver_type) {
+            return self.fold_record(
+                ctx,
+                node,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+                ty,
+                private,
+            );
+        }
+        if self.is_kind(receiver_type, |k| k.literal)
+            && self.atom_of(receiver_type).starts_with("s:")
+        {
+            let string = self.instance("::String");
+            let keys = self.method_keys(&ctx, string, method_name, private)?;
+            if keys.len() == 1 && keys[0] == "::String#sub!" {
+                return Err(format!("{UNSUPPORTED} `StringMutation.fold_in_place`"));
+            }
+        }
+        Ok((ty, ctx))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn fold_record(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        ty: TypeId,
+        private: bool,
+    ) -> Res<Pair> {
+        let hash = self.untyped_hash();
+        let keys = self.method_keys(&ctx, hash, method_name, private)?;
+        let receiver_type = self
+            .left_by_arguments(&ctx, receiver)
+            .unwrap_or(receiver_type);
+        if let Some(answer) = self.queried(&ctx, node, receiver_type, &keys, arguments)? {
+            return Ok(answer);
+        }
+        if let Some(answer) =
+            self.combined(&ctx, node, receiver, receiver_type, &keys, arguments)?
+        {
+            return Ok(answer);
+        }
+        if self.record_union(receiver_type) {
+            return self.read_union(ctx, node, receiver_type, &keys, arguments, ty);
+        }
+        if receiver.kind == "lvar" && only(&keys, WRITES) {
+            return self.written(ctx, node, receiver, receiver_type, &keys, arguments, ty);
+        }
+        if only(&keys, WRITES) && self.is_kind(receiver_type, |k| k.record) {
+            if let Some(along) = self.path(&ctx, receiver, true) {
+                return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
+            }
+        }
+        if only(&keys, KEY_READ) {
+            return match self.read(&ctx, receiver_type, arguments)? {
+                Some(read) => {
+                    self.typing.borrow_mut().add_typing(node, read);
+                    Ok((read, ctx))
+                }
+                None => self.read_by_key(ctx, receiver, arguments, ty),
+            };
+        }
+        Ok((ty, ctx))
+    }
+
+    /// `Hash[untyped, untyped]`.
+    pub(crate) fn untyped_hash(&mut self) -> TypeId {
+        let any = self.base_of(|k| k.any);
+        let k = self.builder.factory.steep.k.name_instance;
+        self.builder.factory.steep.intern(k, "::Hash", &[any, any])
+    }
+
+    fn atom_of(&self, ty: TypeId) -> &str {
+        let steep = &self.builder.factory.steep;
+        steep.types.text(steep.atom(ty))
+    }
+
+    fn record_union(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        steep.kind(ty) == steep.k.union
+            && steep
+                .kids(ty)
+                .iter()
+                .all(|&member| steep.kind(member) == steep.k.record)
+    }
+
+    fn fields(&self, record: TypeId) -> Fields {
+        let steep = &self.builder.factory.steep;
+        Fields(
+            steep
+                .kids(record)
+                .iter()
+                .map(|&field| {
+                    (
+                        steep.types.text(steep.atom(field)).to_string(),
+                        steep.kids(field)[0],
+                        steep.kind(field) == steep.k.field,
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    fn build_record(&mut self, fields: &Fields) -> TypeId {
+        let steep = &mut self.builder.factory.steep;
+        let kids: Vec<TypeId> = fields
+            .0
+            .iter()
+            .map(|(key, value, required)| {
+                let kind = if *required {
+                    steep.k.field
+                } else {
+                    steep.k.optional_field
+                };
+                steep.intern(kind, key, &[*value])
+            })
+            .collect();
+        steep.intern(steep.k.record, "", &kids)
+    }
+
+    /// `HashMutation.record_key`: a symbol's or a string's literal.
+    fn record_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
+        let Some(ty) = ty else { return Ok(None) };
+        if self.is_kind(ty, |k| k.singleton) {
+            return Err(format!("{UNSUPPORTED} a class as a record key"));
+        }
+        if !self.is_kind(ty, |k| k.literal) {
+            return Ok(None);
+        }
+        let atom = self.atom_of(ty);
+        Ok((atom.starts_with("y:") || atom.starts_with("s:")).then(|| atom.to_string()))
+    }
+
+    /// `HashMutation.read_key`: any literal's value.
+    fn read_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
+        match ty {
+            Some(ty) if self.is_kind(ty, |k| k.literal) => Ok(Some(self.atom_of(ty).to_string())),
+            _ => self.record_key(ty),
+        }
+    }
+
+    /// `CollectionMutation.operand_types`.
+    fn operand_types(&mut self, ctx: &Context, arguments: &[&Tree]) -> Option<Vec<TypeId>> {
+        let mut types = Vec::new();
+        for &argument in arguments {
+            let inferred = self.typing.borrow().type_of(argument)?;
+            types.push(self.literal_operand_type(ctx, Some(argument), inferred));
+        }
+        Some(types)
+    }
+
+    fn first_operand(&mut self, ctx: &Context, arguments: &[&Tree]) -> Option<TypeId> {
+        self.operand_types(ctx, arguments)?.first().copied()
+    }
+
+    /// `HashMutation.left_by_arguments`.
+    fn left_by_arguments(&mut self, ctx: &Context, receiver: &Tree) -> Option<TypeId> {
+        if receiver.kind != "lvar" {
+            return None;
+        }
+        let name = sym(receiver.children.first())?;
+        if !self.followed_local(ctx, &name) {
+            return None;
+        }
+        ctx.env
+            .name(&name)
+            .filter(|&t| self.is_kind(t, |k| k.record))
+    }
+
+    /// `HashMutation.queried`: `key?` by a literal key every member holds,
+    /// or none lists.
+    fn queried(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        ty: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+    ) -> Res<Option<Pair>> {
+        if !only(keys, KEY_QUERY) || arguments.len() != 1 {
+            return Ok(None);
+        }
+        let operand = self.first_operand(ctx, arguments);
+        let Some(key) = self.record_key(operand)? else {
+            return Ok(None);
+        };
+        let members = if self.is_kind(ty, |k| k.union) {
+            self.builder.factory.steep.kids(ty).to_vec()
+        } else {
+            vec![ty]
+        };
+        let mut held: Vec<Option<bool>> = Vec::new();
+        for member in members {
+            let answer = match self.fields(member).get(&key) {
+                Some((_, true)) => Some(true),
+                Some((_, false)) => None,
+                None => Some(false),
+            };
+            if !held.contains(&answer) {
+                held.push(answer);
+            }
+        }
+        let [Some(value)] = held[..] else {
+            return Ok(None);
+        };
+        let k = self.builder.factory.steep.k.literal;
+        let answer = self
+            .builder
+            .factory
+            .steep
+            .intern(k, &format!("b:{value}"), &[]);
+        self.typing.borrow_mut().add_typing(node, answer);
+        Ok(Some((answer, ctx.clone())))
+    }
+
+    /// `HashMutation.combined`: `except` and `merge` on a record answer a
+    /// new one, and so does `merge!` on one only those built.
+    fn combined(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        receiver: &Tree,
+        record: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+    ) -> Res<Option<Pair>> {
+        if node.kind != "send"
+            || !self.is_kind(record, |k| k.record)
+            || keys.len() != 1
+            || !only(keys, COMBINES)
+        {
+            return Ok(None);
+        }
+        let fields = self.fields(record);
+        let combined = if keys[0] == "::Hash#except" {
+            self.without(ctx, fields, arguments)?
+        } else if keys[0] == "::Hash#merge" || self.built_by_combine(ctx, Some(receiver))? {
+            let mut merged = Some(fields);
+            for argument in arguments {
+                merged = match merged {
+                    Some(fields) => self.with_written(ctx, fields, argument)?,
+                    None => break,
+                };
+            }
+            merged
+        } else {
+            None
+        };
+        let Some(combined) = combined else {
+            return Ok(None);
+        };
+        let ty = self.build_record(&combined);
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok(Some((ty, ctx.clone())))
+    }
+
+    fn without(
+        &mut self,
+        ctx: &Context,
+        fields: Fields,
+        arguments: &[&Tree],
+    ) -> Res<Option<Fields>> {
+        let Some(removed) = self.operand_types(ctx, arguments) else {
+            return Ok(None);
+        };
+        let mut names = Vec::new();
+        for key in removed {
+            match self.record_key(Some(key))? {
+                Some(name) => names.push(name),
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(
+            names
+                .iter()
+                .fold(fields, |fields, name| fields.without(name)),
+        ))
+    }
+
+    fn with_written(
+        &mut self,
+        ctx: &Context,
+        mut fields: Fields,
+        argument: &Tree,
+    ) -> Res<Option<Fields>> {
+        if !matches!(argument.kind, "hash" | "kwargs") {
+            return Ok(None);
+        }
+        for pair in crate::local_assignments::nodes(argument) {
+            if pair.kind != "pair" {
+                return Ok(None);
+            }
+            let operands: Vec<&Tree> = crate::local_assignments::nodes(pair).collect();
+            let Some(types) = self.operand_types(ctx, &operands) else {
+                return Ok(None);
+            };
+            let value = types.get(1).and_then(|&v| self.storable_value(v));
+            let key = self.record_key(types.first().copied())?;
+            let (Some(key), Some(value)) = (key, value) else {
+                return Ok(None);
+            };
+            fields = fields.with(&key, value, true);
+        }
+        Ok(Some(fields))
+    }
+
+    fn built_by_combine(&mut self, ctx: &Context, receiver: Option<&Tree>) -> Res<bool> {
+        let Some(receiver) = receiver else {
+            return Ok(false);
+        };
+        if receiver.kind != "send" || receiver.node(0).is_none() {
+            return Ok(false);
+        }
+        let name = sym(receiver.children.get(1)).ok_or("method name")?;
+        let hash = self.untyped_hash();
+        let keys = self.method_keys(ctx, hash, &name, false)?;
+        if keys.len() != 1 || !COMBINES.contains(&keys[0].as_str()) {
+            return Ok(false);
+        }
+        Ok(keys[0] != "::Hash#merge!" || self.built_by_combine(ctx, receiver.node(0))?)
+    }
+
+    /// `HashMutation.read_union`.
+    fn read_union(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        union: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        if !only(keys, KEY_READ) || arguments.len() != 1 {
+            return Ok((ty, ctx));
+        }
+        let operand = self.first_operand(&ctx, arguments);
+        let Some(key) = self.read_key(operand)? else {
+            return Ok((ty, ctx));
+        };
+        let members = self.builder.factory.steep.kids(union).to_vec();
+        let reads: Vec<TypeId> = members
+            .into_iter()
+            .map(|record| self.member_read(record, &key))
+            .collect();
+        let read = self.builder.factory.steep.union(&reads);
+        self.typing.borrow_mut().add_typing(node, read);
+        Ok((read, ctx))
+    }
+
+    fn member_read(&mut self, record: TypeId, key: &str) -> TypeId {
+        let nil = self.base_of(|k| k.nil);
+        match self.fields(record).get(key) {
+            None => nil,
+            Some((value, true)) => value,
+            Some((value, false)) => self.builder.factory.steep.union(&[value, nil]),
+        }
+    }
+
+    /// `HashMutation.read`, with no memo: `nil` under a literal key the
+    /// record does not hold.
+    fn read(&mut self, ctx: &Context, record: TypeId, arguments: &[&Tree]) -> Res<Option<TypeId>> {
+        if arguments.len() != 1 {
+            return Ok(None);
+        }
+        let operand = self.first_operand(ctx, arguments);
+        let Some(key) = self.read_key(operand)? else {
+            return Ok(None);
+        };
+        if self.fields(record).get(&key).is_some() {
+            return Ok(None);
+        }
+        Ok(Some(self.base_of(|k| k.nil)))
+    }
+
+    /// `HashMutation.read_by_key`.
+    fn read_by_key(
+        &mut self,
+        ctx: Context,
+        receiver: &Tree,
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        let key = self.first_operand(&ctx, arguments);
+        if key.is_some_and(|k| self.is_kind(k, |k| k.literal)) {
+            return Ok((ty, ctx));
+        }
+        let Some(holder) = self.holder_of(&ctx, receiver) else {
+            return Ok((ty, ctx));
+        };
+        let record = ctx.env.name(&holder).ok_or("a holder's record")?;
+        if !self.nested_in(record) {
+            return Ok((ty, ctx));
+        }
+        let read = self.as_class(ty);
+        Ok((read, self.flattened(ctx, &holder)))
+    }
+
+    /// `HashMutation.consumed`: a call on a record a followed local keeps,
+    /// or keeps under a key, that is no step of a path leaves the local
+    /// keeping its records' records as their class.
+    pub(crate) fn consumed(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        keys: &[String],
+    ) -> Option<(TypeId, Context)> {
+        let held = self.holder_of(ctx, receiver);
+        let holder = match &held {
+            Some(holder) => holder.clone(),
+            None => self.path(ctx, receiver, false)?.0,
+        };
+        let record = ctx.env.name(&holder)?;
+        if !self.nested_in(record) || self.steps_only(keys) {
+            return None;
+        }
+        let flat = if held.is_some() {
+            self.flatten(receiver_type)
+        } else {
+            self.storable_value(receiver_type).unwrap_or(receiver_type)
+        };
+        Some((flat, self.flattened(ctx.clone(), &holder)))
+    }
+
+    fn steps_only(&self, keys: &[String]) -> bool {
+        !keys.is_empty()
+            && keys.iter().all(|key| {
+                KEY_READ.contains(&key.as_str())
+                    || WRITES.contains(&key.as_str())
+                    || QUIET_READS.contains(&key.as_str())
+            })
+    }
+
+    /// `HashMutation.flatten`: every record a record holds as its class.
+    pub(crate) fn flatten(&mut self, ty: TypeId) -> TypeId {
+        if !self.nested_in(ty) {
+            return ty;
+        }
+        if self.is_kind(ty, |k| k.record) {
+            let mut fields = self.fields(ty);
+            for slot in fields.0.iter_mut() {
+                if self.is_kind(slot.1, |k| k.record) {
+                    slot.1 = self.storable_value(slot.1).unwrap_or(slot.1);
+                }
+            }
+            return self.build_record(&fields);
+        }
+        let union = self.is_kind(ty, |k| k.union);
+        let members = self.builder.factory.steep.kids(ty).to_vec();
+        let flat: Vec<TypeId> = members.into_iter().map(|m| self.flatten(m)).collect();
+        if union {
+            self.builder.factory.steep.union(&flat)
+        } else {
+            self.builder.factory.steep.intersection(&flat)
+        }
+    }
+
+    fn flattened(&mut self, ctx: Context, holder: &str) -> Context {
+        let flat = match ctx.env.name(holder) {
+            Some(record) => self.flatten(record),
+            None => self.untyped_hash(),
+        };
+        self.refine_local_to(ctx, holder, flat)
+    }
+
+    /// `HashMutation.as_class`.
+    fn as_class(&mut self, ty: TypeId) -> TypeId {
+        if self.is_kind(ty, |k| k.record) {
+            return self.storable_value(ty).unwrap_or(ty);
+        }
+        if self.is_kind(ty, |k| k.union) {
+            let members = self.builder.factory.steep.kids(ty).to_vec();
+            let classes: Vec<TypeId> = members.into_iter().map(|m| self.as_class(m)).collect();
+            return self.builder.factory.steep.union(&classes);
+        }
+        ty
+    }
+
+    /// `HashMutation.holder_of`, with no object state and no ivar entered
+    /// with: a followed local holding a record.
+    fn holder_of(&mut self, ctx: &Context, node: &Tree) -> Option<Holder> {
+        if node.kind != "lvar" {
+            return None;
+        }
+        let name = sym(node.children.first())?;
+        let holds_record = ctx
+            .env
+            .name(&name)
+            .is_some_and(|t| self.is_kind(t, |k| k.record));
+        (holds_record && self.followed_local(ctx, &name)).then_some(name)
+    }
+
+    /// `HashMutation.path`: `[holder, key]` where `node` reads a symbol key
+    /// off a held record.
+    pub(crate) fn path(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        writing: bool,
+    ) -> Option<(Holder, String)> {
+        if node.kind != "send" || node.children.len() != 3 {
+            return None;
+        }
+        if sym(node.children.get(1)).as_deref() != Some("[]") {
+            return None;
+        }
+        let key = node.node(2).filter(|k| k.kind == "sym")?;
+        let key = crate::hash::record_key(key)?;
+        let holder_node = node.node(0)?;
+        let holder = match self.holder_of(ctx, holder_node) {
+            Some(holder) => holder,
+            None if writing => self.held_record_local(ctx, holder_node)?,
+            None => return None,
+        };
+        Some((holder, key))
+    }
+
+    fn held_record_local(&mut self, ctx: &Context, node: &Tree) -> Option<Holder> {
+        if node.kind != "lvar" {
+            return None;
+        }
+        let name = sym(node.children.first())?;
+        let method = ctx.method.clone()?;
+        let held = self.analyses(&method).held_locals.held(&name);
+        let holds_record = ctx
+            .env
+            .name(&name)
+            .is_some_and(|t| self.is_kind(t, |k| k.record));
+        (held && holds_record).then_some(name)
+    }
+
+    fn left(&mut self, ctx: &Context, node: &Tree) -> bool {
+        match ctx.method.clone() {
+            Some(method) => self.analyses(&method).value_uses.left(node),
+            None => false,
+        }
+    }
+
+    /// `HashMutation.written`: a literal-key write on a local holding a
+    /// record moves the record; any other leaves the local the hash.
+    #[allow(clippy::too_many_arguments)]
+    fn written(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver: &Tree,
+        record: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        let name = sym(receiver.children.first()).ok_or("local name")?;
+        let fresh = self.left(&ctx, node) && self.followed_local(&ctx, &name);
+        let (moved, answer) = self.moved(&ctx, record, keys, arguments, fresh)?;
+        let left = match moved {
+            Some(moved) => moved,
+            None => self.untyped_hash(),
+        };
+        let ctx = self.refine_local_to(ctx, &name, left);
+        Ok(self.answered(ctx, node, answer, ty))
+    }
+
+    fn answered(&mut self, ctx: Context, node: &Tree, answer: Option<TypeId>, ty: TypeId) -> Pair {
+        match answer {
+            Some(answer) => {
+                self.typing.borrow_mut().add_typing(node, answer);
+                (answer, ctx)
+            }
+            None => (ty, ctx),
+        }
+    }
+
+    fn refine_local_to(&mut self, ctx: Context, name: &str, ty: TypeId) -> Context {
+        crate::object_states::refine_local(ctx, name, ty, &mut self.builder.factory.steep)
+    }
+
+    /// `HashMutation.written_along`: a write on a record read by key off a
+    /// held one moves it in place.
+    #[allow(clippy::too_many_arguments)]
+    fn written_along(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        (holder, key): (Holder, String),
+        record: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        let (moved, answer) = self.moved(&ctx, record, keys, arguments, false)?;
+        let outer = ctx.env.name(&holder);
+        let placed = match (moved, outer) {
+            (Some(moved), Some(outer)) if self.is_kind(outer, |k| k.record) => {
+                let fields = self.fields(outer);
+                let required = fields.get(&key).is_some_and(|(_, r)| r);
+                Some(self.build_record(&fields.with(&key, moved, required)))
+            }
+            _ => None,
+        };
+        let left = match placed {
+            Some(placed) => placed,
+            None => self.untyped_hash(),
+        };
+        let ctx = self.refine_local_to(ctx, &holder, left);
+        Ok(self.answered(ctx, node, answer, ty))
+    }
+
+    /// `HashMutation.moved`: the record a write leaves, and what the call
+    /// answers where the write says.
+    fn moved(
+        &mut self,
+        ctx: &Context,
+        record: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+        fresh: bool,
+    ) -> Res<(Option<TypeId>, Option<TypeId>)> {
+        if only(keys, STORES) {
+            let fresh_value = if fresh {
+                arguments.get(1).and_then(|&a| self.fresh_record(a))
+            } else {
+                None
+            };
+            let stored = self.stored(ctx, record, arguments, fresh_value)?;
+            return Ok((stored, fresh_value));
+        }
+        if only(keys, CLEARS) && arguments.is_empty() {
+            return Ok((Some(self.build_record(&Fields(Vec::new()))), None));
+        }
+        self.deleted(ctx, record, arguments)
+    }
+
+    fn stored(
+        &mut self,
+        ctx: &Context,
+        record: TypeId,
+        arguments: &[&Tree],
+        fresh_value: Option<TypeId>,
+    ) -> Res<Option<TypeId>> {
+        let operands = self.operand_types(ctx, arguments);
+        let value = fresh_value.or_else(|| {
+            operands
+                .as_ref()
+                .and_then(|o| o.get(1).copied())
+                .and_then(|v| self.storable_value(v))
+        });
+        if arguments.len() != 2 {
+            return Ok(None);
+        }
+        let Some(key) = self.record_key(operands.and_then(|o| o.first().copied()))? else {
+            return Ok(None);
+        };
+        let Some(value) = value else { return Ok(None) };
+        let fields = self.fields(record).with(&key, value, true);
+        Ok(Some(self.build_record(&fields)))
+    }
+
+    fn deleted(
+        &mut self,
+        ctx: &Context,
+        record: TypeId,
+        arguments: &[&Tree],
+    ) -> Res<(Option<TypeId>, Option<TypeId>)> {
+        if arguments.len() != 1 {
+            return Ok((None, None));
+        }
+        let operand = self.first_operand(ctx, arguments);
+        let Some(key) = self.record_key(operand)? else {
+            return Ok((None, None));
+        };
+        let fields = self.fields(record);
+        let nil = self.base_of(|k| k.nil);
+        let answer = match fields.get(&key) {
+            None => nil,
+            Some((value, true)) => value,
+            Some((value, false)) if self.is_kind(value, |k| k.nil) => value,
+            Some((value, false)) => self.builder.factory.steep.union(&[value, nil]),
+        };
+        let left = self.build_record(&fields.without(&key));
+        Ok((Some(left), Some(answer)))
+    }
+
+    /// `HashMutation.fresh_record`: a hash literal of values a record holds.
+    fn fresh_record(&mut self, argument: &Tree) -> Option<TypeId> {
+        if argument.kind != "hash" {
+            return None;
+        }
+        let record = self.written_record(argument)?;
+        let values: Vec<TypeId> = self.fields(record).0.iter().map(|&(_, v, _)| v).collect();
+        values
+            .into_iter()
+            .all(|v| self.record_value(v))
+            .then_some(record)
+    }
+
+    /// `HashMutation.storable_value`.
+    fn storable_value(&mut self, ty: TypeId) -> Option<TypeId> {
+        if self.record_value(ty) {
+            return Some(ty);
+        }
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.record {
+            return Some(self.untyped_hash());
+        }
+        if kind == steep.k.tuple {
+            let any = self.base_of(|k| k.any);
+            let k = self.builder.factory.steep.k.name_instance;
+            return Some(self.builder.factory.steep.intern(k, "::Array", &[any]));
+        }
+        if kind == steep.k.literal {
+            return self
+                .atom_of(ty)
+                .starts_with("s:")
+                .then(|| self.instance("::String"));
+        }
+        if kind == steep.k.union {
+            let members = steep.kids(ty).to_vec();
+            let stored = members
+                .into_iter()
+                .map(|m| self.storable_value(m))
+                .collect::<Option<Vec<_>>>()?;
+            return Some(self.builder.factory.steep.union(&stored));
+        }
+        None
+    }
+}

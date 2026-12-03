@@ -96,13 +96,36 @@ impl Construction<'_, '_> {
         node: &Tree,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
-        let (ty, ctx) = self.dispatch_send(ctx, node, hint)?;
-        let ctx = self.after_call(ctx, node, &arguments(node))?;
+        let (ty, ctx, unwidened) = self.dispatch_send(ctx, node, hint)?;
+        let arguments = arguments(node);
+        let (ty, ctx) = match (node.node(0), unwidened) {
+            (Some(receiver), Some(unwidened)) => {
+                let method_name = sym(node.children.get(1)).ok_or("method name")?;
+                let private = receiver.kind == "self";
+                self.fold_in_place(
+                    ctx,
+                    node,
+                    receiver,
+                    unwidened,
+                    &method_name,
+                    &arguments,
+                    ty,
+                    private,
+                )?
+            }
+            _ => (ty, ctx),
+        };
+        let ctx = self.after_call(ctx, node, &arguments)?;
         Ok((ty, ctx))
     }
 
     /// `type_send` up to `ObjectStates.after_call`.
-    fn dispatch_send(&mut self, ctx: &Context, node: &Tree, hint: Option<TypeId>) -> Res<Pair> {
+    fn dispatch_send(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<(TypeId, Context, Option<TypeId>)> {
         let receiver = node.node(0);
         let method_name = sym(node.children.get(1)).ok_or("method name")?;
         let arguments = arguments(node);
@@ -120,6 +143,7 @@ impl Construction<'_, '_> {
             receiver_type = self_type;
         }
         let private = receiver.is_none_or(|r| r.kind == "self");
+        let unwidened = receiver.map(|_| receiver_type);
         let (receiver_type, constr) = match receiver {
             Some(receiver) => {
                 self.widen_receiver(&constr, receiver, receiver_type, &method_name, private)?
@@ -139,7 +163,8 @@ impl Construction<'_, '_> {
             } else {
                 self.base_of(|k| k.any)
             };
-            return Ok(self.add_call(node, kind, false, &method_name, ty, ty, &[], constr));
+            let (ty, ctx) = self.add_call(node, kind, false, &method_name, ty, ty, &[], constr);
+            return Ok((ty, ctx, unwidened));
         }
 
         let shape = self.calculate_interface(&constr, receiver_type, private)?;
@@ -150,7 +175,7 @@ impl Construction<'_, '_> {
         let Some(entry) = entry else {
             let constr = self.synthesize_children_skipping(&constr, node, receiver)?;
             let any = self.base_of(|k| k.any);
-            return Ok(self.add_call(
+            let (ty, ctx) = self.add_call(
                 node,
                 CallKind::NoMethod,
                 false,
@@ -159,9 +184,10 @@ impl Construction<'_, '_> {
                 any,
                 &[("Ruby::NoMethod", node as *const Tree)],
                 constr,
-            ));
+            );
+            return Ok((ty, ctx, unwidened));
         };
-        self.type_send_interface(
+        let (ty, ctx) = self.type_send_interface(
             &constr,
             node,
             &entry,
@@ -170,7 +196,8 @@ impl Construction<'_, '_> {
             &method_name,
             &arguments,
             hint,
-        )
+        )?;
+        Ok((ty, ctx, unwidened))
     }
 
     /// `StringMutation.widen_receiver`, for a receiver holding a `String`
@@ -231,19 +258,21 @@ impl Construction<'_, '_> {
         let k = self.builder.factory.steep.k.name_instance;
         let hash = self.builder.factory.steep.intern(k, "::Hash", &[any, any]);
         let keys = self.method_keys(ctx, hash, method_name, private)?;
-        if self.nested_record(receiver_type) {
-            return Err(format!("{UNSUPPORTED} `HashMutation.consumed`"));
-        }
+        let (receiver_type, consumed) = match self.consumed(ctx, receiver, receiver_type, &keys) {
+            Some((flat, consumed)) => (flat, Some(consumed)),
+            None => (receiver_type, None),
+        };
+        let ctx = consumed.as_ref().unwrap_or(ctx);
         let only =
             |list: &[&str]| !keys.is_empty() && keys.iter().all(|key| list.contains(&key.as_str()));
         if only(crate::object_states::READS) {
             return Ok((receiver_type, ctx.clone()));
         }
         if receiver.kind != "lvar" {
-            return Err(format!(
-                "{UNSUPPORTED} `HashMutation.widen_record` on `{}`",
-                receiver.kind
-            ));
+            if only(crate::object_states::WRITES) && self.path(ctx, receiver, true).is_some() {
+                return Ok((hash, ctx.clone()));
+            }
+            return Ok((receiver_type, ctx.clone()));
         }
         if only(crate::object_states::WRITES) {
             return Ok((hash, ctx.clone()));
@@ -266,17 +295,6 @@ impl Construction<'_, '_> {
             .invalidate_pure_node(&lvar)
             .refine_types(&[(name, hash)], &[], &[]);
         Ok((hash, ctx.with_env(env)))
-    }
-
-    fn nested_record(&self, ty: TypeId) -> bool {
-        let steep = &self.builder.factory.steep;
-        steep.kind(ty) == steep.k.record
-            && steep.kids(ty).iter().any(|&field| {
-                steep
-                    .kids(field)
-                    .iter()
-                    .any(|&v| steep.kind(v) == steep.k.record)
-            })
     }
 
     /// `StringMutation.widen`: each `String` literal member to `String`.
@@ -524,6 +542,9 @@ impl Construction<'_, '_> {
             {
                 call.return_type = reflected;
             }
+            if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
+                call.return_type = stored;
+            }
 
             if receiver.is_none_or(|r| r.kind == "self") {
                 if let Some(ivar) = &call.backing_ivar {
@@ -664,29 +685,121 @@ impl Construction<'_, '_> {
         call: &Call,
         declared: TypeId,
     ) -> Res<Option<TypeId>> {
+        let key = method_key(&call.decl_names);
         let mut argument_types = Vec::new();
         for argument in arguments {
             let Some(ty) = self.typing.borrow().type_of(argument) else {
                 return Ok(None);
             };
-            argument_types.push(self.literal_operand_type(ctx, Some(argument), ty));
+            let operand = self.literal_operand_type(ctx, Some(argument), ty);
+            argument_types.push(self.reflection_receiver(ctx, key.as_deref(), operand));
         }
-        let Some(key) = method_key(&call.decl_names) else {
+        let Some(key) = key else {
             return Ok(None);
         };
-        let Some(folded) = crate::reflection::fold(
-            &mut self.builder.factory,
-            self.descendants,
-            &key,
-            receiver_type,
-            &argument_types,
-        ) else {
+        let receiver = self.reflection_receiver(ctx, Some(&key), receiver_type);
+        let folded = if key == "::Module#const_get" {
+            self.const_get(receiver, &argument_types)?
+        } else {
+            crate::reflection::fold(
+                &mut self.builder.factory,
+                self.descendants,
+                &key,
+                receiver,
+                &argument_types,
+            )
+        };
+        let Some(folded) = folded else {
+            self.string_eval(ctx, &key, receiver_type, &argument_types)?;
             return Ok(None);
         };
         Ok(self
             .check_relation(ctx, folded, declared)?
             .success()
             .then_some(folded))
+    }
+
+    /// `KeyedMemo.stored`: `Hash#store` answers the value it stores.
+    fn keyed_memo_stored(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+        call: &Call,
+    ) -> Res<Option<TypeId>> {
+        if call.kind != CallKind::Typed || arguments.len() != 2 {
+            return Ok(None);
+        }
+        let Some(value) = self.typing.borrow().type_of(arguments[1]) else {
+            return Ok(None);
+        };
+        let mut names: Vec<&str> = call.decl_names.iter().map(String::as_str).collect();
+        names.dedup();
+        if names != ["::Hash#store"] {
+            return Ok(None);
+        }
+        Ok(self
+            .check_relation(ctx, value, call.return_type)?
+            .success()
+            .then_some(value))
+    }
+
+    /// `ReflectionIntrinsics.receiver_of`, with no specialization running:
+    /// `allocate` on `self` builds an object of the class the body is
+    /// written in, and a constant read or written on `self` is that class's
+    /// or any subclass's.
+    fn reflection_receiver(&mut self, ctx: &Context, key: Option<&str>, ty: TypeId) -> TypeId {
+        if !self.is_kind(ty, |k| k.self_type) {
+            return ty;
+        }
+        match key {
+            Some("::Class#allocate") => ctx.self_type(),
+            Some("::Module#const_get" | "::Module#const_set") => {
+                let self_type = ctx.self_type();
+                crate::reflection::self_and_descendants(
+                    &mut self.builder.factory,
+                    self.descendants,
+                    self_type,
+                )
+                .unwrap_or(ty)
+            }
+            _ => ty,
+        }
+    }
+
+    /// `StringEvalIntrinsics.fold`: `class_eval` of a source the call site
+    /// fixes answers its last statement, checked as the body of a reopening
+    /// of the class, which the port does not check yet.
+    fn string_eval(
+        &mut self,
+        ctx: &Context,
+        key: &str,
+        receiver_type: TypeId,
+        argument_types: &[TypeId],
+    ) -> Res<()> {
+        if !matches!(key, "::Module#module_eval" | "::Module#class_eval") {
+            return Ok(());
+        }
+        let receiver = if self.is_kind(receiver_type, |k| k.self_type) {
+            ctx.self_type()
+        } else {
+            receiver_type
+        };
+        let Some(&text) = argument_types.first() else {
+            return Ok(());
+        };
+        let steep = &self.builder.factory.steep;
+        let texts = if steep.kind(text) == steep.k.union {
+            steep.kids(text).to_vec()
+        } else {
+            vec![text]
+        };
+        let sources = texts.iter().all(|&t| {
+            steep.kind(t) == steep.k.literal && steep.types.text(steep.atom(t)).starts_with("s:")
+        });
+        if steep.kind(receiver) == steep.k.singleton && sources {
+            return Err(format!("{UNSUPPORTED} `StringEvalIntrinsics.fold`"));
+        }
+        Ok(())
     }
 
     /// `literal_operand_type`, for the operands the rungs ported so far

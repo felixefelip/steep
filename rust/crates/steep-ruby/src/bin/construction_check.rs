@@ -328,7 +328,7 @@ fn main() {
                 checked += 1;
                 if got.as_deref() != Ok(query.expected.as_str()) {
                     mismatches += 1;
-                    if mismatches <= 15 {
+                    if mismatches <= 50 {
                         let reason = got.err().unwrap_or_default();
                         eprintln!("mismatch #{} {} {reason}", query.number, query.path);
                     }
