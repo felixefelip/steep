@@ -44,6 +44,7 @@ struct Query {
     fresh: u64,
     context: Vec<String>,
     method: Option<(usize, String)>,
+    checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
     call_keys: Vec<(usize, String)>,
     constant_context: Vec<String>,
@@ -90,6 +91,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 fresh: 0,
                 context: Vec::new(),
                 method: None,
+                checker_bounds: Vec::new(),
                 decided: Vec::new(),
                 call_keys: Vec::new(),
                 constant_context: Vec::new(),
@@ -114,6 +116,9 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.hint = f[2].to_string();
                 query.condition = f[3] == "1";
             }
+            ("A", _) => query
+                .checker_bounds
+                .push((f[1].to_string(), f[2].to_string())),
             ("M", _) => query.method = Some((f[1].parse().unwrap(), unescape(f[2]))),
             ("Y", _) => query
                 .decided
@@ -207,6 +212,13 @@ fn replay(
     }
     let typing = RefCell::new(typing);
     r.builder.reset_check_cache();
+    let mut checker_bounds = Vec::new();
+    for (name, bound) in &query.checker_bounds {
+        let bound = r.optional(bound);
+        let name = r.builder.factory.steep.types.symbol(name);
+        checker_bounds.push((name, bound));
+    }
+    r.builder.push_bounds(0, checker_bounds);
     r.builder.factory.steep.set_fresh(query.fresh);
     let start = Instant::now();
     let result = Construction {
@@ -220,6 +232,7 @@ fn replay(
     }
     .synthesize(&context, node, hint, query.condition);
     *time += start.elapsed().as_secs_f64();
+    r.builder.pop_bounds(0);
     let (ty, after) = result?;
 
     let index: HashMap<*const Tree, usize> = nodes
