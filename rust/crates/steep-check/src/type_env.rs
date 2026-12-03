@@ -205,6 +205,15 @@ impl TypeEnv {
     }
 
     /// `TypeEnv#assign_local_variables`.
+    /// `TypeEnv#merge(local_variable_types:)`.
+    pub fn merge_locals(&self, locals: &[(String, (TypeId, Option<TypeId>))]) -> TypeEnv {
+        self.merged(
+            locals.iter().cloned().collect(),
+            BTreeMap::new(),
+            Vec::new(),
+        )
+    }
+
     pub fn assign_local_variables_pub(&self, assignments: &[(String, TypeId)]) -> TypeEnv {
         self.assign_local_variables(assignments)
     }

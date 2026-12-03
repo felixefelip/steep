@@ -567,7 +567,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ivar_import_commands_for_type(self_type, except_definition:)`.
-    fn import_self_ivars(
+    pub(crate) fn import_self_ivars(
         &mut self,
         env: TypeEnv,
         self_type: TypeId,
@@ -862,7 +862,13 @@ impl Construction<'_, '_> {
     }
 
     /// `lvasgn(node, type)`.
-    fn lvasgn_type(&mut self, ctx: &Context, node: &Tree, name: &str, ty: TypeId) -> Res<Pair> {
+    pub(crate) fn lvasgn_type(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        name: &str,
+        ty: TypeId,
+    ) -> Res<Pair> {
         if self.cast_lvar(name) {
             let any = self.base_of(|k| k.any);
             self.typing.borrow_mut().add_typing(node, any);

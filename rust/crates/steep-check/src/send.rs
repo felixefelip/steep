@@ -9,6 +9,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
+use crate::blocks::BlockCall;
 use crate::construction::{CallKind, CallRecord, Construction, Context, Pair, UNSUPPORTED};
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, Overload};
@@ -16,7 +17,7 @@ use crate::subtyping::{Constraints, Variance};
 use crate::types::Substitution;
 
 /// `MethodCall::MethodDecl#method_name`, as `Type#name` or `Type.name`.
-fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> {
+pub(crate) fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> {
     overload
         .defs
         .iter()
@@ -96,11 +97,24 @@ impl Construction<'_, '_> {
         node: &Tree,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
-        let (ty, ctx, unwidened) = self.dispatch_send(ctx, node, hint)?;
-        let arguments = arguments(node);
-        let (ty, ctx) = match (node.node(0), unwidened) {
-            (Some(receiver), Some(unwidened)) => {
-                let method_name = sym(node.children.get(1)).ok_or("method name")?;
+        self.type_send_with(ctx, node, node, None, hint)
+    }
+
+    /// `type_send`: `node` is the call, `send_node` the `:send` it writes,
+    /// and `block` the block it is given, if any.
+    pub(crate) fn type_send_with(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        send_node: &Tree,
+        block: Option<BlockCall<'_>>,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let (ty, ctx, unwidened) = self.dispatch_send(ctx, node, send_node, block, hint)?;
+        let arguments = arguments(send_node);
+        let (ty, ctx) = match (send_node.node(0), unwidened, block) {
+            (Some(receiver), Some(unwidened), None) => {
+                let method_name = sym(send_node.children.get(1)).ok_or("method name")?;
                 let private = receiver.kind == "self";
                 self.fold_in_place(
                     ctx,
@@ -124,11 +138,13 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         node: &Tree,
+        send_node: &Tree,
+        block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<(TypeId, Context, Option<TypeId>)> {
-        let receiver = node.node(0);
-        let method_name = sym(node.children.get(1)).ok_or("method name")?;
-        let arguments = arguments(node);
+        let receiver = send_node.node(0);
+        let method_name = sym(send_node.children.get(1)).ok_or("method name")?;
+        let arguments = arguments(send_node);
         let (recv_type, constr) = match receiver {
             Some(receiver) => self.synthesize(ctx, receiver, None, false)?,
             None => (self.self_kind(), ctx.clone()),
@@ -143,16 +159,28 @@ impl Construction<'_, '_> {
             receiver_type = self_type;
         }
         let private = receiver.is_none_or(|r| r.kind == "self");
+        let constr = match block {
+            Some(block) => self.widen_changed_in(&constr, &block)?,
+            None => constr,
+        };
         let unwidened = receiver.map(|_| receiver_type);
         let (receiver_type, constr) = match receiver {
-            Some(receiver) => {
-                self.widen_receiver(&constr, receiver, receiver_type, &method_name, private)?
-            }
+            Some(receiver) => self.widen_receiver(
+                &constr,
+                receiver,
+                receiver_type,
+                &method_name,
+                private,
+                block.is_some(),
+            )?,
             None => (receiver_type, constr),
         };
 
         if self.untyped(receiver_type) || self.is_kind(receiver_type, |k| k.bot) {
-            let constr = self.synthesize_children_skipping(&constr, node, receiver)?;
+            let constr = self.synthesize_children_skipping(&constr, send_node, receiver)?;
+            if let Some(block) = block {
+                self.type_block_without_hint(&constr, &block)?;
+            }
             let kind = if self.is_kind(receiver_type, |k| k.bot) {
                 CallKind::Unreachable
             } else {
@@ -173,7 +201,14 @@ impl Construction<'_, '_> {
             None => None,
         };
         let Some(entry) = entry else {
-            let constr = self.synthesize_children_skipping(&constr, node, receiver)?;
+            let constr = match (block, &shape) {
+                (Some(_), None) => self.synthesize_children_skipping(&constr, node, None)?,
+                (Some(block), Some(_)) => {
+                    self.type_block_without_hint(&constr, &block)?;
+                    constr
+                }
+                (None, _) => self.synthesize_children_skipping(&constr, node, receiver)?,
+            };
             let any = self.base_of(|k| k.any);
             let (ty, ctx) = self.add_call(
                 node,
@@ -195,9 +230,26 @@ impl Construction<'_, '_> {
             receiver_type,
             &method_name,
             &arguments,
+            block,
             hint,
         )?;
         Ok((ty, ctx, unwidened))
+    }
+
+    /// `StringMutation.preserves?` for a call on a `String` that is not the
+    /// receiver of the call being typed (`private: false`).
+    pub(crate) fn string_preserved(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        block: bool,
+    ) -> Res<bool> {
+        let keys = self.string_method_keys(ctx, method_name, false)?;
+        Ok(!block
+            && !keys.is_empty()
+            && keys
+                .iter()
+                .all(|key| crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str())))
     }
 
     /// `StringMutation.widen_receiver`, for a receiver holding a `String`
@@ -210,6 +262,7 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         private: bool,
+        block: bool,
     ) -> Res<(TypeId, Context)> {
         if self.is_kind(receiver_type, |k| k.tuple) {
             // `ArrayMutation.widen_receiver` widens a tuple only where a
@@ -217,6 +270,11 @@ impl Construction<'_, '_> {
             return Ok((receiver_type, ctx.clone()));
         }
         if self.is_kind(receiver_type, |k| k.record) {
+            if block {
+                return Err(format!(
+                    "{UNSUPPORTED} `HashMutation.widen_receiver` with a block"
+                ));
+            }
             return self.widen_record(ctx, receiver, receiver_type, method_name, private);
         }
         let widened = self.widen_string(receiver_type);
@@ -224,10 +282,12 @@ impl Construction<'_, '_> {
             return Ok((receiver_type, ctx.clone()));
         }
         let keys = self.string_method_keys(ctx, method_name, private)?;
-        let preserved = !keys.is_empty()
+        let preserved = !block
+            && !keys.is_empty()
             && keys
                 .iter()
                 .all(|key| crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str()));
+        let _ = keys;
         if preserved {
             return Ok((receiver_type, ctx.clone()));
         }
@@ -298,7 +358,7 @@ impl Construction<'_, '_> {
     }
 
     /// `StringMutation.widen`: each `String` literal member to `String`.
-    fn widen_string(&mut self, ty: TypeId) -> TypeId {
+    pub(crate) fn widen_string(&mut self, ty: TypeId) -> TypeId {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.literal {
@@ -499,6 +559,7 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         arguments: &[&Tree],
+        block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
         let Some((mut call, mut constr)) = self.type_method_call(
@@ -508,10 +569,21 @@ impl Construction<'_, '_> {
             receiver_type,
             method_name,
             arguments,
+            block,
             hint,
         )?
         else {
-            let constr = self.synthesize_children_skipping(ctx, node, receiver)?;
+            let constr = match block {
+                Some(block) => {
+                    let mut constr = ctx.clone();
+                    for child in crate::local_assignments::nodes(block.node).skip(1) {
+                        constr = self.synthesize(&constr, child, None, false)?.1;
+                    }
+                    self.type_block_without_hint(&constr, &block)?;
+                    constr
+                }
+                None => self.synthesize_children_skipping(ctx, node, receiver)?,
+            };
             let any = self.base_of(|k| k.any);
             return Ok(self.add_call(
                 node,
@@ -526,24 +598,35 @@ impl Construction<'_, '_> {
         };
         if call.kind == CallKind::Typed {
             let declared = call.return_type;
-            if let Some(folded) = self.literal_intrinsic_call(
+            let folded = match block {
+                Some(_) => None,
+                None => self.literal_intrinsic_call(
+                    &constr,
+                    node,
+                    receiver,
+                    receiver_type,
+                    arguments,
+                    &call,
+                    declared,
+                )?,
+            };
+            if let Some(folded) = folded {
+                call.return_type = folded;
+            }
+            if let Some(reflected) = self.reflection_intrinsic_call(
                 &constr,
-                node,
-                receiver,
                 receiver_type,
                 arguments,
                 &call,
                 declared,
+                block.is_some(),
             )? {
-                call.return_type = folded;
-            }
-            if let Some(reflected) =
-                self.reflection_intrinsic_call(&constr, receiver_type, arguments, &call, declared)?
-            {
                 call.return_type = reflected;
             }
-            if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
-                call.return_type = stored;
+            if block.is_none() {
+                if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
+                    call.return_type = stored;
+                }
             }
             constr = self.with_accumulated_finals(&constr, node)?;
 
@@ -569,7 +652,7 @@ impl Construction<'_, '_> {
                     call.return_type = ty;
                     self.typing.borrow_mut().add_typing(node, ty);
                 }
-            } else if self.pure_send(&call, receiver, arguments, ctx) {
+            } else if block.is_none() && self.pure_send(&call, receiver, arguments, ctx) {
                 let env = constr.env.add_pure_call(
                     node,
                     call.return_type,
@@ -588,7 +671,7 @@ impl Construction<'_, '_> {
                 method_name,
                 arguments,
             )?;
-            if call.deprecated {
+            if call.deprecated && block.is_none() {
                 call.errors
                     .push(("Ruby::DeprecatedReference", node as *const Tree));
             }
@@ -692,8 +775,12 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         call: &Call,
         declared: TypeId,
+        block: bool,
     ) -> Res<Option<TypeId>> {
         let key = method_key(&call.decl_names);
+        if block && key.as_deref() != Some("::Class.new") {
+            return Ok(None);
+        }
         let mut argument_types = Vec::new();
         for argument in arguments {
             let Some(ty) = self.typing.borrow().type_of(argument) else {
@@ -718,7 +805,9 @@ impl Construction<'_, '_> {
             )
         };
         let Some(folded) = folded else {
-            self.string_eval(ctx, &key, receiver_type, &argument_types)?;
+            if !block {
+                self.string_eval(ctx, &key, receiver_type, &argument_types)?;
+            }
             return Ok(None);
         };
         Ok(self
@@ -1067,14 +1156,20 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         arguments: &[&Tree],
+        block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<Option<(Call, Context)>> {
         let mut fails = Vec::new();
         let mut deferred = None;
         for overload in entry.overloads.iter() {
             self.typing.borrow_mut().new_child();
-            let result = match self.try_special_method(ctx, node, overload, method_name, arguments)
-            {
+            let special = match block {
+                Some(block) => {
+                    self.try_special_lambda(ctx, node, overload, method_name, &block, hint)
+                }
+                None => self.try_special_method(ctx, node, overload, method_name, arguments),
+            };
+            let result = match special {
                 Ok(Some(special)) => Ok(special),
                 Ok(None) => self.try_method_type(
                     ctx,
@@ -1083,6 +1178,7 @@ impl Construction<'_, '_> {
                     receiver_type,
                     method_name,
                     arguments,
+                    block,
                     hint,
                 ),
                 Err(error) => Err(error),
@@ -1184,6 +1280,43 @@ impl Construction<'_, '_> {
         false
     }
 
+    /// `try_special_method`'s `lambda`: the block is the `Proc` it returns.
+    fn try_special_lambda(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        overload: &Overload,
+        method_name: &str,
+        block: &BlockCall<'_>,
+        hint: Option<TypeId>,
+    ) -> Res<Option<(Call, Context)>> {
+        let names = decl_names(overload, method_name);
+        if !names
+            .iter()
+            .any(|n| n == "::Kernel#lambda" || n == "::Kernel.lambda")
+        {
+            return Ok(None);
+        }
+        let _ = node;
+        let (ty, constr) = self.type_lambda(ctx, block, hint)?;
+        let pure = overload
+            .defs
+            .iter()
+            .all(|def| !def.annotations.iter().any(|a| &**a == "impure"));
+        Ok(Some((
+            Call {
+                kind: CallKind::Typed,
+                return_type: ty,
+                pure,
+                decl_names: names,
+                deprecated: false,
+                backing_ivar: backing_ivar(overload),
+                errors: Vec::new(),
+            },
+            constr,
+        )))
+    }
+
     /// `try_special_method`: `Array#compact` and `Hash#compact` called with
     /// no argument return their element type without `nil`.
     fn try_special_method(
@@ -1261,9 +1394,9 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         arguments: &[&Tree],
-        _hint: Option<TypeId>,
+        block: Option<BlockCall<'_>>,
+        hint: Option<TypeId>,
     ) -> Res<(Call, Context)> {
-        let _ = receiver_type;
         let steep = &mut self.builder.factory.steep;
         let method_type = steep.read_method_type(overload.method_type);
         let (type_params, instantiation) = steep.rename(&method_type.type_params);
@@ -1305,6 +1438,9 @@ impl Construction<'_, '_> {
             &constraints,
             method_name,
             arguments,
+            receiver_type,
+            block,
+            hint,
         );
         self.builder.pop_bounds(0);
         let (call, mut constr) = result?;
@@ -1324,6 +1460,9 @@ impl Construction<'_, '_> {
         constraints: &Rc<RefCell<Constraints>>,
         method_name: &str,
         arguments: &[&Tree],
+        receiver_type: TypeId,
+        block: Option<BlockCall<'_>>,
+        hint: Option<TypeId>,
     ) -> Res<(Call, Context)> {
         let mut errors: Vec<(&'static str, *const Tree)> = Vec::new();
         let constr = match method_type.function.params.clone() {
@@ -1333,7 +1472,22 @@ impl Construction<'_, '_> {
             None => self.type_check_untyped_args(ctx, arguments)?,
         };
         let mut return_type = None;
-        if method_type.function.params.is_some() {
+        if let Some(block) = block {
+            return_type = Some(self.type_given_block(
+                &constr,
+                node,
+                &block,
+                method_type,
+                type_param_names,
+                variance,
+                constraints,
+                receiver_type,
+                overload,
+                method_name,
+                hint,
+                &mut errors,
+            )?);
+        } else if method_type.function.params.is_some() {
             let block_required = method_type.block.as_ref().is_some_and(|b| !b.optional);
             let (solved_type, solved) = self.apply_solution(
                 &constr,
@@ -1394,28 +1548,57 @@ impl Construction<'_, '_> {
         let id = steep.write_method_type(method_type);
         let mut variables = Vec::new();
         free_var_names(steep, id, &mut variables);
+        let (method_type, s) = self.solve(
+            ctx,
+            errors,
+            node,
+            method_type,
+            constraints,
+            variance,
+            &variables,
+        )?;
+        Ok((method_type, s.is_some()))
+    }
+
+    /// `apply_solution` over `variables`: the method type with the solution
+    /// applied, and the solution, or the method type as it was and an
+    /// `UnsatisfiableConstraint`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn solve(
+        &mut self,
+        ctx: &Context,
+        errors: &mut Vec<(&'static str, *const Tree)>,
+        node: &Tree,
+        method_type: &MethodType,
+        constraints: &Rc<RefCell<Constraints>>,
+        variance: &Variance,
+        variables: &[Symbol],
+    ) -> Res<(MethodType, Option<Substitution>)> {
         let self_type = ctx.self_type();
         let instance = ctx
             .instance_type
             .unwrap_or_else(|| self.base_of(|k| k.instance));
         let class = ctx.module_type.unwrap_or_else(|| self.base_of(|k| k.class));
-        match self.builder.solution(
-            constraints,
-            &variables,
-            variance,
-            self_type,
-            instance,
-            class,
-        )? {
-            Ok(s) => Ok((self.subst_method_type(method_type, &s), true)),
+        match self
+            .builder
+            .solution(constraints, variables, variance, self_type, instance, class)?
+        {
+            Ok(s) => {
+                let solved = self.subst_method_type(method_type, &s);
+                Ok((solved, Some(s)))
+            }
             Err(_) => {
                 errors.push(("Ruby::UnsatisfiableConstraint", node as *const Tree));
-                Ok((method_type.clone(), false))
+                Ok((method_type.clone(), None))
             }
         }
     }
 
-    fn subst_method_type(&mut self, method_type: &MethodType, s: &Substitution) -> MethodType {
+    pub(crate) fn subst_method_type(
+        &mut self,
+        method_type: &MethodType,
+        s: &Substitution,
+    ) -> MethodType {
         let steep = &mut self.builder.factory.steep;
         let id = steep.write_method_type(method_type);
         let applied = steep.apply(id, s);
@@ -1423,7 +1606,11 @@ impl Construction<'_, '_> {
     }
 
     /// `eliminate_vars`: each variable to `untyped`.
-    fn eliminate_vars(&mut self, method_type: &MethodType, variables: &[Symbol]) -> MethodType {
+    pub(crate) fn eliminate_vars(
+        &mut self,
+        method_type: &MethodType,
+        variables: &[Symbol],
+    ) -> MethodType {
         if variables.is_empty() {
             return method_type.clone();
         }
@@ -1625,7 +1812,7 @@ fn value_keyed(steep: &crate::types::Steep, ty: TypeId) -> bool {
     kind == steep.k.union && steep.kids(ty).iter().all(|&t| value_keyed(steep, t))
 }
 
-fn free_var_names(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<Symbol>) {
+pub(crate) fn free_var_names(steep: &crate::types::Steep, ty: TypeId, out: &mut Vec<Symbol>) {
     if steep.kind(ty) == steep.k.var {
         let name = steep.atom(ty);
         if !out.contains(&name) {
