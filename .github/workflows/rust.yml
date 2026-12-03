@@ -98,13 +98,17 @@ jobs:
       run: bundle exec ruby rust/scripts/steep_shapes.rb . tmp/differential/shapes.tsv 0
     - name: Shapes and subtyping match
       run: ./target/release/shapes_check ../tmp/differential/resolved.tsv ../tmp/differential/shapes.tsv 1 1
-    - name: Record the parser gem's tree of every Ruby file in this repository and its gems, as Steep parses it
+    - name: Record the parser gem's tree and source maps of every Ruby file in this repository and its gems, as Steep parses it
       working-directory: .
+      env:
+        LOCATIONS: "1"
       run: |
         (find lib test -name '*.rb'; bundle exec ruby -e 'puts Gem.loaded_specs.values.flat_map { |s| Dir[File.join(s.full_gem_path, "lib/**/*.rb")] }') | sort -u > tmp/differential/ruby_files.txt
         bundle exec ruby rust/scripts/ruby_trees.rb tmp/differential/ruby_files.txt tmp/differential/trees.tsv 0
-    - name: Trees match
+    - name: Trees and source maps match
       working-directory: .
+      env:
+        LOCATIONS: "1"
       run: ./rust/target/release/trees_check tmp/differential/trees.tsv 1
     - name: Extension matches, loaded from Ruby
       working-directory: .

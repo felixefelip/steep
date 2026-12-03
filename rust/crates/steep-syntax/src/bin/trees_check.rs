@@ -2,6 +2,7 @@
 //! canonical text against it; then times parsing them all.
 //!
 //! usage: trees_check <trees.tsv> [passes] [path to print]
+//!   LOCATIONS=1  with each node's source map, as `LOCATIONS=1 ruby_trees.rb`
 
 use std::collections::HashMap;
 use std::fs;
@@ -11,6 +12,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let passes: usize = args.get(2).map(|p| p.parse().expect("passes")).unwrap_or(1);
     let print = args.get(3).cloned();
+    let locations = std::env::var("LOCATIONS").as_deref() == Ok("1");
     let oracle = fs::read_to_string(&args[1]).expect("trees oracle");
     let expected: Vec<(String, String)> = oracle
         .lines()
@@ -30,8 +32,9 @@ fn main() {
         let got = match steep_syntax::parse(source, path) {
             Ok(tree) => {
                 let mut text = Vec::new();
+                let chars = locations.then(|| steep_syntax::tree::char_offsets(source));
                 match tree {
-                    Some(tree) => tree.render(&mut text),
+                    Some(tree) => tree.render_with(&mut text, chars.as_deref()),
                     None => text.extend_from_slice(b"nil"),
                 }
                 if print.as_deref() == Some(path) {
