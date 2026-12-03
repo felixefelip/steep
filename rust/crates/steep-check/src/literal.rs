@@ -348,7 +348,7 @@ pub fn fold(
 
 /// `fold_key`: operands to values, `fold_values` in Ruby, the value back to a
 /// type.
-fn fold_key(
+pub(crate) fn fold_key(
     steep: &mut Steep,
     folder: &mut dyn Folder,
     key: &str,

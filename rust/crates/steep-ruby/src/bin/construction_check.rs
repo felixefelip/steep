@@ -19,6 +19,7 @@ use std::time::Instant;
 use std::rc::Rc;
 use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
+use steep_check::contents::{Arm, PassFact, PassRecord};
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::literal::Folder;
@@ -47,6 +48,15 @@ struct Query {
     checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
     call_keys: Vec<(usize, String)>,
+    /// `AV`, `AA`, `AU`: recorded types, arms and vouched types.
+    accumulated_values: Vec<(usize, String)>,
+    arms: Vec<(usize, String)>,
+    vouched: Vec<(usize, String)>,
+    /// `CR`: the name a constant read resolved to.
+    references: Vec<(usize, String)>,
+    /// `AI <path> <count|->` and `AP <path> <pass> <tag> <node> <value>`.
+    iterations: Vec<(String, Option<usize>)>,
+    pass_facts: Vec<(String, usize, char, usize, String)>,
     constant_context: Vec<String>,
     nesting: Option<Vec<String>>,
     bounds: Vec<(String, String)>,
@@ -94,6 +104,12 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 checker_bounds: Vec::new(),
                 decided: Vec::new(),
                 call_keys: Vec::new(),
+                accumulated_values: Vec::new(),
+                arms: Vec::new(),
+                vouched: Vec::new(),
+                references: Vec::new(),
+                iterations: Vec::new(),
+                pass_facts: Vec::new(),
                 constant_context: Vec::new(),
                 nesting: None,
                 bounds: Vec::new(),
@@ -126,6 +142,24 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             ("H", _) => query
                 .call_keys
                 .push((f[1].parse().unwrap(), unescape(f[2]))),
+            ("AV", _) => query
+                .accumulated_values
+                .push((f[1].parse().unwrap(), f[2].to_string())),
+            ("AA", _) => query.arms.push((f[1].parse().unwrap(), f[2].to_string())),
+            ("CR", _) => query
+                .references
+                .push((f[1].parse().unwrap(), unescape(f[2]))),
+            ("AU", _) => query
+                .vouched
+                .push((f[1].parse().unwrap(), f[2].to_string())),
+            ("AI", _) => query.iterations.push((f[1].to_string(), f[2].parse().ok())),
+            ("AP", _) => query.pass_facts.push((
+                f[1].to_string(),
+                f[2].parse().unwrap(),
+                f[3].chars().next().unwrap(),
+                f[4].parse().unwrap(),
+                f[5].to_string(),
+            )),
             ("F", _) => query.fresh = f[1].parse().unwrap(),
             ("C", _) => query.context = f[1..].iter().map(|s| s.to_string()).collect(),
             ("K", _) => query.constant_context = context_items(&f[1..]).unwrap_or_default(),
@@ -210,6 +244,42 @@ fn replay(
             .outer_call_keys
             .insert(nodes[*index] as *const Tree, key.clone());
     }
+    for (index, text) in &query.accumulated_values {
+        let node = nodes[*index] as *const Tree;
+        if text == "!" {
+            typing.outer_unrepresentable.insert(node);
+            continue;
+        }
+        let ty = r.ty(text);
+        typing.outer_types.entry(node).or_insert(ty);
+    }
+    for (index, name) in &query.references {
+        typing
+            .references
+            .insert(nodes[*index] as *const Tree, Rc::from(name.as_str()));
+    }
+    for (index, arm) in &query.arms {
+        if let Some(arm) = Arm::parse(arm) {
+            typing.outer_arms.insert(nodes[*index] as *const Tree, arm);
+        }
+    }
+    for (index, text) in &query.vouched {
+        if text == "!" {
+            typing
+                .outer_unrepresentable
+                .insert(nodes[*index] as *const Tree);
+            continue;
+        }
+        let ty = r.ty(text);
+        typing
+            .outer_vouched
+            .insert(nodes[*index] as *const Tree, ty);
+    }
+    for (path, _) in query.iterations.iter().filter(|(p, _)| !p.contains('.')) {
+        let block = nodes[path.parse::<usize>().unwrap()] as *const Tree;
+        let passes = iterations(&mut r, nodes, query, path);
+        typing.outer_iterations.insert(block, passes);
+    }
     let typing = RefCell::new(typing);
     r.builder.reset_check_cache();
     let mut checker_bounds = Vec::new();
@@ -259,6 +329,51 @@ fn replay(
         out.push_str(&format!("W {class} {at}\n"));
     }
     Ok(out)
+}
+
+/// The passes recorded under `path`, each with its record, nested loops
+/// read under their own paths.
+fn iterations(
+    r: &mut Records<'_, '_>,
+    nodes: &[&Tree],
+    query: &Query,
+    path: &str,
+) -> Option<Rc<Vec<PassRecord>>> {
+    let count = query
+        .iterations
+        .iter()
+        .find(|(p, _)| p == path)
+        .and_then(|(_, count)| *count)?;
+    let mut passes = Vec::new();
+    for pass in 0..count {
+        let mut record = PassRecord::new();
+        for (_, _, tag, index, value) in query
+            .pass_facts
+            .iter()
+            .filter(|(p, n, ..)| p == path && *n == pass)
+        {
+            let node = nodes[*index] as *const Tree;
+            let fact = match tag {
+                'a' => PassFact::Arm(Arm::parse(value)),
+                _ => PassFact::Type(r.optional(value)),
+            };
+            record.insert((*tag, node), fact);
+        }
+        let prefix = format!("{path}.{pass}.");
+        for (inner, _) in query.iterations.iter() {
+            let Some(block) = inner.strip_prefix(&prefix) else {
+                continue;
+            };
+            if block.contains('.') {
+                continue;
+            }
+            let node = nodes[block.parse::<usize>().unwrap()] as *const Tree;
+            let nested = iterations(r, nodes, query, inner);
+            record.insert(('i', node), PassFact::Passes(nested));
+        }
+        passes.push(record);
+    }
+    Some(Rc::new(passes))
 }
 
 fn main() {

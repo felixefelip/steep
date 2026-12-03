@@ -6,9 +6,9 @@ use std::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
-const SCOPES: &[&str] = &["def", "defs", "class", "module", "sclass"];
-const CLOSURES: &[&str] = &["block", "numblock"];
-const REPEATS: &[&str] = &["while", "until", "while_post", "until_post"];
+pub(crate) const SCOPES: &[&str] = &["def", "defs", "class", "module", "sclass"];
+pub(crate) const CLOSURES: &[&str] = &["block", "numblock"];
+pub(crate) const REPEATS: &[&str] = &["while", "until", "while_post", "until_post"];
 const STRING_EVALS: &[&str] = &["eval", "instance_eval", "class_eval", "module_eval"];
 const DISPATCHES: &[&str] = &["send", "__send__", "public_send"];
 const METHOD_OBJECTS: &[&str] = &["method", "instance_method"];
@@ -113,11 +113,11 @@ impl Reach {
     }
 }
 
-fn expression_end(node: &Tree) -> Option<u32> {
+pub(crate) fn expression_end(node: &Tree) -> Option<u32> {
     node.loc.as_ref()?.expression.map(|e| e.end)
 }
 
-fn expression_begin(node: &Tree) -> Option<u32> {
+pub(crate) fn expression_begin(node: &Tree) -> Option<u32> {
     node.loc.as_ref()?.expression.map(|e| e.begin)
 }
 
@@ -247,6 +247,12 @@ fn assigned_by(node: &Tree) -> Vec<String> {
 
 /// `LocalReach.reach`.
 pub fn reach(roots: &[&Tree]) -> Reach {
+    reach_outliving(roots, &[])
+}
+
+/// `LocalReach.reach(*roots, outliving:)`: the locals whose values the caller
+/// reads once the body returns are reached by a string run once, too.
+pub fn reach_outliving(roots: &[&Tree], outliving: &[String]) -> Reach {
     let every = Reach {
         every: true,
         names: HashSet::new(),
@@ -268,7 +274,7 @@ pub fn reach(roots: &[&Tree]) -> Reach {
     if retries {
         return every;
     }
-    let mut names = HashSet::new();
+    let mut names: HashSet<String> = outliving.iter().cloned().collect();
     for (call, ancestors) in &evals {
         for ancestor in ancestors {
             names.extend(assigned_by(ancestor));
@@ -486,4 +492,77 @@ fn each_choice<'t>(node: &'t Tree, f: &mut impl FnMut(&'t Tree)) {
         }
         _ => {}
     }
+}
+
+/// `LocalReach.names_in`: the locals of `names` that `node` reads or writes.
+pub(crate) fn names_in(node: Option<&Tree>, names: &[String]) -> HashSet<String> {
+    let mut found = HashSet::new();
+    if let Some(node) = node {
+        each_node(node, &mut |child| {
+            if child.kind == "lvar" || child.kind == "lvasgn" {
+                if let Some(name) = sym(child.children.first()).filter(|n| names.contains(n)) {
+                    found.insert(name);
+                }
+            }
+        });
+    }
+    found
+}
+
+/// `LocalReach.assigned_value`: what a statement assigns, to a variable or
+/// through a setter, or the statement itself.
+pub(crate) fn assigned_value(statement: &Tree) -> Option<&Tree> {
+    match statement.kind {
+        "ivasgn" | "lvasgn" => statement.node(statement.children.len() - 1),
+        "send" => {
+            let setter = sym(statement.children.get(1)).is_some_and(|n| n.ends_with('='));
+            if setter && statement.children.len() == 3 {
+                statement.node(2)
+            } else {
+                Some(statement)
+            }
+        }
+        _ => Some(statement),
+    }
+}
+
+/// `LocalReach.named_only_before?`: every mention of `name` in `body`
+/// outside `lines` comes before them, and no loop around them runs again.
+/// `owner` is the `begin` whose children `lines` are, if any.
+pub(crate) fn named_only_before(
+    body: Option<&Tree>,
+    lines: &[&Tree],
+    owner: Option<&Tree>,
+    name: &str,
+) -> bool {
+    let Some(first) = lines.first() else {
+        return false;
+    };
+    let start = expression_begin(first).unwrap_or(0);
+    let mut inside: HashSet<Id> = HashSet::new();
+    for line in lines {
+        each_node(line, &mut |node| {
+            inside.insert(node);
+        });
+    }
+    let Some(body) = body else { return true };
+    let mut before = true;
+    each_node(body, &mut |node| {
+        if (node.kind == "lvar" || node.kind == "lvasgn")
+            && sym(node.children.first()).as_deref() == Some(name)
+            && !inside.contains(&(node as Id))
+            && expression_end(node).is_some_and(|end| end > start)
+        {
+            before = false;
+        }
+    });
+    before && !repeated_around(body, owner, false)
+}
+
+fn repeated_around(node: &Tree, owner: Option<&Tree>, repeated: bool) -> bool {
+    if node.kind == "begin" && owner.is_some_and(|o| std::ptr::eq(o, node)) {
+        return repeated;
+    }
+    let inner = repeated || REPEATS.contains(&node.kind) || node.kind == "for";
+    nodes(node).any(|child| repeated_around(child, owner, inner))
 }

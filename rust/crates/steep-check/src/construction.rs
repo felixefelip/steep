@@ -28,6 +28,10 @@ pub const UNSUPPORTED: &str = "unsupported node";
 pub struct FileSource<'t> {
     pub tree: &'t Tree,
     pub local_assignments: Analysis,
+    /// `Source#accumulators`.
+    pub accumulators: crate::accumulators::Analysis<'t>,
+    /// `Source#constants`.
+    pub constants: HashMap<Id, crate::constants::Written<'t>>,
     /// Each method context's analyses, by its `def` node.
     pub analyses: RefCell<HashMap<Id, Rc<crate::method_context::MethodAnalyses>>>,
     /// Each method context's `HeldIvars`, once built.
@@ -39,6 +43,8 @@ impl<'t> FileSource<'t> {
         FileSource {
             tree,
             local_assignments: Analysis::analyze(tree),
+            accumulators: crate::accumulators::Analysis::analyze(tree),
+            constants: crate::constants::analyze(tree),
             analyses: RefCell::new(HashMap::new()),
             held_ivars: RefCell::new(HashMap::new()),
         }
@@ -85,6 +91,16 @@ pub struct Typing {
     /// method keys of typed calls.
     pub outer_types: HashMap<Id, TypeId>,
     pub outer_call_keys: HashMap<Id, String>,
+    /// The arm each conditional took, the passes each loop made and what the
+    /// checker vouched for a call, as `Accumulators::Contents` reads them.
+    pub outer_arms: HashMap<Id, crate::contents::Arm>,
+    pub outer_iterations: HashMap<Id, Option<Rc<Vec<crate::contents::PassRecord>>>>,
+    pub outer_vouched: HashMap<Id, TypeId>,
+    /// `source_index`'s constant references: the name each `const` node
+    /// resolved to.
+    pub references: HashMap<Id, Rc<str>>,
+    /// Nodes whose recorded type names a type the port does not have.
+    pub outer_unrepresentable: std::collections::HashSet<Id>,
 }
 
 impl Default for Typing {
@@ -93,6 +109,11 @@ impl Default for Typing {
             layers: vec![Layer::default()],
             outer_types: HashMap::new(),
             outer_call_keys: HashMap::new(),
+            outer_arms: HashMap::new(),
+            outer_iterations: HashMap::new(),
+            outer_vouched: HashMap::new(),
+            references: HashMap::new(),
+            outer_unrepresentable: std::collections::HashSet::new(),
         }
     }
 }
@@ -133,6 +154,35 @@ impl Typing {
             Some(_) => None,
             None => self.outer_call_keys.get(&(node as Id)).cloned(),
         }
+    }
+
+    /// `arm_of`.
+    pub fn arm_of(&self, node: &Tree) -> Option<crate::contents::Arm> {
+        self.outer_arms.get(&(node as Id)).copied()
+    }
+
+    /// `iterations_of`.
+    pub fn iterations_of(&self, node: &Tree) -> Option<Rc<Vec<crate::contents::PassRecord>>> {
+        self.outer_iterations.get(&(node as Id)).cloned().flatten()
+    }
+
+    /// `Err` where the type recorded for `node` before the call is one the
+    /// port does not have.
+    pub fn representable(&self, node: &Tree) -> Res<()> {
+        if self.outer_unrepresentable.contains(&(node as Id)) && self.type_of(node).is_none() {
+            return Err(format!("{UNSUPPORTED} a recorded type outside the port"));
+        }
+        Ok(())
+    }
+
+    /// `source_index.reference(constant_node:)`.
+    pub fn reference(&self, node: &Tree) -> Option<Rc<str>> {
+        self.references.get(&(node as Id)).cloned()
+    }
+
+    /// `vouched_of`.
+    pub fn vouched_of(&self, node: &Tree) -> Option<TypeId> {
+        self.outer_vouched.get(&(node as Id)).copied()
     }
 
     pub fn call_of(&self, node: &Tree) -> Option<&CallRecord> {
@@ -525,6 +575,10 @@ impl Construction<'_, '_> {
                 let (ty, ctx, constant) =
                     self.synthesize_constant(ctx, Some(node), node.node(0), &name, None)?;
                 if let Some(constant) = constant {
+                    self.typing
+                        .borrow_mut()
+                        .references
+                        .insert(node as Id, Rc::from(constant.as_str()));
                     let location = node.loc.as_ref().and_then(|l| l.expression);
                     self.check_deprecation_constant(&constant, node, location);
                 }

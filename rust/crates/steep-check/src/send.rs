@@ -545,6 +545,7 @@ impl Construction<'_, '_> {
             if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
                 call.return_type = stored;
             }
+            constr = self.with_accumulated_finals(&constr, node)?;
 
             if receiver.is_none_or(|r| r.kind == "self") {
                 if let Some(ivar) = &call.backing_ivar {
@@ -623,7 +624,14 @@ impl Construction<'_, '_> {
         call: &Call,
         declared: TypeId,
     ) -> Res<Option<TypeId>> {
-        let receiver_type = self.literal_operand_type(ctx, receiver, receiver_type);
+        let accumulated = match receiver {
+            Some(_) => self.accumulated_type(ctx, node)?,
+            None => None,
+        };
+        let receiver_type = match accumulated {
+            Some(accumulated) => accumulated,
+            None => self.literal_operand_type(ctx, receiver, receiver_type)?,
+        };
         let mut argument_types = Vec::new();
         for argument in arguments {
             let Some(ty) = self.typing.borrow().type_of(argument) else {
@@ -635,7 +643,7 @@ impl Construction<'_, '_> {
             .iter()
             .zip(argument_types)
             .map(|(argument, ty)| self.literal_operand_type(ctx, Some(argument), ty))
-            .collect();
+            .collect::<Res<_>>()?;
         let mut names: Vec<String> = Vec::new();
         for name in &call.decl_names {
             let normalized = if name.starts_with("::") {
@@ -691,7 +699,7 @@ impl Construction<'_, '_> {
             let Some(ty) = self.typing.borrow().type_of(argument) else {
                 return Ok(None);
             };
-            let operand = self.literal_operand_type(ctx, Some(argument), ty);
+            let operand = self.literal_operand_type(ctx, Some(argument), ty)?;
             argument_types.push(self.reflection_receiver(ctx, key.as_deref(), operand));
         }
         let Some(key) = key else {
@@ -809,7 +817,7 @@ impl Construction<'_, '_> {
         ctx: &Context,
         node: Option<&Tree>,
         inferred: TypeId,
-    ) -> TypeId {
+    ) -> Res<TypeId> {
         let self_type = ctx.self_type();
         let inferred =
             if self.is_kind(inferred, |k| k.self_type) && self.is_kind(self_type, |k| k.literal) {
@@ -818,7 +826,7 @@ impl Construction<'_, '_> {
                 inferred
             };
         if self.is_kind(inferred, |k| k.literal) {
-            return inferred;
+            return Ok(inferred);
         }
         let built_here_only = |this: &mut Self| {
             if this.is_kind(inferred, |k| k.tuple) {
@@ -828,30 +836,123 @@ impl Construction<'_, '_> {
             }
         };
         let Some(node) = node else {
-            return built_here_only(self);
+            return Ok(built_here_only(self));
         };
+        if node.kind == "lvar" {
+            if let Some(accumulated) = self.accumulated_type(ctx, node)? {
+                return Ok(accumulated);
+            }
+        }
+        if node.kind == "array" {
+            return match self.written_array(ctx, node)? {
+                Some(tuple) => Ok(tuple),
+                None => Ok(built_here_only(self)),
+            };
+        }
         if node.kind == "begin" && node.children.len() == 1 {
             if let Some(child) = node.node(0) {
-                let nested = self.literal_operand_type(ctx, Some(child), inferred);
+                let nested = self.literal_operand_type(ctx, Some(child), inferred)?;
                 if self.is_kind(nested, |k| k.tuple) {
-                    return nested;
+                    return Ok(nested);
                 }
                 if self.is_kind(nested, |k| k.literal) {
-                    return nested;
+                    return Ok(nested);
                 }
             }
-            return built_here_only(self);
+            return Ok(built_here_only(self));
         }
         if node.kind == "const" {
-            return built_here_only(self);
+            if let Some(recovered) = self.written_constant(ctx, node)? {
+                let written_out =
+                    self.is_kind(recovered, |k| k.tuple) || self.is_kind(recovered, |k| k.literal);
+                if written_out && self.check_relation(ctx, recovered, inferred)?.success() {
+                    return Ok(recovered);
+                }
+            }
+            return Ok(built_here_only(self));
         }
-        match crate::literal::written_literal(node) {
+        Ok(match crate::literal::written_literal(node) {
             Some(atom) => {
                 let k = self.builder.factory.steep.k.literal;
                 self.builder.factory.steep.intern(k, &atom, &[])
             }
             None => built_here_only(self),
+        })
+    }
+
+    /// The tuple an array written out in the source holds, read off its
+    /// nodes, or `None` where an element is not a value the fold reads.
+    fn written_array(&mut self, ctx: &Context, node: &Tree) -> Res<Option<TypeId>> {
+        let any = self.base_of(|k| k.any);
+        let mut elements = Vec::new();
+        for child in crate::local_assignments::nodes(node) {
+            if child.kind == "splat" {
+                let splatted = self.literal_operand_type(ctx, child.node(0), any)?;
+                if !self.is_kind(splatted, |k| k.tuple) {
+                    return Ok(None);
+                }
+                elements.extend(self.builder.factory.steep.kids(splatted).to_vec());
+                continue;
+            }
+            self.typing.borrow().representable(child)?;
+            let element = if child.kind == "self" {
+                self.self_kind()
+            } else {
+                let inferred = self.typing.borrow().type_of(child).unwrap_or(any);
+                self.literal_operand_type(ctx, Some(child), inferred)?
+            };
+            let steep = &self.builder.factory.steep;
+            let literal_union = steep.kind(element) == steep.k.union
+                && steep
+                    .kids(element)
+                    .iter()
+                    .all(|&t| steep.kind(t) == steep.k.literal);
+            let kept = [
+                steep.k.self_type,
+                steep.k.literal,
+                steep.k.tuple,
+                steep.k.nil,
+            ]
+            .contains(&steep.kind(element))
+                || (child.kind == "const" && steep.kind(element) == steep.k.singleton)
+                || literal_union;
+            if !kept {
+                return Ok(None);
+            }
+            elements.push(element);
         }
+        let steep = &mut self.builder.factory.steep;
+        Ok(Some(steep.intern(steep.k.tuple, "", &elements)))
+    }
+
+    /// The value of a constant written once in this file and only read
+    /// afterwards, where the read resolved to that very constant.
+    fn written_constant(&mut self, ctx: &Context, node: &Tree) -> Res<Option<TypeId>> {
+        let Some((initializer, written_as)) = self.source.constants.get(&(node as *const Tree))
+        else {
+            return Ok(None);
+        };
+        let initializer: &Tree = initializer;
+        // A pattern's value is a `RegexpLiteral`, which the port does not
+        // have; the `regexp` node itself is read as `built_here_only` too.
+        if initializer.kind == "regexp" {
+            return Ok(None);
+        }
+        let resolved = self.typing.borrow().reference(node);
+        if resolved.as_deref() != Some(written_as.as_str()) {
+            return Ok(None);
+        }
+        self.typing.borrow().representable(initializer)?;
+        let built = self.typing.borrow().type_of(initializer);
+        if let Some(built) = built.filter(|&b| self.is_kind(b, |k| k.tuple)) {
+            return Ok(Some(built));
+        }
+        let any = self.base_of(|k| k.any);
+        Ok(Some(self.literal_operand_type(
+            ctx,
+            Some(initializer),
+            any,
+        )?))
     }
 
     /// `pure_send?`.
