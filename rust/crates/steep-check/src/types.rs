@@ -727,6 +727,41 @@ pub fn state_contents(steep: &Steep, state: TypeId) -> Option<TypeId> {
     contents_state(steep, state).then(|| steep.kids(state)[1])
 }
 
+/// An `ObjectState`'s ivars, by name, with what each holds.
+pub fn state_ivars(steep: &Steep, state: TypeId) -> Vec<(String, TypeId)> {
+    let atom = steep.types.text(steep.atom(state));
+    let names = atom.split_once('|').map_or("", |(_, names)| names);
+    let skip = if contents_state(steep, state) { 2 } else { 1 };
+    names
+        .split(',')
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .zip(steep.kids(state)[skip..].iter().copied())
+        .collect()
+}
+
+/// `ObjectState.new(back_type:, ivars:, contents:)`, its ivars sorted by
+/// name; the class itself where it holds nothing known
+/// (`ivars.empty? ? back_type : ...` at every place one is built).
+pub fn object_state(
+    steep: &mut Steep,
+    back_type: TypeId,
+    contents: Option<TypeId>,
+    mut ivars: Vec<(String, TypeId)>,
+) -> TypeId {
+    if ivars.is_empty() && contents.is_none() {
+        return back_type;
+    }
+    ivars.sort_by(|a, b| a.0.cmp(&b.0));
+    let names: Vec<&str> = ivars.iter().map(|(name, _)| name.as_str()).collect();
+    let mut kids = vec![back_type];
+    kids.extend(contents);
+    kids.extend(ivars.iter().map(|(_, value)| *value));
+    let flag = if contents.is_some() { 1 } else { 0 };
+    let k = steep.k.object_state;
+    steep.intern(k, &format!("{flag}|{}", names.join(",")), &kids)
+}
+
 /// `ObjectState#with_contents`.
 pub fn with_contents(steep: &mut Steep, state: TypeId, contents: TypeId) -> TypeId {
     let atom = steep.types.text(steep.atom(state)).to_string();

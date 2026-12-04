@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context};
+use crate::construction::{CallKind, Construction, Context, UNSUPPORTED};
 use crate::held_locals::HeldLocals;
 use crate::local_assignments::sym;
 use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
@@ -134,7 +134,10 @@ impl Construction<'_, '_> {
                 return Ok(unique.remove(0));
             }
         }
-        Ok(None)
+        Ok(self
+            .resolved_body(&class, false, name)
+            .and_then(|(_, body)| body.returns)
+            .map(|ivar| ivar.as_str().to_string()))
     }
 
     /// `method_context.held_ivars`, memoized once built; a build that
@@ -148,8 +151,10 @@ impl Construction<'_, '_> {
             return Ok(held.clone());
         }
         let def_node = method.def_node();
+        let taken = sym(def_node.children.first())
+            .is_some_and(|name| self.bindings.borrow().answer_taken(&name));
         let mut reader = |name: &str| self.reader_ivar(ctx, name);
-        let held = Rc::new(HeldIvars::of(def_node, &mut reader)?);
+        let held = Rc::new(HeldIvars::of(def_node, &mut reader, taken)?);
         self.source
             .held_ivars
             .borrow_mut()
@@ -191,7 +196,8 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
     ) -> Res<Context> {
         let frame_reader = self.frame_reader(&ctx, node)?;
-        let ctx = if self.reaches_self(&ctx, receiver, arguments, frame_reader) {
+        let reaches_self = self.reaches_self(&ctx, receiver, arguments, frame_reader);
+        let ctx = if reaches_self {
             ctx
         } else {
             self.block_run_after(ctx, node)
@@ -199,6 +205,11 @@ impl Construction<'_, '_> {
         let ctx = match receiver {
             Some(receiver) => self.left_holding_state(ctx, receiver, receiver_type)?,
             None => ctx,
+        };
+        let ctx = if reaches_self {
+            self.held_ivars_moved(ctx, node)?
+        } else {
+            ctx
         };
         if self.typing.borrow().call_of(node).is_some() {
             self.followed(&ctx, node)?;
@@ -355,6 +366,63 @@ impl Construction<'_, '_> {
         Ok(keys == [BLOCK_GIVEN] && !self.registry.blocked(BLOCK_GIVEN))
     }
 
+    /// `HeldIvar.moved`: a call on `self`, or one handed `self`, leaves the
+    /// objects `self`'s ivars hold as what holds under any name
+    /// (`settled`), unless it leaves every ivar as it was
+    /// (`self_exit_or_unchanged`). No check of a body under its arguments is
+    /// recorded, so no exit says what it left.
+    ///
+    /// Only a method of the core can leave every ivar as it was
+    /// (`Evals.defines_only?`, `Supers.core_initializer?`,
+    /// `CollectionMutation.reaches_no_ivar?`/`keeps_handed?`, with no method
+    /// effect `reads_only` without postconditions); those answer
+    /// `UNSUPPORTED` until their tables are ported.
+    fn held_ivars_moved(&mut self, ctx: Context, node: &Tree) -> Res<Context> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ctx.self_type()) != steep.k.name_instance {
+            return Ok(ctx);
+        }
+        let held: Vec<(String, TypeId)> = ctx
+            .env
+            .ivars
+            .iter()
+            .filter(|(_, &ty)| crate::types::state_in(steep, ty).is_some())
+            .map(|(name, &ty)| (name.clone(), ty))
+            .collect();
+        if held.is_empty() {
+            return Ok(ctx);
+        }
+        if matches!(node.kind, "super" | "zsuper") {
+            return Err(format!("{UNSUPPORTED} `Supers.core_initializer?`"));
+        }
+        let call = self.typing.borrow().call_of(node).cloned();
+        if let Some(call) = call {
+            let core = |key: &str| {
+                let owner = key.rsplit_once(['#', '.']).map_or(key, |(owner, _)| owner);
+                crate::literal_method_registry::core_class(owner.trim_start_matches("::"))
+            };
+            match call.kind {
+                CallKind::Typed if call.key.as_deref().is_none_or(core) => {
+                    return Err(format!(
+                        "{UNSUPPORTED} `CollectionMutation.reaches_no_ivar?`"
+                    ));
+                }
+                CallKind::Error if !call.decls.is_empty() => {
+                    return Err(format!(
+                        "{UNSUPPORTED} `CollectionMutation.reaches_no_ivar?`"
+                    ));
+                }
+                _ => {}
+            }
+        }
+        let mut moved = Vec::new();
+        for (ivar, value) in held {
+            moved.push((ivar, self.settled(value)?));
+        }
+        let env = ctx.env.refine_types(&[], &moved, &[]);
+        Ok(ctx.with_env(env))
+    }
+
     /// `on_self || ClassStates.hands_self?`: a call made on `self`, or one
     /// handed it.
     fn reaches_self(
@@ -479,8 +547,60 @@ impl Construction<'_, '_> {
         }
     }
 
+    /// `HeldIvar.self_ivar`: the ivar of `self` `node` reads, as an `ivar`
+    /// or a reader called on `self` with no arguments.
+    pub(crate) fn self_ivar(&mut self, ctx: &Context, node: &Tree) -> Res<Option<String>> {
+        match node.kind {
+            "ivar" => Ok(sym(node.children.first())),
+            "send" if node.children.len() == 2 && node.node(0).is_none_or(|r| r.kind == "self") => {
+                let name = sym(node.children.get(1)).ok_or("method name")?;
+                self.reader_ivar(ctx, &name)
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// `HeldIvar.refine`: `ivar` of `self` holding `ty`. What a call on
+    /// `self` answered may have been read off it, so none cached holds.
+    pub(crate) fn refine_self_ivar(&mut self, ctx: Context, ivar: &str, ty: TypeId) -> Context {
+        let steep = &mut self.builder.factory.steep;
+        if ctx
+            .env
+            .name(ivar)
+            .is_some_and(|current| steep.same(current, ty))
+        {
+            return ctx;
+        }
+        let node = Tree {
+            kind: "ivar",
+            children: vec![Child::Sym(ivar.as_bytes().to_vec())],
+            loc: None,
+        };
+        let self_calls: Vec<std::rc::Rc<Tree>> = ctx
+            .env
+            .pure_calls
+            .iter()
+            .filter(|call| {
+                matches!(call.node.kind, "send" | "csend")
+                    && call
+                        .node
+                        .node(0)
+                        .is_none_or(|receiver| receiver.kind == "self")
+            })
+            .map(|call| call.node.clone())
+            .collect();
+        let mut env = ctx.env.invalidate_pure_node(&node);
+        for call in &self_calls {
+            env = env.invalidate_pure_node(call);
+        }
+        let env =
+            env.invalidate_self_pure_calls()
+                .refine_types(&[], &[(ivar.to_string(), ty)], &[]);
+        ctx.with_env(env)
+    }
+
     /// `HashMutation.held_local?`.
-    fn held_local(&mut self, ctx: &Context, method: &MethodContext, name: &str) -> bool {
+    pub(crate) fn held_local(&mut self, ctx: &Context, method: &MethodContext, name: &str) -> bool {
         let analyses = self.analyses(method);
         let held = &analyses.held_locals;
         if held.held_up_to_its_return(name) || self.decided_held(method, &analyses, name) {

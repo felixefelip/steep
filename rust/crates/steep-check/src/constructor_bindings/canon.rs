@@ -79,6 +79,12 @@ impl<T: Canon> Canon for Option<T> {
     }
 }
 
+impl<T: Canon> Canon for std::rc::Rc<T> {
+    fn canon(&self) -> String {
+        (**self).canon()
+    }
+}
+
 impl<T: Canon> Canon for Vec<T> {
     fn canon(&self) -> String {
         let items: Vec<String> = self.iter().map(Canon::canon).collect();

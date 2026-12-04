@@ -309,6 +309,20 @@ impl Construction<'_, '_> {
         if receiver.kind == "lvar" && self.only(&keys, WRITES) {
             return self.written(ctx, node, receiver, receiver_type, &keys, arguments, ty);
         }
+        if self.only(&keys, WRITES) {
+            if let Some((state, ivar)) = self.read_off_state(receiver)? {
+                return self.written_through(
+                    ctx,
+                    node,
+                    receiver.node(0).ok_or("an object")?,
+                    (state, &ivar),
+                    receiver_type,
+                    &keys,
+                    arguments,
+                    ty,
+                );
+            }
+        }
         if self.only(&keys, WRITES) && self.is_kind(receiver_type, |k| k.record) {
             if let Some(along) = self.path(&ctx, receiver, true) {
                 return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
@@ -883,6 +897,149 @@ impl Construction<'_, '_> {
         };
         let ctx = self.refine_local_to(ctx, &holder, left);
         Ok(self.answered(ctx, node, answer, ty))
+    }
+
+    /// `HashMutation.read_off_state`: the state the object a reader is
+    /// called on holds, and the ivar the reader answers, where that ivar
+    /// holds a record.
+    pub(crate) fn read_off_state(&mut self, receiver: &Tree) -> Res<Option<(TypeId, String)>> {
+        if !matches!(receiver.kind, "send" | "csend") || receiver.children.len() != 2 {
+            return Ok(None);
+        }
+        let Some(object) = receiver.node(0) else {
+            return Ok(None);
+        };
+        let Some(object_type) = self.typing.borrow().type_of(object) else {
+            return Ok(None);
+        };
+        let Some(state) = crate::types::state_in(&self.builder.factory.steep, object_type) else {
+            return Ok(None);
+        };
+        let call = self.typing.borrow().call_of(receiver).cloned();
+        let Some(call) = call.filter(|call| call.kind == crate::construction::CallKind::Typed)
+        else {
+            return Ok(None);
+        };
+        let ivar = match call.backing_ivar {
+            Some(ivar) => Some(ivar),
+            None => {
+                let back = self.builder.factory.steep.kids(state)[0];
+                let class = self.atom_of(back).to_string();
+                self.resolved_body(&class, false, &call.method_name)
+                    .and_then(|(_, body)| body.returns)
+                    .map(|ivar| ivar.as_str().to_string())
+            }
+        };
+        let Some(ivar) = ivar else {
+            return Ok(None);
+        };
+        let held = crate::types::state_ivars(&self.builder.factory.steep, state)
+            .into_iter()
+            .find(|(name, _)| *name == ivar);
+        Ok(match held {
+            Some((_, value)) if self.is_kind(value, |k| k.record) => Some((state, ivar)),
+            _ => None,
+        })
+    }
+
+    /// `HashMutation.declared_on`: the type `instance` declares `ivar` with,
+    /// `Hash[untyped, untyped]` where it declares none.
+    pub(crate) fn declared_on(&mut self, instance: TypeId, ivar: &str) -> TypeId {
+        let class = self.atom_of(instance).to_string();
+        let declared = self
+            .builder
+            .factory
+            .builder
+            .build_instance(&class.as_str().into())
+            .ok()
+            .and_then(|definition| {
+                definition
+                    .variable_types()
+                    .into_iter()
+                    .find(|(tag, name, _)| *tag == "IV" && name.as_ref() == ivar)
+                    .map(|(_, _, ty)| ty)
+            });
+        match declared {
+            Some(ty) => self.builder.factory.ty(ty),
+            None => self.untyped_hash(),
+        }
+    }
+
+    /// `HashMutation.written_through`: a write by key on what a reader of a
+    /// state answers moves the state, where one variable holds the object
+    /// and is followed; otherwise the state forgets the ivar.
+    #[allow(clippy::too_many_arguments)]
+    fn written_through(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        object: &Tree,
+        (state, ivar): (TypeId, &str),
+        record: TypeId,
+        keys: &[String],
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        let followed = self.followed_object(&ctx, object)?;
+        let fresh = followed && self.left(&ctx, node);
+        let (moved, answer) = self.moved(&ctx, record, keys, arguments, fresh)?;
+        let ctx = self.left_holding(ctx, object, state, ivar, moved.filter(|_| followed))?;
+        Ok(self.answered(ctx, node, answer, ty))
+    }
+
+    /// `HashMutation.followed?`: a held local, or an ivar of `self` the
+    /// method holds.
+    fn followed_object(&mut self, ctx: &Context, object: &Tree) -> Res<bool> {
+        if object.kind == "lvar" {
+            let name = sym(object.children.first()).ok_or("local name")?;
+            return Ok(match ctx.method.clone() {
+                Some(method) => self.held_local(ctx, &method, &name),
+                None => false,
+            });
+        }
+        let Some(holder) = self.self_ivar(ctx, object)? else {
+            return Ok(false);
+        };
+        let Some(method) = ctx.method.clone() else {
+            return Ok(false);
+        };
+        Ok(self.held_ivars(ctx, &method)?.held(&holder))
+    }
+
+    /// `HashMutation.left_holding`: the variable `object` reads holding
+    /// `state` with `record` in `ivar`, or without `ivar`.
+    fn left_holding(
+        &mut self,
+        ctx: Context,
+        object: &Tree,
+        state: TypeId,
+        ivar: &str,
+        record: Option<TypeId>,
+    ) -> Res<Context> {
+        let variable = if object.kind == "lvar" {
+            sym(object.children.first())
+        } else {
+            self.self_ivar(&ctx, object)?
+        };
+        let Some(variable) = variable else {
+            return Ok(ctx);
+        };
+        let steep = &mut self.builder.factory.steep;
+        let back = steep.kids(state)[0];
+        let mut ivars = crate::types::state_ivars(steep, state);
+        match record {
+            Some(record) => match ivars.iter_mut().find(|(name, _)| name == ivar) {
+                Some(slot) => slot.1 = record,
+                None => ivars.push((ivar.to_string(), record)),
+            },
+            None => ivars.retain(|(name, _)| name != ivar),
+        }
+        let left = crate::types::object_state(steep, back, None, ivars);
+        Ok(if object.kind == "lvar" {
+            crate::object_states::refine_local(ctx, &variable, left, steep)
+        } else {
+            self.refine_self_ivar(ctx, &variable, left)
+        })
     }
 
     /// `HashMutation.moved`: the record a write leaves, and what the call

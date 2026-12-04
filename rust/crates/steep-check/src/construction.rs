@@ -77,6 +77,8 @@ pub struct CallRecord {
     pub key: Option<String>,
     /// The method type of the overload a typed call took.
     pub decls: Vec<TypeId>,
+    /// `attr_method_backing_ivar(method_decls)`.
+    pub backing_ivar: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

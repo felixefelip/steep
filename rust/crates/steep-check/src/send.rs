@@ -462,6 +462,12 @@ impl Construction<'_, '_> {
             return Ok((receiver_type, ctx.clone()));
         }
         if receiver.kind != "lvar" {
+            if self.only(&keys, crate::object_states::WRITES) {
+                if let Some((state, ivar)) = self.read_off_state(receiver)? {
+                    let back = self.builder.factory.steep.kids(state)[0];
+                    return Ok((self.declared_on(back, &ivar), ctx.clone()));
+                }
+            }
             if self.only(&keys, crate::object_states::WRITES)
                 && self.path(ctx, receiver, true).is_some()
             {
@@ -646,7 +652,7 @@ impl Construction<'_, '_> {
             receiver_type,
             return_type,
             errors,
-            Vec::new(),
+            (Vec::new(), None),
             ctx,
         )
     }
@@ -662,7 +668,7 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         return_type: TypeId,
         errors: &[(&'static str, *const Tree)],
-        decls: Vec<TypeId>,
+        (decls, backing_ivar): (Vec<TypeId>, Option<String>),
         ctx: Context,
     ) -> Pair {
         let mut typing = self.typing.borrow_mut();
@@ -681,6 +687,7 @@ impl Construction<'_, '_> {
                 receiver_type,
                 key,
                 decls,
+                backing_ivar,
             },
         );
         drop(typing);
@@ -787,6 +794,14 @@ impl Construction<'_, '_> {
                 } else {
                     self.settled(call.return_type)?
                 };
+                call.return_type = self.state_read(
+                    &constr,
+                    call.return_type,
+                    receiver_type,
+                    method_name,
+                    call.backing_ivar.clone().as_deref(),
+                    arguments,
+                )?;
             }
             if let Some(built) = self.hash_built(&constr, node, &call)? {
                 call.return_type = built;
@@ -887,7 +902,7 @@ impl Construction<'_, '_> {
             receiver_type,
             call.return_type,
             &errors,
-            call.decl_types.clone(),
+            (call.decl_types.clone(), call.backing_ivar.clone()),
             constr,
         ))
     }
@@ -1003,7 +1018,7 @@ impl Construction<'_, '_> {
             receiver_type,
             call.return_type,
             &call.errors.clone(),
-            call.decl_types.clone(),
+            (call.decl_types.clone(), call.backing_ivar.clone()),
             ctx,
         )
     }
