@@ -1174,6 +1174,10 @@ impl Construction<'_, '_> {
             }
             return Ok(None);
         };
+        let declared = {
+            let steep = &self.builder.factory.steep;
+            crate::types::state_in(steep, declared).map_or(declared, |state| steep.kids(state)[0])
+        };
         let bound = if self.is_kind(declared, |k| k.anonymous_class) {
             let name = self.atom_text(declared).to_string();
             let k = self.builder.factory.steep.k.singleton;
