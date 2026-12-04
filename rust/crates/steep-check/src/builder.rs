@@ -138,6 +138,8 @@ impl<'a> Builder<'a> {
             k.singleton,
             k.literal,
             k.regexp_literal,
+            k.method_object,
+            k.meta_class,
             k.nil,
             k.boolean,
             k.proc,
@@ -229,7 +231,7 @@ impl<'a> Builder<'a> {
                 .cached_raw_shape(expanded, config)?
                 .map(|shape| shape.update(ty)));
         }
-        if kind == k.literal || kind == k.regexp_literal {
+        if crate::types::not_in_rbs_leaf(&k, kind) {
             let back = self.literal_back_type(ty);
             return self.object_shape_as(back, Some(ty), ty).map(Some);
         }
@@ -395,7 +397,7 @@ impl<'a> Builder<'a> {
             let app = self.app_subst(ty);
             return Ok(Some(self.shape_subst(&shape, app, Some(ty))));
         }
-        if kind == k.literal || kind == k.regexp_literal {
+        if crate::types::not_in_rbs_leaf(&k, kind) {
             let back = self.literal_back_type(ty);
             return self.object_shape_as(back, None, ty).map(Some);
         }
@@ -438,8 +440,21 @@ impl<'a> Builder<'a> {
     /// The class `type.back_type` names for a literal.
     pub(crate) fn literal_back_type(&mut self, literal: TypeId) -> TypeId {
         let steep = &self.factory.steep;
-        if steep.kind(literal) == steep.k.regexp_literal {
+        let kind = steep.kind(literal);
+        if kind == steep.k.regexp_literal {
             return self.instance_of("::Regexp", &[]);
+        }
+        if kind == steep.k.meta_class {
+            return self.instance_of("::Class", &[]);
+        }
+        if kind == steep.k.method_object {
+            let unbound = steep.types.text(steep.atom(literal)).starts_with('1');
+            let class = if unbound {
+                "::UnboundMethod"
+            } else {
+                "::Method"
+            };
+            return self.instance_of(class, &[]);
         }
         let atom = steep.types.text(steep.atom(literal));
         let class = match atom.split_at(2).0 {

@@ -97,6 +97,8 @@ impl Construction<'_, '_> {
         [
             k.tuple,
             k.regexp_literal,
+            k.method_object,
+            k.meta_class,
             k.record,
             k.singleton,
             k.receiver_is_arg,

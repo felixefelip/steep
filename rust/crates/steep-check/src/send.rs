@@ -1121,12 +1121,16 @@ impl Construction<'_, '_> {
     }
 
     /// `ReflectionIntrinsics.receiver_of`, with no specialization running:
-    /// `allocate` on `self` builds an object of the class the body is
+    /// a class body runs on exactly its class (`exact_self`), `allocate` on `self` builds an object of the class the body is
     /// written in, and a constant read or written on `self` is that class's
     /// or any subclass's.
     fn reflection_receiver(&mut self, ctx: &Context, key: Option<&str>, ty: TypeId) -> TypeId {
         if !self.is_kind(ty, |k| k.self_type) {
             return ty;
+        }
+        let self_type = ctx.self_type();
+        if ctx.method.is_none() && self.is_kind(self_type, |k| k.singleton) {
+            return self_type;
         }
         match key {
             Some("::Class#allocate") => ctx.self_type(),

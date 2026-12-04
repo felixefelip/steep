@@ -33,6 +33,11 @@ pub struct Kinds {
     pub literal: Symbol,
     /// `RegexpLiteral`: atom `<options>:<escaped source>`.
     pub regexp_literal: Symbol,
+    /// `MethodObject`: atom `<unbound><singleton>|<type name>|<escaped
+    /// method name>`, each flag `0` or `1`.
+    pub method_object: Symbol,
+    /// `MetaClass`: atom the module whose singleton class it is.
+    pub meta_class: Symbol,
     pub tuple: Symbol,
     pub record: Symbol,
     pub field: Symbol,
@@ -80,6 +85,8 @@ impl Kinds {
             intersection: s("Intersection"),
             literal: s("Literal"),
             regexp_literal: s("RegexpLiteral"),
+            method_object: s("MethodObject"),
+            meta_class: s("MetaClass"),
             tuple: s("Tuple"),
             record: s("Record"),
             field: s("Field"),
@@ -673,6 +680,12 @@ impl Substitution {
             self_type: applied(self.self_type),
         })
     }
+}
+
+/// A leaf the fork's `NotInRBS` types answer as their `back_type` for, the
+/// way `raw_shape` reads a `Literal`.
+pub fn not_in_rbs_leaf(k: &Kinds, kind: Symbol) -> bool {
+    kind == k.literal || kind == k.regexp_literal || kind == k.method_object || kind == k.meta_class
 }
 
 #[cfg(test)]

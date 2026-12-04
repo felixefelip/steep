@@ -105,8 +105,35 @@ pub fn fold(
         }
         "::Module#singleton_class?" => {
             let steep = &factory.steep;
-            (arguments.is_empty() && steep.kind(receiver) == steep.k.singleton)
-                .then(|| literal(factory, "b:false"))
+            let kind = steep.kind(receiver);
+            if !arguments.is_empty() {
+                None
+            } else if kind == steep.k.singleton {
+                Some(literal(factory, "b:false"))
+            } else if kind == steep.k.meta_class {
+                Some(literal(factory, "b:true"))
+            } else {
+                None
+            }
+        }
+        "::Kernel#singleton_class" => {
+            let steep = &factory.steep;
+            if !arguments.is_empty() || steep.kind(receiver) != steep.k.singleton {
+                return None;
+            }
+            let name = steep.types.text(steep.atom(receiver)).to_string();
+            let k = factory.steep.k.meta_class;
+            Some(factory.steep.intern(k, &name, &[]))
+        }
+        "::Module#instance_method" => {
+            unbound_method_object(factory, index, receiver, arguments, false)
+        }
+        "::Module#public_instance_method" => {
+            unbound_method_object(factory, index, receiver, arguments, true)
+        }
+        "::Kernel#method" => bound_method_object(factory, receiver, arguments),
+        "::Method#parameters" | "::UnboundMethod#parameters" => {
+            parameters(factory, index, receiver, arguments)
         }
         "::Module#const_set" => each_member(factory, receiver, |factory, member| {
             const_set(factory, member, arguments)
@@ -476,4 +503,265 @@ impl crate::construction::Construction<'_, '_> {
         rbs.instance_ancestor_names(owner)
             .is_some_and(|names| names.iter().any(|n| &**n == "::Object"))
     }
+}
+
+/// `AST::Types::MethodObject`'s fields.
+#[derive(Clone)]
+struct MethodObject {
+    type_name: String,
+    method_name: String,
+    singleton: bool,
+    unbound: bool,
+}
+
+impl MethodObject {
+    fn read(factory: &Factory, ty: TypeId) -> Option<MethodObject> {
+        let steep = &factory.steep;
+        if steep.kind(ty) != steep.k.method_object {
+            return None;
+        }
+        let atom = steep.types.text(steep.atom(ty));
+        let mut parts = atom.splitn(3, '|');
+        let flags = parts.next()?.as_bytes();
+        let type_name = parts.next()?.to_string();
+        let method_name =
+            String::from_utf8_lossy(&crate::literal::unescape(parts.next()?)).into_owned();
+        Some(MethodObject {
+            type_name,
+            method_name,
+            unbound: flags.first() == Some(&b'1'),
+            singleton: flags.get(1) == Some(&b'1'),
+        })
+    }
+
+    fn write(&self, factory: &mut Factory) -> TypeId {
+        let flag = |on: bool| if on { '1' } else { '0' };
+        let atom = format!(
+            "{}{}|{}|{}",
+            flag(self.unbound),
+            flag(self.singleton),
+            self.type_name,
+            crate::literal::escape(self.method_name.as_bytes())
+        );
+        let k = factory.steep.k.method_object;
+        factory.steep.intern(k, &atom, &[])
+    }
+
+    /// `method_definition`: the method's declarations (each def's RBS method
+    /// type) where the module has it, publicly where asked.
+    fn definition(&self, factory: &mut Factory, public_only: bool) -> Option<Vec<TypeId>> {
+        let name: Name = self.type_name.as_str().into();
+        let builder = &mut factory.builder;
+        let definition = if self.singleton {
+            builder.build_singleton(&name).ok()?
+        } else {
+            builder.build_instance(&name).ok()?
+        };
+        let method = definition.method(&self.method_name)?;
+        if public_only && !method.is_public() {
+            return None;
+        }
+        Some(method.defs().iter().map(|def| def.ty()).collect())
+    }
+
+    /// `across_descendants`: the same object once per subclass.
+    fn across_descendants(&self, index: &DescendantIndex) -> Option<Vec<MethodObject>> {
+        let descendants = index.descendants(&self.type_name, MAX_DESCENDANTS)?;
+        Some(
+            descendants
+                .iter()
+                .map(|name| MethodObject {
+                    type_name: name.to_string(),
+                    ..self.clone()
+                })
+                .collect(),
+        )
+    }
+}
+
+/// `reflected_target`: a module named exactly, and whether the call reads
+/// its singleton side.
+fn reflected_target(factory: &Factory, receiver: TypeId) -> Option<(String, bool)> {
+    let steep = &factory.steep;
+    let kind = steep.kind(receiver);
+    let name = steep.types.text(steep.atom(receiver)).to_string();
+    if kind == steep.k.meta_class {
+        Some((name, true))
+    } else if kind == steep.k.singleton {
+        Some((name, false))
+    } else {
+        None
+    }
+}
+
+fn unbound_method_object(
+    factory: &mut Factory,
+    index: &DescendantIndex,
+    receiver: TypeId,
+    arguments: &[TypeId],
+    public_only: bool,
+) -> Option<TypeId> {
+    let (type_name, singleton) = reflected_target(factory, receiver)?;
+    let method_name = literal_method_name(factory, arguments)?;
+    let object = MethodObject {
+        type_name,
+        method_name,
+        singleton,
+        unbound: true,
+    };
+    object.definition(factory, public_only)?;
+    if public_only {
+        for subject in object.across_descendants(index)? {
+            subject.definition(factory, true)?;
+        }
+    }
+    Some(object.write(factory))
+}
+
+/// `bound_method_object`: only on a class object.
+fn bound_method_object(
+    factory: &mut Factory,
+    receiver: TypeId,
+    arguments: &[TypeId],
+) -> Option<TypeId> {
+    let steep = &factory.steep;
+    if steep.kind(receiver) != steep.k.singleton {
+        return None;
+    }
+    let type_name = steep.types.text(steep.atom(receiver)).to_string();
+    let method_name = literal_method_name(factory, arguments)?;
+    let object = MethodObject {
+        type_name,
+        method_name,
+        singleton: true,
+        unbound: false,
+    };
+    object.definition(factory, false)?;
+    Some(object.write(factory))
+}
+
+/// `Method#parameters`, read off the one method type the declaration
+/// states, and the same in every subclass.
+fn parameters(
+    factory: &mut Factory,
+    index: &DescendantIndex,
+    receiver: TypeId,
+    arguments: &[TypeId],
+) -> Option<TypeId> {
+    if !arguments.is_empty() {
+        return None;
+    }
+    let object = MethodObject::read(factory, receiver)?;
+    let entries = parameter_entries_of(factory, &object)?;
+    for subject in object.across_descendants(index)? {
+        if parameter_entries_of(factory, &subject)? != entries {
+            return None;
+        }
+    }
+    let k = factory.steep.k;
+    let types: Vec<TypeId> = entries
+        .iter()
+        .map(|(kind, name)| {
+            let kind = factory.steep.intern(k.literal, &format!("y:{kind}"), &[]);
+            let name = factory.steep.intern(
+                k.literal,
+                &format!("y:{}", crate::literal::escape(name.as_bytes())),
+                &[],
+            );
+            factory.steep.intern(k.tuple, "", &[kind, name])
+        })
+        .collect();
+    Some(factory.steep.intern(k.tuple, "", &types))
+}
+
+/// `parameter_entries_of`: the `[kind, name]` pairs of a method declared
+/// with exactly one method type that states its parameters.
+fn parameter_entries_of(
+    factory: &mut Factory,
+    object: &MethodObject,
+) -> Option<Vec<(&'static str, String)>> {
+    let types = object.definition(factory, false)?;
+    let [method_type] = types.as_slice() else {
+        return None;
+    };
+    let (atom, kids) = factory.rbs_parts(*method_type);
+    let (names, _) = atom.split_once('|')?;
+    let param_count = names.split(',').filter(|name| !name.is_empty()).count();
+    let function = *kids.get(param_count)?;
+    let (shape, _) = factory.rbs_parts(function);
+    let shape: Vec<&str> = shape.split('|').collect();
+    if shape.len() < 8 {
+        return None;
+    }
+    let count = |text: &str| text.parse::<usize>().ok();
+    let words = |text: &str| -> Vec<String> {
+        text.split(',')
+            .filter(|w| !w.is_empty())
+            .map(str::to_string)
+            .collect()
+    };
+    let (required, optional, rest, trailing) = (
+        count(shape[0])?,
+        count(shape[1])?,
+        shape[2] == "1",
+        count(shape[3])?,
+    );
+    let (required_keywords, optional_keywords) = (words(shape[4]), words(shape[5]));
+    let rest_keywords = shape[6] == "1";
+    let names: Vec<Option<String>> = shape[7]
+        .split(',')
+        .map(|n| (n != "~").then(|| n.to_string()))
+        .collect();
+    let mut taken: Vec<String> = names.iter().flatten().cloned().collect();
+    taken.extend(required_keywords.iter().cloned());
+    taken.extend(optional_keywords.iter().cloned());
+    let mut entries = Vec::new();
+    let mut index = 0;
+    let mut position = 0;
+    let mut emit =
+        |kind: &'static str, position: usize, entries: &mut Vec<(&'static str, String)>| {
+            let name = match names.get(position).cloned().flatten() {
+                Some(name) => name,
+                None => invented_name(index, &mut taken),
+            };
+            index += 1;
+            entries.push((kind, name));
+        };
+    for _ in 0..required {
+        emit("req", position, &mut entries);
+        position += 1;
+    }
+    for _ in 0..optional {
+        emit("opt", position, &mut entries);
+        position += 1;
+    }
+    if rest {
+        emit("rest", position, &mut entries);
+        position += 1;
+    }
+    for _ in 0..trailing {
+        emit("req", position, &mut entries);
+        position += 1;
+    }
+    for name in &required_keywords {
+        entries.push(("keyreq", name.clone()));
+    }
+    for name in &optional_keywords {
+        entries.push(("key", name.clone()));
+    }
+    position += required_keywords.len() + optional_keywords.len();
+    if rest_keywords {
+        emit("keyrest", position, &mut entries);
+    }
+    Some(entries)
+}
+
+/// `invented_name`: `argN`, suffixed with `_` past any name in use.
+fn invented_name(index: usize, taken: &mut Vec<String>) -> String {
+    let mut candidate = format!("arg{}", index + 1);
+    while taken.contains(&candidate) {
+        candidate.push('_');
+    }
+    taken.push(candidate.clone());
+    candidate
 }
