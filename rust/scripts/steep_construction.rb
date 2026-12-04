@@ -40,12 +40,12 @@ require_relative "env_canon"
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
           def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym
           case when while until while_post until_post rescue resbody ensure array csend masgn mlhs
-          gvar gvasgn back_ref nth_ref irange erange regexp regopt alias defined?].to_set.freeze
+          gvar gvasgn back_ref nth_ref irange erange regexp regopt alias defined? block_pass blockarg].to_set.freeze
 
-# Calls this step does not cover yet: dispatch by name, splats,
-# block passes and argument forwarding.
+# Calls this step does not cover yet: dispatch by name, splats and
+# argument forwarding.
 UNCOVERED_METHODS = %i[send __send__ public_send block_given?].to_set.freeze
-UNCOVERED_ARGUMENTS = %i[splat kwsplat block_pass forwarded_args].to_set.freeze
+UNCOVERED_ARGUMENTS = %i[splat kwsplat forwarded_args].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
   def file(source)
@@ -102,6 +102,8 @@ class ConstructionWriter < EnvCanon::Writer
     return unless def_node && index(def_node)
 
     @facts << "M #{index(def_node)} #{EnvCanon.name(method_context.name)} #{type(method_context.return_type)}"
+    block = method_context.block_type
+    @facts << (block ? "MB #{block.optional? ? 1 : 0} #{fact_type(Steep::AST::Types::Proc.new(type: block.type, block: nil, self_type: block.self_type))}" : "MB -")
     @facts.concat(method_facts(def_node, constr.typing))
     @facts.concat(accumulator_facts(def_node, constr.typing, constr.source.accumulators))
     @facts.concat(constant_facts(def_node, constr.typing, constr.source.constants))

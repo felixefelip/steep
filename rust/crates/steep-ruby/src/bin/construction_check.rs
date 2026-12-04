@@ -47,6 +47,8 @@ struct Query {
     fresh: u64,
     context: Vec<String>,
     method: Option<(usize, String, String)>,
+    /// `MB <optional> <proc>`: the method's block, as a proc.
+    method_block: Option<(bool, String)>,
     class_name: Option<String>,
     annotated_methods: Vec<String>,
     block_body_type: String,
@@ -110,6 +112,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 fresh: 0,
                 context: Vec::new(),
                 method: None,
+                method_block: None,
                 class_name: None,
                 annotated_methods: Vec::new(),
                 block_body_type: "-".to_string(),
@@ -167,6 +170,12 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 .push((f[1].to_string(), f[2].to_string())),
             ("M", _) => {
                 query.method = Some((f[1].parse().unwrap(), unescape(f[2]), f[3..].join(" ")))
+            }
+            ("MB", _) => {
+                query.method_block = (f[1] != "-").then(|| (f[1] == "1", f[2..].join(" ")));
+                if f.get(2) == Some(&"!") {
+                    query.skipped = true;
+                }
             }
             ("AM", _) => query.annotated_methods = f[1..].iter().map(|n| unescape(n)).collect(),
             ("BB", _) => query.block_body_type = f[1].to_string(),
@@ -276,10 +285,20 @@ fn replay(
         upper_bounds,
         constant_context: context_key(&query.constant_context),
         method: query.method.as_ref().map(|(index, name, return_type)| {
+            let block_type = query.method_block.as_ref().map(|(optional, proc_text)| {
+                let proc_type = r.ty(proc_text);
+                let proc_type = r.builder.factory.steep.read_proc(proc_type);
+                steep_check::iface::Block {
+                    function: proc_type.function,
+                    optional: *optional,
+                    self_type: proc_type.self_type,
+                }
+            });
             Rc::new(MethodContext {
                 node: nodes[*index] as *const Tree,
                 name: name.clone(),
                 return_type: r.ty(return_type),
+                block_type,
             })
         }),
         class_name: query.class_name.as_deref().map(Rc::from),

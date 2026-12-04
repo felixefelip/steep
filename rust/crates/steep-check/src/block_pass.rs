@@ -1,0 +1,296 @@
+//! `&value` arguments: `:block_pass` and the block a call is passed that
+//! way (`SendArgs::BlockPassArg`).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use steep_rbs::definition::Res;
+use steep_syntax::{Child, Tree};
+use steep_types::{Symbol, TypeId};
+
+use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
+use crate::iface::{Function, MethodType, Params, Pos, ProcType};
+use crate::shape::Overload;
+use crate::subtyping::{Constraints, Variance};
+
+impl Construction<'_, '_> {
+    pub(crate) fn synthesize_block_pass(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let ty = match node.node(0) {
+            Some(value) => self.block_pass_value_type(ctx, value, hint)?,
+            None => self.anonymous_block_pass_type(ctx),
+        };
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    fn block_pass_value_type(
+        &mut self,
+        ctx: &Context,
+        value: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<TypeId> {
+        let (mut ty, _) = self.synthesize(ctx, value, hint, false)?;
+        if let Some(hint) = hint.filter(|&h| self.is_kind(h, |k| k.proc)) {
+            if value.kind == "send"
+                && sym(value.children.get(1)).as_deref() == Some("method")
+                && self.is_instance_of(ty, "::Method")
+            {
+                return Err(format!("{UNSUPPORTED} `&receiver.method(:name)`"));
+            }
+            if value.kind == "sym" {
+                if let Some(proc_type) = self.symbol_to_proc(ctx, value, hint)? {
+                    ty = proc_type;
+                }
+            }
+        }
+        if !self.is_kind(ty, |k| k.proc) && !self.is_instance_of(ty, "::Proc") {
+            ty = self.try_convert(ctx, ty, "to_proc")?.unwrap_or(ty);
+        }
+        Ok(ty)
+    }
+
+    /// `&:name` against a proc hint taking one argument: `Symbol#to_proc`
+    /// calls `name` on it.
+    fn symbol_to_proc(&mut self, ctx: &Context, value: &Tree, hint: TypeId) -> Res<Option<TypeId>> {
+        let hint = self.builder.factory.steep.read_proc(hint);
+        let Some(params) = &hint.function.params else {
+            return Ok(None);
+        };
+        let one_arg = params.positionals.len() == 1
+            && params.positionals[0].0 == Pos::Required
+            && params.keywords == Default::default();
+        if !one_arg {
+            return Ok(None);
+        }
+        let param_type = params.positionals[0].1;
+        if self.untyped(param_type) {
+            return Ok(Some(self.base_of(|k| k.any)));
+        }
+        let name = sym(value.children.first()).ok_or("symbol")?;
+        let Some(shape) = self.calculate_interface(ctx, param_type, true)? else {
+            return Ok(None);
+        };
+        let Some(entry) = self.builder.entry(&shape.methods, &name)? else {
+            return Ok(None);
+        };
+        let steep = &self.builder.factory.steep;
+        let returned = entry.overloads.iter().find_map(|overload| {
+            let function = crate::logic::function_of(steep, overload.method_type);
+            crate::logic::params_optional(steep, function)
+                .then(|| crate::logic::return_of(steep, function))
+        });
+        let Some(returned) = returned else {
+            return Ok(None);
+        };
+        Ok(Some(self.builder.factory.steep.write_proc(&ProcType {
+            function: Function {
+                params: Some(Params {
+                    positionals: vec![(Pos::Required, param_type)],
+                    keywords: Default::default(),
+                }),
+                return_type: returned,
+            },
+            block: None,
+            self_type: None,
+        })))
+    }
+
+    /// An anonymous `&`: the block the method was given.
+    fn anonymous_block_pass_type(&mut self, ctx: &Context) -> TypeId {
+        if let Some(ty) = ctx.env.name(crate::defs::ANONYMOUS_BLOCK) {
+            return ty;
+        }
+        match ctx.method.as_ref().and_then(|m| m.block_type.clone()) {
+            Some(block) => {
+                let proc_type = self.builder.factory.steep.write_proc(&ProcType {
+                    function: block.function,
+                    block: None,
+                    self_type: block.self_type,
+                });
+                if block.optional {
+                    let nil = self.base_of(|k| k.nil);
+                    self.builder.factory.steep.union(&[proc_type, nil])
+                } else {
+                    proc_type
+                }
+            }
+            None => self.base_of(|k| k.nil),
+        }
+    }
+
+    fn is_instance_of(&self, ty: TypeId, name: &str) -> bool {
+        let steep = &self.builder.factory.steep;
+        steep.kind(ty) == steep.k.name_instance && steep.types.text(steep.atom(ty)) == name
+    }
+
+    /// `try_method_type` where the call has no block syntax: the block
+    /// passed with `&`, or none, checked against the method's block. The
+    /// constr after it, and the collection `&:name` answers exactly.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn check_block_pass(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        overload: &Overload,
+        method_type: &mut MethodType,
+        type_param_names: &[Symbol],
+        variance: &Variance,
+        constraints: &Rc<RefCell<Constraints>>,
+        method_name: &str,
+        arguments: &[&Tree],
+        receiver_type: TypeId,
+        errors: &mut Vec<(&'static str, *const Tree)>,
+    ) -> Res<(Context, TypeId)> {
+        if arguments.iter().any(|a| a.kind == "forwarded_args") {
+            return Err(format!("{UNSUPPORTED} `...` arguments"));
+        }
+        let block_pass = arguments.iter().copied().find(|a| a.kind == "block_pass");
+        let method_block = method_type.block.clone();
+        let mut constr = ctx.clone();
+        let mut iterated = None;
+        let solve = |this: &mut Self,
+                     constr: &Context,
+                     errors: &mut Vec<(&'static str, *const Tree)>,
+                     method_type: &mut MethodType|
+         -> Res<()> {
+            let (solved_type, solved) =
+                this.apply_solution(constr, errors, node, method_type, constraints, variance)?;
+            *method_type = solved_type;
+            if !solved {
+                *method_type = this.eliminate_vars(method_type, type_param_names);
+            }
+            Ok(())
+        };
+        match (block_pass, &method_block) {
+            (Some(pass), Some(block)) => {
+                let proc_type = self.builder.factory.steep.write_proc(&ProcType {
+                    function: block.function.clone(),
+                    block: None,
+                    self_type: block.self_type,
+                });
+                let expected = if block.optional {
+                    let nil = self.base_of(|k| k.nil);
+                    self.builder.factory.steep.union(&[proc_type, nil])
+                } else {
+                    proc_type
+                };
+                let (given, next) = self.synthesize(&constr, pass, Some(proc_type), false)?;
+                constr = next;
+                let nil = self.base_of(|k| k.nil);
+                let nil_given =
+                    self.check_relation(&constr, given, nil)?.success() && !self.untyped(given);
+                if nil_given {
+                    solve(self, &constr, errors, method_type)?;
+                    if !block.optional {
+                        errors.push(("Ruby::RequiredBlockMissing", node as *const Tree));
+                    }
+                } else {
+                    if self
+                        .check_relation_with(&constr, given, expected, constraints)?
+                        .failure()
+                    {
+                        errors.push(("Ruby::BlockTypeMismatch", pass as *const Tree));
+                    }
+                    solve(self, &constr, errors, method_type)?;
+                    if let Some(symbol) = pass.node(0).filter(|s| s.kind == "sym") {
+                        let name = sym(symbol.children.first()).ok_or("symbol")?;
+                        iterated = self.iterated_by_symbol(
+                            &constr,
+                            node,
+                            &name,
+                            receiver_type,
+                            overload,
+                            method_name,
+                        )?;
+                    }
+                }
+            }
+            (None, Some(block)) if !block.optional => {
+                solve(self, &constr, errors, method_type)?;
+                errors.push(("Ruby::RequiredBlockMissing", node as *const Tree));
+            }
+            (None, _) => solve(self, &constr, errors, method_type)?,
+            (Some(pass), None) => {
+                solve(self, &constr, errors, method_type)?;
+                let (given, next) = self.synthesize(&constr, pass, None, false)?;
+                constr = next;
+                let same_range = pass.loc.as_ref().map(|l| l.expression)
+                    == node.loc.as_ref().map(|l| l.expression);
+                let nil = self.base_of(|k| k.nil);
+                if !same_range && self.check_relation(&constr, given, nil)?.failure() {
+                    errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree));
+                }
+            }
+        }
+        let mut return_type = method_type.function.return_type;
+        if let Some(iterated) = iterated {
+            let intrinsic = self.iteration_intrinsic(overload, method_name);
+            let rewritten = intrinsic.is_some_and(|i| i.rewritten(node, errors));
+            if rewritten
+                || (errors.is_empty()
+                    && self
+                        .check_relation(&constr, iterated, return_type)?
+                        .success())
+            {
+                let mut typing = self.typing.borrow_mut();
+                typing.add_nominal(node, return_type);
+                typing.add_vouched(node, iterated);
+                return_type = iterated;
+            }
+        }
+        Ok((constr, return_type))
+    }
+
+    /// `iterated_by_symbol`: `&:name` over a collection the checker knows,
+    /// one pass per element.
+    fn iterated_by_symbol(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        name: &str,
+        receiver_type: TypeId,
+        overload: &Overload,
+        method_name: &str,
+    ) -> Res<Option<TypeId>> {
+        let Some(intrinsic) = self.iteration_intrinsic(overload, method_name) else {
+            return Ok(None);
+        };
+        if intrinsic.is_each() {
+            return Ok(None);
+        }
+        let Some(elements) = self.iterated_collection(ctx, node, receiver_type)? else {
+            return Ok(None);
+        };
+        let element = Tree {
+            kind: "lvar",
+            children: vec![Child::Sym(ITERATED_ELEMENT.as_bytes().to_vec())],
+            loc: node.loc.clone(),
+        };
+        let call = Box::new(Tree {
+            kind: "send",
+            children: vec![Child::Node(element), Child::Sym(name.as_bytes().to_vec())],
+            loc: node.loc.clone(),
+        });
+        let mut results = Vec::new();
+        for element in elements {
+            let pass = ctx.with_env(
+                ctx.env
+                    .assign_local_variable(ITERATED_ELEMENT, element, None),
+            );
+            self.typing.borrow_mut().new_child();
+            let result = self.synthesize(&pass, &call, None, false);
+            self.typing.borrow_mut().take_child();
+            results.push(result?.0);
+        }
+        self.typing.borrow_mut().keep(call);
+        Ok(self.collect(intrinsic, &results))
+    }
+}
+
+/// `TypeConstruction::ITERATED_ELEMENT`.
+const ITERATED_ELEMENT: &str = "*element";

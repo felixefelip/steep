@@ -827,6 +827,12 @@ impl Construction<'_, '_> {
                 Ok((nil, ctx.clone()))
             }
             "defined?" => self.synthesize_defined(ctx, node),
+            "block_pass" => self.synthesize_block_pass(ctx, node, hint),
+            "blockarg" => {
+                let any = self.any();
+                self.typing.borrow_mut().add_typing(node, any);
+                Ok((any, ctx.clone()))
+            }
             "mlhs" => {
                 let mut constr = ctx.clone();
                 for child in node.children.iter() {

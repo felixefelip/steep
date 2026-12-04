@@ -22,6 +22,8 @@ pub struct MethodContext {
     pub name: String,
     /// `annotations.return_type || method_type.type.return_type || untyped`.
     pub return_type: TypeId,
+    /// `method_type&.block`.
+    pub block_type: Option<crate::iface::Block>,
 }
 
 impl MethodContext {

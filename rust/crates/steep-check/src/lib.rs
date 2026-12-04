@@ -8,6 +8,7 @@ pub mod accumulators;
 pub mod annotation;
 pub mod annotations;
 mod array;
+pub mod block_pass;
 pub mod blocks;
 pub mod builder;
 mod case_when;

@@ -1628,7 +1628,7 @@ impl Construction<'_, '_> {
         hint: Option<TypeId>,
     ) -> Res<(Call, Context)> {
         let mut errors: Vec<(&'static str, *const Tree)> = Vec::new();
-        let constr = match method_type.function.params.clone() {
+        let mut constr = match method_type.function.params.clone() {
             Some(params) => {
                 self.type_check_args(ctx, node, &params, arguments, constraints, &mut errors)?
             }
@@ -1651,23 +1651,21 @@ impl Construction<'_, '_> {
                 &mut errors,
             )?);
         } else if method_type.function.params.is_some() {
-            let block_required = method_type.block.as_ref().is_some_and(|b| !b.optional);
-            let (solved_type, solved) = self.apply_solution(
+            let (next, returned) = self.check_block_pass(
                 &constr,
-                &mut errors,
                 node,
+                overload,
                 method_type,
-                constraints,
+                type_param_names,
                 variance,
+                constraints,
+                method_name,
+                arguments,
+                receiver_type,
+                &mut errors,
             )?;
-            *method_type = solved_type;
-            if !solved {
-                *method_type = self.eliminate_vars(method_type, type_param_names);
-            }
-            return_type = Some(method_type.function.return_type);
-            if block_required {
-                errors.push(("Ruby::RequiredBlockMissing", node as *const Tree));
-            }
+            constr = next;
+            return_type = Some(returned);
         }
         let decl_names = decl_names(overload, method_name);
         let pure = overload
@@ -1699,7 +1697,7 @@ impl Construction<'_, '_> {
     }
 
     /// `apply_solution` over the method type's free variables.
-    fn apply_solution(
+    pub(crate) fn apply_solution(
         &mut self,
         ctx: &Context,
         errors: &mut Vec<(&'static str, *const Tree)>,
