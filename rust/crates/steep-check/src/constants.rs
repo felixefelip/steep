@@ -19,7 +19,7 @@ pub type Written<'t> = (&'t Tree, String);
 
 /// `Constants.analyze`: each read of such a constant, by node identity.
 pub fn analyze(node: &Tree) -> HashMap<Id, Written<'_>> {
-    let mut found = assignments(node);
+    let mut found = assignments(node, &initializer_of);
     let patterns: Vec<(String, Written)> = found
         .iter()
         .filter_map(|(name, value)| {
@@ -66,7 +66,39 @@ fn has_key(found: &Found, name: &str) -> bool {
     found.iter().any(|(k, _)| k == name)
 }
 
-fn assignments(node: &Tree) -> Found<'_> {
+/// `Constants::SCALARS`.
+const SCALARS: &[&str] = &["sym", "int", "float", "true", "false", "nil"];
+
+/// `Constants.scalars`: each constant written once as a scalar (a string
+/// too, in a file whose strings are frozen), and every name written.
+pub fn scalars<'t>(
+    node: &'t Tree,
+    frozen_strings: bool,
+) -> (Vec<(String, Written<'t>)>, Vec<String>) {
+    let scalar_of = |casgn: &'t Tree| -> Option<&'t Tree> { scalar_value(casgn, frozen_strings) };
+    let found = assignments(node, &scalar_of);
+    let found = found
+        .into_iter()
+        .filter_map(|(name, value)| value.map(|v| (name, v)))
+        .collect();
+    let mut written = Vec::new();
+    each_node(node, &mut |child| {
+        if child.kind == "casgn" {
+            written.extend(sym(child.children.get(1)));
+        }
+    });
+    (found, written)
+}
+
+fn scalar_value(casgn: &Tree, frozen_strings: bool) -> Option<&Tree> {
+    let value = casgn.node(2)?;
+    (SCALARS.contains(&value.kind) || (value.kind == "str" && frozen_strings)).then_some(value)
+}
+
+fn assignments<'t>(
+    node: &'t Tree,
+    initializer: &dyn Fn(&'t Tree) -> Option<&'t Tree>,
+) -> Found<'t> {
     let mut found: Found = Vec::new();
     let mut definitions: Vec<Id> = Vec::new();
     each_definition(Some(node), &[], &mut |casgn, nesting| {
@@ -75,7 +107,7 @@ fn assignments(node: &Tree) -> Found<'_> {
             return;
         };
         let usable = !has_key(&found, &name) && casgn.node(0).is_none();
-        let value = if usable { initializer_of(casgn) } else { None };
+        let value = if usable { initializer(casgn) } else { None };
         let written = value.map(|value| {
             let mut path = vec![String::new()];
             path.extend(nesting.iter().cloned());

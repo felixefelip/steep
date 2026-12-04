@@ -5,6 +5,7 @@
 pub mod analyzer;
 pub mod canon;
 pub mod helpers;
+pub mod registry;
 pub mod uses;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -230,6 +231,19 @@ impl Use {
 
     pub fn is(&self, kind: &str) -> bool {
         self.kind.as_ref().is_some_and(|k| k.as_str() == kind)
+    }
+}
+
+impl Canon for registry::StoringClosure {
+    fn canon(&self) -> String {
+        record(
+            "StoringClosure",
+            &[
+                ("methods", self.methods.canon()),
+                ("constructs", self.constructs.canon()),
+                ("owners", self.owners.canon()),
+            ],
+        )
     }
 }
 
