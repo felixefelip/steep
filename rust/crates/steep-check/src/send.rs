@@ -623,6 +623,7 @@ impl Construction<'_, '_> {
                     declared,
                 )?,
             };
+            let mut answered = folded.is_some();
             if let Some(folded) = folded {
                 call.return_type = folded;
             }
@@ -634,12 +635,19 @@ impl Construction<'_, '_> {
                 declared,
                 block.is_some(),
             )? {
+                answered = true;
                 call.return_type = reflected;
             }
             if block.is_none() {
                 if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
+                    answered = true;
                     call.return_type = stored;
                 }
+            }
+            if answered && self.is_kind(call.return_type, |k| k.tuple) {
+                let mut typing = self.typing.borrow_mut();
+                typing.add_vouched(node, call.return_type);
+                typing.add_nominal(node, declared);
             }
             constr = self.with_accumulated_finals(&constr, node)?;
 
@@ -957,6 +965,12 @@ impl Construction<'_, '_> {
                 Some(tuple) => Ok(tuple),
                 None => Ok(built_here_only(self)),
             };
+        }
+        if matches!(node.kind, "send" | "block")
+            && self.is_kind(inferred, |k| k.tuple)
+            && self.typing.borrow().vouched_of(node) == Some(inferred)
+        {
+            return Ok(inferred);
         }
         if node.kind == "begin" && node.children.len() == 1 {
             if let Some(child) = node.node(0) {

@@ -336,3 +336,43 @@ fn concat(types: &mut Vec<TypeId>, more: Option<Vec<TypeId>>) -> bool {
         None => false,
     }
 }
+
+impl Construction<'_, '_> {
+    /// `fresh_call?`: a typed call to a method that hands back a new array.
+    pub(crate) fn fresh_call(&self, node: &Tree) -> bool {
+        self.typing
+            .borrow()
+            .call_key(node)
+            .is_some_and(|key| FRESH.contains(&key.as_str()))
+    }
+
+    /// `Contents.record`: what one pass of a loop, checked in `pass`, keeps
+    /// of each entry, for `contents_add` to read back.
+    pub(crate) fn record_pass(&mut self, pass: &Context, entries: &Entries<'_>) -> Res<PassRecord> {
+        let mut all = Vec::new();
+        crate::accumulators::each_entry(entries, &mut |entry| all.push(entry.clone()));
+        let mut record = PassRecord::new();
+        for entry in all {
+            match &*entry {
+                Entry::Value(node) => {
+                    let ty = self.element_type(pass, node)?;
+                    record.insert(('v', *node as Id), PassFact::Type(ty));
+                }
+                Entry::Branch { node, .. } => {
+                    let arm = self.typing.borrow().arm_of(node);
+                    record.insert(('a', *node as Id), PassFact::Arm(arm));
+                }
+                Entry::Loop { block, .. } => {
+                    let passes = self.typing.borrow().iterations_of(block);
+                    record.insert(('i', *block as Id), PassFact::Passes(passes));
+                }
+                Entry::Spliced { node, .. } => {
+                    let ty = self.spliced_type(pass, node)?;
+                    record.insert(('s', *node as Id), PassFact::Type(Some(ty)));
+                }
+                _ => {}
+            }
+        }
+        Ok(record)
+    }
+}

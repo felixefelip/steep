@@ -89,6 +89,10 @@ pub(crate) struct Layer {
     calls: HashMap<Id, CallRecord>,
     errors: Vec<(&'static str, Option<Id>)>,
     dead_clauses: std::collections::HashSet<Id>,
+    iterations: HashMap<Id, Option<Rc<Vec<crate::contents::PassRecord>>>>,
+    vouched: HashMap<Id, TypeId>,
+    nominals: HashMap<Id, TypeId>,
+    unwidened: HashMap<Id, Vec<(String, TypeId)>>,
 }
 
 /// `Typing`: each node's type, call and the errors reported, by node
@@ -168,6 +172,10 @@ impl Typing {
         below.calls.extend(layer.calls);
         below.errors.extend(layer.errors);
         below.dead_clauses.extend(layer.dead_clauses);
+        below.iterations.extend(layer.iterations);
+        below.vouched.extend(layer.vouched);
+        below.nominals.extend(layer.nominals);
+        below.unwidened.extend(layer.unwidened);
     }
 
     pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
@@ -221,7 +229,59 @@ impl Typing {
 
     /// `iterations_of`.
     pub fn iterations_of(&self, node: &Tree) -> Option<Rc<Vec<crate::contents::PassRecord>>> {
-        self.outer_iterations.get(&(node as Id)).cloned().flatten()
+        let id = node as Id;
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.iterations.get(&id))
+            .or_else(|| self.outer_iterations.get(&id))
+            .cloned()
+            .flatten()
+    }
+
+    /// `add_iterations`.
+    pub(crate) fn add_iterations(
+        &mut self,
+        node: &Tree,
+        passes: Option<Rc<Vec<crate::contents::PassRecord>>>,
+    ) {
+        self.top().iterations.insert(node as Id, passes);
+    }
+
+    /// `add_vouched`.
+    pub(crate) fn add_vouched(&mut self, node: &Tree, ty: TypeId) {
+        self.top().vouched.insert(node as Id, ty);
+    }
+
+    /// `add_nominal`.
+    pub(crate) fn add_nominal(&mut self, node: &Tree, ty: TypeId) {
+        self.top().nominals.insert(node as Id, ty);
+    }
+
+    /// `nominal_of`.
+    pub(crate) fn nominal_of(&self, node: &Tree) -> Option<TypeId> {
+        let id = node as Id;
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.nominals.get(&id))
+            .copied()
+    }
+
+    /// `add_unwidened`: the literals a loop or block body's locals held
+    /// before they were widened for it.
+    pub(crate) fn add_unwidened(&mut self, node: &Tree, unwidened: Vec<(String, TypeId)>) {
+        self.top().unwidened.insert(node as Id, unwidened);
+    }
+
+    /// `unwidened_of`.
+    pub(crate) fn unwidened_of(&self, node: &Tree) -> Option<Vec<(String, TypeId)>> {
+        let id = node as Id;
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.unwidened.get(&id))
+            .cloned()
     }
 
     /// `Err` where the type recorded for `node` before the call is one the
@@ -240,7 +300,13 @@ impl Typing {
 
     /// `vouched_of`.
     pub fn vouched_of(&self, node: &Tree) -> Option<TypeId> {
-        self.outer_vouched.get(&(node as Id)).copied()
+        let id = node as Id;
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.vouched.get(&id))
+            .or_else(|| self.outer_vouched.get(&id))
+            .copied()
     }
 
     pub fn call_of(&self, node: &Tree) -> Option<&CallRecord> {
@@ -831,6 +897,12 @@ impl Construction<'_, '_> {
         };
         let (rhs_type, rhs_ctx) = self.synthesize(ctx, rhs, hint, false)?;
         let mut var_type = rhs_type;
+        if let Some(nominal) = self.typing.borrow().nominal_of(rhs) {
+            let vouched = self.typing.borrow().vouched_of(rhs) == Some(rhs_type);
+            if vouched && self.fresh_call(rhs) {
+                var_type = nominal;
+            }
+        }
         let analysis = &self.source.local_assignments;
         if analysis.interpolated.contains(&(node as Id)) && enforced.is_none() {
             if let Some(literal) = self.decided_literal(rhs) {

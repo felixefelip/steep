@@ -525,21 +525,6 @@ impl Construction<'_, '_> {
 }
 
 /// `IterationIntrinsics::ENTRIES`' keys.
-const ITERATION_ENTRIES: &[&str] = &[
-    "::Array#each",
-    "::Array#map",
-    "::Array#collect",
-    "::Array#map!",
-    "::Array#collect!",
-    "::Array#any?",
-    "::Enumerable#filter_map",
-    "::Enumerable#flat_map",
-    "::String#scan",
-];
-
-/// `LiteralIntrinsics::MAX_COLLECTION_SIZE`.
-const MAX_COLLECTION_SIZE: usize = 64;
-
 impl Construction<'_, '_> {
     /// The block half of `try_method_type`: the block checked against what
     /// the method type says of it, and the call's return type.
@@ -653,7 +638,33 @@ impl Construction<'_, '_> {
                 return_type = self.builder.factory.steep.union(&[break_type, return_type]);
             }
             self.typing.borrow_mut().merge(layer);
-            self.iteration_gate(ctx, block, receiver_type, overload, method_name)?;
+            let intrinsic = self.iteration_intrinsic(overload, method_name);
+            let block_type_hint = method_type
+                .block
+                .as_ref()
+                .map(|b| b.function.return_type)
+                .ok_or("a method block")?;
+            let iterated = self.iterate_block(
+                ctx,
+                &block_constr,
+                block,
+                &params,
+                receiver_type,
+                intrinsic,
+                block_type_hint,
+            )?;
+            if let Some(iterated) = iterated {
+                let rewritten = intrinsic.is_some_and(|i| i.rewritten(node, errors));
+                if rewritten
+                    || (errors.is_empty()
+                        && self.check_relation(ctx, iterated, return_type)?.success())
+                {
+                    let mut typing = self.typing.borrow_mut();
+                    typing.add_nominal(node, return_type);
+                    typing.add_vouched(node, iterated);
+                    return_type = iterated;
+                }
+            }
         } else {
             self.type_block_without_hint(ctx, block)?;
             *method_type = self.eliminate_vars(method_type, type_param_names);
@@ -798,20 +809,15 @@ impl Construction<'_, '_> {
         out
     }
 
-    /// `record_iterations`, `iterated_value` and `UnrolledEach.apply`, which
-    /// check a block once per element of a collection the checker knows:
-    /// `unsupported` where they would run.
-    fn iteration_gate(
-        &mut self,
-        ctx: &Context,
-        block: &BlockCall<'_>,
-        receiver_type: TypeId,
+    /// `iteration_intrinsic`: the entry of `IterationIntrinsics` a block
+    /// call resolved to.
+    fn iteration_intrinsic(
+        &self,
         overload: &crate::shape::Overload,
         method_name: &str,
-    ) -> Res<()> {
-        let names = crate::send::decl_names(overload, method_name);
+    ) -> Option<crate::iterations::Intrinsic> {
         let mut keys: Vec<String> = Vec::new();
-        for name in names {
+        for name in crate::send::decl_names(overload, method_name) {
             let key = if name.starts_with("::") {
                 name
             } else {
@@ -821,53 +827,10 @@ impl Construction<'_, '_> {
                 keys.push(key);
             }
         }
-        if keys.len() != 1 || !ITERATION_ENTRIES.contains(&keys[0].as_str()) {
-            return Ok(());
+        match keys.as_slice() {
+            [key] => crate::iterations::intrinsic(key),
+            _ => None,
         }
-        let send = block.node.node(0).ok_or("block call")?;
-        if keys[0] == "::String#scan" {
-            let mut arguments = crate::local_assignments::nodes(send).skip(1);
-            let (Some(receiver), Some(pattern), None) =
-                (send.node(0), arguments.next(), arguments.next())
-            else {
-                return Ok(());
-            };
-            if self.typing.borrow().type_of(pattern).is_none() {
-                return Ok(());
-            }
-            let recorded = self
-                .typing
-                .borrow()
-                .type_of(receiver)
-                .unwrap_or(receiver_type);
-            let string = self.literal_operand_type(ctx, Some(receiver), recorded)?;
-            let literal_string =
-                self.is_kind(string, |k| k.literal) && self.atom_text(string).starts_with("s:");
-            let pattern_type = self.typing.borrow().type_of(pattern).expect("typed");
-            let pattern_type = self.literal_operand_type(ctx, Some(pattern), pattern_type)?;
-            let literal_pattern = pattern.kind == "regexp"
-                || (self.is_kind(pattern_type, |k| k.literal)
-                    && self.atom_text(pattern_type).starts_with("s:"));
-            if literal_string && literal_pattern {
-                return Err(format!("{UNSUPPORTED} `IterationIntrinsics.matches`"));
-            }
-            return Ok(());
-        }
-        let collection = match self.accumulated_type(ctx, send)? {
-            Some(tuple) => Some(tuple),
-            None => {
-                let receiver = send.node(0);
-                Some(self.literal_operand_type(ctx, receiver, receiver_type)?)
-            }
-        };
-        let known = collection.is_some_and(|ty| {
-            self.is_kind(ty, |k| k.tuple)
-                && self.builder.factory.steep.kids(ty).len() <= MAX_COLLECTION_SIZE
-        });
-        if known {
-            return Err(format!("{UNSUPPORTED} iteration intrinsics"));
-        }
-        Ok(())
     }
 
     /// `HashMutation.default_block_params` acts only on `Hash.new`'s block.
@@ -940,19 +903,22 @@ impl Construction<'_, '_> {
         let mut names = Vec::new();
         assigned_names(body, shadowed, &mut names);
         let mut unwidened = Vec::new();
+        let mut widened_types = Vec::new();
         for name in names {
             let Some(ty) = ctx.env.name(&name) else {
                 continue;
             };
             let widened = self.widen_literals(ty);
             if widened != ty && !unwidened.iter().any(|(n, _)| *n == name) {
-                unwidened.push((name, widened));
+                unwidened.push((name.clone(), ty));
+                widened_types.push((name, widened));
             }
         }
         if unwidened.is_empty() {
             return Ok(ctx.clone());
         }
-        Ok(ctx.with_env(ctx.env.refine_types(&unwidened, &[], &[])))
+        self.typing.borrow_mut().add_unwidened(body, unwidened);
+        Ok(ctx.with_env(ctx.env.refine_types(&widened_types, &[], &[])))
     }
 
     /// `Specializations.widen_literals`.
