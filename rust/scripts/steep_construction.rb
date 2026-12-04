@@ -1,5 +1,6 @@
 # Type checks every Ruby file a listing names, in the environment of the
-# project's first Steepfile target and with every fork store empty, and
+# project's first Steepfile target, with the project's literal method
+# registry and every other fork store empty, and
 # records each `TypeConstruction#synthesize` call whose node's whole subtree
 # is of the kinds this step of the port covers (`KINDS`), outermost calls
 # only: what goes in and what comes out, for `construction_check` to replay.
@@ -12,7 +13,8 @@
 #
 # usage: ruby steep_construction.rb <project dir> <listing> <out.txt>
 #   listing: one path per line, relative to the project dir
-# out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then per
+# out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then
+# `RF <path>` for each source the project's `LiteralMethodRegistry` read, then per
 # query (`Q ! <path>` and `.` for one that names a type the canonical text has
 # no form for):
 #   Q <path>
@@ -330,6 +332,15 @@ FRESH_AT_START = [0]
 CASE_VARIABLES = [0]
 TIME = [0.0]
 OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
+INGESTED = []
+Steep::Project::LiteralMethodRegistry.prepend(Module.new do
+  def ingest(path)
+    INGESTED << path
+    super
+  end
+end)
+REGISTRY = Steep::Project::LiteralMethodRegistry.build(project)
+INGESTED.each { OUT.write("RF #{Pathname(_1).relative_path_from(Pathname.pwd)}\n") }
 Steep::TypeConstruction.prepend(Module.new do
   def synthesize(node, hint: nil, condition: false)
     return super if RECORDING[0] || !WRITER.index(node) || !WRITER.covered?(node)
@@ -376,7 +387,7 @@ paths.each do |path|
     postconditions: Steep::Postconditions::Store.empty,
     callbacks: Steep::Callbacks::Store.empty,
     specializations: Steep::Specializations::Store.empty,
-    literal_method_registry: Steep::Project::LiteralMethodRegistry.new,
+    literal_method_registry: REGISTRY,
     delegation_registry: Steep::Project::DelegationRegistry.new,
     constructor_bindings: Steep::Project::ConstructorBindingRegistry.new,
     return_forwarding: Steep::Project::ReturnForwardingRegistry.new,

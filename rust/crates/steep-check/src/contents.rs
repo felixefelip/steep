@@ -129,7 +129,7 @@ impl Construction<'_, '_> {
                 let built = self.built_types(node, exposed)?;
                 Ok(concat(types, built))
             }
-            Entry::Spliced { node, .. } => {
+            Entry::Spliced { node, key } => {
                 let tuple = match pass {
                     Some(pass) => match pass.get(&('s', *node as Id)) {
                         Some(PassFact::Type(ty)) => *ty,
@@ -137,16 +137,24 @@ impl Construction<'_, '_> {
                     },
                     None => Some(self.spliced_type(ctx, node)?),
                 };
-                let spliced = tuple.and_then(|t| self.fold_values(t));
+                let spliced = tuple
+                    .filter(|_| !self.registry.blocked(key))
+                    .and_then(|t| self.fold_values(t));
                 Ok(concat(types, spliced))
             }
             Entry::Reshaped {
-                fold_key, elements, ..
+                key,
+                fold_key,
+                elements,
             } => {
                 let Some(before) = self.contents_types(ctx, elements, pass)? else {
                     return Ok(false);
                 };
-                let reshaped = self.reshaped(fold_key, &before);
+                let reshaped = if self.registry.blocked(key) {
+                    None
+                } else {
+                    self.reshaped(fold_key, &before)
+                };
                 Ok(concat(types, reshaped))
             }
             Entry::Mapped { block, .. } => {
@@ -284,7 +292,7 @@ impl Construction<'_, '_> {
         let receiver = steep.intern(steep.k.tuple, "", before);
         let after = {
             let mut folder = self.folder.borrow_mut();
-            crate::literal::fold_key(steep, &mut *folder, fold_key, receiver, &[])
+            crate::literal::fold_key(steep, &mut *folder, self.registry, fold_key, receiver, &[])
         }?;
         self.is_kind(after, |k| k.tuple)
             .then(|| self.builder.factory.steep.kids(after).to_vec())

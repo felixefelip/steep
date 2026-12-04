@@ -26,6 +26,9 @@ enum Collect {
     FlatMap,
 }
 
+/// `IterationIntrinsics::SYMBOL_TO_PROC`.
+pub(crate) const SYMBOL_TO_PROC: &str = "::Symbol#to_proc";
+
 /// `IterationIntrinsics::Entry`.
 #[derive(Clone, Copy)]
 pub(crate) struct Intrinsic {
@@ -34,7 +37,7 @@ pub(crate) struct Intrinsic {
     over_matches: bool,
 }
 
-/// `IterationIntrinsics.entry`, with no method of the table reopened.
+/// `IterationIntrinsics::ENTRIES`, for a key the registry leaves open.
 pub(crate) fn intrinsic(key: &str) -> Option<Intrinsic> {
     let (collect, writes_elements, over_matches) = match key {
         "::Array#each" => (Collect::Each, false, false),

@@ -1,8 +1,9 @@
 //! `Steep::TypeConstruction#synthesize`, as the fork has it, grown one rung
-//! of node kinds at a time (#818, step 4.5). The hooks that read a fork
-//! store (postconditions, contracts, specializations, callbacks, the
-//! registries) are Phase 3; with those stores empty they do nothing, and so
-//! they are not here.
+//! of node kinds at a time (#818, step 4.5). It reads the project's
+//! `LiteralMethodRegistry`; the hooks that read any other fork store
+//! (postconditions, contracts, specializations, callbacks, the other
+//! registries) are the rest of Phase 3, and with those stores empty they do
+//! nothing, so they are not here yet.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -540,6 +541,8 @@ pub struct Construction<'c, 'a> {
     pub resolver: &'c RefCell<ConstantResolver>,
     /// Runs the Ruby core methods literal intrinsics fold with.
     pub folder: &'c RefCell<dyn crate::literal::Folder + 'c>,
+    /// The project's reopens of the methods the intrinsic tables answer for.
+    pub registry: &'c crate::literal_method_registry::LiteralMethodRegistry,
     pub descendants: &'c crate::reflection::DescendantIndex,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
@@ -582,6 +585,12 @@ pub fn literal_atom(node: &Tree) -> Option<String> {
 }
 
 impl Construction<'_, '_> {
+    /// `LiteralIntrinsics.self_independent?`.
+    pub(crate) fn self_independent(&mut self, key: &str) -> bool {
+        use crate::literal_method_registry::LITERAL;
+        self.registry.entry_open(LITERAL, key) && self.folder.borrow_mut().self_independent(key)
+    }
+
     fn steep(&mut self) -> &mut crate::types::Steep {
         &mut self.builder.factory.steep
     }

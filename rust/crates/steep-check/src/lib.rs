@@ -26,6 +26,7 @@ pub mod held_locals;
 pub mod iface;
 mod iterations;
 pub mod literal;
+pub mod literal_method_registry;
 pub mod local_assignments;
 pub mod logic;
 mod loops;

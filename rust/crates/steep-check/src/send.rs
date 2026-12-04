@@ -363,6 +363,12 @@ impl Construction<'_, '_> {
         Ok(core.then_some((name_node, dispatched, reaches_private)))
     }
 
+    /// `StringMutation.preserves?` of one key: an entry the project did not
+    /// replace.
+    fn string_entry_kept(&self, key: &str) -> bool {
+        crate::literal::STRING_MUTATION_ENTRIES.contains(&key) && !self.registry.blocked(key)
+    }
+
     /// `StringMutation.preserves?` for a call on a `String` that is not the
     /// receiver of the call being typed (`private: false`).
     pub(crate) fn string_preserved(
@@ -372,11 +378,7 @@ impl Construction<'_, '_> {
         block: bool,
     ) -> Res<bool> {
         let keys = self.string_method_keys(ctx, method_name, false)?;
-        Ok(!block
-            && !keys.is_empty()
-            && keys
-                .iter()
-                .all(|key| crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str())))
+        Ok(!block && !keys.is_empty() && keys.iter().all(|key| self.string_entry_kept(key)))
     }
 
     /// `StringMutation.widen_receiver`, for a receiver holding a `String`
@@ -409,10 +411,7 @@ impl Construction<'_, '_> {
             let (ty, ctx) = self.widen_record(ctx, receiver, record, method_name, private)?;
             let hash = self.untyped_hash();
             let keys = self.method_keys(&ctx, hash, method_name, private)?;
-            let writes = !keys.is_empty()
-                && keys
-                    .iter()
-                    .all(|key| crate::object_states::WRITES.contains(&key.as_str()));
+            let writes = self.only(&keys, crate::object_states::WRITES);
             let kept = ty == record || !writes;
             return Ok((if kept { receiver_type } else { ty }, ctx));
         }
@@ -421,11 +420,8 @@ impl Construction<'_, '_> {
             return Ok((receiver_type, ctx.clone()));
         }
         let keys = self.string_method_keys(ctx, method_name, private)?;
-        let preserved = !block
-            && !keys.is_empty()
-            && keys
-                .iter()
-                .all(|key| crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str()));
+        let preserved =
+            !block && !keys.is_empty() && keys.iter().all(|key| self.string_entry_kept(key));
         let _ = keys;
         if preserved {
             return Ok((receiver_type, ctx.clone()));
@@ -462,18 +458,18 @@ impl Construction<'_, '_> {
             None => (receiver_type, None),
         };
         let ctx = consumed.as_ref().unwrap_or(ctx);
-        let only =
-            |list: &[&str]| !keys.is_empty() && keys.iter().all(|key| list.contains(&key.as_str()));
-        if only(crate::object_states::READS) {
+        if self.hash_reads(&keys) {
             return Ok((receiver_type, ctx.clone()));
         }
         if receiver.kind != "lvar" {
-            if only(crate::object_states::WRITES) && self.path(ctx, receiver, true).is_some() {
+            if self.only(&keys, crate::object_states::WRITES)
+                && self.path(ctx, receiver, true).is_some()
+            {
                 return Ok((hash, ctx.clone()));
             }
             return Ok((receiver_type, ctx.clone()));
         }
-        if only(crate::object_states::WRITES) {
+        if self.only(&keys, crate::object_states::WRITES) {
             return Ok((hash, ctx.clone()));
         }
         let name = sym(receiver.children.first()).ok_or("local name")?;
@@ -1061,6 +1057,7 @@ impl Construction<'_, '_> {
             crate::literal::fold(
                 &mut self.builder.factory.steep,
                 &mut *folder,
+                self.registry,
                 &names[0],
                 receiver_type,
                 &argument_types,
@@ -1107,12 +1104,17 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let receiver = self.reflection_receiver(ctx, Some(&key), receiver_type);
-        let folded = if key == "::Module#const_get" {
+        let open =
+            crate::reflection::open(&mut self.builder.factory, self.registry, &key, receiver);
+        let folded = if !open {
+            None
+        } else if key == "::Module#const_get" {
             self.const_get(receiver, &argument_types)?
         } else {
             crate::reflection::fold(
                 &mut self.builder.factory,
                 self.descendants,
+                self.registry,
                 &key,
                 receiver,
                 &argument_types,

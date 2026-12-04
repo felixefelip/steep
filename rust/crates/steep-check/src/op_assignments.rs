@@ -322,7 +322,7 @@ impl Construction<'_, '_> {
             return Err(format!("{UNSUPPORTED} `KeyedMemo.built_settled?`"));
         }
         let keys = self.method_keys(ctx, ty, name, true)?;
-        Ok(keys.len() == 1 && self.folder.borrow_mut().self_independent(&keys[0]))
+        Ok(keys.len() == 1 && self.self_independent(&keys[0]))
     }
 
     /// `SettledMemo.value`.

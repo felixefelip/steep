@@ -11,6 +11,7 @@ use steep_types::TypeId;
 use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
 use crate::defs::SPECIAL_LVAR_NAMES;
 use crate::iface::{Block, Params, Pos, ProcType};
+use crate::literal_method_registry::ITERATION;
 use crate::local_assignments::{nodes, sym};
 use crate::type_env::TypeEnv;
 
@@ -910,7 +911,7 @@ impl Construction<'_, '_> {
             }
         }
         match keys.as_slice() {
-            [key] => crate::iterations::intrinsic(key),
+            [key] if self.registry.entry_open(ITERATION, key) => crate::iterations::intrinsic(key),
             _ => None,
         }
     }

@@ -132,6 +132,23 @@ jobs:
     - name: Synthesized types, envs and errors match
       working-directory: .
       run: ./rust/target/release/construction_check tmp/differential/resolved.tsv tmp/differential/construction.txt 1
+    - name: Record what LiteralMethodRegistry blocks, for each registry its tests build and for this repository
+      working-directory: .
+      run: bundle exec ruby rust/scripts/steep_registry.rb tmp/differential/registry.txt $PWD
+    - name: Registry matches
+      working-directory: .
+      run: ./rust/target/release/registry_check tmp/differential/registry.txt
+    - name: Record every TypeConstruction#synthesize call over a project that reopens the core methods the intrinsic tables answer for
+      working-directory: rust/fixtures/literal_method_registry
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        find lib -name '*.rb' | sort > ../../../tmp/differential/registry_files.txt
+        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/registry_resolved.tsv
+        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/registry_files.txt ../../../tmp/differential/registry_construction.txt
+    - name: Synthesized types match where the project reopens core methods
+      working-directory: rust/fixtures/literal_method_registry
+      run: ../../target/release/construction_check ../../../tmp/differential/registry_resolved.tsv ../../../tmp/differential/registry_construction.txt 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |

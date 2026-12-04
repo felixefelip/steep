@@ -8,6 +8,7 @@ use steep_rbs::definition::Name;
 use steep_types::TypeId;
 
 use crate::factory::Factory;
+use crate::literal_method_registry::LiteralMethodRegistry;
 
 const MAX_DESCENDANTS: usize = 128;
 
@@ -60,10 +61,115 @@ fn literal(factory: &mut Factory, atom: &str) -> TypeId {
     factory.steep.intern(k, atom, &[])
 }
 
-/// `ReflectionIntrinsics.fold` for the keys ported so far.
+/// The method a reflection's key names.
+fn method_name_of(key: &str) -> &str {
+    key.rsplit(['#', '.']).next().unwrap_or(key)
+}
+
+/// `dispatch_chain`: `method_name` keyed against every ancestor of the
+/// receiver, in the order Ruby searches them.
+fn dispatch_chain(
+    factory: &mut Factory,
+    receiver: TypeId,
+    method_name: &str,
+) -> Option<Vec<String>> {
+    let k = factory.steep.k;
+    let kind = factory.steep.kind(receiver);
+    let (name, singleton) = if kind == k.singleton {
+        let name = factory
+            .steep
+            .types
+            .text(factory.steep.atom(receiver))
+            .to_string();
+        (name, true)
+    } else if kind == k.meta_class || kind == k.method_object {
+        let unbound = factory
+            .steep
+            .types
+            .text(factory.steep.atom(receiver))
+            .starts_with('1');
+        let back = if kind == k.meta_class {
+            "::Class"
+        } else if unbound {
+            "::UnboundMethod"
+        } else {
+            "::Method"
+        };
+        (back.to_string(), false)
+    } else {
+        (instance_class_name(factory, receiver)?, false)
+    };
+    let chain = factory.builder.ancestor_chain(&name, singleton)?;
+    Some(
+        chain
+            .iter()
+            .map(|(ancestor, singleton)| {
+                let separator = if *singleton { "." } else { "#" };
+                format!(
+                    "::{}{separator}{method_name}",
+                    ancestor.trim_start_matches("::")
+                )
+            })
+            .collect(),
+    )
+}
+
+/// `overridden_before?`: whether the project redefines the method on
+/// `chain` before Ruby reaches `key`, the core declaration. A chain that
+/// never reaches it is one whose implementation is not the core's.
+fn overridden_before(chain: &[String], key: &str, registry: &LiteralMethodRegistry) -> bool {
+    match chain.iter().position(|candidate| candidate == key) {
+        Some(index) => chain[..index]
+            .iter()
+            .any(|candidate| registry.blocked(candidate)),
+        None => true,
+    }
+}
+
+/// `shadowed?`: whether the project redefines the reflection `key`
+/// somewhere Ruby reaches before the class the core declares it on.
+fn shadowed(
+    factory: &mut Factory,
+    registry: &LiteralMethodRegistry,
+    receiver: TypeId,
+    key: &str,
+) -> bool {
+    if registry.is_empty() {
+        return false;
+    }
+    let method_name = method_name_of(key);
+    if registry.name_blocked(method_name) {
+        return true;
+    }
+    if factory.steep.kind(receiver) == factory.steep.k.union {
+        let members = factory.steep.kids(receiver).to_vec();
+        return members
+            .into_iter()
+            .any(|member| shadowed(factory, registry, member, key));
+    }
+    match dispatch_chain(factory, receiver, method_name) {
+        Some(chain) => overridden_before(&chain, key, registry),
+        None => true,
+    }
+}
+
+/// Whether `ReflectionIntrinsics.fold` runs the entry `key` on `receiver`:
+/// the project replaced neither the method nor anything Ruby finds first.
+pub fn open(
+    factory: &mut Factory,
+    registry: &LiteralMethodRegistry,
+    key: &str,
+    receiver: TypeId,
+) -> bool {
+    !registry.blocked(key) && !shadowed(factory, registry, receiver, key)
+}
+
+/// `ReflectionIntrinsics.fold` for the keys ported so far, on a receiver
+/// `open` lets it run on.
 pub fn fold(
     factory: &mut Factory,
     index: &DescendantIndex,
+    registry: &LiteralMethodRegistry,
     key: &str,
     receiver: TypeId,
     arguments: &[TypeId],
@@ -84,7 +190,7 @@ pub fn fold(
                 &format!("s:{}", crate::literal::escape(name.as_bytes())),
             ))
         }
-        "::Kernel#respond_to?" => responds_to(factory, index, receiver, arguments),
+        "::Kernel#respond_to?" => responds_to(factory, index, registry, receiver, arguments),
         "::Class#allocate" => {
             let steep = &factory.steep;
             if !arguments.is_empty() || steep.kind(receiver) != steep.k.singleton {
@@ -324,7 +430,12 @@ fn respondents(
 
 /// `responds?`: whether the class answers `respond_to?(method)` with
 /// Kernel's own implementation, and what it answers.
-fn responds(factory: &mut Factory, subject: &(String, bool), method_name: &str) -> Option<bool> {
+fn responds(
+    factory: &mut Factory,
+    registry: &LiteralMethodRegistry,
+    subject: &(String, bool),
+    method_name: &str,
+) -> Option<bool> {
     let (type_name, singleton) = subject;
     let name: Name = type_name.as_str().into();
     let builder = &mut factory.builder;
@@ -333,19 +444,25 @@ fn responds(factory: &mut Factory, subject: &(String, bool), method_name: &str) 
     } else {
         builder.build_instance(&name).ok()?
     };
-    let kernel_in_chain = if *singleton {
-        builder.singleton_ancestor_instance_names(type_name)?
-    } else {
-        builder.instance_ancestor_names(type_name)?
-    }
-    .iter()
-    .any(|n| &**n == "::Kernel");
+    let ancestors = builder.ancestor_chain(type_name, *singleton)?;
+    // `core?`: the method is Kernel's, and not redefined in Ruby anywhere
+    // before it on the lookup chain.
     let core = |method: &str| {
-        kernel_in_chain
-            && definition
-                .method(method)
-                .and_then(|m| m.defined_in())
-                .is_some_and(|d| &**d == "::Kernel")
+        let declared = definition
+            .method(method)
+            .and_then(|m| m.defined_in())
+            .is_some_and(|d| &**d == "::Kernel");
+        if !declared || registry.name_blocked(method) {
+            return false;
+        }
+        let chain: Vec<String> = ancestors
+            .iter()
+            .map(|(ancestor, singleton)| {
+                let separator = if *singleton { "." } else { "#" };
+                format!("::{}{separator}{method}", ancestor.trim_start_matches("::"))
+            })
+            .collect();
+        !overridden_before(&chain, &format!("::Kernel#{method}"), registry)
     };
     if !core("respond_to?") {
         return None;
@@ -365,6 +482,7 @@ fn responds(factory: &mut Factory, subject: &(String, bool), method_name: &str) 
 fn responds_to(
     factory: &mut Factory,
     index: &DescendantIndex,
+    registry: &LiteralMethodRegistry,
     receiver: TypeId,
     arguments: &[TypeId],
 ) -> Option<TypeId> {
@@ -372,7 +490,7 @@ fn responds_to(
     let subjects = respondents(factory, index, receiver)?;
     let mut answer = None;
     for subject in &subjects {
-        let this = responds(factory, subject, &method_name)?;
+        let this = responds(factory, registry, subject, &method_name)?;
         match answer {
             None => answer = Some(this),
             Some(previous) if previous != this => return None,
