@@ -9,7 +9,8 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{sym, Construction, Context, Pair};
+use crate::defs::ForwardArg;
 use crate::iface::{Params, Pos};
 use crate::subtyping::Constraints;
 
@@ -321,9 +322,10 @@ impl Construction<'_, '_> {
         constraints: &Rc<RefCell<Constraints>>,
         errors: &mut Errors,
     ) -> Res<Context> {
-        if arguments.iter().any(|a| a.kind == "forwarded_args") {
-            return Err(format!("{UNSUPPORTED} `...` arguments"));
-        }
+        let forwarded = arguments
+            .iter()
+            .copied()
+            .find(|a| a.kind == "forwarded_args");
         let mut constr = ctx.clone();
         let mut arity: Errors = Vec::new();
         let keyword_params = &params.keywords;
@@ -462,6 +464,19 @@ impl Construction<'_, '_> {
             state = next;
         }
 
+        if let Some(forwarded) = forwarded {
+            errors.extend(arity);
+            let forward_params = Params {
+                positionals: state
+                    .params
+                    .map(|i| state.positionals[i..].to_vec())
+                    .unwrap_or_default(),
+                keywords: keyword_params.clone(),
+            };
+            self.check_forwarded_args(&constr, forwarded, &forward_params, constraints, errors)?;
+            return Ok(constr);
+        }
+
         let nodes: Vec<&Tree> = if takes_keywords {
             arguments
                 .iter()
@@ -575,6 +590,45 @@ impl Construction<'_, '_> {
         }
         errors.extend(arity);
         Ok(constr)
+    }
+
+    /// `type_check_args` given `...`: the parameters it fills, against the
+    /// ones the enclosing method forwards.
+    fn check_forwarded_args(
+        &mut self,
+        ctx: &Context,
+        forwarded: &Tree,
+        params: &Params,
+        constraints: &Rc<RefCell<Constraints>>,
+        errors: &mut Errors,
+    ) -> Res<()> {
+        let method = ctx.method.as_ref().ok_or("method_context!")?;
+        let forward_params = match &method.forward_arg_type {
+            None if method.params_known.is_some() => {
+                return Err(
+                    "Method context must have `forwarded_arg_type` if `...` node appears in it"
+                        .into(),
+                )
+            }
+            None | Some(ForwardArg::Untyped) => return Ok(()),
+            Some(ForwardArg::Typed(params, _)) => params.clone(),
+        };
+        let self_type = ctx.self_type();
+        let any = self.any();
+        let instance = ctx.instance_type.unwrap_or(any);
+        let class = ctx.module_type.unwrap_or(any);
+        let result =
+            self.builder
+                .with_context(0, self_type, instance, class, constraints.clone(), |b| {
+                    b.check_method_params(0, "... (argument forwarding)", params, &forward_params)
+                })?;
+        if result.failure() {
+            errors.push((
+                "Ruby::IncompatibleArgumentForwarding",
+                forwarded as *const Tree,
+            ));
+        }
+        Ok(())
     }
 
     /// `UnexpectedKeyword` in `type_check_args`: its nodes typed with no

@@ -1535,7 +1535,13 @@ impl<'a> Builder<'a> {
         })
     }
 
-    fn check_method_params(&mut self, c: usize, _name: &str, sub: &Params, sup: &Params) -> Res<R> {
+    pub fn check_method_params(
+        &mut self,
+        c: usize,
+        _name: &str,
+        sub: &Params,
+        sup: &Params,
+    ) -> Res<R> {
         let Some(pairs) = match_params(sub, sup) else {
             return Ok(R::Failure);
         };

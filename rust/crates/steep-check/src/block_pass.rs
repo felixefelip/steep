@@ -9,7 +9,8 @@ use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
 use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
-use crate::iface::{Function, MethodType, Params, Pos, ProcType};
+use crate::defs::ForwardArg;
+use crate::iface::{Block, Function, MethodType, Params, Pos, ProcType};
 use crate::shape::Overload;
 use crate::subtyping::{Constraints, Variance};
 
@@ -105,7 +106,13 @@ impl Construction<'_, '_> {
         if let Some(ty) = ctx.env.name(crate::defs::ANONYMOUS_BLOCK) {
             return ty;
         }
-        match ctx.method.as_ref().and_then(|m| m.block_type.clone()) {
+        let block = ctx.method.as_ref().and_then(|m| m.block_type.clone());
+        self.block_proc_type(block)
+    }
+
+    /// `Block#to_proc_type`, `nil` for no block.
+    pub(crate) fn block_proc_type(&mut self, block: Option<Block>) -> TypeId {
+        match block {
             Some(block) => {
                 let proc_type = self.builder.factory.steep.write_proc(&ProcType {
                     function: block.function,
@@ -146,8 +153,9 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         errors: &mut Vec<(&'static str, *const Tree)>,
     ) -> Res<(Context, TypeId)> {
-        if arguments.iter().any(|a| a.kind == "forwarded_args") {
-            return Err(format!("{UNSUPPORTED} `...` arguments"));
+        if let Some(forwarded) = arguments.iter().find(|a| a.kind == "forwarded_args") {
+            self.check_forwarded_block(ctx, forwarded, method_type.block.clone(), errors)?;
+            return Ok((ctx.clone(), method_type.function.return_type));
         }
         let block_pass = arguments.iter().copied().find(|a| a.kind == "block_pass");
         let method_block = method_type.block.clone();
@@ -244,6 +252,35 @@ impl Construction<'_, '_> {
             }
         }
         Ok((constr, return_type))
+    }
+
+    /// The block `...` forwards, checked against the called method's.
+    fn check_forwarded_block(
+        &mut self,
+        ctx: &Context,
+        forwarded: &Tree,
+        method_block: Option<Block>,
+        errors: &mut Vec<(&'static str, *const Tree)>,
+    ) -> Res<()> {
+        let method = ctx.method.as_ref().ok_or("method_context!")?;
+        match &method.forward_arg_type {
+            None if method.params_known.is_some() => Err(
+                "Method context must have `forwarded_arg_type` if `...` node appears in it".into(),
+            ),
+            None | Some(ForwardArg::Untyped) => Ok(()),
+            Some(ForwardArg::Typed(_, block)) => {
+                let block = block.clone();
+                let expected = self.block_proc_type(method_block);
+                let given = self.block_proc_type(block);
+                if self.check_relation(ctx, given, expected)?.failure() {
+                    errors.push((
+                        "Ruby::IncompatibleArgumentForwarding",
+                        forwarded as *const Tree,
+                    ));
+                }
+                Ok(())
+            }
+        }
     }
 
     /// `iterated_by_symbol`: `&:name` over a collection the checker knows,

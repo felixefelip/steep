@@ -51,6 +51,9 @@ struct Query {
     method_block: Option<(bool, String)>,
     /// `MP -|0|1`: whether the method has a method type with known params.
     method_params: Option<bool>,
+    /// `MF -|1|<proc>`: the method's `forward_arg_type` (`nil`, `true`, or
+    /// its params as a proc's).
+    method_forward: Option<String>,
     class_name: Option<String>,
     annotated_methods: Vec<String>,
     block_body_type: String,
@@ -115,6 +118,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 context: Vec::new(),
                 method: None,
                 method_block: None,
+                method_forward: None,
                 method_params: None,
                 class_name: None,
                 annotated_methods: Vec::new(),
@@ -175,6 +179,12 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 query.method = Some((f[1].parse().unwrap(), unescape(f[2]), f[3..].join(" ")))
             }
             ("MP", _) => query.method_params = (f[1] != "-").then(|| f[1] == "1"),
+            ("MF", _) => {
+                query.method_forward = (f[1] != "-").then(|| f[1..].join(" "));
+                if f.get(1) == Some(&"!") {
+                    query.skipped = true;
+                }
+            }
             ("MB", _) => {
                 query.method_block = (f[1] != "-").then(|| (f[1] == "1", f[2..].join(" ")));
                 if f.get(2) == Some(&"!") {
@@ -326,8 +336,17 @@ fn replay(
                 node: def_node as *const Tree,
                 name: name.clone(),
                 return_type: r.ty(return_type),
-                block_type,
+                block_type: block_type.clone(),
                 params_known: query.method_params,
+                forward_arg_type: query.method_forward.as_deref().map(|text| {
+                    if text == "1" {
+                        return steep_check::defs::ForwardArg::Untyped;
+                    }
+                    let proc_type = r.ty(text);
+                    let proc_type = r.builder.factory.steep.read_proc(proc_type);
+                    let params = proc_type.function.params.unwrap_or_default();
+                    steep_check::defs::ForwardArg::Typed(params, block_type.clone())
+                }),
                 definition,
             })
         }),

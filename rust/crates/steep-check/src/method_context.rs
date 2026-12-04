@@ -27,6 +27,8 @@ pub struct MethodContext {
     /// Whether the method has a method type, and if so whether its
     /// parameters are known (`method_type.type.params`).
     pub params_known: Option<bool>,
+    /// `forward_arg_type`.
+    pub forward_arg_type: Option<crate::defs::ForwardArg>,
     /// The definition `for_new_method` was given.
     pub definition: Option<std::rc::Rc<steep_rbs::definition::Definition>>,
 }
