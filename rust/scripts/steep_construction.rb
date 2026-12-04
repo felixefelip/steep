@@ -41,10 +41,8 @@ KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn iv
           def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym
           case when while until while_post until_post rescue resbody ensure array csend masgn mlhs
           gvar gvasgn back_ref nth_ref irange erange regexp regopt alias defined? block_pass blockarg
-          op_asgn or_asgn and_asgn cvar cvasgn splat kwsplat yield super zsuper numblock itblock lambda class module sclass].to_set.freeze
-
-# Calls this step does not cover yet: argument forwarding.
-UNCOVERED_ARGUMENTS = %i[forwarded_args].to_set.freeze
+          op_asgn or_asgn and_asgn cvar cvasgn splat kwsplat yield super zsuper numblock itblock lambda class module sclass
+          forward_arg forwarded_args].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
   def file(source)
@@ -63,10 +61,6 @@ class ConstructionWriter < EnvCanon::Writer
       classes, assignment, body = node.children
       return false if assignment && assignment.type != :lvasgn
       return [*classes&.children, body].compact.all? { covered?(_1) }
-    end
-    if node.type == :send || node.type == :csend
-      args = node.children.drop(2)
-      return false if args.any? { UNCOVERED_ARGUMENTS.include?(_1.type) }
     end
     Steep::Source.each_child_node(node).all? { covered?(_1) }
   end
@@ -103,10 +97,22 @@ class ConstructionWriter < EnvCanon::Writer
     block = method_context.block_type
     method_type = method_context.method_type
     @facts << "MP #{method_type ? (method_type.type.params ? 1 : 0) : "-"}"
+    @facts << "MF #{forward_fact(method_context.forward_arg_type)}"
     @facts << (block ? "MB #{block.optional? ? 1 : 0} #{fact_type(Steep::AST::Types::Proc.new(type: block.type, block: nil, self_type: block.self_type))}" : "MB -")
     @facts.concat(method_facts(def_node, constr.typing))
     @facts.concat(accumulator_facts(def_node, constr.typing, constr.source.accumulators))
     @facts.concat(constant_facts(def_node, constr.typing, constr.source.constants))
+  end
+
+  def forward_fact(forward_arg_type)
+    case forward_arg_type
+    when nil then "-"
+    when true then "1"
+    else
+      params, _block = forward_arg_type
+      function = Steep::Interface::Function.new(params: params, return_type: Steep::AST::Builtin.any_type, location: nil)
+      fact_type(Steep::AST::Types::Proc.new(type: function, block: nil, self_type: nil))
+    end
   end
 
   def query(constr, node, hint, condition, errors_before, pair, path)

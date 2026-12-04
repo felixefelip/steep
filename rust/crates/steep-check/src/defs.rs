@@ -8,7 +8,7 @@ use steep_syntax::Tree;
 use steep_types::{Symbol, TypeId};
 
 use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
-use crate::iface::{Block, MethodType, Pos, ProcType};
+use crate::iface::{Block, MethodType, Params, Pos, ProcType};
 use crate::local_assignments::{nodes, sym};
 use crate::method_context::MethodContext;
 use crate::type_env::TypeEnv;
@@ -46,7 +46,16 @@ pub struct MethodParams {
     pub params: Vec<(String, MethodParam)>,
     /// Each error as its diagnostic class and node.
     pub errors: Vec<(&'static str, Id)>,
-    pub forward_arg: bool,
+    pub forward_arg: Option<ForwardArg>,
+}
+
+/// `MethodParams#forward_arg_type`: what `...` stands for.
+#[derive(Clone, Debug)]
+pub enum ForwardArg {
+    /// `true`: the method's parameters are unknown.
+    Untyped,
+    /// The parameters after the leading positionals, and the block.
+    Typed(Params, Option<Block>),
 }
 
 impl MethodParams {
@@ -125,19 +134,18 @@ impl Construction<'_, '_> {
         let any = self.base_of(|k| k.any);
         let Some(params) = method_type.function.params.clone() else {
             for arg in args {
+                if arg.kind == "forward_arg" {
+                    instance.forward_arg = Some(ForwardArg::Untyped);
+                    return Ok(instance);
+                }
                 let Some(name) = sym(arg.children.first()) else {
                     continue;
                 };
-                match arg_kind(arg) {
-                    "arg" | "optarg" => instance.insert(
+                if matches!(arg_kind(arg), "arg" | "optarg") {
+                    instance.insert(
                         &name,
                         MethodParams::param(ParamKind::Positional, &name, Some(any), arg),
-                    ),
-                    "forward_arg" => {
-                        instance.forward_arg = true;
-                        return Ok(instance);
-                    }
-                    _ => {}
+                    );
                 }
             }
             return Ok(instance);
@@ -182,7 +190,11 @@ impl Construction<'_, '_> {
         }
 
         if args.first().is_some_and(|arg| arg.kind == "forward_arg") {
-            instance.forward_arg = true;
+            let forwarded = Params {
+                positionals: positionals.map(<[_]>::to_vec).unwrap_or_default(),
+                keywords: params.keywords.clone(),
+            };
+            instance.forward_arg = Some(ForwardArg::Typed(forwarded, method_type.block.clone()));
             return Ok(instance);
         }
 
@@ -490,6 +502,7 @@ impl Construction<'_, '_> {
             return_type,
             block_type: method_type.as_ref().and_then(|t| t.block.clone()),
             params_known: method_type.as_ref().map(|t| t.function.params.is_some()),
+            forward_arg_type: params.forward_arg.clone(),
             definition: definition.clone(),
         });
 

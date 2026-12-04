@@ -902,6 +902,10 @@ impl Construction<'_, '_> {
             "module" => self.synthesize_module(ctx, node),
             "sclass" => self.synthesize_sclass(ctx, node),
             "zsuper" => self.synthesize_zsuper(ctx, node, hint),
+            "forwarded_args" | "forward_arg" => {
+                let any = self.any();
+                Ok(self.add_typing(node, any, ctx.clone()))
+            }
             "splat" => {
                 self.typing
                     .borrow_mut()
