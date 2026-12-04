@@ -296,6 +296,7 @@ pub enum Decl {
     Global {
         name: Symbol,
         ty: TypeId,
+        annotations: Vec<String>,
     },
     ClassAlias {
         new_name: TypeName,
@@ -797,6 +798,7 @@ impl Reader<'_, '_> {
             Node::Global(global) => Ok(Decl::Global {
                 name: self.types.symbol(global.name().as_str()),
                 ty: self.ty(&global.type_())?,
+                annotations: annotations(&global.annotations()),
             }),
             Node::ClassAlias(alias) => Ok(Decl::ClassAlias {
                 new_name: self.type_name(&alias.new_name()),

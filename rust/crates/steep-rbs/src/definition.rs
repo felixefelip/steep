@@ -303,6 +303,8 @@ pub struct Entries {
     /// type and annotations.
     pub constant_order: Vec<Name>,
     constants: HashMap<Name, (TypeId, Vec<String>)>,
+    /// `Environment#global_decls`: each global's type and annotations.
+    globals: HashMap<String, (TypeId, Vec<String>)>,
     /// `Environment#class_alias_decls`, in declaration order, with each
     /// alias's annotations.
     pub alias_order: Vec<Name>,
@@ -390,6 +392,7 @@ impl Entries {
             class_annotations: HashMap::new(),
             constant_order: Vec::new(),
             constants: HashMap::new(),
+            globals: HashMap::new(),
             alias_order: Vec::new(),
             alias_annotations: HashMap::new(),
             interfaces: HashMap::new(),
@@ -703,7 +706,15 @@ impl Entries {
                     self.constants.insert(key, (*ty, annotations.clone()));
                 }
             }
-            _ => {}
+            Decl::Global {
+                name,
+                ty,
+                annotations,
+            } => {
+                self.globals
+                    .entry(types.text(*name).to_string())
+                    .or_insert_with(|| (*ty, annotations.clone()));
+            }
         }
     }
 
@@ -1079,6 +1090,11 @@ impl Entries {
 
     pub fn constant(&self, name: &str) -> Option<&(TypeId, Vec<String>)> {
         self.constants.get(name)
+    }
+
+    /// `Environment#global_decls[name]`: the global's type and annotations.
+    pub fn global(&self, name: &str) -> Option<&(TypeId, Vec<String>)> {
+        self.globals.get(name)
     }
 
     /// The annotations of `Environment#constant_entry(name)`'s declarations:

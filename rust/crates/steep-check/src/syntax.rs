@@ -1,0 +1,197 @@
+//! `TypeConstruction#synthesize` for globals, ranges, regexps, `defined?`
+//! and `alias`.
+
+use steep_rbs::constant_resolver::Constant;
+use steep_rbs::definition::Res;
+use steep_syntax::{Child, Tree};
+use steep_types::TypeId;
+
+use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
+use crate::local_assignments::nodes;
+
+const REGEXP_OPTIONS: &[&str] = &["i", "x", "m", "o"];
+
+impl Construction<'_, '_> {
+    /// `TypeEnv#[]` of a global: its declared type, never refined.
+    fn global_type(&mut self, name: &str) -> Option<TypeId> {
+        let ty = self.builder.factory.builder.env().global(name)?.0;
+        Some(self.builder.factory.ty(ty))
+    }
+
+    /// `TypeConstruction#check_deprecation_global`.
+    fn check_deprecation_global(&mut self, name: &str, node: &Tree) {
+        let deprecated = self
+            .builder
+            .factory
+            .builder
+            .env()
+            .global(name)
+            .is_some_and(|(_, annotations)| annotations.iter().any(|a| a.contains("deprecated")));
+        if deprecated {
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::DeprecatedReference", node);
+        }
+    }
+
+    pub(crate) fn synthesize_gvar(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let name = sym(node.children.first()).ok_or("global name")?;
+        self.check_deprecation_global(&name, node);
+        match self.global_type(&name) {
+            Some(ty) => {
+                self.typing.borrow_mut().add_typing(node, ty);
+                Ok((ty, ctx.clone()))
+            }
+            None => {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnknownGlobalVariable", node);
+                let any = self.any();
+                self.typing.borrow_mut().add_typing(node, any);
+                Ok((any, ctx.clone()))
+            }
+        }
+    }
+
+    /// `:gvasgn`, then `TypeConstruction#gvasgn`.
+    pub(crate) fn synthesize_gvasgn(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let name = sym(node.children.first()).ok_or("global name")?;
+        let rhs = node.node(1).ok_or("assigned value")?;
+        let lhs_type = self.global_type(&name);
+        let (rhs_type, ctx) = self.synthesize(ctx, rhs, lhs_type, false)?;
+        self.check_deprecation_global(&name, node);
+        match lhs_type {
+            Some(lhs_type) => {
+                if self.check_relation(&ctx, rhs_type, lhs_type)?.failure() {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::IncompatibleAssignment", node);
+                }
+            }
+            None => self
+                .typing
+                .borrow_mut()
+                .add_error("Ruby::UnknownGlobalVariable", node),
+        }
+        self.typing.borrow_mut().add_typing(node, rhs_type);
+        Ok((rhs_type, ctx))
+    }
+
+    /// `:back_ref`: typed as the global it reads.
+    pub(crate) fn synthesize_back_ref(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let gvar = Box::new(Tree {
+            kind: "gvar",
+            children: node.children.clone(),
+            loc: node.loc.clone(),
+        });
+        let (ty, ctx) = self.synthesize(ctx, &gvar, hint, false)?;
+        self.typing.borrow_mut().keep(gvar);
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx))
+    }
+
+    pub(crate) fn synthesize_nth_ref(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let index = match node.children.first() {
+            Some(Child::Int(text)) => text.to_string(),
+            _ => return Err("nth_ref index".to_string()),
+        };
+        let ty = match self.global_type(&format!("${index}")) {
+            Some(ty) => ty,
+            None => {
+                let string = self.instance("::String");
+                let nil = self.base_of(|k| k.nil);
+                self.builder.factory.steep.union(&[string, nil])
+            }
+        };
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    pub(crate) fn synthesize_range(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let nil = self.base_of(|k| k.nil);
+        let mut ctx = ctx.clone();
+        let mut bounds = Vec::new();
+        for bound in node.children.iter().take(2) {
+            match bound {
+                Child::Node(bound) => {
+                    let (ty, next) = self.synthesize(&ctx, bound, None, false)?;
+                    bounds.push(ty);
+                    ctx = next;
+                }
+                _ => bounds.push(nil),
+            }
+        }
+        let element = self.builder.factory.steep.union(&bounds);
+        let k = self.builder.factory.steep.k.name_instance;
+        let ty = self.builder.factory.steep.intern(k, "::Range", &[element]);
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx))
+    }
+
+    /// `:regexp`, whose literal type (`LiteralSyntax.regexp`) the port does
+    /// not have.
+    pub(crate) fn synthesize_regexp(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let children: Vec<&Tree> = nodes(node).collect();
+        for &child in &children {
+            self.synthesize(ctx, child, None, false)?;
+        }
+        let (flags, parts) = children.split_last().ok_or("regexp options")?;
+        let known_flags = flags.children.iter().all(|flag| {
+            matches!(flag, Child::Sym(flag) if REGEXP_OPTIONS.contains(&String::from_utf8_lossy(flag).as_ref()))
+        });
+        if known_flags && self.literal_texts_of(parts).is_some() {
+            return Err(format!("{UNSUPPORTED} `LiteralSyntax.regexp`"));
+        }
+        let ty = self.instance("::Regexp");
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    pub(crate) fn synthesize_defined(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        for child in nodes(node) {
+            self.type_any_rec(child);
+        }
+        let ty = match self.constant_of(ctx, node.node(0))? {
+            Some(_) => {
+                let k = self.builder.factory.steep.k.literal;
+                self.builder.factory.steep.intern(k, "s:constant", &[])
+            }
+            None => {
+                let string = self.instance("::String");
+                let nil = self.base_of(|k| k.nil);
+                self.builder.factory.steep.union(&[string, nil])
+            }
+        };
+        self.typing.borrow_mut().add_typing(node, ty);
+        Ok((ty, ctx.clone()))
+    }
+
+    /// `TypeEnv#constant_of`: the constant a `const` node names.
+    fn constant_of(&mut self, ctx: &Context, node: Option<&Tree>) -> Res<Option<Constant>> {
+        let Some(node) = node.filter(|node| node.kind == "const") else {
+            return Ok(None);
+        };
+        let name = sym(node.children.get(1)).ok_or("constant name")?;
+        match node.node(0) {
+            None => self.resolve_constant(ctx, &name),
+            Some(parent) if parent.kind == "cbase" => {
+                Ok(self.resolver.borrow().toplevel(&name).cloned())
+            }
+            Some(parent) if parent.kind == "const" => {
+                let Some(owner) = self.constant_of(ctx, Some(parent))? else {
+                    return Ok(None);
+                };
+                let rbs = &mut self.builder.factory.builder;
+                self.resolver
+                    .borrow_mut()
+                    .resolve_child(rbs, &owner.name, &name)
+            }
+            Some(_) => Ok(None),
+        }
+    }
+}

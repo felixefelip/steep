@@ -512,8 +512,13 @@ impl Construction<'_, '_> {
 
     /// `LiteralSyntax.texts`: every text the parts may join to.
     fn literal_texts(&mut self, node: &Tree) -> Option<Vec<Vec<u8>>> {
+        let parts: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
+        self.literal_texts_of(&parts)
+    }
+
+    pub(crate) fn literal_texts_of(&mut self, parts: &[&Tree]) -> Option<Vec<Vec<u8>>> {
         let mut prefixes: Vec<Vec<u8>> = vec![Vec::new()];
-        for part in crate::local_assignments::nodes(node) {
+        for &part in parts {
             let pieces = self.literal_pieces(part)?;
             let mut next = Vec::new();
             for prefix in &prefixes {

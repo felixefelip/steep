@@ -39,7 +39,8 @@ require_relative "env_canon"
 
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
           def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym
-          case when while until while_post until_post rescue resbody ensure array csend masgn mlhs].to_set.freeze
+          case when while until while_post until_post rescue resbody ensure array csend masgn mlhs
+          gvar gvasgn back_ref nth_ref irange erange regexp regopt alias defined?].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
 # block passes and argument forwarding.
