@@ -937,11 +937,27 @@ impl<'a> Builder<'a> {
         if pk == k.nil && sk == k.name_instance && self.names(sub, "::NilClass") {
             return Ok(R::Success);
         }
+        if sk == k.anonymous_class {
+            let back = self
+                .factory
+                .steep
+                .intern(k.singleton, &self.names_text(sub), &[]);
+            return self.check_type(c, back, sup);
+        }
+        if sk == k.finite_set {
+            let back = self.finite_set_back_type(sub);
+            return self.check_type(c, back, sup);
+        }
         if sk == k.literal || crate::types::not_in_rbs_leaf(&k, sk) {
             let back = self.literal_back_type(sub);
             return self.check_type(c, back, sup);
         }
         Ok(R::Failure)
+    }
+
+    fn names_text(&self, ty: TypeId) -> String {
+        let steep = &self.factory.steep;
+        steep.types.text(steep.atom(ty)).to_string()
     }
 
     fn names(&self, ty: TypeId, name: &str) -> bool {
@@ -1726,7 +1742,12 @@ fn eliminate_variable(
         };
     }
     let kids = steep.kids(ty).to_vec();
-    if kind == k.name_instance || kind == k.interface || kind == k.alias || kind == k.tuple {
+    if kind == k.name_instance
+        || kind == k.interface
+        || kind == k.alias
+        || kind == k.tuple
+        || kind == k.finite_set
+    {
         let args: Vec<TypeId> = kids
             .iter()
             .map(|&t| eliminate_variable(steep, vars, t, any))
@@ -1872,7 +1893,7 @@ impl Variance {
                 }
                 self.add_type(steep, proc.function.return_type, kind, !flipped);
             }
-        } else if tk == k.union || tk == k.intersection || tk == k.tuple {
+        } else if tk == k.union || tk == k.intersection || tk == k.tuple || tk == k.finite_set {
             for &kid in steep.kids(ty) {
                 self.add_type(steep, kid, kind, flipped);
             }

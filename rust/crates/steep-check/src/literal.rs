@@ -22,6 +22,8 @@ pub enum Value {
     Module(String),
     /// A pattern: its source and `Regexp#options`.
     Regexp(Vec<u8>, u32),
+    /// A `Set`, its members in the order Ruby sorts their types.
+    Set(Vec<Value>),
 }
 
 /// Runs `LiteralIntrinsics.fold_values`: `Some(value)` for the value the
@@ -235,7 +237,7 @@ fn operand(steep: &Steep, ty: TypeId) -> bool {
     if kind == k.singleton {
         return MODULE_RECEIVERS.contains(&steep.types.text(steep.atom(ty)));
     }
-    kind == k.tuple && steep.kids(ty).iter().all(|&t| operand(steep, t))
+    (kind == k.tuple || kind == k.finite_set) && steep.kids(ty).iter().all(|&t| operand(steep, t))
 }
 
 /// `operand_value`.
@@ -256,6 +258,14 @@ pub(crate) fn operand_value(steep: &Steep, ty: TypeId) -> Option<Value> {
             .map(|&t| operand_value(steep, t))
             .collect::<Option<Vec<_>>>()
             .map(Value::Array);
+    }
+    if kind == k.finite_set {
+        return steep
+            .kids(ty)
+            .iter()
+            .map(|&t| operand_value(steep, t))
+            .collect::<Option<Vec<_>>>()
+            .map(Value::Set);
     }
     if kind == k.regexp_literal {
         let (options, source) = regexp_atom(atom)?;
@@ -292,6 +302,16 @@ pub fn folded_type(steep: &mut Steep, value: &Value) -> Option<TypeId> {
         }
         Value::Module(_) => return None,
         Value::Regexp(source, options) => regexp_literal(steep, source, *options),
+        Value::Set(values) => {
+            let mut types: Vec<TypeId> = Vec::new();
+            for value in values {
+                let ty = folded_type(steep, value)?;
+                if !types.contains(&ty) {
+                    types.push(ty);
+                }
+            }
+            steep.intern(k.finite_set, "", &types)
+        }
     })
 }
 

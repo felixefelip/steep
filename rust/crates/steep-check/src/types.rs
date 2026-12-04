@@ -38,6 +38,11 @@ pub struct Kinds {
     pub method_object: Symbol,
     /// `MetaClass`: atom the module whose singleton class it is.
     pub meta_class: Symbol,
+    /// `FiniteSet`: kids its members, in the order Ruby sorts them
+    /// (`to_s`), which every fold that builds one hands over.
+    pub finite_set: Symbol,
+    /// `AnonymousClass`: atom the class it is a subclass of.
+    pub anonymous_class: Symbol,
     pub tuple: Symbol,
     pub record: Symbol,
     pub field: Symbol,
@@ -87,6 +92,8 @@ impl Kinds {
             regexp_literal: s("RegexpLiteral"),
             method_object: s("MethodObject"),
             meta_class: s("MetaClass"),
+            finite_set: s("FiniteSet"),
+            anonymous_class: s("AnonymousClass"),
             tuple: s("Tuple"),
             record: s("Record"),
             field: s("Field"),

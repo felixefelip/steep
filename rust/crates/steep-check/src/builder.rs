@@ -140,6 +140,8 @@ impl<'a> Builder<'a> {
             k.regexp_literal,
             k.method_object,
             k.meta_class,
+            k.finite_set,
+            k.anonymous_class,
             k.nil,
             k.boolean,
             k.proc,
@@ -203,7 +205,7 @@ impl<'a> Builder<'a> {
             let class_type = config.class_type.ok_or("no class type")?;
             return self.raw_shape(class_type, config);
         }
-        if kind == k.singleton {
+        if kind == k.singleton || kind == k.anonymous_class {
             let shape = self.singleton_shape(&self.name_of(ty))?;
             let s = self.class_subst(ty)?;
             return Ok(Some(self.shape_subst(&shape, s, None)));
@@ -230,6 +232,10 @@ impl<'a> Builder<'a> {
             return Ok(self
                 .cached_raw_shape(expanded, config)?
                 .map(|shape| shape.update(ty)));
+        }
+        if kind == k.finite_set {
+            let set = self.finite_set_back_type(ty);
+            return self.collection_shape(set, ty).map(Some);
         }
         if crate::types::not_in_rbs_leaf(&k, kind) {
             let back = self.literal_back_type(ty);
@@ -378,7 +384,7 @@ impl<'a> Builder<'a> {
         if kind == k.self_type || kind == k.instance || kind == k.class {
             return Err("self shape of self, instance or class".to_string());
         }
-        if kind == k.singleton {
+        if kind == k.singleton || kind == k.anonymous_class {
             let shape = self.singleton_shape(&self.name_of(ty))?;
             let mut s = self.class_subst(ty)?;
             s.self_type = None;
@@ -437,6 +443,13 @@ impl<'a> Builder<'a> {
         self.raw_shape(ty, config)
     }
 
+    /// `FiniteSet#back_type`: a `Set` of the union of its members.
+    pub(crate) fn finite_set_back_type(&mut self, set: TypeId) -> TypeId {
+        let members = self.factory.steep.kids(set).to_vec();
+        let element = self.factory.steep.union(&members);
+        self.instance_of("::Set", &[element])
+    }
+
     /// The class `type.back_type` names for a literal.
     pub(crate) fn literal_back_type(&mut self, literal: TypeId) -> TypeId {
         let steep = &self.factory.steep;
@@ -491,7 +504,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn class_subst(&mut self, ty: TypeId) -> Res<Substitution> {
         let kind = self.factory.steep.kind(ty);
         let k = self.factory.steep.k;
-        let module_type = if kind == k.singleton {
+        let module_type = if kind == k.singleton || kind == k.anonymous_class {
             ty
         } else if kind == k.name_instance {
             self.singleton_of(&self.name_of(ty))

@@ -39,6 +39,8 @@ module SteepCanon
     when T::Var then ["Var", type.name.to_s, []]
     when T::Literal then ["Literal", Canon.value(type.value), []]
     when T::MethodObject then ["MethodObject", "#{flag(type.unbound)}#{flag(type.singleton)}|#{type.type_name}|#{Canon.escape(type.method_name.to_s)}", []]
+    when T::FiniteSet then ["FiniteSet", "", type.types]
+    when T::AnonymousClass then ["AnonymousClass", type.name.to_s, []]
     when T::MetaClass then ["MetaClass", type.name.to_s, []]
     when T::RegexpLiteral then ["RegexpLiteral", "#{type.value.options}:#{Canon.escape(type.value.source)}", []]
     when T::Union, T::Intersection, T::Tuple then [type.class.name.split("::").last, "", type.types]

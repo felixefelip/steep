@@ -433,7 +433,10 @@ impl Construction<'_, '_> {
             } else {
                 Truthiness::Truthy
             })
-        } else if kind == steep.k.tuple || kind == steep.k.regexp_literal {
+        } else if kind == steep.k.tuple
+            || kind == steep.k.finite_set
+            || kind == steep.k.regexp_literal
+        {
             Some(Truthiness::Truthy)
         } else {
             None
@@ -446,7 +449,8 @@ impl Construction<'_, '_> {
         kind == steep.k.literal
             || kind == steep.k.nil
             || kind == steep.k.regexp_literal
-            || (kind == steep.k.tuple && steep.kids(ty).iter().all(|&t| self.exact(t)))
+            || ((kind == steep.k.tuple || kind == steep.k.finite_set)
+                && steep.kids(ty).iter().all(|&t| self.exact(t)))
     }
 
     /// `IterationIntrinsics.collect`.
