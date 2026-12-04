@@ -733,7 +733,7 @@ impl<'a> Builder<'a> {
         self.factory.steep.method_type_params(method_type).len()
     }
 
-    fn return_type(&mut self, method_type: TypeId) -> TypeId {
+    pub(crate) fn return_type(&mut self, method_type: TypeId) -> TypeId {
         let index = self.function_index(method_type);
         let function = self.factory.steep.kids(method_type)[index];
         *self

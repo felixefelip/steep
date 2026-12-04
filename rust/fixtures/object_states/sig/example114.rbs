@@ -1,0 +1,15 @@
+class Example114
+  @default_proc: (^(self, :missing) -> untyped)?
+  @backend: Hash[untyped, untyped]
+
+  def initialize: () ?{ (self, :missing) -> untyped } -> void
+  def []: (:missing key) -> "missing"
+
+  private
+
+  def set_backend: ((^(self, :missing) -> untyped)? default_proc) -> Hash[untyped, "missing"]
+end
+
+class Example114Caller
+  def lookup: () -> "missing"
+end

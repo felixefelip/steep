@@ -759,6 +759,21 @@ impl Construction<'_, '_> {
         }
         if call.kind == CallKind::Typed {
             let declared = call.return_type;
+            let overridden = if call.initializes {
+                None
+            } else {
+                self.overridden_return(
+                    &constr,
+                    receiver,
+                    method_name,
+                    receiver_type,
+                    &call.decl_names,
+                    call.return_type,
+                )?
+            };
+            if let Some(overridden) = overridden {
+                call.return_type = overridden;
+            }
             let folded = match block {
                 Some(_) => None,
                 None => self.literal_intrinsic_call(
@@ -771,7 +786,7 @@ impl Construction<'_, '_> {
                     declared,
                 )?,
             };
-            let mut answered = folded.is_some();
+            let mut answered = overridden.is_some() || folded.is_some();
             if let Some(folded) = folded {
                 call.return_type = folded;
             }
@@ -1159,6 +1174,10 @@ impl Construction<'_, '_> {
             }
             return Ok(None);
         };
+        let declared = {
+            let steep = &self.builder.factory.steep;
+            crate::types::state_in(steep, declared).map_or(declared, |state| steep.kids(state)[0])
+        };
         let bound = if self.is_kind(declared, |k| k.anonymous_class) {
             let name = self.atom_text(declared).to_string();
             let k = self.builder.factory.steep.k.singleton;
@@ -1439,13 +1458,26 @@ impl Construction<'_, '_> {
     /// The value of a constant written once in this file and only read
     /// afterwards, where the read resolved to that very constant.
     fn written_constant(&mut self, ctx: &Context, node: &Tree) -> Res<Option<TypeId>> {
-        let Some((initializer, written_as)) = self.source.constants.get(&(node as *const Tree))
-        else {
-            return Ok(None);
-        };
-        let initializer: &Tree = initializer;
+        let project_written;
+        let (initializer, written_as): (&Tree, &str) =
+            match self.source.constants.get(&(node as *const Tree)) {
+                Some((initializer, written_as)) => (initializer, written_as),
+                None => {
+                    let Some(name) = sym(node.children.get(1)) else {
+                        return Ok(None);
+                    };
+                    let bindings = self.bindings.borrow();
+                    let Some((value, qualified)) = bindings
+                        .constant_literal(&crate::constructor_bindings::canon::Sym::new(&name))
+                    else {
+                        return Ok(None);
+                    };
+                    project_written = (value.clone(), qualified.to_string());
+                    (&project_written.0, &project_written.1)
+                }
+            };
         let resolved = self.typing.borrow().reference(node);
-        if resolved.as_deref() != Some(written_as.as_str()) {
+        if resolved.as_deref() != Some(written_as) {
             return Ok(None);
         }
         self.typing.borrow().representable(initializer)?;
