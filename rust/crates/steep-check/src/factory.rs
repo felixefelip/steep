@@ -118,7 +118,7 @@ impl<'a> Factory<'a> {
             .unwrap_or_else(|| panic!("not an RBS type: {}", self.rbs().text(kind)))
     }
 
-    fn rbs_parts(&self, id: TypeId) -> (String, Vec<TypeId>) {
+    pub(crate) fn rbs_parts(&self, id: TypeId) -> (String, Vec<TypeId>) {
         let node = self.rbs().node(id);
         (self.rbs().text(node.atom).to_string(), node.kids.to_vec())
     }

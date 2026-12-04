@@ -937,7 +937,7 @@ impl<'a> Builder<'a> {
         if pk == k.nil && sk == k.name_instance && self.names(sub, "::NilClass") {
             return Ok(R::Success);
         }
-        if sk == k.literal || sk == k.regexp_literal {
+        if sk == k.literal || crate::types::not_in_rbs_leaf(&k, sk) {
             let back = self.literal_back_type(sub);
             return self.check_type(c, back, sup);
         }
