@@ -131,21 +131,47 @@ impl Construction<'_, '_> {
         // SAFETY: a parameter's node is a node of the tree being checked.
         let node = |p: &crate::blocks::BlockParam| unsafe { &*p.node };
         if positional.len() == 1 && node(&positional[0]).kind == "procarg0" {
-            let var = positional[0].var.as_ref()?;
-            return Some(vec![(var.to_string(), element)]);
+            match &positional[0].inner {
+                None => {
+                    let var = positional[0].var.as_ref()?;
+                    return Some(vec![(var.to_string(), element)]);
+                }
+                Some(inner) => return self.destructured_bindings(inner, element),
+            }
         }
+        self.destructured_bindings(positional, element)
+    }
+
+    /// `IterationIntrinsics.destructured_bindings`.
+    fn destructured_bindings(
+        &mut self,
+        params: &[crate::blocks::BlockParam],
+        element: TypeId,
+    ) -> Option<Vec<(String, TypeId)>> {
         if !self.is_kind(element, |k| k.tuple) {
             return None;
         }
         let nil = self.base_of(|k| k.nil);
-        let values = self.builder.factory.steep.kids(element);
-        let mut bindings = Vec::new();
-        for (index, param) in positional.iter().enumerate() {
-            if node(param).kind != "arg" {
-                return None;
+        let values = self.builder.factory.steep.kids(element).to_vec();
+        let mut bindings: Vec<(String, TypeId)> = Vec::new();
+        for (index, param) in params.iter().enumerate() {
+            let value = values.get(index).copied().unwrap_or(nil);
+            let nested = match &param.inner {
+                Some(inner) => self.destructured_bindings(inner, value)?,
+                None => {
+                    // SAFETY: a parameter's node is a node of the tree being checked.
+                    if unsafe { &*param.node }.kind != "arg" {
+                        return None;
+                    }
+                    vec![(param.var.as_ref()?.to_string(), value)]
+                }
+            };
+            for (name, ty) in nested {
+                match bindings.iter_mut().find(|(n, _)| *n == name) {
+                    Some(slot) => slot.1 = ty,
+                    None => bindings.push((name, ty)),
+                }
             }
-            let var = param.var.as_ref()?;
-            bindings.push((var.to_string(), values.get(index).copied().unwrap_or(nil)));
         }
         Some(bindings)
     }

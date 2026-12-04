@@ -115,6 +115,15 @@ impl Constraints {
         constraints
     }
 
+    /// `Constraints#add_var`.
+    pub fn add_var(&mut self, var: Symbol) -> Res<()> {
+        self.vars.push(var);
+        if self.is_unknown(var) {
+            return Err("Unknown variable added as a free variable".to_string());
+        }
+        Ok(())
+    }
+
     pub fn is_unknown(&self, var: Symbol) -> bool {
         self.dictionary.iter().any(|(v, _)| *v == var)
     }
@@ -1786,6 +1795,13 @@ impl Variance {
 
     pub fn contravariant(&self, var: Symbol) -> bool {
         self.contravariants.contains(&var) && !self.covariants.contains(&var)
+    }
+
+    /// `VariableVariance.from_type`.
+    pub fn from_type(steep: &crate::types::Steep, ty: TypeId) -> Variance {
+        let mut v = Variance::default();
+        v.add_type(steep, ty, Kind::Co, false);
+        v
     }
 
     /// `VariableVariance.from_method_type`.
