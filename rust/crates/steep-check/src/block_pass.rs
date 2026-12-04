@@ -11,6 +11,7 @@ use steep_types::{Symbol, TypeId};
 use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
 use crate::defs::ForwardArg;
 use crate::iface::{Block, Function, MethodType, Params, Pos, ProcType};
+use crate::iterations::SYMBOL_TO_PROC;
 use crate::shape::Overload;
 use crate::subtyping::{Constraints, Variance};
 
@@ -297,7 +298,7 @@ impl Construction<'_, '_> {
         let Some(intrinsic) = self.iteration_intrinsic(overload, method_name) else {
             return Ok(None);
         };
-        if intrinsic.is_each() {
+        if intrinsic.is_each() || self.registry.blocked(SYMBOL_TO_PROC) {
             return Ok(None);
         }
         let Some(elements) = self.iterated_collection(ctx, node, receiver_type)? else {

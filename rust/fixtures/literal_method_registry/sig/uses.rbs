@@ -1,0 +1,27 @@
+class Uses
+  @x: Integer
+  def fold_blocked: () -> untyped
+  def fold_open: () -> untyped
+  def iterated: () -> untyped
+  def iterated_open: () -> untyped
+  def by_symbol: () -> untyped
+  def hash_read: () -> untyped
+  def hash_open: () -> untyped
+  def hash_store: () -> untyped
+  def hash_store_open: () -> untyped
+  def given_then_self: () -> untyped
+  def named: () -> untyped
+  def plain_name: () -> untyped
+  def responds: () -> untyped
+  def responds_open: () -> untyped
+  def given: () -> untyped
+end
+
+class Shadowed
+end
+
+class Plain
+end
+
+class Open
+end

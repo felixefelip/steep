@@ -190,7 +190,8 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         arguments: &[&Tree],
     ) -> Res<Context> {
-        let ctx = if self.reaches_self(&ctx, receiver, arguments) {
+        let frame_reader = self.frame_reader(&ctx, node)?;
+        let ctx = if self.reaches_self(&ctx, receiver, arguments, frame_reader) {
             ctx
         } else {
             self.block_run_after(ctx, node)
@@ -345,6 +346,20 @@ impl Construction<'_, '_> {
         Ok(self.builder.factory.steep.intersection(&members))
     }
 
+    /// `Yields.frame_reader`: a call without a receiver to
+    /// `Kernel#block_given?`, which reads the frame rather than `self`,
+    /// unless the project replaced it.
+    fn frame_reader(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+        const BLOCK_GIVEN: &str = "::Kernel#block_given?";
+        if node.kind != "send" || node.node(0).is_some() {
+            return Ok(false);
+        }
+        let name = crate::construction::sym(node.children.get(1)).ok_or("method name")?;
+        let self_type = ctx.self_type();
+        let keys = self.method_keys(ctx, self_type, &name, true)?;
+        Ok(keys == [BLOCK_GIVEN] && !self.registry.blocked(BLOCK_GIVEN))
+    }
+
     /// `on_self || ClassStates.hands_self?`: a call made on `self`, or one
     /// handed it.
     fn reaches_self(
@@ -352,17 +367,19 @@ impl Construction<'_, '_> {
         ctx: &Context,
         receiver: Option<&Tree>,
         arguments: &[&Tree],
+        frame_reader: bool,
     ) -> bool {
         let self_type = ctx.self_type();
-        let on_self = match receiver {
-            None => true,
-            Some(r) if r.kind == "self" => true,
-            Some(r) if r.kind == "const" => {
-                let const_type = self.typing.borrow().type_of(r);
-                const_type.is_some_and(|t| self.builder.factory.steep.same(t, self_type))
-            }
-            Some(_) => false,
-        };
+        let on_self = !frame_reader
+            && match receiver {
+                None => true,
+                Some(r) if r.kind == "self" => true,
+                Some(r) if r.kind == "const" => {
+                    let const_type = self.typing.borrow().type_of(r);
+                    const_type.is_some_and(|t| self.builder.factory.steep.same(t, self_type))
+                }
+                Some(_) => false,
+            };
         if on_self {
             return true;
         }

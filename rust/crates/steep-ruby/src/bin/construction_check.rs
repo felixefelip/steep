@@ -15,6 +15,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::path::Path;
 use std::time::Instant;
 
 use std::rc::Rc;
@@ -25,6 +26,7 @@ use steep_check::contents::{Arm, PassFact, PassRecord};
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::literal::Folder;
+use steep_check::literal_method_registry::LiteralMethodRegistry;
 use steep_check::method_context::MethodContext;
 use steep_check::record::{fields, preorder, unescape, Records};
 use steep_check::reflection::DescendantIndex;
@@ -94,14 +96,21 @@ fn context_key(items: &[String]) -> ContextKey {
         .collect()
 }
 
-fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
+/// The flags, the sources the project's `LiteralMethodRegistry` read, and
+/// the queries.
+fn read_queries(text: &str) -> (bool, bool, Vec<String>, Vec<Query>) {
     let mut lines = text.lines();
     let header: Vec<&str> = lines.next().expect("header").split(' ').collect();
     let flags = (header[1] == "1", header[2] == "1");
     let mut queries = Vec::new();
     let mut current: Option<Query> = None;
     let mut section = "";
+    let mut registry_sources = Vec::new();
     for line in lines {
+        if let Some(path) = line.strip_prefix("RF ") {
+            registry_sources.push(path.to_string());
+            continue;
+        }
         if let Some(rest) = line.strip_prefix("Q ") {
             let (skipped, path) = match rest.strip_prefix("! ") {
                 Some(path) => (true, path),
@@ -257,7 +266,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             _ => panic!("unexpected line {line}"),
         }
     }
-    (flags.0, flags.1, queries)
+    (flags.0, flags.1, registry_sources, queries)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -265,6 +274,7 @@ fn replay(
     builder: &mut InterfaceBuilder<'_>,
     resolver: &RefCell<ConstantResolver>,
     folder: &RefCell<dyn Folder + '_>,
+    registry: &LiteralMethodRegistry,
     descendants: &DescendantIndex,
     source: &FileSource,
     nodes: &[&Tree],
@@ -460,6 +470,7 @@ fn replay(
         builder: &mut *r.builder,
         resolver,
         folder,
+        registry,
         descendants,
         source,
         typing: &typing,
@@ -576,11 +587,16 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let passes: usize = args.get(3).map(|p| p.parse().expect("passes")).unwrap_or(1);
     let print: Option<usize> = args.get(4).map(|n| n.parse().expect("query number"));
-    let (underscore_casts, implicitly_returns_nil, queries) =
+    let (underscore_casts, implicitly_returns_nil, registry_sources, queries) =
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
 
     // SAFETY: the first and only Ruby started, from the main thread.
     let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
+    let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
+    let mut registry = LiteralMethodRegistry::new(tables);
+    for path in &registry_sources {
+        registry.ingest(Path::new(path));
+    }
     let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let mut times = Vec::new();
     let shown: usize = std::env::var("MISMATCHES_SHOWN")
@@ -630,6 +646,7 @@ fn main() {
                     &mut builder,
                     &resolver,
                     &folder,
+                    &registry,
                     &descendants,
                     &file,
                     &nodes,

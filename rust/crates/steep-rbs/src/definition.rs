@@ -2062,6 +2062,33 @@ impl<'a> Builder<'a> {
         Some(result)
     }
 
+    /// Every ancestor of a class or module the environment declares, in the
+    /// order Ruby looks a method up: each one's name, and whether it is a
+    /// singleton ancestor (a class's own `def self.x`) rather than an
+    /// instance one (a method a class or module body writes).
+    pub fn ancestor_chain(
+        &mut self,
+        type_name: &str,
+        singleton: bool,
+    ) -> Option<Vec<(Name, bool)>> {
+        let name = self.env.classes.get_key_value(type_name)?.0.clone();
+        let ancestors = if singleton {
+            self.singleton_ancestors(&name)
+        } else {
+            self.instance_ancestors(&name)
+        };
+        Some(
+            ancestors
+                .ancestors
+                .iter()
+                .map(|ancestor| match ancestor {
+                    Ancestor::Instance(name, _) => (name.clone(), false),
+                    Ancestor::Singleton(name) => (name.clone(), true),
+                })
+                .collect(),
+        )
+    }
+
     /// The instance ancestors among a class's singleton ancestors (`Class`,
     /// `Module`, `Object`, `Kernel`, …), by name.
     pub fn singleton_ancestor_instance_names(&mut self, type_name: &str) -> Option<Vec<Name>> {

@@ -4,6 +4,7 @@
 
 use magnus::{embed::Cleanup, prelude::*, RModule, Ruby};
 use steep_check::literal::{Folder, Value};
+use steep_check::literal_method_registry::Tables;
 
 /// Encodes values for the bridge, one space-separated token each: `i<n>`,
 /// `s<hex>`, `y<hex>`, `t`, `f`, `n`, `a<count>` followed by its elements,
@@ -55,6 +56,23 @@ module SteepRustFold
     ::Regexp.new([source].pack("H*").force_encoding(Encoding::UTF_8), Integer(flags)).options.to_s
   rescue RegexpError
     ""
+  end
+
+  # `LiteralMethodRegistry::TABLES`, as `Tables::read` reads them.
+  def tables
+    registry = Steep::Project::LiteralMethodRegistry
+    out = []
+    registry::TABLES.each do |table|
+      out << "T #{table.name}"
+      table.watched_keys.sort.each { out << "W #{_1}" }
+      table::ENTRIES.keys.sort.each { out << "O #{_1}" }
+      registry::CORE_CLASSES.sort.each { |owner| table.method_keys_for(owner).sort.each { out << "M #{owner} #{_1}" } }
+      table::ENTRIES.sort.each do |key, entry|
+        entry.depends_on.each { out << "X #{key} #{_1}" } if entry.respond_to?(:depends_on) && entry.depends_on
+      end
+    end
+    Steep::ReflectionIntrinsics.dispatched_names.sort.each { out << "D #{_1}" }
+    out.join("\n")
   end
 
   def self_independent(key)
@@ -166,6 +184,15 @@ impl RubyFolder {
         );
         ruby.eval::<bool>(&setup).map_err(|e| e.to_string())?;
         Ok(RubyFolder { _cleanup: cleanup })
+    }
+
+    /// The intrinsic tables the fork's Ruby declares, for a
+    /// `LiteralMethodRegistry`.
+    pub fn tables(&self) -> Result<Tables, String> {
+        let ruby = Ruby::get().map_err(|e| e.to_string())?;
+        let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
+        let text: String = module.funcall("tables", ()).map_err(|e| e.to_string())?;
+        Ok(Tables::read(&text))
     }
 
     /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.

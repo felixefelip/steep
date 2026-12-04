@@ -33,9 +33,8 @@ const STORES: &[&str] = &["::Hash#[]=", "::Hash#store"];
 const CLEARS: &[&str] = &["::Hash#clear"];
 const COMBINES: &[&str] = &["::Hash#except", "::Hash#merge", "::Hash#merge!"];
 
-fn only(keys: &[String], allowed: &[&str]) -> bool {
-    !keys.is_empty() && keys.iter().all(|key| allowed.contains(&key.as_str()))
-}
+/// `HashMutation::EACH`.
+const EACH: &str = "::Hash#each";
 
 /// A record's fields in order: key atom, value, required.
 #[derive(Clone)]
@@ -72,6 +71,30 @@ impl Fields {
 type Holder = String;
 
 impl Construction<'_, '_> {
+    /// `CollectionMutation.only?`: every method a call may resolve to is one
+    /// of `allowed`, and the project replaced none of them.
+    pub(crate) fn only(&self, keys: &[String], allowed: &[&str]) -> bool {
+        !keys.is_empty()
+            && keys
+                .iter()
+                .all(|key| allowed.contains(&key.as_str()) && !self.registry.blocked(key))
+    }
+
+    /// `HashMutation.blocked?`: an `Enumerable` method a hash runs walks it
+    /// with its `each`.
+    fn hash_blocked(&self, key: &str) -> bool {
+        self.registry.blocked(key)
+            || (key.starts_with("::Enumerable#") && self.registry.blocked(EACH))
+    }
+
+    /// `HashMutation.reads?`.
+    pub(crate) fn hash_reads(&self, keys: &[String]) -> bool {
+        !keys.is_empty()
+            && keys.iter().all(|key| {
+                crate::object_states::READS.contains(&key.as_str()) && !self.hash_blocked(key)
+            })
+    }
+
     /// `StringMutation.fold_in_place`, after a call with no block.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn fold_in_place(
@@ -140,13 +163,13 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         let hash = self.untyped_hash();
         let keys = self.method_keys(&ctx, hash, method_name, private)?;
-        if only(&keys, KEY_READ) {
+        if self.only(&keys, KEY_READ) {
             if let Some(answer) = self.missed(&ctx, node, receiver, record, arguments, ty)? {
                 return Ok(answer);
             }
             return self.held_entry(ctx, node, record, arguments, ty);
         }
-        let reads = only(&keys, crate::object_states::READS);
+        let reads = self.hash_reads(&keys);
         let ty = if !reads && crate::types::state_in(&self.builder.factory.steep, ty) == Some(state)
         {
             self.unknown_contents(&ctx, receiver)
@@ -283,15 +306,15 @@ impl Construction<'_, '_> {
         if self.record_union(receiver_type) {
             return self.read_union(ctx, node, receiver_type, &keys, arguments, ty);
         }
-        if receiver.kind == "lvar" && only(&keys, WRITES) {
+        if receiver.kind == "lvar" && self.only(&keys, WRITES) {
             return self.written(ctx, node, receiver, receiver_type, &keys, arguments, ty);
         }
-        if only(&keys, WRITES) && self.is_kind(receiver_type, |k| k.record) {
+        if self.only(&keys, WRITES) && self.is_kind(receiver_type, |k| k.record) {
             if let Some(along) = self.path(&ctx, receiver, true) {
                 return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
             }
         }
-        if only(&keys, KEY_READ) {
+        if self.only(&keys, KEY_READ) {
             return match self.read(&ctx, receiver_type, arguments)? {
                 Some(read) => {
                     self.typing.borrow_mut().add_typing(node, read);
@@ -421,7 +444,7 @@ impl Construction<'_, '_> {
         keys: &[String],
         arguments: &[&Tree],
     ) -> Res<Option<Pair>> {
-        if !only(keys, KEY_QUERY) || arguments.len() != 1 {
+        if !self.only(keys, KEY_QUERY) || arguments.len() != 1 {
             return Ok(None);
         }
         let operand = self.first_operand(ctx, arguments)?;
@@ -471,7 +494,7 @@ impl Construction<'_, '_> {
         if node.kind != "send"
             || !self.is_kind(record, |k| k.record)
             || keys.len() != 1
-            || !only(keys, COMBINES)
+            || !self.only(keys, COMBINES)
         {
             return Ok(None);
         }
@@ -574,7 +597,7 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         ty: TypeId,
     ) -> Res<Pair> {
-        if !only(keys, KEY_READ) || arguments.len() != 1 {
+        if !self.only(keys, KEY_READ) || arguments.len() != 1 {
             return Ok((ty, ctx));
         }
         let operand = self.first_operand(&ctx, arguments)?;
@@ -669,9 +692,10 @@ impl Construction<'_, '_> {
     fn steps_only(&self, keys: &[String]) -> bool {
         !keys.is_empty()
             && keys.iter().all(|key| {
-                KEY_READ.contains(&key.as_str())
+                (KEY_READ.contains(&key.as_str())
                     || WRITES.contains(&key.as_str())
-                    || QUIET_READS.contains(&key.as_str())
+                    || QUIET_READS.contains(&key.as_str()))
+                    && !self.registry.blocked(key)
             })
     }
 
@@ -871,7 +895,7 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         fresh: bool,
     ) -> Res<(Option<TypeId>, Option<TypeId>)> {
-        if only(keys, STORES) {
+        if self.only(keys, STORES) {
             let fresh_value = if fresh {
                 arguments.get(1).and_then(|&a| self.fresh_record(a))
             } else {
@@ -880,7 +904,7 @@ impl Construction<'_, '_> {
             let stored = self.stored(ctx, record, arguments, fresh_value)?;
             return Ok((stored, fresh_value));
         }
-        if only(keys, CLEARS) && arguments.is_empty() {
+        if self.only(keys, CLEARS) && arguments.is_empty() {
             return Ok((Some(self.build_record(&Fields(Vec::new()))), None));
         }
         self.deleted(ctx, record, arguments)

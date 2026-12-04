@@ -6,6 +6,7 @@
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
+use crate::literal_method_registry::{LiteralMethodRegistry, LITERAL};
 use crate::types::Steep;
 
 /// A literal operand's value, as Ruby holds it.
@@ -31,8 +32,8 @@ pub enum Value {
 pub trait Folder {
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value>;
 
-    /// `LiteralIntrinsics.self_independent?`: whether `key` answers from
-    /// its arguments alone.
+    /// `LiteralIntrinsics.self_independent?` with no method reopened:
+    /// whether `key` answers from its arguments alone.
     fn self_independent(&mut self, _key: &str) -> bool {
         false
     }
@@ -371,6 +372,7 @@ fn alternatives(steep: &mut Steep, ty: TypeId) -> Vec<TypeId> {
 pub fn fold(
     steep: &mut Steep,
     folder: &mut dyn Folder,
+    registry: &LiteralMethodRegistry,
     key: &str,
     receiver_type: TypeId,
     argument_types: &[TypeId],
@@ -396,7 +398,7 @@ pub fn fold(
     let mut results = Vec::new();
     for combination in combinations {
         let (receiver, values) = combination.split_first()?;
-        results.push(fold_key(steep, folder, key, *receiver, values)?);
+        results.push(fold_key(steep, folder, registry, key, *receiver, values)?);
     }
     Some(steep.union(&results))
 }
@@ -406,10 +408,14 @@ pub fn fold(
 pub(crate) fn fold_key(
     steep: &mut Steep,
     folder: &mut dyn Folder,
+    registry: &LiteralMethodRegistry,
     key: &str,
     receiver: TypeId,
     arguments: &[TypeId],
 ) -> Option<TypeId> {
+    if !registry.entry_open(LITERAL, key) {
+        return None;
+    }
     if !arguments.iter().all(|&t| operand(steep, t)) {
         return None;
     }
