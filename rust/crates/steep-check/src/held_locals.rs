@@ -239,6 +239,13 @@ impl HeldLocals {
             .is_some_and(|name| self.names.contains(name))
     }
 
+    pub fn held_name(&self, node: &Tree) -> Option<&str> {
+        if !self.held_value(node) {
+            return None;
+        }
+        self.values.get(&(node as Id)).map(String::as_str)
+    }
+
     pub fn held_but_for_calls_on_it(&self, name: &str) -> bool {
         self.reading.contains(name)
     }

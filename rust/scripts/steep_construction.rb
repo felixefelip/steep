@@ -57,17 +57,12 @@ class ConstructionWriter < EnvCanon::Writer
     walk.(source.node) if source.node
   end
 
-  # Not covered yet: the default block of `Hash.new`.
   def covered?(node)
     return false unless KINDS.include?(node.type)
     if node.type == :resbody
       classes, assignment, body = node.children
       return false if assignment && assignment.type != :lvasgn
       return [*classes&.children, body].compact.all? { covered?(_1) }
-    end
-    if node.type == :block
-      receiver, name = node.children[0].children
-      return false if name == :new && receiver&.type == :const && receiver.children[1] == :Hash
     end
     if node.type == :send || node.type == :csend
       _, name, *args = node.children
