@@ -364,6 +364,7 @@ impl Construction<'_, '_> {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         self.fixed(ty)
+            || crate::types::contents_state(steep, ty)
             || kind == steep.k.tuple
             || kind == steep.k.regexp_literal
             || kind == steep.k.singleton
@@ -383,6 +384,9 @@ impl Construction<'_, '_> {
         }
         if kind == steep.k.nil {
             return true;
+        }
+        if kind == steep.k.object_state {
+            return !crate::types::contents_state(steep, ty);
         }
         kind == steep.k.union && steep.kids(ty).iter().all(|&m| self.fixed(m))
     }

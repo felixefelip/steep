@@ -142,6 +142,7 @@ impl<'a> Builder<'a> {
             k.meta_class,
             k.finite_set,
             k.anonymous_class,
+            k.object_state,
             k.nil,
             k.boolean,
             k.proc,
@@ -236,6 +237,10 @@ impl<'a> Builder<'a> {
         if kind == k.finite_set {
             let set = self.finite_set_back_type(ty);
             return self.collection_shape(set, ty).map(Some);
+        }
+        if kind == k.object_state {
+            let instance = self.factory.steep.kids(ty)[0];
+            return self.state_shape(instance, Some(ty), ty).map(Some);
         }
         if crate::types::not_in_rbs_leaf(&k, kind) {
             let back = self.literal_back_type(ty);
@@ -390,6 +395,10 @@ impl<'a> Builder<'a> {
             s.self_type = None;
             return Ok(Some(self.shape_subst(&shape, s, None)));
         }
+        if kind == k.object_state {
+            let instance = self.factory.steep.kids(ty)[0];
+            return self.state_shape(instance, None, ty).map(Some);
+        }
         if kind == k.name_instance {
             let shape = self.object_shape(&self.name_of(ty))?;
             let mut s = self.class_subst(ty)?;
@@ -441,6 +450,21 @@ impl<'a> Builder<'a> {
             };
         }
         self.raw_shape(ty, config)
+    }
+
+    /// An `ObjectState`'s shape: its class's own, with `self` as given.
+    fn state_shape(
+        &mut self,
+        instance: TypeId,
+        self_type: Option<TypeId>,
+        ty: TypeId,
+    ) -> Res<Shape> {
+        let shape = self.object_shape(&self.name_of(instance))?;
+        let mut s = self.class_subst(instance)?;
+        s.self_type = self_type;
+        let app = self.app_subst(instance);
+        let s = s.merge(&app, false, &mut self.factory.steep)?;
+        Ok(self.shape_subst(&shape, s, Some(ty)))
     }
 
     /// `FiniteSet#back_type`: a `Set` of the union of its members.

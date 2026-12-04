@@ -5,7 +5,7 @@
 //! No specialization runs and no class memo is tracked, as in the oracle.
 
 use steep_rbs::definition::Res;
-use steep_syntax::Tree;
+use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
@@ -85,6 +85,20 @@ impl Construction<'_, '_> {
         ty: TypeId,
         private: bool,
     ) -> Res<Pair> {
+        if let Some(record) =
+            crate::types::state_contents(&self.builder.factory.steep, receiver_type)
+        {
+            return self.fold_in_state(
+                ctx,
+                node,
+                receiver,
+                (receiver_type, record),
+                method_name,
+                arguments,
+                ty,
+                private,
+            );
+        }
         if self.is_kind(receiver_type, |k| k.record) || self.record_union(receiver_type) {
             return self.fold_record(
                 ctx,
@@ -107,6 +121,138 @@ impl Construction<'_, '_> {
             }
         }
         Ok((ty, ctx))
+    }
+
+    /// `HashMutation.fold_in_place` on a hash's state: a key read answers
+    /// what it holds or what `default` answers for a key it lacks; any
+    /// other call folds over its contents.
+    #[allow(clippy::too_many_arguments)]
+    fn fold_in_state(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver: &Tree,
+        (state, record): (TypeId, TypeId),
+        method_name: &str,
+        arguments: &[&Tree],
+        ty: TypeId,
+        private: bool,
+    ) -> Res<Pair> {
+        let hash = self.untyped_hash();
+        let keys = self.method_keys(&ctx, hash, method_name, private)?;
+        if only(&keys, KEY_READ) {
+            if let Some(answer) = self.missed(&ctx, node, receiver, record, arguments, ty)? {
+                return Ok(answer);
+            }
+            return self.held_entry(ctx, node, record, arguments, ty);
+        }
+        let reads = only(&keys, crate::object_states::READS);
+        let ty = if !reads && crate::types::state_in(&self.builder.factory.steep, ty) == Some(state)
+        {
+            self.unknown_contents(&ctx, receiver)
+        } else {
+            ty
+        };
+        self.fold_record(
+            ctx,
+            node,
+            receiver,
+            record,
+            method_name,
+            arguments,
+            ty,
+            private,
+        )
+    }
+
+    /// `HashMutation.missed`: `[]` under a literal key the record does not
+    /// hold answers what `default(key)` does, where that is narrower.
+    fn missed(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        receiver: &Tree,
+        record: TypeId,
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Option<Pair>> {
+        let [argument] = arguments else {
+            return Ok(None);
+        };
+        let key = self.first_operand(ctx, arguments)?;
+        let Some(key) = self.record_key(key)? else {
+            return Ok(None);
+        };
+        if self.fields(record).get(&key).is_some() {
+            return Ok(None);
+        }
+        let copy = crate::op_assignments::Copy {
+            tree: Box::new(crate::op_assignments::made(
+                "send",
+                vec![
+                    Child::Node(receiver.clone()),
+                    Child::Sym(b"default".to_vec()),
+                    Child::Node((*argument).clone()),
+                ],
+                node,
+            )),
+            shared: vec![(receiver, vec![0]), (argument, vec![2])],
+        };
+        let (default, _) = self.synthesize_made(ctx, copy, None)?;
+        if self.check_relation(ctx, default, ty)?.failure() {
+            return Ok(None);
+        }
+        self.typing.borrow_mut().add_typing(node, default);
+        Ok(Some((default, ctx.clone())))
+    }
+
+    /// `HashMutation.held_entry`: what the record holds under a literal key
+    /// it requires.
+    fn held_entry(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        record: TypeId,
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        if arguments.len() != 1 {
+            return Ok((ty, ctx));
+        }
+        let key = self.first_operand(&ctx, arguments)?;
+        let Some(key) = self.record_key(key)? else {
+            return Ok((ty, ctx));
+        };
+        match self.fields(record).get(&key) {
+            Some((entry, true)) => {
+                self.typing.borrow_mut().add_typing(node, entry);
+                Ok((entry, ctx))
+            }
+            _ => Ok((ty, ctx)),
+        }
+    }
+
+    /// `HashMutation.unknown_contents`: the hash an ivar is declared as,
+    /// without `nil`, or `Hash[untyped, untyped]`.
+    pub(crate) fn unknown_contents(&mut self, ctx: &Context, receiver: &Tree) -> TypeId {
+        if receiver.kind == "ivar" {
+            if let Some(name) = sym(receiver.children.first()) {
+                if let Some(declared) = ctx.env.declared_ivar(&name) {
+                    let steep = &mut self.builder.factory.steep;
+                    if steep.kind(declared) == steep.k.union {
+                        let members: Vec<TypeId> = steep
+                            .kids(declared)
+                            .iter()
+                            .copied()
+                            .filter(|&t| steep.kind(t) != steep.k.nil)
+                            .collect();
+                        return steep.union(&members);
+                    }
+                    return declared;
+                }
+            }
+        }
+        self.untyped_hash()
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -668,7 +814,19 @@ impl Construction<'_, '_> {
         }
     }
 
+    /// `HashMutation.refined` of a local: a record put back into the
+    /// state the local held (`rewrapped`).
     fn refine_local_to(&mut self, ctx: Context, name: &str, ty: TypeId) -> Context {
+        let steep = &mut self.builder.factory.steep;
+        let ty = match ctx.env.name(name) {
+            Some(current)
+                if crate::types::contents_state(steep, current)
+                    && steep.kind(ty) == steep.k.record =>
+            {
+                crate::types::with_contents(steep, current, ty)
+            }
+            _ => ty,
+        };
         crate::object_states::refine_local(ctx, name, ty, &mut self.builder.factory.steep)
     }
 

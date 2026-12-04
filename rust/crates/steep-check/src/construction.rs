@@ -1345,9 +1345,8 @@ impl Construction<'_, '_> {
     }
 
     /// `ObjectStates.state_in`: whether the type is, or holds, an object
-    /// state. The port has no `ObjectState` type yet; a record naming one is
-    /// skipped by the oracle.
-    fn state_in(&self, _ty: TypeId) -> bool {
-        false
+    /// state.
+    fn state_in(&self, ty: TypeId) -> bool {
+        crate::types::state_in(&self.builder.factory.steep, ty).is_some()
     }
 }

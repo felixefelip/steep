@@ -43,6 +43,10 @@ pub struct Kinds {
     pub finite_set: Symbol,
     /// `AnonymousClass`: atom the class it is a subclass of.
     pub anonymous_class: Symbol,
+    /// `ObjectState`: atom `<has contents>|<ivar names, comma separated>`;
+    /// kids its `back_type`, then its contents record where it has one,
+    /// then each ivar's value.
+    pub object_state: Symbol,
     pub tuple: Symbol,
     pub record: Symbol,
     pub field: Symbol,
@@ -94,6 +98,7 @@ impl Kinds {
             meta_class: s("MetaClass"),
             finite_set: s("FiniteSet"),
             anonymous_class: s("AnonymousClass"),
+            object_state: s("ObjectState"),
             tuple: s("Tuple"),
             record: s("Record"),
             field: s("Field"),
@@ -693,6 +698,50 @@ impl Substitution {
 /// way `raw_shape` reads a `Literal`.
 pub fn not_in_rbs_leaf(k: &Kinds, kind: Symbol) -> bool {
     kind == k.literal || kind == k.regexp_literal || kind == k.method_object || kind == k.meta_class
+}
+
+/// `ObjectStates.state_in`: the state a type is, or holds as a member of
+/// an intersection.
+pub fn state_in(steep: &Steep, ty: TypeId) -> Option<TypeId> {
+    let kind = steep.kind(ty);
+    if kind == steep.k.object_state {
+        return Some(ty);
+    }
+    if kind == steep.k.intersection {
+        return steep
+            .kids(ty)
+            .iter()
+            .copied()
+            .find(|&t| steep.kind(t) == steep.k.object_state);
+    }
+    None
+}
+
+/// `HashMutation.contents_state?`.
+pub fn contents_state(steep: &Steep, ty: TypeId) -> bool {
+    steep.kind(ty) == steep.k.object_state && steep.types.text(steep.atom(ty)).starts_with('1')
+}
+
+/// An `ObjectState`'s contents record, where it has one.
+pub fn state_contents(steep: &Steep, state: TypeId) -> Option<TypeId> {
+    contents_state(steep, state).then(|| steep.kids(state)[1])
+}
+
+/// `ObjectState#with_contents`.
+pub fn with_contents(steep: &mut Steep, state: TypeId, contents: TypeId) -> TypeId {
+    let atom = steep.types.text(steep.atom(state)).to_string();
+    let ivars = atom
+        .split_once('|')
+        .map_or("", |(_, ivars)| ivars)
+        .to_string();
+    let mut kids = steep.kids(state).to_vec();
+    if contents_state(steep, state) {
+        kids[1] = contents;
+    } else {
+        kids.insert(1, contents);
+    }
+    let k = steep.k.object_state;
+    steep.intern(k, &format!("1|{ivars}"), &kids)
 }
 
 #[cfg(test)]

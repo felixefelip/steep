@@ -11,7 +11,7 @@ use crate::contents::Arm;
 use crate::local_assignments::nodes;
 use crate::logic::LogicTyping;
 
-fn made(kind: &'static str, children: Vec<Child>, like: &Tree) -> Tree {
+pub(crate) fn made(kind: &'static str, children: Vec<Child>, like: &Tree) -> Tree {
     Tree {
         kind,
         children,
@@ -21,9 +21,9 @@ fn made(kind: &'static str, children: Vec<Child>, like: &Tree) -> Tree {
 
 /// The node children of a made node that Ruby shares with the original,
 /// each paired with the original it copies.
-struct Copy<'t> {
-    tree: Box<Tree>,
-    shared: Vec<(&'t Tree, Vec<usize>)>,
+pub(crate) struct Copy<'t> {
+    pub(crate) tree: Box<Tree>,
+    pub(crate) shared: Vec<(&'t Tree, Vec<usize>)>,
 }
 
 impl Copy<'_> {
@@ -41,7 +41,7 @@ impl Copy<'_> {
 
 impl Construction<'_, '_> {
     /// Types a made node whose shared children are typed as the originals.
-    fn synthesize_made(
+    pub(crate) fn synthesize_made(
         &mut self,
         ctx: &Context,
         copy: Copy<'_>,

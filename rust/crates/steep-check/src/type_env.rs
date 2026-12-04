@@ -334,6 +334,28 @@ impl TypeEnv {
         self.merged(BTreeMap::new(), BTreeMap::new(), updates)
     }
 
+    /// `TypeEnv#invalidate_self_pure_calls`: forgets every pure call made
+    /// on `self`.
+    pub fn invalidate_self_pure_calls(&self) -> TypeEnv {
+        let nodes: Vec<Rc<Tree>> = self
+            .pure_calls
+            .iter()
+            .filter(|call| {
+                matches!(call.node.kind, "send" | "csend")
+                    && call
+                        .node
+                        .node(0)
+                        .is_none_or(|receiver| receiver.kind == "self")
+            })
+            .map(|call| call.node.clone())
+            .collect();
+        if nodes.is_empty() {
+            return self.clone();
+        }
+        let invalidation = self.pure_node_invalidation(&nodes);
+        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+    }
+
     /// `TypeEnv#invalidate_pure_node`.
     pub fn invalidate_pure_node(&self, node: &Tree) -> TypeEnv {
         let mut invalidated = Vec::new();

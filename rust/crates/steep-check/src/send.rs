@@ -35,6 +35,20 @@ pub(crate) fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> 
         .collect()
 }
 
+/// `ObjectStates.initialize_call?` of an overload's decls.
+fn initializes(overload: &Overload) -> bool {
+    !overload.defs.is_empty()
+        && overload
+            .defs
+            .iter()
+            .all(|def| def.member_name.as_deref() == Some("initialize"))
+}
+
+/// What `dispatch_send` leaves: the call's type and constr, the receiver's
+/// type before and after `widen_receiver`, and the name a by-name send
+/// dispatched to.
+type Dispatched = (TypeId, Context, Option<TypeId>, Option<String>, TypeId);
+
 /// A call as `try_method_type` answers it.
 pub(crate) struct Call {
     kind: CallKind,
@@ -48,6 +62,8 @@ pub(crate) struct Call {
     deprecated: bool,
     /// `attr_method_backing_ivar(method_decls)`.
     backing_ivar: Option<String>,
+    /// `ObjectStates.initialize_call?`: every decl is an `initialize`.
+    initializes: bool,
     errors: Vec<(&'static str, *const Tree)>,
 }
 
@@ -114,7 +130,7 @@ impl Construction<'_, '_> {
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
-        let (ty, ctx, unwidened, dispatched) =
+        let (ty, ctx, unwidened, dispatched, receiver_type) =
             self.dispatch_send(ctx, node, send_node, block, hint)?;
         let all_arguments = arguments(send_node);
         let (method_name, arguments) = match &dispatched {
@@ -140,7 +156,7 @@ impl Construction<'_, '_> {
             }
             _ => (ty, ctx),
         };
-        let ctx = self.after_call(ctx, node, send_node.node(0), &arguments)?;
+        let ctx = self.after_call(ctx, node, send_node.node(0), receiver_type, &arguments)?;
         Ok((ty, ctx))
     }
 
@@ -152,7 +168,7 @@ impl Construction<'_, '_> {
         send_node: &Tree,
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
-    ) -> Res<(TypeId, Context, Option<TypeId>, Option<String>)> {
+    ) -> Res<Dispatched> {
         let receiver = send_node.node(0);
         let method_name = sym(send_node.children.get(1)).ok_or("method name")?;
         let arguments = arguments(send_node);
@@ -223,7 +239,7 @@ impl Construction<'_, '_> {
                 self.base_of(|k| k.any)
             };
             let (ty, ctx) = self.add_call(node, kind, false, &method_name, ty, ty, &[], constr);
-            return Ok((ty, ctx, unwidened, dispatched));
+            return Ok((ty, ctx, unwidened, dispatched, receiver_type));
         }
 
         let shape = self.calculate_interface(&constr, receiver_type, private)?;
@@ -258,7 +274,7 @@ impl Construction<'_, '_> {
                 )],
                 constr,
             );
-            return Ok((ty, ctx, unwidened, dispatched));
+            return Ok((ty, ctx, unwidened, dispatched, receiver_type));
         };
         let (ty, ctx) = self.type_send_interface(
             &constr,
@@ -271,7 +287,7 @@ impl Construction<'_, '_> {
             block,
             hint,
         )?;
-        Ok((ty, ctx, unwidened, dispatched))
+        Ok((ty, ctx, unwidened, dispatched, receiver_type))
     }
 
     /// `block_given?` narrowing: the method's block parameter is present
@@ -380,13 +396,25 @@ impl Construction<'_, '_> {
             // specialization handed it in (`CollectionMutation.entered_with?`).
             return Ok((receiver_type, ctx.clone()));
         }
-        if self.is_kind(receiver_type, |k| k.record) {
+        let contents = crate::types::state_contents(&self.builder.factory.steep, receiver_type);
+        if self.is_kind(receiver_type, |k| k.record) || contents.is_some() {
             if block {
                 return Err(format!(
                     "{UNSUPPORTED} `HashMutation.widen_receiver` with a block"
                 ));
             }
-            return self.widen_record(ctx, receiver, receiver_type, method_name, private);
+            let Some(record) = contents else {
+                return self.widen_record(ctx, receiver, receiver_type, method_name, private);
+            };
+            let (ty, ctx) = self.widen_record(ctx, receiver, record, method_name, private)?;
+            let hash = self.untyped_hash();
+            let keys = self.method_keys(&ctx, hash, method_name, private)?;
+            let writes = !keys.is_empty()
+                && keys
+                    .iter()
+                    .all(|key| crate::object_states::WRITES.contains(&key.as_str()));
+            let kept = ty == record || !writes;
+            return Ok((if kept { receiver_type } else { ty }, ctx));
         }
         let widened = self.widen_string(receiver_type);
         if widened == receiver_type {
@@ -757,6 +785,12 @@ impl Construction<'_, '_> {
                     call.return_type = stored;
                 }
             }
+            if block.is_none() && !call.initializes {
+                call.return_type = self.settled(call.return_type)?;
+            }
+            if let Some(built) = self.hash_built(&constr, node, &call)? {
+                call.return_type = built;
+            }
             if answered && self.collection_value(call.return_type) {
                 let mut typing = self.typing.borrow_mut();
                 typing.add_vouched(node, call.return_type);
@@ -1101,6 +1135,47 @@ impl Construction<'_, '_> {
             .check_relation(ctx, folded, bound)?
             .success()
             .then_some(folded))
+    }
+
+    /// `HashMutation.built`: a hash `Hash.new` builds, held by a local or an
+    /// ivar nothing else names, holds nothing yet. No constructor binding
+    /// is recorded, so no `initialize` the project writes for `Hash` runs.
+    fn hash_built(&mut self, ctx: &Context, node: &Tree, call: &Call) -> Res<Option<TypeId>> {
+        let send = if node.kind == "block" {
+            node.node(0)
+        } else {
+            Some(node)
+        };
+        let Some(send) = send else { return Ok(None) };
+        if send.kind != "send"
+            || sym(send.children.get(1)).as_deref() != Some("new")
+            || call.kind != CallKind::Typed
+            || !call.initializes
+        {
+            return Ok(None);
+        }
+        let receiver_type = match send.node(0) {
+            Some(receiver) => self.typing.borrow().type_of(receiver),
+            None => Some(ctx.self_type()),
+        };
+        let is_hash = receiver_type
+            .is_some_and(|t| self.is_kind(t, |k| k.singleton) && self.atom_text(t) == "::Hash");
+        if !is_hash || !self.held_value(ctx, node)? {
+            return Ok(None);
+        }
+        let steep = &self.builder.factory.steep;
+        if crate::types::state_in(steep, call.return_type).is_some()
+            || steep.kind(call.return_type) != steep.k.name_instance
+        {
+            return Ok(None);
+        }
+        let k = self.builder.factory.steep.k;
+        let empty = self.builder.factory.steep.intern(k.record, "", &[]);
+        Ok(Some(self.builder.factory.steep.intern(
+            k.object_state,
+            "1|",
+            &[call.return_type, empty],
+        )))
     }
 
     /// `KeyedMemo.stored`: `Hash#store` answers the value it stores.
@@ -1629,6 +1704,7 @@ impl Construction<'_, '_> {
                 decl_types: self.decl_types(overload),
                 deprecated: false,
                 backing_ivar: backing_ivar(overload),
+                initializes: initializes(overload),
                 errors: Vec::new(),
             },
             constr,
@@ -1696,6 +1772,7 @@ impl Construction<'_, '_> {
                 decl_types: self.decl_types(overload),
                 deprecated,
                 backing_ivar: backing_ivar(overload),
+                initializes: initializes(overload),
                 errors: Vec::new(),
             },
             ctx.clone(),
@@ -1837,6 +1914,7 @@ impl Construction<'_, '_> {
         let backing_ivar = backing_ivar(overload);
         let call = Call {
             backing_ivar,
+            initializes: initializes(overload),
             kind: if errors.is_empty() {
                 CallKind::Typed
             } else {
