@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use steep_rbs::definition::{Name, Res};
+use steep_syntax::builder::Map;
 use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
@@ -541,7 +542,7 @@ impl Construction<'_, '_> {
 
     /// `Inherited.runs?`: the class is created by this body, the one the
     /// project writes, under a superclass whose ancestry defines `inherited`
-    /// in the project. What the hook leaves is not checked yet.
+    /// in the project.
     fn inherited_runs(&mut self, body: &Context, super_node: Option<&Tree>) -> Res<bool> {
         let steep = &self.builder.factory.steep;
         if super_node.is_none_or(|node| node.kind != "const")
@@ -561,17 +562,21 @@ impl Construction<'_, '_> {
         else {
             return Ok(false);
         };
-        let runs = ancestors
+        Ok(ancestors
             .iter()
             .skip(1)
-            .any(|(name, _)| self.bindings.borrow().defines(name, "inherited", true));
-        if runs {
-            return Err(format!(
-                "{} `Inherited.body_exit` running the hook",
-                crate::construction::UNSUPPORTED
-            ));
-        }
-        Ok(false)
+            .any(|(name, _)| self.bindings.borrow().defines(name, "inherited", true)))
+    }
+
+    /// `Inherited.body_exit`'s hook run: the body starts with
+    /// `Superclass.send(:inherited, self)` checked. `left_by_hook` reads the
+    /// hook's exit from the specializations store, which is empty here, so
+    /// the class keeps what the call's check left in the env.
+    fn run_inherited_hook(&mut self, entered: &Context, super_node: &Tree) -> Res<Context> {
+        let hook = Box::new(inherited_hook_call(super_node));
+        let result = self.synthesize(entered, &hook, None, false);
+        self.typing.borrow_mut().keep(hook);
+        Ok(result?.1)
     }
 
     /// `ClassStates.left`: the outer env, holding the class states the body
@@ -646,11 +651,15 @@ impl Construction<'_, '_> {
             self.for_class(ctx, node, class_name.as_deref(), super_name.as_deref())?;
         let exit = self.with_bounds(&body, |this| {
             this.type_declared_name(&body, name_node);
-            let runs = this.inherited_runs(&body, node.node(1))?;
-            let entered = this.class_states_entered(&body, ctx, runs)?;
+            let super_node = node.node(1);
+            let runs = this.inherited_runs(&body, super_node)?;
+            let mut entered = this.class_states_entered(&body, ctx, runs)?;
+            if let (true, Some(super_node)) = (runs, super_node) {
+                entered = this.run_inherited_hook(&entered, super_node)?;
+            }
             let exit = match node.node(2) {
                 Some(statements) => Some(this.synthesize(&entered, statements, None, false)?.1),
-                None => None,
+                None => runs.then_some(entered),
             };
             if body.implement_name.is_some() && !namespace_module(node) {
                 this.validate_method_definitions(&body, node, &annots)?;
@@ -873,4 +882,34 @@ fn namespace_module(node: &Tree) -> bool {
         && nodes
             .iter()
             .all(|n| n.kind == "class" || n.kind == "module")
+}
+
+/// `Inherited.hook_call`: `Superclass.send(:inherited, self)`, written where
+/// the superclass is.
+fn inherited_hook_call(super_node: &Tree) -> Tree {
+    let range = super_node.loc.as_ref().and_then(|map| map.expression);
+    let leaf = |kind: &'static str, children: Vec<Child>| Tree {
+        kind,
+        children,
+        loc: Some(Map::new("", range, &[])),
+    };
+    Tree {
+        kind: "send",
+        children: vec![
+            Child::Node(super_node.clone()),
+            Child::Sym(b"send".to_vec()),
+            Child::Node(leaf("sym", vec![Child::Sym(b"inherited".to_vec())])),
+            Child::Node(leaf("self", vec![])),
+        ],
+        loc: Some(Map::new(
+            "Send",
+            range,
+            &[
+                ("dot", None),
+                ("selector", range),
+                ("begin", None),
+                ("end", None),
+            ],
+        )),
+    }
 }
