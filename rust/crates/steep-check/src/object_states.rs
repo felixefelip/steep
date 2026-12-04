@@ -186,14 +186,115 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: Context,
         node: &Tree,
+        receiver: Option<&Tree>,
         arguments: &[&Tree],
     ) -> Res<Context> {
+        let ctx = if self.reaches_self(&ctx, receiver, arguments) {
+            ctx
+        } else {
+            self.block_run_after(ctx, node)
+        };
         if self.typing.borrow().call_of(node).is_some() {
             self.followed(&ctx, node)?;
         }
         let ctx = self.named_by(ctx, node, arguments);
         let ctx = self.handed_back(ctx, arguments)?;
         self.answer_taken(ctx, node)
+    }
+
+    /// `on_self || ClassStates.hands_self?`: a call made on `self`, or one
+    /// handed it.
+    fn reaches_self(
+        &mut self,
+        ctx: &Context,
+        receiver: Option<&Tree>,
+        arguments: &[&Tree],
+    ) -> bool {
+        let self_type = ctx.self_type();
+        let on_self = match receiver {
+            None => true,
+            Some(r) if r.kind == "self" => true,
+            Some(r) if r.kind == "const" => {
+                let const_type = self.typing.borrow().type_of(r);
+                const_type.is_some_and(|t| self.builder.factory.steep.same(t, self_type))
+            }
+            Some(_) => false,
+        };
+        if on_self {
+            return true;
+        }
+        let typing = self.typing.borrow();
+        let steep = &self.builder.factory.steep;
+        let values = arguments.iter().flat_map(|argument| {
+            if argument.kind == "kwargs" {
+                crate::local_assignments::nodes(argument)
+                    .filter(|pair| pair.kind == "pair")
+                    .filter_map(|pair| pair.node(1))
+                    .collect::<Vec<_>>()
+            } else {
+                vec![*argument]
+            }
+        });
+        if steep.kind(self_type) == steep.k.singleton {
+            let name = steep.atom(self_type);
+            return values.into_iter().any(|value| {
+                typing.type_of(value).is_some_and(|t| {
+                    let t = if steep.kind(t) == steep.k.self_type {
+                        self_type
+                    } else {
+                        t
+                    };
+                    steep.kind(t) == steep.k.singleton && steep.atom(t) == name
+                })
+            });
+        }
+        values.into_iter().any(|value| {
+            typing
+                .type_of(value)
+                .is_some_and(|t| steep.kind(t) == steep.k.self_type)
+        })
+    }
+
+    /// `BlockRun.after`: a block run on another object leaves each ivar it
+    /// changes as it was or as one pass left it. Whether the method runs it
+    /// exactly once (`runs_once?`) reads the constructor binding registry, a
+    /// Phase 3 store, empty here.
+    fn block_run_after(&mut self, ctx: Context, node: &Tree) -> Context {
+        if !matches!(node.kind, "block" | "numblock" | "itblock") || node.node(2).is_none() {
+            return ctx;
+        }
+        let Some(left) = self.typing.borrow().block_exit_of(node) else {
+            return ctx;
+        };
+        let rebinds = {
+            let typing = self.typing.borrow();
+            typing.rebinds(node)
+                && typing
+                    .call_of(node)
+                    .is_some_and(|call| call.kind == crate::construction::CallKind::Typed)
+        };
+        if rebinds {
+            return ctx;
+        }
+        let entered = ctx.env.clone();
+        let nil = self.base_of(|k| k.nil);
+        let mut refined = Vec::new();
+        for (ivar, &after) in &left.ivars {
+            let before = entered.ivars.get(ivar).copied();
+            if before.is_some_and(|b| self.builder.factory.steep.same(b, after)) {
+                continue;
+            }
+            let before = before
+                .or_else(|| entered.declared_ivar(ivar))
+                .unwrap_or(nil);
+            let either = self.builder.factory.steep.union(&[before, after]);
+            refined.push((ivar.clone(), either));
+        }
+        if refined.is_empty() {
+            return ctx;
+        }
+        let env = ctx.env.refine_types(&[], &refined, &[]);
+        ctx.with_env(env)
     }
 
     /// `Constants.named_by`: `const_set` answers the object it was handed,

@@ -93,6 +93,10 @@ pub(crate) struct Layer {
     vouched: HashMap<Id, TypeId>,
     nominals: HashMap<Id, TypeId>,
     unwidened: HashMap<Id, Vec<(String, TypeId)>>,
+    /// `block_exits`: the env each block body left.
+    block_exits: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
+    /// The block calls whose method type gives the block a `self`.
+    rebinding: std::collections::HashSet<Id>,
 }
 
 /// `Typing`: each node's type, call and the errors reported, by node
@@ -176,6 +180,33 @@ impl Typing {
         below.vouched.extend(layer.vouched);
         below.nominals.extend(layer.nominals);
         below.unwidened.extend(layer.unwidened);
+        below.block_exits.extend(layer.block_exits);
+        below.rebinding.extend(layer.rebinding);
+    }
+
+    pub(crate) fn add_block_exit(&mut self, node: &Tree, env: Rc<crate::type_env::TypeEnv>) {
+        let id = self.original(node);
+        self.top().block_exits.insert(id, env);
+    }
+
+    pub(crate) fn block_exit_of(&self, node: &Tree) -> Option<Rc<crate::type_env::TypeEnv>> {
+        let id = self.resolved(node);
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.block_exits.get(&id).cloned())
+    }
+
+    pub(crate) fn add_rebinding(&mut self, node: &Tree) {
+        let id = self.original(node);
+        self.top().rebinding.insert(id);
+    }
+
+    pub(crate) fn rebinds(&self, node: &Tree) -> bool {
+        let id = self.resolved(node);
+        self.layers
+            .iter()
+            .any(|layer| layer.rebinding.contains(&id))
     }
 
     pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
@@ -808,6 +839,7 @@ impl Construction<'_, '_> {
             }
             "casgn" => self.synthesize_casgn(ctx, node),
             "block" => self.synthesize_block_call(ctx, node, hint),
+            "numblock" | "itblock" => self.synthesize_implicit_params_block(ctx, node, hint),
             "if" => self.synthesize_if(ctx, node, hint),
             "and" | "or" => self.synthesize_and_or(ctx, node, hint, condition),
             "return" => self.synthesize_return(ctx, node),
@@ -855,6 +887,20 @@ impl Construction<'_, '_> {
             "defined?" => self.synthesize_defined(ctx, node),
             "block_pass" => self.synthesize_block_pass(ctx, node, hint),
             "op_asgn" => self.synthesize_op_asgn(ctx, node, hint),
+            "yield" => self.synthesize_yield(ctx, node),
+            "super" => self.synthesize_super(ctx, node, hint),
+            "zsuper" => self.synthesize_zsuper(ctx, node, hint),
+            "splat" => {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnsupportedSyntax", node);
+                for child in crate::local_assignments::nodes(node) {
+                    self.synthesize(ctx, child, None, false)?;
+                }
+                let any = self.any();
+                self.typing.borrow_mut().add_typing(node, any);
+                Ok((any, ctx.clone()))
+            }
             "or_asgn" | "and_asgn" => self.synthesize_or_and_asgn(ctx, node, hint),
             "cvar" => {
                 let name = sym(node.children.first()).ok_or("cvar name")?;

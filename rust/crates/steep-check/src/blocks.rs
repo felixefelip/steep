@@ -519,9 +519,11 @@ impl Construction<'_, '_> {
         let Some(body) = body else {
             return Ok(self.base_of(|k| k.nil));
         };
-        let mut body_type = self
-            .synthesize(ctx, body, ctx.block_body_type.or(hint), false)?
-            .0;
+        let (mut body_type, after) =
+            self.synthesize(ctx, body, ctx.block_body_type.or(hint), false)?;
+        self.typing
+            .borrow_mut()
+            .add_block_exit(node, after.env.clone());
         if let Some(annotated) = ctx.block_body_type {
             if self.check_relation(ctx, body_type, annotated)?.failure() {
                 self.typing
@@ -672,6 +674,9 @@ impl Construction<'_, '_> {
             method_block.function.params.as_ref(),
         )?;
         let pairs = self.zip_block_params(&params, method_block.function.params.as_ref(), None)?;
+        if method_block.self_type.is_some() {
+            self.typing.borrow_mut().add_rebinding(block.node);
+        }
         let mut block_constr = self.for_block(
             ctx,
             block,
@@ -1315,6 +1320,14 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         let send = node.node(0).ok_or("block call")?;
         let params = node.node(1).ok_or("block params")?;
+        if send.kind == "lambda" {
+            let block = BlockCall {
+                node,
+                params,
+                body: node.node(2),
+            };
+            return self.type_lambda(ctx, &block, hint);
+        }
         if send.kind != "send" && send.kind != "csend" {
             return Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind));
         }
@@ -1328,6 +1341,56 @@ impl Construction<'_, '_> {
             body: node.node(2),
         };
         self.type_send_with(ctx, node, send, Some(block), hint)
+    }
+
+    /// `:numblock` and `:itblock`: a block call with the parameters its
+    /// body names (`_1`…, `it`).
+    pub(crate) fn synthesize_implicit_params_block(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let send = node.node(0).ok_or("block call")?;
+        let made = |kind: &'static str, name: String| Tree {
+            kind,
+            children: vec![Child::Sym(name.into_bytes())],
+            loc: None,
+        };
+        let args: Vec<Child> = if node.kind == "itblock" {
+            vec![Child::Node(made("procarg0", "it".to_string()))]
+        } else {
+            let count: usize = match node.children.get(1) {
+                Some(Child::Int(count)) => count.parse().map_err(|_| "numblock count")?,
+                _ => return Err("numblock count".to_string()),
+            };
+            if count == 1 {
+                vec![Child::Node(made("procarg0", "_1".to_string()))]
+            } else {
+                (1..=count)
+                    .map(|i| Child::Node(made("arg", format!("_{i}"))))
+                    .collect()
+            }
+        };
+        let params = Box::new(Tree {
+            kind: "args",
+            children: args,
+            loc: None,
+        });
+        let block = BlockCall {
+            node,
+            params: &params,
+            body: node.node(2),
+        };
+        let result = if send.kind == "lambda" {
+            self.type_lambda(ctx, &block, hint)
+        } else if send.kind == "send" || send.kind == "csend" {
+            self.type_send_with(ctx, node, send, Some(block), hint)
+        } else {
+            Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind))
+        };
+        self.typing.borrow_mut().keep(params);
+        result
     }
 }
 
