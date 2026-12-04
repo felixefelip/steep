@@ -38,7 +38,8 @@ require "steep"
 require_relative "env_canon"
 
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
-          def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym].to_set.freeze
+          def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym
+          case when while until while_post until_post rescue resbody ensure].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name, setters, splats,
 # block passes and argument forwarding.
@@ -61,6 +62,11 @@ class ConstructionWriter < EnvCanon::Writer
   def covered?(node)
     return false unless KINDS.include?(node.type)
     return false if node.type == :procarg0 && node.children.size > 1
+    if node.type == :resbody
+      classes, assignment, body = node.children
+      return false if assignment && assignment.type != :lvasgn
+      return [*classes&.children, body].compact.all? { covered?(_1) }
+    end
     if node.type == :block
       receiver, name = node.children[0].children
       return false if name == :new && receiver&.type == :const && receiver.children[1] == :Hash
@@ -319,6 +325,7 @@ WRITER = ConstructionWriter.new(OUT)
 CURRENT = [nil]
 RECORDING = [false]
 FRESH_AT_START = [0]
+CASE_VARIABLES = [0]
 TIME = [0.0]
 OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
 Steep::TypeConstruction.prepend(Module.new do
@@ -332,6 +339,7 @@ Steep::TypeConstruction.prepend(Module.new do
     checker.instance_variable_set(:@cache, Steep::Subtyping::Cache.new)
     errors_before = typing.errors.size
     FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
+    CASE_VARIABLES[0] = 0
     WRITER.take_facts(self, node)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     pair = super
@@ -340,6 +348,16 @@ Steep::TypeConstruction.prepend(Module.new do
     pair
   ensure
     RECORDING[0] = false if errors_before
+  end
+end)
+
+# `CaseWhen` names the local it holds the subject in at random: a record
+# numbers them from each call's start instead, as its replay does.
+SecureRandom.singleton_class.prepend(Module.new do
+  def alphanumeric(length = nil, **)
+    return super unless RECORDING[0]
+
+    format("%05d", CASE_VARIABLES[0] += 1)
   end
 end)
 

@@ -337,13 +337,7 @@ impl Construction<'_, '_> {
                 loc: None,
             });
         }
-        let pins: Vec<(String, (TypeId, Option<TypeId>))> = env
-            .locals
-            .iter()
-            .filter(|(_, (_, enforced))| enforced.is_none())
-            .map(|(name, &(ty, _))| (name.clone(), (ty, Some(ty))))
-            .collect();
-        env = env.merge_locals(&pins);
+        env = env.pin_locals();
         let params: Vec<(String, (TypeId, Option<TypeId>))> = param_types
             .iter()
             .map(|(name, ty)| (name.to_string(), (*ty, None)))
@@ -911,9 +905,19 @@ impl Construction<'_, '_> {
         let Some(body) = block.body else {
             return Ok(ctx.clone());
         };
-        let shadowed = block_parameter_names(block.params);
+        self.widen_changed_in_node(ctx, body, &block_parameter_names(block.params))
+    }
+
+    /// `AssignedLiterals.widen_changed_in` of a loop or a block body, but
+    /// what the parameters in `shadowed` rebind.
+    pub(crate) fn widen_changed_in_node(
+        &mut self,
+        ctx: &Context,
+        body: &Tree,
+        shadowed: &[String],
+    ) -> Res<Context> {
         let mut calls = Vec::new();
-        each_variable_call(body, &shadowed, false, &mut calls);
+        each_variable_call(body, shadowed, false, &mut calls);
         for (receiver, method_name, given_block) in &calls {
             let Some(name) = sym(receiver.children.first()) else {
                 continue;
@@ -934,7 +938,7 @@ impl Construction<'_, '_> {
             }
         }
         let mut names = Vec::new();
-        assigned_names(body, &shadowed, &mut names);
+        assigned_names(body, shadowed, &mut names);
         let mut unwidened = Vec::new();
         for name in names {
             let Some(ty) = ctx.env.name(&name) else {

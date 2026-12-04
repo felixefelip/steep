@@ -88,6 +88,7 @@ pub(crate) struct Layer {
     types: HashMap<Id, TypeId>,
     calls: HashMap<Id, CallRecord>,
     errors: Vec<(&'static str, Option<Id>)>,
+    dead_clauses: std::collections::HashSet<Id>,
 }
 
 /// `Typing`: each node's type, call and the errors reported, by node
@@ -118,6 +119,13 @@ pub struct Typing {
     pub logic_made: Vec<TypeId>,
     /// The interpreter's map from a copied node's children to the originals.
     shared: RefCell<HashMap<Id, Id>>,
+    /// The nodes the construction made, kept so that no other node takes
+    /// the identity one of them was typed under. Boxed: a root moved out of
+    /// its box would free the address it was typed at.
+    #[allow(clippy::vec_box)]
+    made: Vec<Box<Tree>>,
+    /// How many `case` subjects `CaseWhen` named a local for.
+    case_variables: usize,
 }
 
 impl Default for Typing {
@@ -134,6 +142,8 @@ impl Default for Typing {
             logic_envs: HashMap::new(),
             logic_made: Vec::new(),
             shared: RefCell::new(HashMap::new()),
+            made: Vec::new(),
+            case_variables: 0,
         }
     }
 }
@@ -157,6 +167,7 @@ impl Typing {
         below.types.extend(layer.types);
         below.calls.extend(layer.calls);
         below.errors.extend(layer.errors);
+        below.dead_clauses.extend(layer.dead_clauses);
     }
 
     pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
@@ -244,12 +255,37 @@ impl Typing {
         self.layers.last_mut().expect("a typing layer")
     }
 
+    /// The node a copy's part stands for, as `node.updated` shares it.
+    fn original(&mut self, node: &Tree) -> Id {
+        let id = node as Id;
+        self.shared.get_mut().get(&id).copied().unwrap_or(id)
+    }
+
     pub(crate) fn add_typing(&mut self, node: &Tree, ty: TypeId) {
-        self.top().types.insert(node as Id, ty);
+        let id = self.original(node);
+        self.top().types.insert(id, ty);
     }
 
     pub(crate) fn add_call(&mut self, node: &Tree, call: CallRecord) {
-        self.top().calls.insert(node as Id, call);
+        let id = self.original(node);
+        self.top().calls.insert(id, call);
+    }
+
+    /// `add_dead_clause`.
+    pub(crate) fn add_dead_clause(&mut self, node: &Tree) {
+        self.top().dead_clauses.insert(node as Id);
+    }
+
+    /// Keeps a node the construction made, once it is done with it.
+    pub(crate) fn keep(&mut self, node: Box<Tree>) {
+        self.made.push(node);
+    }
+
+    /// `"__case_when:#{SecureRandom.alphanumeric(5)}__"`, numbered from the
+    /// replay's start as the oracle numbers it.
+    pub(crate) fn case_variable(&mut self) -> String {
+        self.case_variables += 1;
+        format!("__case_when:{:05}__", self.case_variables)
     }
 
     /// The errors a layer `take_child` removed reported.
@@ -262,7 +298,8 @@ impl Typing {
     }
 
     pub fn add_error(&mut self, class: &'static str, node: &Tree) {
-        self.top().errors.push((class, Some(node as Id)));
+        let id = self.original(node);
+        self.top().errors.push((class, Some(id)));
     }
 
     /// Every error reported, outermost layer first.
@@ -684,6 +721,12 @@ impl Construction<'_, '_> {
                 let bot = self.base_of(|k| k.bot);
                 Ok(self.add_typing(node, bot, ctx.clone()))
             }
+            "case" => self.synthesize_case(ctx, node, hint, condition),
+            "while" | "until" => self.synthesize_while(ctx, node, hint),
+            "while_post" | "until_post" => self.synthesize_while_post(ctx, node, hint),
+            "rescue" => self.synthesize_rescue(ctx, node, hint),
+            "resbody" => self.synthesize_resbody(ctx, node, hint),
+            "ensure" => self.synthesize_ensure(ctx, node),
             "procarg0" => self.synthesize_procarg0(ctx, node),
             "def" => self.synthesize_def(ctx, node, hint),
             "defs" => self.synthesize_defs(ctx, node, hint),

@@ -75,6 +75,21 @@ pub trait LogicTyping {
         }
     }
 
+    /// Lets `copy` and its children answer as `original` and its children
+    /// do.
+    fn share(&self, original: &Tree, copy: &Tree) {
+        let target = self.identity(original);
+        self.shared()
+            .borrow_mut()
+            .insert(copy as *const Tree, target);
+        self.share_children(original, copy);
+    }
+
+    fn unshare(&self, copy: &Tree) {
+        self.shared().borrow_mut().remove(&(copy as *const Tree));
+        self.unshare_children(copy);
+    }
+
     fn unshare_children(&self, copy: &Tree) {
         let mut shared = self.shared().borrow_mut();
         let mut stack: Vec<&Tree> = vec![copy];

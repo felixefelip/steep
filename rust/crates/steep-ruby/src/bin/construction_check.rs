@@ -418,7 +418,9 @@ fn replay(
         }
     }
     for (class, node) in &typing.errors() {
-        let at = node.map_or("-".to_string(), |n| index[&n].to_string());
+        let at = node
+            .and_then(|n| index.get(&n))
+            .map_or("-".to_string(), |i| i.to_string());
         out.push_str(&format!("W {class} {at}\n"));
     }
     let mut written = 0;
