@@ -9,6 +9,9 @@
 # type: `{Class|name=begin-end,…}`, the map's class below `Parser::Source::Map`
 # and every component that is set, by name, in character offsets.
 #
+# With LEGACY=1 it parses as the fork's project indexes do instead:
+# `Parser::Ruby33` with the default builder, every error fatal.
+#
 # usage: ruby ruby_trees.rb <listing> <out.tsv> [passes]
 #   listing: one path per line
 #   DUMP=<path>  also prints that one file's tree
@@ -22,7 +25,14 @@ OUT = File.open(ARGV[1], "w")
 PASSES = Integer(ARGV[2] || "1")
 parse = lambda do |path, source|
   buffer = ::Parser::Source::Buffer.new(path, 1, source: source)
-  Steep::Source.new_parser.parse(buffer)
+  if ENV["LEGACY"] == "1"
+    parser = ::Parser::Ruby33.new
+    parser.diagnostics.all_errors_are_fatal = true
+    parser.diagnostics.ignore_warnings = true
+    parser.parse(buffer)
+  else
+    Steep::Source.new_parser.parse(buffer)
+  end
 end
 sources = paths.map { [_1, File.read(_1)] }
 sources.each do |path, source|

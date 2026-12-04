@@ -3,6 +3,7 @@
 //!
 //! usage: trees_check <trees.tsv> [passes] [path to print]
 //!   LOCATIONS=1  with each node's source map, as `LOCATIONS=1 ruby_trees.rb`
+//!   LEGACY=1     as the default builder writes the tree (`steep_syntax::legacy`)
 
 use std::collections::HashMap;
 use std::fs;
@@ -13,6 +14,7 @@ fn main() {
     let passes: usize = args.get(2).map(|p| p.parse().expect("passes")).unwrap_or(1);
     let print = args.get(3).cloned();
     let locations = std::env::var("LOCATIONS").as_deref() == Ok("1");
+    let legacy = std::env::var("LEGACY").as_deref() == Ok("1");
     let oracle = fs::read_to_string(&args[1]).expect("trees oracle");
     let expected: Vec<(String, String)> = oracle
         .lines()
@@ -33,6 +35,10 @@ fn main() {
             Ok(tree) => {
                 let mut text = Vec::new();
                 let chars = locations.then(|| steep_syntax::tree::char_offsets(source));
+                let tree = match tree {
+                    Some(tree) if legacy => Some(steep_syntax::legacy::legacy(&tree)),
+                    tree => tree,
+                };
                 match tree {
                     Some(tree) => tree.render_with(&mut text, chars.as_deref()),
                     None => text.extend_from_slice(b"nil"),

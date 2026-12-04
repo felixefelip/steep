@@ -4,6 +4,7 @@
 
 pub mod builder;
 pub mod compile;
+pub mod legacy;
 pub mod tree;
 
 use ruby_prism::{parse_with_options, Options, Version};
