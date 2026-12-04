@@ -123,6 +123,22 @@ impl Construction<'_, '_> {
                     key_types.push(key_type);
                     value_types.push(value_type);
                 }
+                "kwsplat" => {
+                    let any = self.base_of(|k| k.any);
+                    let k = self.builder.factory.steep.k.name_instance;
+                    let hint_hash = self.builder.factory.steep.intern(
+                        k,
+                        "::Hash",
+                        &[key_hint.unwrap_or(any), value_hint.unwrap_or(any)],
+                    );
+                    let value = element.node(0).ok_or("a splat's value")?;
+                    let (ty, _) = self.synthesize(&constr, value, Some(hint_hash), false)?;
+                    self.typing.borrow_mut().add_typing(element, ty);
+                    if let Some((key, value)) = self.hash_splat_key_value(ty) {
+                        key_types.push(key);
+                        value_types.push(value);
+                    }
+                }
                 _ => return Err(format!("{UNSUPPORTED} `{}`", element.kind)),
             }
         }
@@ -141,6 +157,30 @@ impl Construction<'_, '_> {
         let hash = steep.intern(steep.k.name_instance, "::Hash", &[key, value]);
         self.typing.borrow_mut().add_typing(node, hash);
         Ok((hash, constr))
+    }
+
+    /// `HashSplat.key_value`: what `**value` adds to a hash's keys and
+    /// values.
+    fn hash_splat_key_value(&mut self, ty: TypeId) -> Option<(TypeId, TypeId)> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) == steep.k.name_instance && steep.types.text(steep.atom(ty)) == "::Hash" {
+            let args = steep.kids(ty);
+            return Some((args[0], args[1]));
+        }
+        if steep.kind(ty) != steep.k.record {
+            return None;
+        }
+        let fields = steep.kids(ty).to_vec();
+        let mut keys = Vec::new();
+        let mut values = Vec::new();
+        for field in fields {
+            let atom = self.atom_text(field);
+            let k = self.builder.factory.steep.k.literal;
+            keys.push(self.builder.factory.steep.intern(k, &atom, &[]));
+            values.push(self.builder.factory.steep.kids(field)[0]);
+        }
+        let steep = &mut self.builder.factory.steep;
+        Some((steep.union(&keys), steep.union(&values)))
     }
 
     /// `type_hash_record`: the hash as the record it writes, every key a

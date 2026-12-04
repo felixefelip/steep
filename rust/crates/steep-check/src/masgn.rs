@@ -103,14 +103,33 @@ impl Construction<'_, '_> {
 
     /// `try_tuple_type!`: an array literal as a tuple where the hint allows
     /// one.
-    fn try_tuple_type_of(&mut self, ctx: &Context, node: &Tree, hint: Option<TypeId>) -> Res<Pair> {
-        if node.kind == "array" && hint.is_none_or(|h| self.is_kind(h, |k| k.tuple)) {
-            self.typing.borrow_mut().new_child();
-            let result = self.try_tuple_type(ctx, node, hint);
-            let layer = self.typing.borrow_mut().take_child();
-            let pair = result?;
-            self.typing.borrow_mut().merge(layer);
-            return Ok(pair);
+    pub(crate) fn try_tuple_type_of(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        if node.kind == "array" {
+            if let [Child::Node(splat)] = node.children.as_slice() {
+                if splat.kind == "splat" {
+                    let value = splat.node(0).ok_or("a splat's value")?;
+                    let (ty, constr) = self.try_tuple_type_of(ctx, value, hint)?;
+                    let any = self.base_of(|k| k.any);
+                    let mut typing = self.typing.borrow_mut();
+                    typing.add_typing(splat, any);
+                    typing.add_typing(node, ty);
+                    return Ok((ty, constr));
+                }
+            }
+            if hint.is_none_or(|h| self.is_kind(h, |k| k.tuple)) {
+                self.typing.borrow_mut().new_child();
+                let result = self.try_tuple_type(ctx, node, hint);
+                let layer = self.typing.borrow_mut().take_child();
+                if let Some(pair) = result? {
+                    self.typing.borrow_mut().merge(layer);
+                    return Ok(pair);
+                }
+            }
         }
         self.synthesize(ctx, node, hint, false)
     }

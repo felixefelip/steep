@@ -519,9 +519,11 @@ impl Construction<'_, '_> {
         let Some(body) = body else {
             return Ok(self.base_of(|k| k.nil));
         };
-        let mut body_type = self
-            .synthesize(ctx, body, ctx.block_body_type.or(hint), false)?
-            .0;
+        let (mut body_type, after) =
+            self.synthesize(ctx, body, ctx.block_body_type.or(hint), false)?;
+        self.typing
+            .borrow_mut()
+            .add_block_exit(node, after.env.clone());
         if let Some(annotated) = ctx.block_body_type {
             if self.check_relation(ctx, body_type, annotated)?.failure() {
                 self.typing
@@ -672,6 +674,9 @@ impl Construction<'_, '_> {
             method_block.function.params.as_ref(),
         )?;
         let pairs = self.zip_block_params(&params, method_block.function.params.as_ref(), None)?;
+        if method_block.self_type.is_some() {
+            self.typing.borrow_mut().add_rebinding(block.node);
+        }
         let mut block_constr = self.for_block(
             ctx,
             block,

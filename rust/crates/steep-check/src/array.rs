@@ -5,7 +5,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::logic::{function_of, params_optional, return_of};
 
 type Id = *const Tree;
@@ -119,10 +119,6 @@ impl Construction<'_, '_> {
             self.typing.borrow_mut().add_typing(node, ty);
             return Ok((ty, ctx.clone()));
         }
-        if children.iter().any(|c| c.kind == "splat") {
-            return Err(format!("{UNSUPPORTED} `splat` in an array"));
-        }
-
         if let Some(hint) = hint {
             let mut tuples = self.select_flatten_types(hint, |c, t| c.is_kind(t, |k| k.tuple))?;
             if tuples.is_empty() {
@@ -136,7 +132,7 @@ impl Construction<'_, '_> {
                 self.typing.borrow_mut().new_child();
                 let result = self.try_tuple_type(ctx, node, Some(tuple));
                 let layer = self.typing.borrow_mut().take_child();
-                let pair = result?;
+                let Some(pair) = result? else { continue };
                 if self.check_relation(&pair.1, pair.0, tuple)?.success() {
                     self.typing.borrow_mut().merge(layer);
                     return Ok(pair);
@@ -165,13 +161,14 @@ impl Construction<'_, '_> {
         self.try_array_type(ctx, node, None)
     }
 
-    /// `try_tuple_type` of an array with no splat.
+    /// `try_tuple_type`: `None` where a splat spreads a value whose `to_a`
+    /// is not a tuple.
     pub(crate) fn try_tuple_type(
         &mut self,
         ctx: &Context,
         node: &Tree,
         hint: Option<TypeId>,
-    ) -> Res<Pair> {
+    ) -> Res<Option<Pair>> {
         let hints: Vec<TypeId> = hint
             .map(|h| self.builder.factory.steep.kids(h).to_vec())
             .unwrap_or_default();
@@ -179,7 +176,18 @@ impl Construction<'_, '_> {
         let mut types = Vec::new();
         for (index, child) in elements(node).into_iter().enumerate() {
             if child.kind == "splat" {
-                return Err(format!("{UNSUPPORTED} `splat` in an array"));
+                let value = child.node(0).ok_or("a splat's value")?;
+                let (ty, next) = self.synthesize(&constr, value, None, false)?;
+                constr = next;
+                self.typing.borrow_mut().add_typing(child, ty);
+                match self.try_convert(&constr, ty, "to_a")? {
+                    Some(converted) if self.is_kind(converted, |k| k.tuple) => {
+                        types.extend(self.builder.factory.steep.kids(converted).to_vec());
+                    }
+                    Some(_) => return Ok(None),
+                    None => types.push(ty),
+                }
+                continue;
             }
             let (ty, next) = self.synthesize(&constr, child, hints.get(index).copied(), false)?;
             constr = next;
@@ -188,15 +196,42 @@ impl Construction<'_, '_> {
         let k = self.builder.factory.steep.k.tuple;
         let tuple = self.builder.factory.steep.intern(k, "", &types);
         self.typing.borrow_mut().add_typing(node, tuple);
-        Ok((tuple, constr))
+        Ok(Some((tuple, constr)))
     }
 
-    /// `try_array_type` of an array with no splat.
+    /// `try_array_type`.
     fn try_array_type(&mut self, ctx: &Context, node: &Tree, hint: Option<TypeId>) -> Res<Pair> {
         let element_hint = hint.and_then(|h| self.builder.factory.steep.kids(h).first().copied());
         let mut constr = ctx.clone();
         let mut types = Vec::new();
         for child in elements(node) {
+            if child.kind == "splat" {
+                let value = child.node(0).ok_or("a splat's value")?;
+                let (ty, next) = self.synthesize(&constr, value, hint, false)?;
+                constr = next;
+                let ty = self.try_convert(&constr, ty, "to_a")?.unwrap_or(ty);
+                if Self::is_array_instance(self, ty) {
+                    types.push(self.builder.factory.steep.kids(ty)[0]);
+                } else if self.is_kind(ty, |k| k.tuple) {
+                    types.extend(self.builder.factory.steep.kids(ty).to_vec());
+                } else {
+                    let expanded = self.builder.factory.deep_expand_alias(ty)?.unwrap_or(ty);
+                    let mut members = Vec::new();
+                    crate::blocks::flatten_union(
+                        &self.builder.factory.steep,
+                        expanded,
+                        &mut members,
+                    );
+                    for member in members {
+                        if Self::is_array_instance(self, member) {
+                            types.extend(self.builder.factory.steep.kids(member).to_vec());
+                        } else {
+                            types.push(member);
+                        }
+                    }
+                }
+                continue;
+            }
             let (ty, next) = self.synthesize(&constr, child, element_hint, false)?;
             constr = next;
             types.push(ty);

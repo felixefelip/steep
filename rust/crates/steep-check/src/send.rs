@@ -133,7 +133,7 @@ impl Construction<'_, '_> {
             }
             _ => (ty, ctx),
         };
-        let ctx = self.after_call(ctx, node, &arguments)?;
+        let ctx = self.after_call(ctx, node, send_node, &arguments)?;
         Ok((ty, ctx))
     }
 
@@ -1630,7 +1630,7 @@ impl Construction<'_, '_> {
         let mut errors: Vec<(&'static str, *const Tree)> = Vec::new();
         let mut constr = match method_type.function.params.clone() {
             Some(params) => {
-                self.type_check_args(ctx, node, &params, arguments, constraints, &mut errors)?
+                self.type_check_send_args(ctx, node, &params, arguments, constraints, &mut errors)?
             }
             None => self.type_check_untyped_args(ctx, arguments)?,
         };
@@ -1794,147 +1794,6 @@ impl Construction<'_, '_> {
             };
         }
         Ok(ctx)
-    }
-
-    /// `type_check_args` over `SendArgs#each`, for positional arguments and
-    /// keyword parameters the call leaves out.
-    fn type_check_args(
-        &mut self,
-        ctx: &Context,
-        node: &Tree,
-        params: &Params,
-        arguments: &[&Tree],
-        constraints: &Rc<RefCell<Constraints>>,
-        errors: &mut Vec<(&'static str, *const Tree)>,
-    ) -> Res<Context> {
-        let mut constr = ctx.clone();
-        let mut arity: Vec<(&'static str, *const Tree)> = Vec::new();
-        let positional = positional_args(arguments, params);
-        let mut index = 0;
-        for arg in positional {
-            match params.positionals.get(index).copied() {
-                Some((pos, ty)) => {
-                    if pos != Pos::Rest {
-                        index += 1;
-                    }
-                    constr = self.type_check_argument(&constr, arg, ty, constraints, errors)?;
-                }
-                None => {
-                    constr = self.synthesize(&constr, arg, None, false)?.1;
-                    if arg.kind == "kwargs" {
-                        for pair in arg.children.iter().filter_map(|c| match c {
-                            Child::Node(t) if t.kind == "pair" => Some(t),
-                            _ => None,
-                        }) {
-                            arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
-                        }
-                    } else {
-                        arity.push(("Ruby::UnexpectedPositionalArgument", arg as *const Tree));
-                    }
-                }
-            }
-        }
-        if let Some(&(Pos::Required, _)) = params.positionals.get(index) {
-            arity.push(("Ruby::InsufficientPositionalArguments", node as *const Tree));
-        }
-        let keywords = &params.keywords;
-        let takes_keywords = !keywords.requireds.is_empty()
-            || !keywords.optionals.is_empty()
-            || keywords.rest.is_some();
-        let kwarg_nodes: Vec<&Tree> = if takes_keywords {
-            arguments
-                .iter()
-                .find(|a| a.kind == "kwargs")
-                .map(|kwargs| {
-                    kwargs
-                        .children
-                        .iter()
-                        .filter_map(|c| match c {
-                            Child::Node(t) => Some(t),
-                            _ => None,
-                        })
-                        .collect()
-                })
-                .unwrap_or_default()
-        } else {
-            Vec::new()
-        };
-        let mut consumed: Vec<String> = Vec::new();
-        for pair in kwarg_nodes {
-            if pair.kind != "pair" {
-                return Err(format!("{UNSUPPORTED} `{}`", pair.kind));
-            }
-            let key_node = pair.node(0).ok_or("keyword")?;
-            let value_node = pair.node(1).ok_or("keyword value")?;
-            if key_node.kind != "sym" {
-                if !keywords.requireds.is_empty()
-                    || !keywords.optionals.is_empty()
-                    || keywords.rest.is_some()
-                {
-                    return Err(format!("{UNSUPPORTED} `non-symbol keyword`"));
-                }
-                arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
-                constr = self.synthesize(&constr, key_node, None, false)?.1;
-                constr = self.synthesize(&constr, value_node, None, false)?.1;
-                continue;
-            }
-            let key = sym(key_node.children.first()).ok_or("keyword name")?;
-            let steep = &self.builder.factory.steep;
-            let declared = keywords
-                .requireds
-                .iter()
-                .chain(&keywords.optionals)
-                .find(|(name, _)| steep.types.text(*name) == key)
-                .map(|&(_, t)| t);
-            let (key_type, value_type) = match (declared, keywords.rest) {
-                (Some(t), _) => {
-                    let atom = format!("y:{}", crate::literal::escape(key.as_bytes()));
-                    let k = self.builder.factory.steep.k.literal;
-                    (self.builder.factory.steep.intern(k, &atom, &[]), t)
-                }
-                (None, Some(rest)) => (self.instance("::Symbol"), rest),
-                (None, None) => {
-                    arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
-                    constr = self.synthesize(&constr, key_node, None, false)?.1;
-                    constr = self.synthesize(&constr, value_node, None, false)?.1;
-                    continue;
-                }
-            };
-            consumed.push(key);
-            constr = self.type_check_argument(&constr, key_node, key_type, constraints, errors)?;
-            constr =
-                self.type_check_argument(&constr, value_node, value_type, constraints, errors)?;
-        }
-        let steep = &self.builder.factory.steep;
-        let missing = keywords
-            .requireds
-            .iter()
-            .any(|(name, _)| !consumed.iter().any(|c| c == steep.types.text(*name)));
-        if missing {
-            arity.push(("Ruby::InsufficientKeywordArguments", node as *const Tree));
-        }
-        errors.extend(arity);
-        Ok(constr)
-    }
-
-    /// `type_check_argument`: the argument synthesized with the parameter's
-    /// type as its hint, and checked against it.
-    fn type_check_argument(
-        &mut self,
-        ctx: &Context,
-        node: &Tree,
-        ty: TypeId,
-        constraints: &Rc<RefCell<Constraints>>,
-        errors: &mut Vec<(&'static str, *const Tree)>,
-    ) -> Res<Context> {
-        let (arg_type, constr) = self.synthesize(ctx, node, Some(ty), false)?;
-        if self
-            .check_relation_with(ctx, arg_type, ty, constraints)?
-            .failure()
-        {
-            errors.push(("Ruby::ArgumentTypeMismatch", node as *const Tree));
-        }
-        Ok(constr)
     }
 }
 
