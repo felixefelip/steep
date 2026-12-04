@@ -118,6 +118,7 @@ impl Records<'_, '_> {
                         return_type: self.ty(f[2]),
                         ty,
                         receiver_type,
+                        reach: None,
                     });
                 }
                 "S" => env.refined_self = Some(self.ty(f[1])),

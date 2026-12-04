@@ -213,10 +213,20 @@ impl Construction<'_, '_> {
         };
         let on_self = self.on_self(&ctx, receiver, frame_reader);
         let ctx = self.class_call_moved(ctx, node, reaches_self, on_self)?;
-        if self.typing.borrow().call_of(node).is_some() {
-            self.followed(&ctx, node)?;
-        }
+        let handed = self.handed_classes(&ctx, arguments);
+        let ctx = self.class_states_moved(ctx, node, receiver_type, &handed)?;
+        let ctx = self.class_states_after_call(ctx);
+        let call = self
+            .typing
+            .borrow()
+            .call_of(node)
+            .map(|call| call.return_type);
+        let answer = match call {
+            Some(return_type) if self.followed(&ctx, node)? => Some(return_type),
+            _ => None,
+        };
         let ctx = self.named_by(ctx, node, arguments);
+        let ctx = self.handed_on(ctx, arguments, answer)?;
         let ctx = self.handed_back(ctx, arguments)?;
         self.answer_taken(ctx, node)
     }
@@ -814,4 +824,81 @@ pub(crate) fn refine_local(
         .invalidate_pure_node(&lvar)
         .refine_types(&[(name.to_string(), ty)], &[], &[]);
     ctx.with_env(env)
+}
+
+/// Whether `ty` holds an object state, at any depth `Aliases.each_labeled`
+/// walks.
+fn holds_any_state(steep: &crate::types::Steep, ty: TypeId) -> bool {
+    let kind = steep.kind(ty);
+    if kind == steep.k.object_state {
+        return true;
+    }
+    (kind == steep.k.union || kind == steep.k.intersection || kind == steep.k.tuple)
+        && steep
+            .kids(ty)
+            .iter()
+            .any(|&member| holds_any_state(steep, member))
+}
+
+impl Construction<'_, '_> {
+    /// `Aliases.handed_on`: each local handed to a call keeps only the ivars
+    /// that hold under any name. The port carries no origins, so where one
+    /// could keep a local (an answer or a kept argument holding a state) or
+    /// reach another local holding the same object, it is not ported.
+    fn handed_on(
+        &mut self,
+        ctx: Context,
+        arguments: &[&Tree],
+        answer: Option<TypeId>,
+    ) -> Res<Context> {
+        let values = crate::local_assignments::argument_values(arguments);
+        let locals: Vec<String> = values
+            .iter()
+            .filter(|value| value.kind == "lvar")
+            .filter_map(|value| sym(value.children.first()))
+            .collect();
+        let holding: Vec<(String, TypeId)> = {
+            let steep = &self.builder.factory.steep;
+            locals
+                .iter()
+                .filter_map(|name| ctx.env.name(name).map(|ty| (name.clone(), ty)))
+                .filter(|&(_, ty)| holds_any_state(steep, ty))
+                .collect()
+        };
+        let handed_states = {
+            let typing = self.typing.borrow();
+            let steep = &self.builder.factory.steep;
+            values
+                .iter()
+                .filter_map(|value| typing.type_of(value).map(|ty| (*value, ty)))
+                .filter(|&(_, ty)| holds_any_state(steep, ty))
+                .map(|(value, _)| value as *const Tree)
+                .collect::<Vec<_>>()
+        };
+        if handed_states.is_empty() && holding.is_empty() {
+            return Ok(ctx);
+        }
+        let steep = &self.builder.factory.steep;
+        let kept_answer = answer.is_some_and(|ty| holds_any_state(steep, ty));
+        let kept_argument = handed_states
+            .iter()
+            .any(|value| self.source.accumulators.kept.contains(value));
+        let elsewhere = !handed_states.is_empty()
+            && ctx
+                .env
+                .locals
+                .iter()
+                .any(|(name, &(ty, _))| !locals.contains(name) && holds_any_state(steep, ty));
+        if (!holding.is_empty() && (kept_answer || kept_argument)) || elsewhere {
+            return Err(format!(
+                "{UNSUPPORTED} `Aliases.handed_on` where an origin decides"
+            ));
+        }
+        let mut ctx = ctx;
+        for (name, ty) in holding {
+            let settled = self.settled(ty)?;
+            ctx = refine_local(ctx, &name, settled, &mut self.builder.factory.steep);
+        }
+        Ok(ctx)
+    }
 }

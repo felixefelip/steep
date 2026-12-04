@@ -1063,6 +1063,14 @@ impl ConstructorBindingRegistry {
             .get(class_name.trim_start_matches("::"))
     }
 
+    /// `defines_any?([name])`: some class of the project defines `name`.
+    pub fn defines_any(&self, name: &str) -> bool {
+        let name = sym(name);
+        self.methods
+            .values()
+            .any(|methods| methods.contains_key(&name))
+    }
+
     /// `defines?`.
     pub fn defines(&self, class_name: &str, method_name: &str, singleton: bool) -> bool {
         let methods = if singleton {

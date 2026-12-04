@@ -224,6 +224,12 @@ impl Construction<'_, '_> {
             )?,
             None => (receiver_type, constr),
         };
+        let receiver_type = match (receiver, &block) {
+            (Some(receiver), Some(block)) => {
+                self.tap_receiver_type(&constr, block.node, receiver, receiver_type, &method_name)?
+            }
+            _ => receiver_type,
+        };
 
         if self.untyped(receiver_type) || self.is_kind(receiver_type, |k| k.bot) {
             let constr = self.synthesize_children_skipping(&constr, send_node, receiver)?;
@@ -822,6 +828,15 @@ impl Construction<'_, '_> {
                     arguments,
                 )?;
             }
+            if let Some(block) = &block {
+                call.return_type = self.tap_answered(
+                    &constr,
+                    call.kind,
+                    call.return_type,
+                    block.node,
+                    receiver_type,
+                )?;
+            }
             if let Some(built) = self.hash_built(&constr, node, &call)? {
                 call.return_type = built;
             }
@@ -872,10 +887,17 @@ impl Construction<'_, '_> {
                     self.typing.borrow_mut().add_typing(node, ty);
                 }
             } else if block.is_none() && self.pure_send(&call, receiver, arguments, ctx) {
+                let reach = self.pure_reach(
+                    call.kind == CallKind::Typed,
+                    &call.decl_names,
+                    receiver_type,
+                    node,
+                );
                 let env = constr.env.add_pure_call(
                     node,
                     call.return_type,
                     receiver_type,
+                    Some(reach),
                     &mut self.builder.factory.steep,
                 );
                 constr = constr.with_env(env);
@@ -1690,11 +1712,13 @@ impl Construction<'_, '_> {
         if !clean {
             return Ok(None);
         }
+        let reach = self.pure_reach(true, &call.decl_names, call.receiver_type, &read);
         let env = ctx.env.add_pure_call_typed(
             &read,
             call.return_type,
             call.receiver_type,
             ty,
+            Some(reach),
             &mut self.builder.factory.steep,
         );
         Ok(Some(ctx.with_env(env)))

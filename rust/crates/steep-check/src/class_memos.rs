@@ -126,7 +126,7 @@ impl Construction<'_, '_> {
 
     /// `Inherited.while_created?`: `name` runs on a class only as that class
     /// is created.
-    fn while_created(
+    pub(crate) fn while_created(
         &mut self,
         ctx: &Context,
         singleton: &str,

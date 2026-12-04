@@ -333,11 +333,13 @@ impl Construction<'_, '_> {
             return None;
         }
         env.node(value_node)?;
+        let reach = self.pure_reach(true, &call.decl_names, call.receiver_type, value_node);
         Some(env.merge_pure_call(PureCall {
             node: Rc::new(value_node.clone()),
             return_type: call.return_type,
             ty: env.name(case.variable),
             receiver_type: Some(call.receiver_type),
+            reach: Some(reach),
         }))
     }
 }

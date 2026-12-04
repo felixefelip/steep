@@ -8,7 +8,7 @@ use steep_syntax::{Child, Tree};
 use crate::accumulators::{Found, BLOCK_READS, SCALAR_READS};
 use crate::local_assignments::{each_node, nodes, sym, CLOSURES, REPEATS, SCOPES};
 
-const WHOLE: &[&str] = &[
+pub(crate) const WHOLE: &[&str] = &[
     "join",
     "size",
     "length",
