@@ -167,6 +167,14 @@ jobs:
     - name: Scans match
       working-directory: .
       run: ./rust/target/release/binding_scans_check tmp/differential/binding_scans.txt
+    - name: Record what ConstructorBindingRegistry builds and answers over a project of class memos
+      working-directory: rust/fixtures/constructor_bindings
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: bundle exec ruby ../../scripts/steep_binding_registry.rb . ../../../tmp/differential/binding_registry.txt
+    - name: Registry tables and answers match
+      working-directory: rust/fixtures/constructor_bindings
+      run: ../../target/release/binding_registry_check . ../../../tmp/differential/binding_registry.txt
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |

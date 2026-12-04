@@ -9,7 +9,7 @@ use super::helpers::{
     self, arguments, code, const_to_name, contains, def_parts, each_node, each_stmt, empties,
     fresh_object, kids, literal_text, sym_at, Code, OutsideReads,
 };
-use super::uses::{Analyzer as Uses, ElementNames};
+use super::uses::{Analyzer as Uses, ElementNames, Mode};
 use super::{Body, Memo, Scan, SourceText, SuperArgs};
 
 /// `JOIN_BIRTHS`: `@x = …` and `@x ||= …` both setting one is the
@@ -361,7 +361,7 @@ impl Analyzer<'_> {
         let mut ivar_uses = Uses::new(
             ivars.iter().cloned().collect(),
             self.folded_evals,
-            false,
+            Mode::Uses,
             self.source,
             self.elements,
         )

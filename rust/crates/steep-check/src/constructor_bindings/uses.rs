@@ -51,10 +51,21 @@ pub struct ElementNames {
     pub receiver_names: HashSet<String>,
 }
 
+/// What `ClassMemoAnalyzer` looks for: the uses of names given as values
+/// (`uses`), of an instance's ivars read in its instance methods
+/// (`instance:`), or the calls of methods (`calls`).
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mode {
+    Uses,
+    InstanceUses,
+    Calls,
+}
+
 pub struct Analyzer<'a, 't> {
     names: HashSet<Sym>,
     folded_evals: &'a HashSet<String>,
     instance: bool,
+    calls: bool,
     source: &'a SourceText<'a>,
     elements: &'a ElementNames,
     uses: BTreeMap<Sym, Vec<Use>>,
@@ -79,14 +90,15 @@ impl<'a, 't> Analyzer<'a, 't> {
     pub fn new(
         names: HashSet<Sym>,
         folded_evals: &'a HashSet<String>,
-        instance: bool,
+        mode: Mode,
         source: &'a SourceText<'a>,
         elements: &'a ElementNames,
     ) -> Analyzer<'a, 't> {
         Analyzer {
             names,
             folded_evals,
-            instance,
+            instance: mode == Mode::InstanceUses,
+            calls: mode == Mode::Calls,
             source,
             elements,
             uses: BTreeMap::new(),
@@ -130,7 +142,9 @@ impl<'a, 't> Analyzer<'a, 't> {
             "def" | "block" | "numblock" => {
                 return self.walk_children(node, false, node.kind != "def" || singleton_defs);
             }
+            "send" | "csend" if self.calls => self.record_call(node, statement),
             "send" | "csend" => self.record_send(node, parent, in_statement),
+            "ivar" if self.calls => {}
             "ivar" => {
                 let reached = if self.instance {
                     self.in_instance_method(parent)
@@ -178,6 +192,155 @@ impl<'a, 't> Analyzer<'a, 't> {
         for child in kids(node) {
             self.walk(child, Some(node), false, statement, on_class, false);
         }
+    }
+
+    /// `record_call`.
+    fn record_call(&mut self, node: &'t Tree, statement: bool) {
+        let Some(name) = method_name(node) else {
+            return;
+        };
+        let rest = self.sent_by_name(node, &name, arguments(node), statement);
+        self.record_named(node, &name, &rest);
+        self.record_called(node, name.clone(), statement);
+        if self.op_assigned(node) {
+            self.record_called(node, Sym::new(format!("{}=", name.as_str())), statement);
+        }
+    }
+
+    fn sent_by_name(
+        &mut self,
+        node: &'t Tree,
+        name: &Sym,
+        arguments: Vec<&'t Tree>,
+        statement: bool,
+    ) -> Vec<&'t Tree> {
+        let first = arguments
+            .first()
+            .copied()
+            .filter(|f| matches!(f.kind, "sym" | "str"));
+        let Some(first) = first.filter(|_| SENDS_BY_NAME.contains(&name.as_str())) else {
+            return arguments;
+        };
+        self.record_called(
+            node,
+            Sym::new(literal_text(first).unwrap_or_default()),
+            statement,
+        );
+        arguments[1..].to_vec()
+    }
+
+    fn record_called(&mut self, node: &'t Tree, name: Sym, statement: bool) {
+        if !self.names.contains(&name) {
+            return;
+        }
+        let receiver = receiver(node);
+        let on_self = receiver.is_none_or(|r| r.kind == "self");
+        let in_class_body = statement || self.in_class_statement(node);
+        let kind = if in_class_body && on_self {
+            "statement"
+        } else {
+            "call"
+        };
+        let site = self.source.site(node);
+        let defined = self.defined_in(node);
+        let mut found = Use {
+            within: if on_self {
+                self.class_method_of(node)
+            } else {
+                None
+            },
+            at: if on_self { None } else { site.clone() },
+            enclosing: defined.as_ref().map(|(name, _)| name.clone()),
+            singleton: defined.as_ref().map(|(_, singleton)| *singleton),
+            owner: Some(self.owner_of(node)),
+            in_class_body: Some(in_class_body || self.at_top_level(node)),
+            on_self: Some(on_self),
+            self_at: if on_self { site } else { None },
+            on_ivar: receiver
+                .filter(|r| r.kind == "ivar")
+                .and_then(|r| sym_at(r, 0)),
+            hands_self: Some(arguments(node).iter().any(|a| a.kind == "self")),
+            ..Use::new(kind, Some(name.clone()))
+        };
+        if found.enclosing.is_none() {
+            found.blocks = self.blocks_to_method(node);
+        }
+        if let Some(local) = receiver
+            .filter(|r| r.kind == "lvar")
+            .and_then(|r| sym_at(r, 0))
+        {
+            if found.enclosing.is_some() {
+                found.on_param = self.parameter_index(node, &local);
+            }
+        }
+        self.push(name, vec![found]);
+    }
+
+    /// `LocalReach.parameter_index`: the position of the plain parameter
+    /// `name` of the method around `node`, which its body never reassigns.
+    fn parameter_index(&self, node: &'t Tree, name: &Sym) -> Option<usize> {
+        let mut def = node;
+        while !matches!(def.kind, "def" | "defs") {
+            def = self.parent(def)?;
+        }
+        let args = def.node(if def.kind == "def" { 1 } else { 2 })?;
+        let index = kids(args)
+            .position(|arg| arg.kind == "arg" && sym_at(arg, 0).as_ref() == Some(name))?;
+        let body = match def.children.last() {
+            Some(Child::Node(body)) => Some(body),
+            _ => None,
+        };
+        let mut reassigned = false;
+        super::helpers::reach_each_node(body, &mut |each| {
+            reassigned |= each.kind == "lvasgn" && sym_at(each, 0).as_ref() == Some(name);
+        });
+        (!reassigned).then_some(index)
+    }
+
+    fn at_top_level(&self, node: &Tree) -> bool {
+        let mut child = node;
+        let mut current = self.parent(node);
+        while let Some(up) = current {
+            if LOCAL_SCOPES.contains(&up.kind)
+                || (lambda_body(up) && !up.node(0).is_some_and(|s| std::ptr::eq(s, child)))
+            {
+                return false;
+            }
+            child = up;
+            current = self.parent(up);
+        }
+        true
+    }
+
+    /// `parameter_uses`: what the body of `def_node` does with its
+    /// positional parameter `index`; `None` where the parameters do not say
+    /// which one it is.
+    pub fn parameter_uses(mut self, def_node: &'t Tree, index: usize) -> Option<Vec<Use>> {
+        let params = def_node.node(if def_node.kind == "def" { 1 } else { 2 })?;
+        let positional: Vec<&Tree> = kids(params)
+            .take_while(|p| matches!(p.kind, "arg" | "optarg"))
+            .collect();
+        let name = sym_at(positional.get(index)?, 0)?;
+        self.walk(def_node, None, false, false, false, false);
+        let body = match def_node.children.last() {
+            Some(Child::Node(body)) => body,
+            _ => return Some(Vec::new()),
+        };
+        let names = HashSet::from([name]);
+        let mut found = Vec::new();
+        self.each_mention(body, Some(def_node), &names, &mut found);
+        let mut out = Vec::new();
+        for (mention, parent) in found {
+            if mention.kind == "lvasgn" {
+                return Some(vec![Use::escape()]);
+            }
+            let in_statement = parent.is_some_and(|p| self.statements.contains(&id(p)));
+            out.extend(
+                self.value_uses(mention, parent, in_statement)
+                    .unwrap_or_else(|| vec![Use::escape()]),
+            );
+        }
+        Some(out)
     }
 
     fn record_send(&mut self, node: &'t Tree, parent: Option<&'t Tree>, in_statement: bool) {
