@@ -31,6 +31,7 @@ pub mod logic;
 mod loops;
 mod masgn;
 pub mod method_context;
+pub mod modules;
 pub mod object_states;
 pub mod op_assignments;
 pub mod record;

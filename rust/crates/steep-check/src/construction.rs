@@ -499,6 +499,15 @@ pub struct Context {
     /// `break_context`: the type a `break` hands the call, and a `next` the
     /// block, where the code is inside one.
     pub break_context: Option<(TypeId, Option<TypeId>)>,
+    /// `module_context.module_definition`: the singleton definition of the
+    /// name.
+    pub module_definition: Option<Rc<str>>,
+    /// `module_context.implement_name`: the name, and whether it names the
+    /// singleton (`@implements singleton(::Foo)`).
+    pub implement_name: Option<(Rc<str>, bool)>,
+    /// `module_context.defined_instance_methods` and
+    /// `defined_module_methods`, shared as Ruby shares the module context.
+    pub defined: Rc<std::cell::RefCell<crate::modules::Defined>>,
 }
 
 impl Context {
@@ -889,6 +898,9 @@ impl Construction<'_, '_> {
             "op_asgn" => self.synthesize_op_asgn(ctx, node, hint),
             "yield" => self.synthesize_yield(ctx, node),
             "super" => self.synthesize_super(ctx, node, hint),
+            "class" => self.synthesize_class(ctx, node),
+            "module" => self.synthesize_module(ctx, node),
+            "sclass" => self.synthesize_sclass(ctx, node),
             "zsuper" => self.synthesize_zsuper(ctx, node, hint),
             "splat" => {
                 self.typing
@@ -1049,7 +1061,7 @@ impl Construction<'_, '_> {
 
     /// `ModuleHelper#module_name_from_node`: the name a constant node writes,
     /// or `None` where its parent is not a constant path.
-    fn module_name_from_node(parent: Option<&Tree>, name: &str) -> Option<String> {
+    pub(crate) fn module_name_from_node(parent: Option<&Tree>, name: &str) -> Option<String> {
         fn namespace(node: Option<&Tree>) -> Option<String> {
             let Some(node) = node else {
                 return Some(String::new());
@@ -1067,7 +1079,7 @@ impl Construction<'_, '_> {
         namespace(parent).map(|ns| format!("{ns}{name}"))
     }
 
-    fn constant_type(&mut self, constant: &Constant) -> TypeId {
+    pub(crate) fn constant_type(&mut self, constant: &Constant) -> TypeId {
         self.builder.factory.ty(constant.ty)
     }
 
@@ -1082,7 +1094,7 @@ impl Construction<'_, '_> {
     /// `TypeConstruction#synthesize_constant`: the type, the context after
     /// it, and the constant's absolute name where one was found. `unknown`
     /// replaces the `UnknownConstant` error a missing constant reports.
-    fn synthesize_constant(
+    pub(crate) fn synthesize_constant(
         &mut self,
         ctx: &Context,
         node: Option<&Tree>,
@@ -1231,7 +1243,7 @@ impl Construction<'_, '_> {
     }
 
     /// `TypeConstruction#check_deprecation_constant`.
-    fn check_deprecation_constant(
+    pub(crate) fn check_deprecation_constant(
         &mut self,
         name: &str,
         node: &Tree,

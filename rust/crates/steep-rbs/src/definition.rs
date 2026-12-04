@@ -268,6 +268,9 @@ struct Mixin {
 
 struct DeclEntry {
     params: Vec<Symbol>,
+    /// How many members the declaration writes, nested declarations aside
+    /// (`decl.each_member.count`).
+    member_count: usize,
     super_class: Option<(Name, Vec<TypeId>)>,
     self_types: Vec<(Name, Vec<TypeId>)>,
     mixins: Vec<Mixin>,
@@ -566,6 +569,10 @@ impl Entries {
                 let is_class = matches!(decl, Decl::Class { .. });
                 let mut entry_decl = DeclEntry {
                     params: params.iter().map(|&p| param_of(types, p).name).collect(),
+                    member_count: members
+                        .iter()
+                        .filter(|m| !matches!(m, AstMember::Decl(_)))
+                        .count(),
                     super_class: None,
                     self_types: Vec::new(),
                     mixins: Vec::new(),
@@ -1107,6 +1114,32 @@ impl Entries {
             return Some(annotations);
         }
         self.alias_annotations.get(name).map(|a| &a[..])
+    }
+
+    /// The entry `name` names, through a class or module alias.
+    fn class_entry(&self, name: &str) -> Option<&ClassEntry> {
+        let target = self.aliases.get(name).map_or(name, |target| &**target);
+        self.classes.get(target)
+    }
+
+    /// `Environment#module_name?`: a class, a module, or an alias of one.
+    pub fn is_module_name(&self, name: &str) -> bool {
+        self.class_entry(name).is_some()
+    }
+
+    /// `Factory#module_self_types` of a module: each `module M : Bar`
+    /// self type, as written.
+    pub fn module_self_types(&self, name: &str) -> Vec<(Name, Vec<TypeId>)> {
+        self.class_entry(name)
+            .map(|entry| entry.self_types.clone())
+            .unwrap_or_default()
+    }
+
+    /// How many of the declarations of `name` write a member.
+    pub fn member_decl_count(&self, name: &str) -> usize {
+        self.class_entry(name)
+            .map(|entry| entry.decls.iter().filter(|d| d.member_count > 0).count())
+            .unwrap_or(0)
     }
 
     /// `Environment#module_entry`: a module, or an alias of one.
@@ -1672,6 +1705,31 @@ impl<'a> Builder<'a> {
 
     pub fn env(&self) -> &'a Entries {
         self.env
+    }
+
+    /// `definition.type_params_decl` of a class or module: each parameter's
+    /// name and upper bound.
+    pub fn class_type_param_bounds(&mut self, name: &str) -> Vec<(String, Option<TypeId>)> {
+        let Some(entry) = self.env.class_entry(name) else {
+            return Vec::new();
+        };
+        entry
+            .param_nodes
+            .iter()
+            .map(|&node| {
+                let n = self.types.node(node);
+                let atom = self.types.text(n.atom).to_string();
+                let kids = n.kids.clone();
+                let parts: Vec<&str> = atom.split('|').collect();
+                let name = parts.first().copied().unwrap_or("").to_string();
+                let upper = parts
+                    .get(3)
+                    .is_some_and(|bounds| bounds.starts_with('1'))
+                    .then(|| kids.first().copied())
+                    .flatten();
+                (name, upper)
+            })
+            .collect()
     }
 
     fn sub(&mut self, subst: &Subst, ty: TypeId) -> TypeId {

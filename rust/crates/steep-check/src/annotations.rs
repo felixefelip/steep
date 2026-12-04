@@ -95,7 +95,11 @@ impl Construction<'_, '_> {
         self.absolute_type_in(ty, &context)
     }
 
-    fn absolute_type_in(&mut self, ty: TypeId, context: &[steep_rbs::definition::Name]) -> TypeId {
+    pub(crate) fn absolute_type_in(
+        &mut self,
+        ty: TypeId,
+        context: &[steep_rbs::definition::Name],
+    ) -> TypeId {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         let k = &steep.k;

@@ -1,0 +1,816 @@
+//! `:class`, `:module` and `:sclass`: the bodies typed under the module
+//! context `for_class`, `for_module` and `for_sclass` build.
+//!
+//! What a body leaves of the class states (`ObjectStates::ClassStates`,
+//! `ClassMemos`, `Inherited`) reads the constructor binding registry, a
+//! Phase 3 store, empty here: no hook runs, no memo is born, and the states
+//! the body left pass on with the class's own taken out.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+use steep_rbs::definition::{Name, Res};
+use steep_syntax::{Child, Tree};
+use steep_types::{Symbol, TypeId};
+
+use crate::annotation::{Annotation, DynamicKind};
+use crate::construction::{sym, Construction, Context, Pair};
+use crate::type_env::TypeEnv;
+
+/// `ModuleContext#defined_instance_methods` and `defined_module_methods`.
+#[derive(Clone, Debug, Default)]
+pub struct Defined {
+    pub instance: BTreeSet<String>,
+    pub module: BTreeSet<String>,
+}
+
+/// `AST::Annotation::Collection` of a class, module or `class << self`
+/// body.
+#[derive(Default)]
+struct ModuleAnnots {
+    vars: Vec<(String, TypeId)>,
+    ivars: Vec<(String, TypeId)>,
+    consts: Vec<(String, TypeId)>,
+    methods: Vec<String>,
+    self_type: Option<TypeId>,
+    instance_type: Option<TypeId>,
+    module_type: Option<TypeId>,
+    implements: Option<crate::annotation::ImplementsModule>,
+    instance_dynamics: Vec<String>,
+    module_dynamics: Vec<String>,
+}
+
+fn put(list: &mut Vec<(String, TypeId)>, name: &str, ty: TypeId) {
+    match list.iter_mut().find(|(n, _)| n == name) {
+        Some(slot) => slot.1 = ty,
+        None => list.push((name.to_string(), ty)),
+    }
+}
+
+/// `implement_module`: the module the body implements, its type parameter
+/// names, and whether it is the singleton.
+struct Implement {
+    name: Name,
+    args: Vec<Symbol>,
+    singleton: bool,
+}
+
+/// A `ModuleContext`, as the port's `Context` keeps it.
+struct Module {
+    instance_type: TypeId,
+    module_type: TypeId,
+    class_name: Option<Rc<str>>,
+    instance_definition: Option<(Rc<str>, bool)>,
+    module_definition: Option<Rc<str>>,
+    implement_name: Option<(Rc<str>, bool)>,
+}
+
+impl Construction<'_, '_> {
+    fn module_annotations(&mut self, nesting: &[Name], node: &Tree) -> ModuleAnnots {
+        let list: Vec<Annotation> = match self.source.annotations.get(&(node as *const Tree)) {
+            Some(list) => list.clone(),
+            None => return ModuleAnnots::default(),
+        };
+        let mut annots = ModuleAnnots::default();
+        for annotation in list {
+            match annotation {
+                Annotation::VarType { name, ty } => {
+                    let ty = self.absolute_type_in(ty, nesting);
+                    put(&mut annots.vars, &name, ty);
+                }
+                Annotation::IvarType { name, ty } => {
+                    let ty = self.absolute_type_in(ty, nesting);
+                    put(&mut annots.ivars, &name, ty);
+                }
+                Annotation::ConstType { name, ty } => {
+                    let ty = self.absolute_type_in(ty, nesting);
+                    put(&mut annots.consts, &name, ty);
+                }
+                Annotation::MethodType { name, .. } => {
+                    if !annots.methods.contains(&name) {
+                        annots.methods.push(name);
+                    }
+                }
+                Annotation::SelfType(ty) | Annotation::SelfMethod { ty, .. } => {
+                    annots.self_type = Some(self.absolute_type_in(ty, nesting))
+                }
+                Annotation::InstanceType(ty) => {
+                    annots.instance_type = Some(self.absolute_type_in(ty, nesting))
+                }
+                Annotation::ModuleType(ty) => {
+                    annots.module_type = Some(self.absolute_type_in(ty, nesting))
+                }
+                Annotation::Implements(names) => annots.implements = names.last().cloned(),
+                Annotation::Dynamic(names) => {
+                    for (name, kind) in names {
+                        if matches!(kind, DynamicKind::Instance | DynamicKind::ModuleInstance) {
+                            annots.instance_dynamics.push(name.clone());
+                        }
+                        if matches!(kind, DynamicKind::Module | DynamicKind::ModuleInstance) {
+                            annots.module_dynamics.push(name);
+                        }
+                    }
+                }
+                Annotation::ReturnType(_) | Annotation::BlockType(_) | Annotation::BreakType(_) => {
+                }
+            }
+        }
+        annots
+    }
+
+    fn named(
+        &mut self,
+        kind: fn(&crate::types::Kinds) -> Symbol,
+        name: &str,
+        args: &[TypeId],
+    ) -> TypeId {
+        let k = kind(&self.builder.factory.steep.k);
+        self.builder.factory.steep.intern(k, name, args)
+    }
+
+    /// `absolute_name` in the nesting `ctx` is read in.
+    fn absolute_name(&self, ctx: &Context, name: &str) -> Name {
+        let context: Vec<Name> = ctx.nesting.iter().flatten().flatten().cloned().collect();
+        match self
+            .builder
+            .factory
+            .builder
+            .env()
+            .resolve_type_name(name, &context)
+        {
+            Some(resolved) => resolved,
+            None if name.starts_with("::") => Rc::from(name),
+            None => Rc::from(format!("::{name}").as_str()),
+        }
+    }
+
+    /// `implement_module`.
+    fn implement_module(
+        &mut self,
+        ctx: &Context,
+        module_name: Option<&str>,
+        super_name: Option<&str>,
+        annots: &ModuleAnnots,
+    ) -> Res<Option<Implement>> {
+        if let Some(annotation) = &annots.implements {
+            let name = self.absolute_name(ctx, &annotation.name);
+            if !self.builder.factory.builder.env().is_module_name(&name) {
+                return Ok(None);
+            }
+            let args = annotation
+                .args
+                .iter()
+                .map(|a| self.builder.factory.steep.types.symbol(a))
+                .collect();
+            return Ok(Some(Implement {
+                name,
+                args,
+                singleton: annotation.singleton,
+            }));
+        }
+        let Some(name) = module_name.or(super_name) else {
+            return Ok(None);
+        };
+        if !self.builder.factory.builder.env().is_module_name(name) {
+            return Ok(None);
+        }
+        let name: Name = Rc::from(name);
+        let args = self
+            .builder
+            .factory
+            .builder
+            .class_type_param_bounds(&name)
+            .into_iter()
+            .map(|(param, _)| self.builder.factory.steep.types.symbol(&param))
+            .collect();
+        Ok(Some(Implement {
+            name,
+            args,
+            singleton: false,
+        }))
+    }
+
+    /// `default_module_context`.
+    fn default_module_context(
+        &mut self,
+        ctx: &Context,
+        implement: Option<&Implement>,
+    ) -> Res<Module> {
+        let Some(implement) = implement else {
+            let instance_type = self.instance("::Object");
+            let module_type = self.named(|k| k.singleton, "::Object", &[]);
+            return Ok(Module {
+                instance_type,
+                module_type,
+                class_name: ctx.class_name.clone(),
+                instance_definition: None,
+                module_definition: None,
+                implement_name: None,
+            });
+        };
+        let name = implement.name.clone();
+        let implement_name = Some((name.clone(), implement.singleton));
+        if implement.singleton {
+            self.builder.factory.builder.build_singleton(&name)?;
+            let instance_type = self.named(|k| k.singleton, &name, &[]);
+            let module_type = if self.builder.factory.builder.env().is_module(&name) {
+                self.instance("::Module")
+            } else {
+                self.instance("::Class")
+            };
+            return Ok(Module {
+                instance_type,
+                module_type,
+                class_name: Some(name.clone()),
+                instance_definition: Some((name, true)),
+                module_definition: None,
+                implement_name,
+            });
+        }
+        self.builder.factory.builder.build_instance(&name)?;
+        self.builder.factory.builder.build_singleton(&name)?;
+        let args: Vec<TypeId> = implement
+            .args
+            .iter()
+            .map(|&arg| {
+                let k = self.builder.factory.steep.k.var;
+                let text = self.builder.factory.steep.types.text(arg).to_string();
+                self.builder.factory.steep.intern(k, &text, &[])
+            })
+            .collect();
+        let instance_type = self.named(|k| k.name_instance, &name, &args);
+        let module_type = self.named(|k| k.singleton, &name, &[]);
+        Ok(Module {
+            instance_type,
+            module_type,
+            class_name: Some(name.clone()),
+            instance_definition: Some((name.clone(), false)),
+            module_definition: Some(name),
+            implement_name,
+        })
+    }
+
+    /// The type parameters' upper bounds of the class `name`
+    /// (`TypeVariableContext.new(definition.type_params_decl)`).
+    fn class_bounds(&mut self, name: &str) -> Vec<(Symbol, TypeId)> {
+        let bounds = self.builder.factory.builder.class_type_param_bounds(name);
+        bounds
+            .into_iter()
+            .filter_map(|(param, upper)| {
+                let upper = upper?;
+                let param = self.builder.factory.steep.types.symbol(&param);
+                Some((param, self.builder.factory.ty(upper)))
+            })
+            .collect()
+    }
+
+    /// The env a module body starts with: its annotations and the
+    /// variables `definition` declares.
+    fn module_env(
+        &mut self,
+        annots: &ModuleAnnots,
+        definition: Option<(Rc<str>, bool)>,
+        ivar_annotations: bool,
+    ) -> Res<TypeEnv> {
+        let mut env = TypeEnv::default();
+        for (name, ty) in &annots.consts {
+            env.constant_types.insert(name.clone(), *ty);
+        }
+        let locals: Vec<(String, (TypeId, Option<TypeId>))> = annots
+            .vars
+            .iter()
+            .map(|(name, ty)| (name.clone(), (*ty, Some(*ty))))
+            .collect();
+        let env = env.merge_locals(&locals);
+        let definition = match definition {
+            Some((name, singleton)) => Some(if singleton {
+                self.builder.factory.builder.build_singleton(&name)?
+            } else {
+                self.builder.factory.builder.build_instance(&name)?
+            }),
+            None => None,
+        };
+        let env = self.import_definition_ivars(env, definition.as_deref(), false)?;
+        let env = self.import_definition_cvars(env, definition.as_deref())?;
+        Ok(if ivar_annotations {
+            env.with_ivar_declarations(&annots.ivars, true)
+        } else {
+            env
+        })
+    }
+
+    fn module_body_context(
+        &mut self,
+        module: Module,
+        env: TypeEnv,
+        self_type: TypeId,
+        nesting: steep_rbs::constant_resolver::ContextKey,
+        upper_bounds: Vec<(Symbol, TypeId)>,
+        annots: &ModuleAnnots,
+    ) -> Context {
+        Context {
+            env: Rc::new(env),
+            self_type,
+            instance_type: Some(module.instance_type),
+            module_type: Some(module.module_type),
+            method: None,
+            upper_bounds,
+            constant_context: nesting.clone(),
+            nesting: Some(nesting),
+            class_name: module.class_name,
+            instance_definition: module.instance_definition,
+            annotated_methods: Rc::from(annots.methods.clone()),
+            block_body_type: None,
+            break_context: None,
+            module_definition: module.module_definition,
+            implement_name: module.implement_name,
+            defined: Rc::new(RefCell::new(Defined::default())),
+        }
+    }
+
+    /// `for_class`.
+    fn for_class(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        class_name: Option<&str>,
+        super_name: Option<&str>,
+    ) -> Res<(Context, ModuleAnnots)> {
+        let mut nesting = ctx.nesting.clone().unwrap_or_default();
+        nesting.push(class_name.map(Rc::from));
+        let names: Vec<Name> = nesting.iter().flatten().cloned().collect();
+        let annots = self.module_annotations(&names, node);
+        let implement = self.implement_module(ctx, class_name, super_name, &annots)?;
+        let mut module = self.default_module_context(ctx, implement.as_ref())?;
+        match &implement {
+            Some(implement) => {
+                if let Some(super_name) = super_name {
+                    if *implement.name == *self.absolute_name(ctx, super_name) {
+                        module.instance_definition = None;
+                        module.module_definition = None;
+                    }
+                }
+                let env = self.builder.factory.builder.env();
+                if !env.is_class(&implement.name) && env.is_module(&implement.name) {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::ClassModuleMismatch", node);
+                }
+            }
+            None => {
+                module.instance_type = self.instance("::Object");
+                module.module_type = self.named(|k| k.singleton, "::Object", &[]);
+            }
+        }
+        if let Some(ty) = annots.instance_type {
+            module.instance_type = ty;
+        }
+        if let Some(ty) = annots.module_type {
+            module.module_type = ty;
+        }
+        if let Some(ty) = annots.self_type {
+            module.module_type = ty;
+        }
+        let class_name = module
+            .class_name
+            .clone()
+            .ok_or("a module context's class name")?;
+        self.builder.factory.builder.build_instance(&class_name)?;
+        let bounds = self.class_bounds(&class_name);
+        let env = self.module_env(&annots, Some((class_name, true)), false)?;
+        let self_type = module.module_type;
+        let ctx = self.module_body_context(module, env, self_type, nesting, bounds, &annots);
+        Ok((ctx, annots))
+    }
+
+    /// `for_module`.
+    fn for_module(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        module_name: Option<&str>,
+    ) -> Res<(Context, ModuleAnnots)> {
+        let mut nesting = ctx.nesting.clone().unwrap_or_default();
+        nesting.push(module_name.map(Rc::from));
+        let names: Vec<Name> = nesting.iter().flatten().cloned().collect();
+        let annots = self.module_annotations(&names, node);
+        let implement = self.implement_module(ctx, module_name, None, &annots)?;
+        let mut module = self.default_module_context(ctx, implement.as_ref())?;
+        match &implement {
+            None => {
+                module.module_type = self.instance("::Module");
+                module.instance_type = self.instance("::BasicObject");
+            }
+            Some(implement) => {
+                let is_module = self
+                    .builder
+                    .factory
+                    .builder
+                    .env()
+                    .is_module(&implement.name);
+                if is_module {
+                    let mut types = vec![self.instance("::Object")];
+                    for (name, args) in self
+                        .builder
+                        .factory
+                        .builder
+                        .env()
+                        .module_self_types(&implement.name)
+                    {
+                        let args: Vec<TypeId> =
+                            args.iter().map(|&a| self.builder.factory.ty(a)).collect();
+                        let ty = if name.split("::").last().is_some_and(|n| n.starts_with('_')) {
+                            self.named(|k| k.interface, &name, &args)
+                        } else {
+                            self.named(|k| k.name_instance, &name, &args)
+                        };
+                        types.push(ty);
+                    }
+                    types.push(module.instance_type);
+                    module.instance_type = self.builder.factory.steep.intersection(&types);
+                } else if self.builder.factory.builder.env().is_class(&implement.name) {
+                    self.typing
+                        .borrow_mut()
+                        .add_error("Ruby::ClassModuleMismatch", node);
+                }
+            }
+        }
+        if let Some(ty) = annots.instance_type {
+            module.instance_type = ty;
+        }
+        if let Some(ty) = annots.module_type {
+            module.module_type = ty;
+        }
+        if let Some(ty) = annots.self_type {
+            module.module_type = ty;
+        }
+        let bounds = match &implement {
+            Some(implement) => {
+                let name = implement.name.clone();
+                self.builder.factory.builder.build_instance(&name)?;
+                self.class_bounds(&name)
+            }
+            None => Vec::new(),
+        };
+        let definition = module.module_definition.clone().map(|name| (name, true));
+        let env = self.module_env(&annots, definition, true)?;
+        let self_type = module.module_type;
+        let ctx = self.module_body_context(module, env, self_type, nesting, bounds, &annots);
+        Ok((ctx, annots))
+    }
+
+    /// The class or module name a `class`/`module` node declares, typed.
+    fn declared_name(&mut self, ctx: &Context, name_node: &Tree) -> Res<(Context, Option<String>)> {
+        if name_node.kind != "const" {
+            let (_, ctx) = self.synthesize(ctx, name_node, None, false)?;
+            return Ok((ctx, None));
+        }
+        let name = sym(name_node.children.get(1)).ok_or("constant name")?;
+        let parent = name_node.node(0);
+        if let Some(annotated) = Self::module_name_from_node(parent, &name)
+            .and_then(|full| ctx.env.constant_types.get(&full).copied())
+        {
+            let ctx = self.synthesize_children(ctx, name_node)?;
+            self.typing.borrow_mut().add_typing(name_node, annotated);
+            return Ok((ctx, None));
+        }
+        let (ctx, found) = match (parent, &ctx.nesting) {
+            (Some(_), _) | (None, None) => {
+                let (_, ctx, found) =
+                    self.synthesize_constant(ctx, Some(name_node), parent, &name, Some(name_node))?;
+                (ctx, found)
+            }
+            (None, Some(nesting)) => {
+                let found = match nesting.last() {
+                    Some(Some(parent_nesting)) => self
+                        .resolver
+                        .borrow()
+                        .table_children(parent_nesting)
+                        .and_then(|children| children.get(&name).cloned().flatten()),
+                    _ => None,
+                };
+                match found {
+                    Some(constant) => (ctx.clone(), Some(constant.name.to_string())),
+                    None => {
+                        self.typing
+                            .borrow_mut()
+                            .add_error("Ruby::UnknownConstant", name_node);
+                        let any = self.any();
+                        self.typing.borrow_mut().add_typing(name_node, any);
+                        (ctx.clone(), None)
+                    }
+                }
+            }
+        };
+        if let Some(found) = &found {
+            let location = name_node.loc.as_ref().and_then(|l| l.expression);
+            self.check_deprecation_constant(found, name_node, location);
+        }
+        Ok((ctx, found))
+    }
+
+    /// The module type typed at the name node, or untyped where there is
+    /// none.
+    fn type_declared_name(&mut self, body: &Context, name_node: &Tree) {
+        match body.module_type {
+            Some(module_type) => self.typing.borrow_mut().add_typing(name_node, module_type),
+            None => {
+                self.fallback_to_any(name_node, body.clone());
+            }
+        }
+    }
+
+    /// `ClassStates.entered`: the body starts knowing the outer class
+    /// states but its own.
+    fn class_states_entered(&self, body: &Context, outer: &Context) -> Context {
+        let mut states = outer.env.class_states.clone();
+        let steep = &self.builder.factory.steep;
+        if steep.kind(body.self_type) == steep.k.singleton {
+            states.remove(steep.types.text(steep.atom(body.self_type)));
+        }
+        let mut env = (*body.env).clone();
+        env.class_states = states;
+        body.with_env(env)
+    }
+
+    /// `ClassStates.left`: the outer env, holding the class states the body
+    /// left, its own taken out.
+    fn class_states_left(&self, outer: &Context, exit: Option<&Context>) -> Context {
+        let Some(exit) = exit else {
+            return outer.clone();
+        };
+        let mut states = exit.env.class_states.clone();
+        let steep = &self.builder.factory.steep;
+        if steep.kind(exit.self_type) == steep.k.singleton {
+            states.remove(steep.types.text(steep.atom(exit.self_type)));
+        }
+        let mut env = (*outer.env).clone();
+        env.class_states = states;
+        outer.with_env(env)
+    }
+
+    fn with_bounds<T>(&mut self, ctx: &Context, f: impl FnOnce(&mut Self) -> Res<T>) -> Res<T> {
+        let bounds = ctx
+            .upper_bounds
+            .iter()
+            .map(|&(n, t)| (n, Some(t)))
+            .collect();
+        self.builder.push_bounds(0, bounds);
+        let result = f(self);
+        self.builder.pop_bounds(0);
+        result
+    }
+
+    pub(crate) fn synthesize_class(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let name_node = node.node(0).ok_or("class name")?;
+        let (constr, class_name) = self.declared_name(ctx, name_node)?;
+        let super_name = match node.node(1) {
+            Some(super_node) if super_node.kind == "const" => {
+                let name = sym(super_node.children.get(1)).ok_or("superclass name")?;
+                let (_, _, found) = self.synthesize_constant(
+                    &constr,
+                    Some(super_node),
+                    super_node.node(0),
+                    &name,
+                    Some(super_node),
+                )?;
+                found
+            }
+            Some(super_node) => {
+                self.synthesize(&constr, super_node, None, false)?;
+                None
+            }
+            None => None,
+        };
+        let (body, annots) =
+            self.for_class(ctx, node, class_name.as_deref(), super_name.as_deref())?;
+        let exit = self.with_bounds(&body, |this| {
+            this.type_declared_name(&body, name_node);
+            let entered = this.class_states_entered(&body, ctx);
+            let exit = match node.node(2) {
+                Some(statements) => Some(this.synthesize(&entered, statements, None, false)?.1),
+                None => None,
+            };
+            if body.implement_name.is_some() && !namespace_module(node) {
+                this.validate_method_definitions(&body, node, &annots)?;
+            }
+            Ok(exit)
+        })?;
+        let outer = self.class_states_left(ctx, exit.as_ref());
+        let nil = self.base_of(|k| k.nil);
+        self.typing.borrow_mut().add_typing(node, nil);
+        Ok((nil, outer))
+    }
+
+    pub(crate) fn synthesize_module(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let name_node = node.node(0).ok_or("module name")?;
+        let (_, module_name) = self.declared_name(ctx, name_node)?;
+        let (body, annots) = self.for_module(ctx, node, module_name.as_deref())?;
+        let exit = self.with_bounds(&body, |this| {
+            this.type_declared_name(&body, name_node);
+            let exit = match node.node(1) {
+                Some(statements) => {
+                    let entered = this.class_states_entered(&body, ctx);
+                    Some(this.synthesize(&entered, statements, None, false)?.1)
+                }
+                None => None,
+            };
+            if body.implement_name.is_some() && !namespace_module(node) {
+                this.validate_method_definitions(&body, node, &annots)?;
+            }
+            Ok(exit)
+        })?;
+        let outer = self.class_states_left(ctx, exit.as_ref());
+        let nil = self.base_of(|k| k.nil);
+        self.typing.borrow_mut().add_typing(node, nil);
+        Ok((nil, outer))
+    }
+
+    pub(crate) fn synthesize_sclass(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let receiver = node.node(0).ok_or("sclass receiver")?;
+        let (ty, constr) = self.synthesize(ctx, receiver, None, false)?;
+        let nil = self.base_of(|k| k.nil);
+        let Some(body) = self.for_sclass(ctx, node, ty)? else {
+            self.typing
+                .borrow_mut()
+                .add_error("Ruby::UnsupportedSyntax", node);
+            self.typing.borrow_mut().add_typing(node, nil);
+            return Ok((nil, constr));
+        };
+        self.with_bounds(&body, |this| {
+            if let Some(statements) = node.node(1) {
+                this.synthesize(&body, statements, None, false)?;
+            }
+            Ok(())
+        })?;
+        if let (Some((instance, _)), Some(module)) =
+            (&body.instance_definition, &ctx.module_definition)
+        {
+            if instance == module {
+                let defined = body.defined.borrow().instance.clone();
+                ctx.defined.borrow_mut().module.extend(defined);
+            }
+        }
+        self.typing.borrow_mut().add_typing(node, nil);
+        Ok((nil, constr))
+    }
+
+    /// `for_sclass`: `None` where the receiver is neither an instance nor a
+    /// class object.
+    fn for_sclass(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<Option<Context>> {
+        let names: Vec<Name> = ctx.nesting.iter().flatten().flatten().cloned().collect();
+        let annots = self.module_annotations(&names, node);
+        let instance_type = if self.is_kind(ty, |k| k.self_type) {
+            ctx.self_type()
+        } else {
+            ty
+        };
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(instance_type);
+        let name: Rc<str> = Rc::from(steep.types.text(steep.atom(instance_type)));
+        let (module_type, instance_definition, module_definition) = if kind == steep.k.singleton {
+            let env = self.builder.factory.builder.env();
+            let module_type = if env.is_module(&name) {
+                self.instance("::Module")
+            } else if env.is_class(&name) {
+                self.instance("::Class")
+            } else {
+                return Err(format!("no constant entry for {name}"));
+            };
+            (module_type, (name.clone(), true), None)
+        } else if kind == steep.k.name_instance {
+            let module_type = self.named(|k| k.singleton, &name, &[]);
+            (module_type, (name.clone(), false), Some(name.clone()))
+        } else {
+            return Ok(None);
+        };
+        let module = Module {
+            instance_type: annots.instance_type.unwrap_or(instance_type),
+            module_type: annots
+                .self_type
+                .or(annots.module_type)
+                .unwrap_or(module_type),
+            class_name: ctx.class_name.clone(),
+            instance_definition: Some(instance_definition.clone()),
+            module_definition,
+            implement_name: None,
+        };
+        let env = self.module_env(&annots, Some(instance_definition), false)?;
+        let shown = annots.self_type.unwrap_or(ty);
+        let steep = &self.builder.factory.steep;
+        let self_type = if steep.kind(shown) == steep.k.name_instance {
+            let name = steep.types.text(steep.atom(shown)).to_string();
+            self.named(|k| k.singleton, &name, &[])
+        } else if steep.kind(shown) == steep.k.singleton {
+            self.instance("::Class")
+        } else {
+            self.named(|k| k.singleton, "::Class", &[])
+        };
+        let nesting = ctx.nesting.clone().unwrap_or_default();
+        let mut body =
+            self.module_body_context(module, env, self_type, nesting, Vec::new(), &annots);
+        body.constant_context = ctx.constant_context.clone();
+        body.nesting = ctx.nesting.clone();
+        Ok(Some(body))
+    }
+
+    /// `validate_method_definitions`.
+    fn validate_method_definitions(
+        &mut self,
+        body: &Context,
+        node: &Tree,
+        annots: &ModuleAnnots,
+    ) -> Res<()> {
+        let Some((name, singleton)) = body.implement_name.clone() else {
+            return Ok(());
+        };
+        if singleton {
+            return Ok(());
+        }
+        let env = self.builder.factory.builder.env();
+        if !env.is_module_name(&name) {
+            return Err(format!("no module entry for {name}"));
+        }
+        if env.member_decl_count(&name) != 1 {
+            return Ok(());
+        }
+        let implemented =
+            |definition: &steep_rbs::definition::Definition, owner: &str, skip_new: bool| {
+                definition
+                    .methods()
+                    .into_iter()
+                    .filter(|(method_name, method)| {
+                        !(skip_new && &***method_name == "new")
+                            && method
+                                .defs()
+                                .last()
+                                .and_then(|d| d.implemented_in())
+                                .is_some_and(|i| **i == *owner)
+                    })
+                    .map(|(method_name, _)| method_name.to_string())
+                    .collect::<Vec<String>>()
+            };
+        let expected_instance = match &body.instance_definition {
+            Some((owner, singleton)) => {
+                let definition = if *singleton {
+                    self.builder.factory.builder.build_singleton(owner)?
+                } else {
+                    self.builder.factory.builder.build_instance(owner)?
+                };
+                implemented(&definition, owner, false)
+            }
+            None => Vec::new(),
+        };
+        let expected_module = match &body.module_definition {
+            Some(owner) => {
+                let definition = self.builder.factory.builder.build_singleton(owner)?;
+                implemented(&definition, owner, true)
+            }
+            None => Vec::new(),
+        };
+        let own = body.class_name.as_deref() == Some(&*name);
+        let defined = body.defined.borrow().clone();
+        let mut typing = self.typing.borrow_mut();
+        for method in &expected_instance {
+            if !defined.instance.contains(method)
+                && !annots.instance_dynamics.contains(method)
+                && own
+            {
+                typing.add_error("Ruby::MethodDefinitionMissing", node);
+            }
+        }
+        for method in &expected_module {
+            if !defined.module.contains(method) && !annots.module_dynamics.contains(method) && own {
+                typing.add_error("Ruby::MethodDefinitionMissing", node);
+            }
+        }
+        for method in &annots.instance_dynamics {
+            if !expected_instance.contains(method) {
+                typing.add_error("Ruby::UnexpectedDynamicMethod", node);
+            }
+        }
+        for method in &annots.module_dynamics {
+            if !expected_module.contains(method) {
+                typing.add_error("Ruby::UnexpectedDynamicMethod", node);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `namespace_module?`: a body that holds nothing but classes and modules.
+fn namespace_module(node: &Tree) -> bool {
+    let Some(Child::Node(body)) = node.children.last() else {
+        return false;
+    };
+    let nodes: Vec<&Tree> = if body.kind == "begin" {
+        crate::local_assignments::nodes(body).collect()
+    } else {
+        vec![body]
+    };
+    !nodes.is_empty()
+        && nodes
+            .iter()
+            .all(|n| n.kind == "class" || n.kind == "module")
+}
