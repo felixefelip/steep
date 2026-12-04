@@ -5,6 +5,7 @@
 //! definition is unreached, none conditional.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 
 use steep_syntax::{Child, Tree};
 
@@ -157,7 +158,10 @@ pub struct ConstructorBindingRegistry {
     pub forwarded_stores: BTreeSet<Sym>,
     pub initializing: BTreeSet<Sym>,
     pub block_calls: BTreeMap<Sym, Vec<Sym>>,
-    handed_by_parameter: HashMap<ParameterKey, Option<Vec<Use>>>,
+    handed_by_parameter: HashMap<ParameterKey, Option<Rc<Vec<Use>>>>,
+    /// `defs_named`: each `def` and `defs` of the sources, by name, with
+    /// the file it is in; built once, while the files are kept.
+    defs_by_name: Option<HashMap<Sym, Vec<(usize, *const Tree)>>>,
     cuts: Option<HashSet<ParameterKey>>,
 }
 
@@ -200,6 +204,7 @@ impl ConstructorBindingRegistry {
         }
         self.index_uses();
         self.files.clear();
+        self.defs_by_name = None;
     }
 
     /// `ingest`: a `.rb` or `.rake` file that exists.
@@ -432,7 +437,7 @@ impl ConstructorBindingRegistry {
         method: Sym,
         index: usize,
         handing: &HashSet<ParameterKey>,
-    ) -> Option<Vec<Use>> {
+    ) -> Option<Rc<Vec<Use>>> {
         let key = (method.clone(), index);
         if let Some(kept) = self.handed_by_parameter.get(&key) {
             return kept.clone();
@@ -441,12 +446,14 @@ impl ConstructorBindingRegistry {
             if let Some(cuts) = self.cuts.as_mut() {
                 cuts.insert(key);
             }
-            return Some(Vec::new());
+            return Some(Rc::new(Vec::new()));
         }
         let outer = self.cuts.replace(HashSet::new());
         let mut inner_handing = handing.clone();
         inner_handing.insert(key.clone());
-        let uses = self.parameter_handed_uses(&method, index, &inner_handing);
+        let uses = self
+            .parameter_handed_uses(&method, index, &inner_handing)
+            .map(Rc::new);
         let mut cuts = self.cuts.take().unwrap_or_default();
         cuts.remove(&key);
         self.cuts = outer.map(|mut outer| {
@@ -466,19 +473,33 @@ impl ConstructorBindingRegistry {
         handing: &HashSet<ParameterKey>,
     ) -> Option<Vec<Use>> {
         let per_def: Vec<Option<Vec<Use>>> = {
+            if self.defs_by_name.is_none() {
+                let mut by_name: HashMap<Sym, Vec<(usize, *const Tree)>> = HashMap::new();
+                for (index, file) in self.files.iter().enumerate() {
+                    collect_all_defs(&file.tree, index, &mut by_name);
+                }
+                self.defs_by_name = Some(by_name);
+            }
+            let defs = self
+                .defs_by_name
+                .as_ref()
+                .and_then(|by_name| by_name.get(method))
+                .cloned()
+                .unwrap_or_default();
             let empty = HashSet::new();
             let elements = &self.elements;
             let mut found = Vec::new();
-            for file in &self.files {
+            for (file_index, def) in defs {
+                let file = &self.files[file_index];
                 let source = SourceText::new(&file.path, &file.bytes);
-                let mut defs = Vec::new();
-                collect_defs(&file.tree, method, &mut defs);
-                for def in defs {
-                    found.push(
-                        Analyzer::new(HashSet::new(), &empty, Mode::Uses, &source, elements)
-                            .parameter_uses(def, index),
-                    );
-                }
+                // SAFETY: `def` is a node of `file.tree`, a box the registry
+                // keeps, unmoved, until `build` clears the files and this
+                // index with them.
+                let def = unsafe { &*def };
+                found.push(
+                    Analyzer::new(HashSet::new(), &empty, Mode::Uses, &source, elements)
+                        .parameter_uses(def, index),
+                );
             }
             found
         };
@@ -1135,6 +1156,12 @@ impl ConstructorBindingRegistry {
         self.initializing.contains(name)
     }
 
+    /// `answer_taken?`: a call of `name` anywhere in the project may take
+    /// what it answers.
+    pub fn answer_taken(&self, name: &str) -> bool {
+        self.taken_answers.contains(&sym(name))
+    }
+
     /// `uses_of`: every place the project names `name`, as `index_uses`
     /// found them. Nothing before the registry is built.
     pub fn uses_of(&self, name: &str) -> &[Use] {
@@ -1311,23 +1338,31 @@ fn each_forwarder(each: &Use, out: &mut BTreeSet<Sym>) {
         .value
         .iter()
         .flatten()
-        .chain(each.handed.iter().flatten())
+        .chain(each.handed.iter().flat_map(|handed| handed.iter()))
     {
         each_forwarder(nested, out);
     }
 }
 
-fn collect_defs<'t>(node: &'t Tree, method: &Sym, out: &mut Vec<&'t Tree>) {
+/// `collect_defs`: every `def` and `defs` under `node`, by name.
+fn collect_all_defs(
+    node: &Tree,
+    file: usize,
+    by_name: &mut HashMap<Sym, Vec<(usize, *const Tree)>>,
+) {
     let named = match node.kind {
         "def" => sym_at(node, 0),
         "defs" => sym_at(node, 1),
         _ => None,
     };
-    if named.as_ref() == Some(method) {
-        out.push(node);
+    if let Some(name) = named {
+        by_name
+            .entry(name)
+            .or_default()
+            .push((file, node as *const Tree));
     }
     for child in kids(node) {
-        collect_defs(child, method, out);
+        collect_all_defs(child, file, by_name);
     }
 }
 

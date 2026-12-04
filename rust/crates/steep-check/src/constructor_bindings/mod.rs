@@ -205,7 +205,9 @@ pub struct Use {
     pub in_class_body: Option<bool>,
     pub on_self: Option<bool>,
     pub handed_to: Option<(Sym, usize)>,
-    pub handed: Option<Vec<Use>>,
+    /// Shared, as Ruby shares the array: a parameter's uses are handed on
+    /// to every call that passes it, and copies grow with each level.
+    pub handed: Option<std::rc::Rc<Vec<Use>>>,
     pub self_at: Option<String>,
     pub on_ivar: Option<Sym>,
     pub blocks: Option<(MethodOf, Vec<(String, Sym)>)>,

@@ -85,6 +85,108 @@ impl Construction<'_, '_> {
             .intern(k, &format!("0|{}", names.join(",")), &kids))
     }
 
+    /// `ObjectStates.read`: a reader called with no arguments on an object
+    /// whose ivar is known answers what the object holds, where that is a
+    /// value the declared return admits.
+    pub(crate) fn state_read(
+        &mut self,
+        ctx: &Context,
+        return_type: TypeId,
+        receiver_type: TypeId,
+        method_name: &str,
+        backing_ivar: Option<&str>,
+        arguments: &[&Tree],
+    ) -> Res<TypeId> {
+        let Some(value) =
+            self.held_ivar_value(ctx, receiver_type, method_name, backing_ivar, arguments)?
+        else {
+            return Ok(return_type);
+        };
+        let steep = &self.builder.factory.steep;
+        if steep.kind(value) == steep.k.tuple && steep.kids(value).is_empty() {
+            return Ok(return_type);
+        }
+        if !self.check_relation(ctx, value, return_type)?.success() {
+            return Ok(return_type);
+        }
+        Ok(value)
+    }
+
+    /// `ObjectStates.held_value`: what a reader on an object in a known
+    /// state answers — the state the receiver is, or what `self`'s ivars
+    /// hold (`EnteredSelf.state`).
+    fn held_ivar_value(
+        &mut self,
+        ctx: &Context,
+        receiver_type: TypeId,
+        method_name: &str,
+        backing_ivar: Option<&str>,
+        arguments: &[&Tree],
+    ) -> Res<Option<TypeId>> {
+        if !arguments.is_empty() {
+            return Ok(None);
+        }
+        let steep = &self.builder.factory.steep;
+        let held = crate::types::state_in(steep, receiver_type);
+        let (back_type, ivars) = match held {
+            Some(state) => {
+                let names = steep.types.text(steep.atom(state));
+                let names = names.split_once('|').map_or("", |(_, n)| n);
+                let skip = if crate::types::contents_state(steep, state) {
+                    2
+                } else {
+                    1
+                };
+                let ivars: Vec<(String, TypeId)> = names
+                    .split(',')
+                    .filter(|n| !n.is_empty())
+                    .map(str::to_string)
+                    .zip(steep.kids(state)[skip..].iter().copied())
+                    .collect();
+                (steep.kids(state)[0], ivars)
+            }
+            None => {
+                let self_type = ctx.self_type();
+                if steep.kind(receiver_type) != steep.k.self_type
+                    || steep.kind(self_type) != steep.k.name_instance
+                {
+                    return Ok(None);
+                }
+                let ivars: Vec<(String, TypeId)> = ctx
+                    .env
+                    .ivars
+                    .iter()
+                    .filter(|(_, &ty)| crate::types::state_in(steep, ty).is_some())
+                    .map(|(name, &ty)| (name.clone(), ty))
+                    .collect();
+                if ivars.is_empty() {
+                    return Ok(None);
+                }
+                (self_type, ivars)
+            }
+        };
+        let ivar = match backing_ivar {
+            Some(ivar) => Some(ivar.to_string()),
+            None => {
+                let class = steep.types.text(steep.atom(back_type)).to_string();
+                self.resolved_body(&class, false, method_name)
+                    .and_then(|(_, body)| body.returns)
+                    .map(|ivar| ivar.as_str().to_string())
+            }
+        };
+        let Some(ivar) = ivar else {
+            return Ok(None);
+        };
+        let Some(&(_, value)) = ivars.iter().find(|(name, _)| *name == ivar) else {
+            return Ok(None);
+        };
+        Ok(Some(if held.is_some() {
+            self.settled(value)?
+        } else {
+            value
+        }))
+    }
+
     /// `ObjectStates.initialize_chain`: the `initialize` methods
     /// `Klass.new` runs, from the one it calls to the last one a `super`
     /// reaches, where every one of them can be read.

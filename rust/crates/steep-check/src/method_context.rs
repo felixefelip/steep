@@ -220,14 +220,21 @@ pub struct HeldIvars {
 pub type Reader<'r> = dyn FnMut(&str) -> Result<Option<String>, String> + 'r;
 
 impl HeldIvars {
+    /// `held?`: nothing but `self` names what the ivar holds.
+    pub fn held(&self, ivar: &str) -> bool {
+        self.names.contains(ivar)
+    }
+
     pub fn held_value(&self, node: &Tree) -> bool {
         self.values
             .get(&(node as Id))
             .is_some_and(|name| self.names.contains(name))
     }
 
-    pub fn of(def_node: &Tree, reader: &mut Reader<'_>) -> Result<HeldIvars, String> {
-        let answer_dropped = def_node.kind == "def";
+    /// `taken`: whether a caller may take what a method of the `def`'s name
+    /// answers (`ConstructorBindingRegistry#answer_taken?`).
+    pub fn of(def_node: &Tree, reader: &mut Reader<'_>, taken: bool) -> Result<HeldIvars, String> {
+        let answer_dropped = def_node.kind == "def" && !taken;
         let initializer = def_node.kind == "def"
             && sym(def_node.children.first()).as_deref() == Some("initialize");
         let mut walk = IvarWalk {
