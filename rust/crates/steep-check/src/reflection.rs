@@ -10,7 +10,7 @@ use steep_types::TypeId;
 use crate::factory::Factory;
 use crate::literal_method_registry::LiteralMethodRegistry;
 
-const MAX_DESCENDANTS: usize = 128;
+pub(crate) const MAX_DESCENDANTS: usize = 128;
 
 /// `DescendantIndex`: each class's direct subclasses, from the superclass
 /// every declaration of it names (`Object` where one names none).

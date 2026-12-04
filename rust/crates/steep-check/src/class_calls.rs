@@ -29,12 +29,12 @@ pub(crate) struct Reach {
     observes_self: bool,
 }
 
-fn typed(call: Option<&CallRecord>) -> Option<&CallRecord> {
+pub(crate) fn typed(call: Option<&CallRecord>) -> Option<&CallRecord> {
     call.filter(|call| call.kind == CallKind::Typed)
 }
 
 /// `ReflectionIntrinsics::ENTRIES`' keys.
-const REFLECTIONS: &[&str] = &[
+pub(crate) const REFLECTIONS: &[&str] = &[
     "::Class#allocate",
     "::Module#equal?",
     "::Class.new",
@@ -54,7 +54,7 @@ const REFLECTIONS: &[&str] = &[
 ];
 
 /// `MethodIdentity.key` of an error call: its one decl name.
-fn sole_key(decl_names: &[String]) -> Option<String> {
+pub(crate) fn sole_key(decl_names: &[String]) -> Option<String> {
     let mut keys: Vec<String> = decl_names
         .iter()
         .map(|name| format!("::{}", name.trim_start_matches("::")))
@@ -212,7 +212,7 @@ impl Construction<'_, '_> {
 
     /// `ClassMemos.builds_only?`: `Klass.new` whose `initialize` chain makes
     /// no call and no `yield`.
-    fn builds_only(&mut self, call: Option<&CallRecord>) -> bool {
+    pub(crate) fn builds_only(&mut self, call: Option<&CallRecord>) -> bool {
         let Some(call) = typed(call).filter(|call| call.initializes) else {
             return false;
         };
@@ -315,7 +315,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.may_set?`.
-    fn may_set(
+    pub(crate) fn may_set(
         &mut self,
         ctx: &Context,
         singleton: &str,
@@ -348,7 +348,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.may_store?`.
-    fn may_store(
+    pub(crate) fn may_store(
         &mut self,
         ctx: &Context,
         singleton: &str,
@@ -372,7 +372,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.may_yield?`.
-    fn may_yield(
+    pub(crate) fn may_yield(
         &mut self,
         ctx: &Context,
         singleton: &str,
@@ -435,7 +435,11 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.closure_runs?`.
-    fn closure_runs(&mut self, call: &CallRecord, closure: Option<&StoringClosure>) -> bool {
+    pub(crate) fn closure_runs(
+        &mut self,
+        call: &CallRecord,
+        closure: Option<&StoringClosure>,
+    ) -> bool {
         let Some(closure) = closure else { return true };
         if closure
             .methods
@@ -455,7 +459,7 @@ impl Construction<'_, '_> {
     /// `in_place`: a call reaches the owners of a method unless its receiver
     /// can be none of them (`Receivers.reaches?`), and no block runs in
     /// place, which only a specialization's receiver type would say.
-    fn with_closures<R>(
+    pub(crate) fn with_closures<R>(
         &mut self,
         ctx: &Context,
         run: impl FnOnce(&mut ConstructorBindingRegistry, Reaching<'_>, &dyn Fn(&Use) -> bool) -> R,

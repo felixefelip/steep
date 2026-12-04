@@ -15,7 +15,7 @@ use crate::types::Steep;
 /// A pure call the env has seen: its node (compared by `==`, as Ruby's hash
 /// does), the call's return type, and the type it is known to have, or
 /// `None` once something it reads has been written.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct PureCall {
     pub node: Rc<Tree>,
     pub return_type: TypeId,
@@ -23,6 +23,28 @@ pub struct PureCall {
     /// The call's receiver type: with the node and the return type, what
     /// tells two calls apart (`MethodCall::Base#==`).
     pub receiver_type: Option<TypeId>,
+    /// What `ClassStates.reached_by` reads of the call, where it was made
+    /// here rather than handed in by a record.
+    pub reach: Option<Rc<PureReach>>,
+}
+
+impl PartialEq for PureCall {
+    fn eq(&self, other: &PureCall) -> bool {
+        self.node == other.node
+            && self.return_type == other.return_type
+            && self.ty == other.ty
+            && self.receiver_type == other.receiver_type
+    }
+}
+
+/// A pure call's method decls and the types its receiver and arguments
+/// were typed with.
+#[derive(Clone, Debug)]
+pub struct PureReach {
+    pub typed: bool,
+    pub decl_names: Vec<String>,
+    pub receiver_type: TypeId,
+    pub argument_types: Vec<TypeId>,
 }
 
 impl PureCall {
@@ -301,9 +323,10 @@ impl TypeEnv {
         node: &Tree,
         return_type: TypeId,
         receiver_type: TypeId,
+        reach: Option<Rc<PureReach>>,
         steep: &mut Steep,
     ) -> TypeEnv {
-        self.add_pure_call_typed(node, return_type, receiver_type, return_type, steep)
+        self.add_pure_call_typed(node, return_type, receiver_type, return_type, reach, steep)
     }
 
     /// `add_pure_call(node, call, ty)`: the call returning `return_type`,
@@ -314,6 +337,7 @@ impl TypeEnv {
         return_type: TypeId,
         receiver_type: TypeId,
         ty: TypeId,
+        reach: Option<Rc<PureReach>>,
         steep: &mut Steep,
     ) -> TypeEnv {
         if let Some(existing) = self.pure_call(node) {
@@ -333,6 +357,7 @@ impl TypeEnv {
             return_type,
             ty: Some(ty),
             receiver_type: Some(receiver_type),
+            reach,
         });
         self.merged(BTreeMap::new(), BTreeMap::new(), updates)
     }
@@ -356,6 +381,12 @@ impl TypeEnv {
             return self.clone();
         }
         let invalidation = self.pure_node_invalidation(&nodes);
+        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+    }
+
+    /// `TypeEnv#invalidate_pure_nodes`.
+    pub fn invalidate_pure_nodes(&self, nodes: &[Rc<Tree>]) -> TypeEnv {
+        let invalidation = self.pure_node_invalidation(nodes);
         self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
     }
 
@@ -495,12 +526,14 @@ mod tests {
                     return_type: int,
                     ty: Some(one),
                     receiver_type: None,
+                    reach: None,
                 },
                 PureCall {
                     node: tree("(send (lvar :b) :size)"),
                     return_type: int,
                     ty: Some(one),
                     receiver_type: None,
+                    reach: None,
                 },
             ],
             ..TypeEnv::default()
@@ -539,6 +572,7 @@ mod tests {
             return_type: int,
             ty: Some(ty),
             receiver_type: None,
+            reach: None,
         };
         let left = TypeEnv {
             locals: BTreeMap::from([("v".to_string(), (int, None))]),

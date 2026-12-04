@@ -228,6 +228,11 @@ impl LiteralMethodRegistry {
         dependencies.is_none_or(|keys| keys.iter().all(|dependency| !self.blocked(dependency)))
     }
 
+    /// The intrinsic table named `name`.
+    pub fn table(&self, name: &str) -> Option<&Table> {
+        self.tables.table(name)
+    }
+
     /// `name_blocked?`.
     pub fn name_blocked(&self, method_name: &str) -> bool {
         self.state.borrow().blocked_names.contains(method_name)

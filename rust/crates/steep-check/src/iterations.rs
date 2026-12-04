@@ -37,6 +37,13 @@ pub(crate) struct Intrinsic {
     over_matches: bool,
 }
 
+impl Intrinsic {
+    /// `Entry#writes_elements`.
+    pub(crate) fn writes_elements(&self) -> bool {
+        self.writes_elements
+    }
+}
+
 /// `IterationIntrinsics::ENTRIES`, for a key the registry leaves open.
 pub(crate) fn intrinsic(key: &str) -> Option<Intrinsic> {
     let (collect, writes_elements, over_matches) = match key {
