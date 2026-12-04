@@ -1168,10 +1168,11 @@ impl Construction<'_, '_> {
                 &argument_types,
             )
         };
+        let folded = match folded {
+            None if !block => self.string_eval(ctx, &key, receiver_type, &argument_types)?,
+            folded => folded,
+        };
         let Some(folded) = folded else {
-            if !block {
-                self.string_eval(ctx, &key, receiver_type, &argument_types)?;
-            }
             return Ok(None);
         };
         let declared = {
@@ -1284,17 +1285,17 @@ impl Construction<'_, '_> {
     }
 
     /// `StringEvalIntrinsics.fold`: `class_eval` of a source the call site
-    /// fixes answers its last statement, checked as the body of a reopening
-    /// of the class, which the port does not check yet.
+    /// fixes, or of a union of such sources, answers the last statement of
+    /// each.
     fn string_eval(
         &mut self,
         ctx: &Context,
         key: &str,
         receiver_type: TypeId,
         argument_types: &[TypeId],
-    ) -> Res<()> {
+    ) -> Res<Option<TypeId>> {
         if !matches!(key, "::Module#module_eval" | "::Module#class_eval") {
-            return Ok(());
+            return Ok(None);
         }
         let receiver = if self.is_kind(receiver_type, |k| k.self_type) {
             ctx.self_type()
@@ -1302,21 +1303,118 @@ impl Construction<'_, '_> {
             receiver_type
         };
         let Some(&text) = argument_types.first() else {
-            return Ok(());
+            return Ok(None);
         };
+        if !self.is_kind(receiver, |k| k.singleton) {
+            return Ok(None);
+        }
+        let name = self.atom_text(receiver).to_string();
         let steep = &self.builder.factory.steep;
         let texts = if steep.kind(text) == steep.k.union {
             steep.kids(text).to_vec()
         } else {
             vec![text]
         };
-        let sources = texts.iter().all(|&t| {
-            steep.kind(t) == steep.k.literal && steep.types.text(steep.atom(t)).starts_with("s:")
-        });
-        if steep.kind(receiver) == steep.k.singleton && sources {
-            return Err(format!("{UNSUPPORTED} `StringEvalIntrinsics.fold`"));
+        let mut types = Vec::new();
+        for text in texts {
+            let steep = &self.builder.factory.steep;
+            let source = (steep.kind(text) == steep.k.literal)
+                .then(|| steep.types.text(steep.atom(text)).strip_prefix("s:"))
+                .flatten()
+                .map(crate::literal::unescape);
+            let Some(source) = source else {
+                return Ok(None);
+            };
+            let Some(ty) = self.last_statement_type(&name, &source)? else {
+                return Ok(None);
+            };
+            types.push(ty);
         }
-        Ok(())
+        Ok(Some(self.builder.factory.steep.union(&types)))
+    }
+
+    /// `StringEvalIntrinsics.last_statement_type`: `text` checked as the body
+    /// of `class #{name}` (or `module`), in a typing of its own.
+    fn last_statement_type(&mut self, name: &str, text: &[u8]) -> Res<Option<TypeId>> {
+        let keyword = if self.builder.factory.is_module_name(name) {
+            "module"
+        } else {
+            "class"
+        };
+        let mut code = format!("{keyword} {name}\n").into_bytes();
+        code.extend_from_slice(text);
+        code.extend_from_slice(b"\nend");
+        let Ok(parsed) = crate::source::parse(&code, "", &mut self.builder.factory) else {
+            return Ok(None);
+        };
+        let Some(tree) = parsed.node else {
+            return Ok(None);
+        };
+        let mut nodes = Vec::new();
+        crate::record::preorder(&tree, &mut nodes);
+        let annotations = parsed
+            .mapping
+            .iter()
+            .filter_map(|(index, located)| {
+                let list = located.iter().map(|l| l.annotation.clone()).collect();
+                index.map(|i| (nodes[i] as *const Tree, list))
+            })
+            .collect();
+        let file = crate::construction::FileSource::new(&tree, annotations, &code);
+        let typing = RefCell::new(crate::construction::Typing::default());
+        let root = self.root_context();
+        let mut reopening = Construction {
+            builder: &mut *self.builder,
+            resolver: self.resolver,
+            folder: self.folder,
+            registry: self.registry,
+            bindings: self.bindings,
+            descendants: self.descendants,
+            source: &file,
+            typing: &typing,
+            underscore_casts: self.underscore_casts,
+        };
+        reopening.synthesize(&root, &tree, None, false)?;
+        let last = match tree.children.last() {
+            Some(Child::Node(body)) if body.kind == "begin" => match body.children.last() {
+                Some(Child::Node(last)) => last,
+                _ => return Ok(None),
+            },
+            Some(Child::Node(body)) => body,
+            _ => return Ok(Some(reopening.nil())),
+        };
+        let Some(ty) = typing.borrow().type_of(last) else {
+            return Ok(None);
+        };
+        reopening
+            .literal_operand_type(&root, Some(last), ty)
+            .map(Some)
+    }
+
+    /// `Typing#root_context` of a file checked with nothing entering it:
+    /// the toplevel `Object`.
+    fn root_context(&mut self) -> Context {
+        let object = self.instance("::Object");
+        let k = self.builder.factory.steep.k.singleton;
+        let module_type = self.builder.factory.steep.intern(k, "::Object", &[]);
+        Context {
+            env: Default::default(),
+            self_type: object,
+            instance_type: Some(object),
+            module_type: Some(module_type),
+            method: None,
+            upper_bounds: Vec::new(),
+            constant_context: Vec::new(),
+            nesting: None,
+            class_name: Some(Rc::from("::Object")),
+            instance_definition: Some((Rc::from("::Object"), false)),
+            annotated_methods: Rc::from(Vec::new()),
+            block_body_type: None,
+            break_context: None,
+            module_definition: None,
+            implement_name: None,
+            defined: Default::default(),
+        }
     }
 
     /// `literal_operand_type`, for the operands the rungs ported so far
@@ -1395,7 +1493,15 @@ impl Construction<'_, '_> {
             }
             return Ok(built_here_only(self));
         }
-        Ok(match crate::literal::written_literal(node) {
+        let defined = match node.kind {
+            "def" => sym(node.children.first()),
+            "defs" => sym(node.children.get(1)),
+            _ => None,
+        };
+        let written = defined
+            .map(|name| format!("y:{}", crate::literal::escape(name.as_bytes())))
+            .or_else(|| crate::literal::written_literal(node));
+        Ok(match written {
             Some(atom) => {
                 let k = self.builder.factory.steep.k.literal;
                 self.builder.factory.steep.intern(k, &atom, &[])

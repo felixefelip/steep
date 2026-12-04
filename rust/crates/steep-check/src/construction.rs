@@ -562,7 +562,7 @@ pub struct Construction<'c, 'a> {
     pub builder: &'c mut Builder<'a>,
     pub resolver: &'c RefCell<ConstantResolver>,
     /// Runs the Ruby core methods literal intrinsics fold with.
-    pub folder: &'c RefCell<dyn crate::literal::Folder + 'c>,
+    pub folder: &'c RefCell<dyn crate::literal::Folder + 'a>,
     /// The project's reopens of the methods the intrinsic tables answer for.
     pub registry: &'c crate::literal_method_registry::LiteralMethodRegistry,
     /// The project's `ConstructorBindingRegistry`.
@@ -628,7 +628,7 @@ impl Construction<'_, '_> {
         self.base(|k| k.any)
     }
 
-    fn nil(&mut self) -> TypeId {
+    pub(crate) fn nil(&mut self) -> TypeId {
         self.base(|k| k.nil)
     }
 

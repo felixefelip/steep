@@ -317,10 +317,10 @@ fn read_queries(text: &str) -> (bool, bool, Vec<String>, Bindings, Vec<Query>) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn replay(
-    builder: &mut InterfaceBuilder<'_>,
+fn replay<'a>(
+    builder: &mut InterfaceBuilder<'a>,
     resolver: &RefCell<ConstantResolver>,
-    folder: &RefCell<dyn Folder + '_>,
+    folder: &RefCell<dyn Folder + 'a>,
     registry: &LiteralMethodRegistry,
     bindings: &RefCell<ConstructorBindingRegistry>,
     descendants: &DescendantIndex,
