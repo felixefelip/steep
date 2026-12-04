@@ -57,12 +57,9 @@ class ConstructionWriter < EnvCanon::Writer
     walk.(source.node) if source.node
   end
 
-  # Not covered yet: destructured parameters, and the default block of
-  # `Hash.new`.
+  # Not covered yet: the default block of `Hash.new`.
   def covered?(node)
     return false unless KINDS.include?(node.type)
-    return false if node.type == :procarg0 && node.children.size > 1
-    return false if node.type == :args && node.children.any? { _1.type == :mlhs }
     if node.type == :resbody
       classes, assignment, body = node.children
       return false if assignment && assignment.type != :lvasgn

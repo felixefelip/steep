@@ -32,6 +32,64 @@ pub(crate) struct BlockParam {
     pub ty: Option<TypeId>,
     pub node: Id,
     pub kind: BlockParamKind,
+    /// A `MultipleParam`'s parameters: `|(a, (b, c))|`.
+    pub inner: Option<Rc<Vec<BlockParam>>>,
+    /// A `MultipleParam`'s `type`: the tuple of its parameters' annotated
+    /// types, where every one has one.
+    pub tuple_types: Option<Vec<TypeId>>,
+}
+
+impl BlockParam {
+    /// `each_param`: the parameter itself, or every one a destructuring
+    /// holds, however deeply.
+    pub(crate) fn singles(&self) -> Vec<BlockParam> {
+        match &self.inner {
+            Some(inner) => inner.iter().flat_map(|p| p.singles()).collect(),
+            None => vec![self.clone()],
+        }
+    }
+
+    fn multiple(
+        node: &Tree,
+        annots: &crate::annotations::Annots,
+        kind: BlockParamKind,
+    ) -> Res<BlockParam> {
+        let mut inner = Vec::new();
+        for child in nodes(node) {
+            if child.kind == "mlhs" {
+                inner.push(BlockParam::multiple(
+                    child,
+                    annots,
+                    BlockParamKind::Leading,
+                )?);
+                continue;
+            }
+            let var = sym(child.children.first()).ok_or("a destructured parameter's name")?;
+            inner.push(BlockParam {
+                ty: annots.var(&var),
+                var: Some(Rc::from(var.as_str())),
+                node: child,
+                kind: BlockParamKind::Leading,
+                inner: None,
+                tuple_types: None,
+            });
+        }
+        let types: Option<Vec<TypeId>> = inner.iter().map(|p| p.ty).collect();
+        Ok(BlockParam {
+            var: None,
+            ty: None,
+            node,
+            kind,
+            inner: Some(Rc::new(inner)),
+            tuple_types: None,
+        }
+        .with_tuple_type(types))
+    }
+
+    fn with_tuple_type(mut self, types: Option<Vec<TypeId>>) -> BlockParam {
+        self.tuple_types = types;
+        self
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,7 +124,8 @@ impl BlockParams {
         for arg in nodes(node) {
             let multiple = arg.kind == "mlhs" || (arg.kind == "procarg0" && nodes(arg).count() > 1);
             if multiple {
-                return Err(format!("{UNSUPPORTED} destructured block parameters"));
+                params.push(BlockParam::multiple(arg, annots, default)?);
+                continue;
             }
             let var = match arg.kind {
                 "procarg0" => match arg.children.first() {
@@ -94,6 +153,8 @@ impl BlockParams {
                 var: var.map(|v| Rc::from(v.as_str())),
                 node: arg,
                 kind,
+                inner: None,
+                tuple_types: None,
             });
             if kind == BlockParamKind::Block {
                 break;
@@ -309,13 +370,19 @@ impl Construction<'_, '_> {
         match param_hint {
             Some(hint) => {
                 for (param, ty) in self.zip_block_params(params, Some(hint), block_hint)? {
-                    if let Some(var) = param.var {
+                    if param.inner.is_some() {
+                        let mut found = Vec::new();
+                        self.mlhs_params_env(ctx, &param, unsafe { &*param.node }, ty, &mut found)?;
+                        for (var, ty) in found {
+                            put(var, ty);
+                        }
+                    } else if let Some(var) = param.var {
                         put(var, ty);
                     }
                 }
             }
             None => {
-                for param in params.ordered() {
+                for param in params.ordered().iter().flat_map(|p| p.singles()) {
                     if let Some(var) = param.var {
                         put(var, param.ty.unwrap_or(any));
                     }
@@ -477,7 +544,7 @@ impl Construction<'_, '_> {
         let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
         let mut constr = self.for_block(ctx, block, &params, None, None, None, true, None, None)?;
-        for param in params.ordered() {
+        for param in params.ordered().iter().flat_map(|p| p.singles()) {
             constr = self
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
                 .1;
@@ -691,21 +758,28 @@ impl Construction<'_, '_> {
         errors: &mut Vec<(&'static str, *const Tree)>,
     ) -> Res<(TypeId, bool)> {
         for (param, ty) in pairs {
-            *block_constr = self
-                .synthesize(
-                    block_constr,
-                    unsafe { &*param.node },
-                    param.ty.or(Some(*ty)),
-                    false,
-                )?
-                .1;
-            if let Some(annotated) = param.ty {
-                if self
-                    .check_relation_with(ctx, *ty, annotated, constraints)?
-                    .failure()
-                {
-                    errors.push(("Ruby::IncompatibleAssignment", param.node));
+            for single in param.singles() {
+                *block_constr = self
+                    .synthesize(
+                        block_constr,
+                        unsafe { &*single.node },
+                        single.ty.or(Some(*ty)),
+                        false,
+                    )?
+                    .1;
+                if let Some(annotated) = single.ty {
+                    if self
+                        .check_relation_with(ctx, *ty, annotated, constraints)?
+                        .failure()
+                    {
+                        errors.push(("Ruby::IncompatibleAssignment", single.node));
+                    }
                 }
+            }
+            if param.inner.is_some() {
+                self.typing
+                    .borrow_mut()
+                    .add_typing(unsafe { &*param.node }, *ty);
             }
         }
 
@@ -881,22 +955,42 @@ impl Construction<'_, '_> {
     ) -> Res<Context> {
         let mut calls = Vec::new();
         each_variable_call(body, shadowed, false, &mut calls);
+        let mut ctx = ctx.clone();
+        let mut mutated: Vec<(String, TypeId)> = Vec::new();
         for (receiver, method_name, given_block) in &calls {
             let Some(name) = sym(receiver.children.first()) else {
                 continue;
             };
-            let ty = if receiver.kind == "lvar" {
-                ctx.env.name(&name)
-            } else {
-                ctx.env.ivars.get(&name).copied()
+            let Some(ty) = ctx.env.name(&name) else {
+                continue;
             };
-            let Some(ty) = ty else { continue };
-            if self.widen_string(ty) != ty
-                && !self.string_preserved(ctx, method_name, *given_block)?
-            {
-                return Err(format!("{UNSUPPORTED} `StringMutation.widen_mutated_in`"));
+            let widened = self.widen_string(ty);
+            if widened == ty || self.string_preserved(&ctx, method_name, *given_block)? {
+                continue;
             }
-            if receiver.kind == "ivar" && self.is_kind(ty, |k| k.record) {
+            let env = if receiver.kind == "lvar" {
+                if !mutated.iter().any(|(n, _)| *n == name) {
+                    mutated.push((name.clone(), ty));
+                }
+                ctx.env.refine_types(&[(name, widened)], &[], &[])
+            } else {
+                ctx.env.refine_types(&[], &[(name, widened)], &[])
+            };
+            ctx = ctx.with_env(env);
+        }
+        if !mutated.is_empty() {
+            self.typing.borrow_mut().add_unwidened(body, mutated);
+        }
+        for (receiver, _, _) in &calls {
+            let Some(name) = sym(receiver.children.first()) else {
+                continue;
+            };
+            if receiver.kind == "ivar"
+                && ctx
+                    .env
+                    .name(&name)
+                    .is_some_and(|ty| self.is_kind(ty, |k| k.record))
+            {
                 return Err(format!("{UNSUPPORTED} `HashMutation.widen_written_in`"));
             }
         }
@@ -915,7 +1009,7 @@ impl Construction<'_, '_> {
             }
         }
         if unwidened.is_empty() {
-            return Ok(ctx.clone());
+            return Ok(ctx);
         }
         self.typing.borrow_mut().add_unwidened(body, unwidened);
         Ok(ctx.with_env(ctx.env.refine_types(&widened_types, &[], &[])))
@@ -1254,7 +1348,7 @@ impl Construction<'_, '_> {
             return_hint,
             None,
         )?;
-        for param in params.ordered() {
+        for param in params.ordered().iter().flat_map(|p| p.singles()) {
             constr = self
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
                 .1;
@@ -1289,7 +1383,14 @@ impl Construction<'_, '_> {
                 for param in params.ordered() {
                     match param.kind {
                         BlockParamKind::Leading => {
-                            positionals.push((Pos::Required, param.ty.unwrap_or(any)))
+                            let ty = match &param.tuple_types {
+                                Some(types) => {
+                                    let k = self.builder.factory.steep.k.tuple;
+                                    Some(self.builder.factory.steep.intern(k, "", types))
+                                }
+                                None => param.ty,
+                            };
+                            positionals.push((Pos::Required, ty.unwrap_or(any)))
                         }
                         BlockParamKind::Optional => {
                             positionals.push((Pos::Optional, param.ty.unwrap_or(any)))
@@ -1343,5 +1444,145 @@ impl Construction<'_, '_> {
     pub(crate) fn atom_text(&self, ty: TypeId) -> String {
         let steep = &self.builder.factory.steep;
         steep.types.text(steep.atom(ty)).to_string()
+    }
+}
+
+impl Construction<'_, '_> {
+    /// `set_up_block_mlhs_params_env`: the locals a destructuring parameter
+    /// binds, from the value its position is handed.
+    fn mlhs_params_env(
+        &mut self,
+        ctx: &Context,
+        param: &BlockParam,
+        node: &Tree,
+        ty: TypeId,
+        found: &mut Vec<(Rc<str>, TypeId)>,
+    ) -> Res<()> {
+        let Some(arrayish) = self.try_convert_to_array(ctx, ty)? else {
+            let mut stack: Vec<&Tree> = nodes(node).collect();
+            let annotated: Vec<BlockParam> = param.singles();
+            let any = self.base_of(|k| k.any);
+            while let Some(n) = stack.pop() {
+                if n.kind == "arg" {
+                    if let Some(name) = sym(n.children.first()) {
+                        let ty = annotated
+                            .iter()
+                            .find(|p| p.var.as_deref() == Some(name.as_str()))
+                            .and_then(|p| p.ty)
+                            .unwrap_or(any);
+                        found.push((Rc::from(name.as_str()), ty));
+                    }
+                }
+                stack.extend(nodes(n));
+            }
+            return Ok(());
+        };
+        let leading = nodes(node).take_while(|n| n.kind != "splat").count();
+        let assignments =
+            crate::logic::expand_assignments(&mut self.builder.factory.steep, node, arrayish)
+                .ok_or("a type expected to be array-ish")?;
+        for (target, ty) in assignments.into_iter().take(leading) {
+            if target.kind == "arg" {
+                if let Some(name) = sym(target.children.first()) {
+                    found.push((Rc::from(name.as_str()), ty));
+                }
+            } else {
+                self.mlhs_params_env(ctx, param, target, ty, found)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// `try_convert_to_array`.
+    fn try_convert_to_array(&mut self, ctx: &Context, ty: TypeId) -> Res<Option<TypeId>> {
+        if let Some(arrayish) = self.arrayish_type(ty, true)? {
+            return Ok(Some(arrayish));
+        }
+        if let Some(arrayish) = self.semantically_arrayish_type(ctx, ty)? {
+            return Ok(Some(arrayish));
+        }
+        match self.try_convert(ctx, ty, "to_ary")? {
+            Some(converted) => {
+                if self.arrayish_type(converted, true)?.is_some() {
+                    return Ok(Some(converted));
+                }
+                if self.semantically_arrayish_type(ctx, ty)?.is_some() {
+                    return Ok(Some(converted));
+                }
+                Ok(None)
+            }
+            None => {
+                let k = self.builder.factory.steep.k.tuple;
+                Ok(Some(self.builder.factory.steep.intern(k, "", &[ty])))
+            }
+        }
+    }
+
+    /// `arrayish_type?`.
+    fn arrayish_type(&mut self, ty: TypeId, untyped_is: bool) -> Res<Option<TypeId>> {
+        if self.untyped(ty) {
+            return Ok(untyped_is.then_some(ty));
+        }
+        if self.is_array_instance(ty) || self.is_kind(ty, |k| k.tuple) {
+            return Ok(Some(ty));
+        }
+        if self.is_kind(ty, |k| k.alias) {
+            if let Some(expanded) = self.builder.factory.deep_expand_alias(ty)? {
+                return self.arrayish_type(expanded, false);
+            }
+        }
+        Ok(None)
+    }
+
+    /// `semantically_arrayish_type?`: a union of tuples as a tuple of
+    /// unions, or the array `ty` is a subtype of.
+    fn semantically_arrayish_type(&mut self, ctx: &Context, ty: TypeId) -> Res<Option<TypeId>> {
+        let mut members = Vec::new();
+        flatten_union(&self.builder.factory.steep, ty, &mut members);
+        let union = self.builder.factory.steep.union(&members);
+        if self.is_kind(union, |k| k.union) {
+            if let Some(tuple) = self.union_of_tuple_to_tuple_of_union(ctx, union)? {
+                return Ok(Some(tuple));
+            }
+        }
+        let steep = &mut self.builder.factory.steep;
+        let elem = steep.types.symbol("Elem");
+        let name = steep.fresh_name(elem);
+        let var = steep.intern(
+            steep.k.var,
+            steep.types.text(name).to_string().as_str(),
+            &[],
+        );
+        let array = steep.intern(steep.k.name_instance, "::Array", &[var]);
+        let constraints = Rc::new(std::cell::RefCell::new(crate::subtyping::Constraints::new(
+            &[],
+        )));
+        constraints.borrow_mut().add_var(name)?;
+        if self
+            .check_relation_with(ctx, ty, array, &constraints)?
+            .failure()
+        {
+            return Ok(None);
+        }
+        let both = self.builder.factory.steep.union(&[ty, var]);
+        let variance = crate::subtyping::Variance::from_type(&self.builder.factory.steep, both);
+        let mut variables = self.var_names(ty);
+        variables.push(name);
+        let self_type = ctx.self_type();
+        let any = self.base_of(|k| k.any);
+        let instance = ctx.instance_type.unwrap_or(any);
+        let class = ctx.module_type.unwrap_or(any);
+        let s = self
+            .builder
+            .solution(
+                &constraints,
+                &variables,
+                &variance,
+                self_type,
+                instance,
+                class,
+            )?
+            .map_err(|_| "UnsatisfiableConstraint".to_string())?;
+        Ok(Some(self.builder.factory.steep.apply(ty, &s)))
     }
 }

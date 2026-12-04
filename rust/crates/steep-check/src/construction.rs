@@ -271,7 +271,12 @@ impl Typing {
     /// `add_unwidened`: the literals a loop or block body's locals held
     /// before they were widened for it.
     pub(crate) fn add_unwidened(&mut self, node: &Tree, unwidened: Vec<(String, TypeId)>) {
-        self.top().unwidened.insert(node as Id, unwidened);
+        let slot = self.top().unwidened.entry(node as Id).or_default();
+        for (name, ty) in unwidened {
+            if !slot.iter().any(|(n, _)| *n == name) {
+                slot.push((name, ty));
+            }
+        }
     }
 
     /// `unwidened_of`.

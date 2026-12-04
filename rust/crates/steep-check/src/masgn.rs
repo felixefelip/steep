@@ -116,7 +116,7 @@ impl Construction<'_, '_> {
     }
 
     /// `union_of_tuple_to_tuple_of_union`.
-    fn union_of_tuple_to_tuple_of_union(
+    pub(crate) fn union_of_tuple_to_tuple_of_union(
         &mut self,
         ctx: &Context,
         union: TypeId,
