@@ -7,6 +7,7 @@
 pub mod accumulators;
 pub mod annotation;
 pub mod annotations;
+mod array;
 pub mod blocks;
 pub mod builder;
 mod case_when;
@@ -26,6 +27,7 @@ pub mod literal;
 pub mod local_assignments;
 pub mod logic;
 mod loops;
+mod masgn;
 pub mod method_context;
 pub mod object_states;
 pub mod record;

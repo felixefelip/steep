@@ -9,6 +9,7 @@
 //! `steep` loaded through its own bundle.
 //!
 //! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
+//! `MISMATCHES_SHOWN` sets how many mismatches it names (50).
 //! Run from the project dir the records' paths are relative to.
 
 use std::cell::RefCell;
@@ -511,6 +512,9 @@ fn main() {
     let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
     let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let mut times = Vec::new();
+    let shown: usize = std::env::var("MISMATCHES_SHOWN")
+        .map(|n| n.parse().expect("a count"))
+        .unwrap_or(50);
     let (mut checked, mut mismatches, mut skipped) = (0, 0, 0);
     for pass in 0..=passes {
         let mut types = Types::new();
@@ -575,7 +579,7 @@ fn main() {
                 checked += 1;
                 if got.as_deref() != Ok(query.expected.as_str()) {
                     mismatches += 1;
-                    if mismatches <= 50 {
+                    if mismatches <= shown {
                         let reason = got.err().unwrap_or_default();
                         eprintln!("mismatch #{} {} {reason}", query.number, query.path);
                     }

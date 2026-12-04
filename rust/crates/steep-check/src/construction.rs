@@ -735,7 +735,19 @@ impl Construction<'_, '_> {
                 self.synthesize_param(ctx, node)
             }
             "send" => self.type_send(ctx, node, hint),
+            "csend" => self.synthesize_csend(ctx, node, hint),
             "hash" | "kwargs" => self.synthesize_hash(ctx, node, hint),
+            "array" => self.synthesize_array(ctx, node, hint),
+            "masgn" => self.synthesize_masgn(ctx, node),
+            "mlhs" => {
+                let mut constr = ctx.clone();
+                for child in node.children.iter() {
+                    if let Child::Node(child) = child {
+                        constr = self.synthesize(&constr, child, None, false)?.1;
+                    }
+                }
+                Ok((self.any(), constr))
+            }
             other => Err(format!("{UNSUPPORTED} `{other}`")),
         }
     }
@@ -1074,7 +1086,13 @@ impl Construction<'_, '_> {
     }
 
     /// `TypeConstruction#ivasgn`.
-    fn ivasgn(&mut self, ctx: &Context, node: &Tree, name: &str, rhs_type: TypeId) -> Res<Pair> {
+    pub(crate) fn ivasgn(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        name: &str,
+        rhs_type: TypeId,
+    ) -> Res<Pair> {
         let declared = ctx.env.declared_ivar(name);
         let mut passed = false;
         match declared {

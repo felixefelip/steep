@@ -529,85 +529,8 @@ impl Interpreter<'_, '_> {
         self.kind_is(ty, self.builder.factory.steep.k.name_instance) && self.text(ty) == name
     }
 
-    /// `MultipleAssignment#expand`, in the order `Assignments#each` yields:
-    /// leading, splat, then trailing (last first).
     fn expand<'t>(&mut self, mlhs: &'t Tree, rhs_type: TypeId) -> Option<Vec<(&'t Tree, TypeId)>> {
-        let mut lhss: Vec<&Tree> = mlhs
-            .children
-            .iter()
-            .filter_map(|c| match c {
-                Child::Node(t) => Some(t),
-                _ => None,
-            })
-            .collect();
-        let k = self.builder.factory.steep.k;
-        let nil = self.base(|k| k.nil);
-        let any = self.base(|k| k.any);
-        let (mut elements, array_element) = if self.kind_is(rhs_type, k.tuple) {
-            (self.builder.factory.steep.kids(rhs_type).to_vec(), None)
-        } else if self.is_instance_of(rhs_type, "::Array") {
-            let element = *self.builder.factory.steep.kids(rhs_type).first()?;
-            (Vec::new(), Some(element))
-        } else if self.used_as_untyped(rhs_type) {
-            let array = self.steep().intern(k.name_instance, "::Array", &[any]);
-            let mut leading = Vec::new();
-            let mut trailing = Vec::new();
-            let mut splat = None;
-            for node in lhss {
-                if node.kind == "splat" {
-                    splat = Some((node, array));
-                } else if splat.is_some() {
-                    trailing.push((node, any));
-                } else {
-                    leading.push((node, any));
-                }
-            }
-            leading.extend(splat);
-            leading.extend(trailing);
-            return Some(leading);
-        } else {
-            return None;
-        };
-        let optional = array_element.map(|element| self.union(&[element, nil]));
-
-        let mut leading = Vec::new();
-        while let Some(&first) = lhss.first() {
-            if first.kind == "splat" {
-                break;
-            }
-            let ty = match optional {
-                Some(optional) => optional,
-                None if elements.is_empty() => nil,
-                None => elements.remove(0),
-            };
-            leading.push((first, ty));
-            lhss.remove(0);
-        }
-        let mut trailing = Vec::new();
-        while let Some(&last) = lhss.last() {
-            if last.kind == "splat" {
-                break;
-            }
-            let ty = match optional {
-                Some(optional) => optional,
-                None => elements.pop().unwrap_or(nil),
-            };
-            trailing.push((last, ty));
-            lhss.pop();
-        }
-        match lhss.len() {
-            0 => {}
-            1 => {
-                let rest = match array_element {
-                    Some(element) => self.steep().intern(k.name_instance, "::Array", &[element]),
-                    None => self.steep().intern(k.tuple, "", &elements),
-                };
-                leading.push((lhss[0], rest));
-            }
-            _ => return None,
-        }
-        leading.extend(trailing);
-        Some(leading)
+        expand_assignments(self.steep(), mlhs, rhs_type)
     }
 
     /// `LogicTypeInterpreter#try_convert`.
@@ -619,46 +542,13 @@ impl Interpreter<'_, '_> {
             return Ok(None);
         };
         for overload in entry.overloads.iter() {
-            let function = self.function_of(overload.method_type);
-            if self.params_optional(function) {
-                return Ok(Some(self.return_of(function)));
+            let steep = &self.builder.factory.steep;
+            let function = function_of(steep, overload.method_type);
+            if params_optional(steep, function) {
+                return Ok(Some(return_of(steep, function)));
             }
         }
         Ok(None)
-    }
-
-    fn function_of(&self, method_type: TypeId) -> TypeId {
-        let steep = &self.builder.factory.steep;
-        let atom = steep.types.text(steep.atom(method_type));
-        let names = atom.split('|').next().unwrap_or("");
-        let count = names.split(',').filter(|n| !n.is_empty()).count();
-        steep.kids(method_type)[count]
-    }
-
-    fn return_of(&self, function: TypeId) -> TypeId {
-        *self
-            .builder
-            .factory
-            .steep
-            .kids(function)
-            .last()
-            .expect("a return type")
-    }
-
-    /// `params.nil? || params.optional?`.
-    fn params_optional(&self, function: TypeId) -> bool {
-        let steep = &self.builder.factory.steep;
-        if steep.types.text(steep.atom(function)) == "-" {
-            return true;
-        }
-        let params = steep.kids(function)[0];
-        let kinds = steep.types.text(steep.atom(params));
-        let keywords = *steep.kids(params).last().expect("keywords");
-        !kinds.contains('r')
-            && !steep
-                .kids(keywords)
-                .iter()
-                .any(|&key| steep.kind(key) == steep.k.key)
     }
 
     /// `LogicTypeInterpreter#refine_node_type`.
@@ -986,8 +876,9 @@ impl Interpreter<'_, '_> {
                     }
                 }
                 if let Some(method_type) = found {
-                    let function = self.function_of(method_type);
-                    let returns = self.return_of(function);
+                    let steep = &self.builder.factory.steep;
+                    let function = function_of(steep, method_type);
+                    let returns = return_of(steep, function);
                     let (truthy, falsy) = self.partition(returns)?;
                     if truthy.is_some() {
                         truthy_types.push(member);
@@ -1186,4 +1077,122 @@ impl Interpreter<'_, '_> {
             .check(0, sub, sup, constraints, s, i, c)?
             .success())
     }
+}
+
+/// The function of a method type.
+pub(crate) fn function_of(steep: &crate::types::Steep, method_type: TypeId) -> TypeId {
+    let atom = steep.types.text(steep.atom(method_type));
+    let names = atom.split('|').next().unwrap_or("");
+    let count = names.split(',').filter(|n| !n.is_empty()).count();
+    steep.kids(method_type)[count]
+}
+
+pub(crate) fn return_of(steep: &crate::types::Steep, function: TypeId) -> TypeId {
+    *steep.kids(function).last().expect("a return type")
+}
+
+/// `params.nil? || params.optional?`.
+pub(crate) fn params_optional(steep: &crate::types::Steep, function: TypeId) -> bool {
+    if steep.types.text(steep.atom(function)) == "-" {
+        return true;
+    }
+    let params = steep.kids(function)[0];
+    let kinds = steep.types.text(steep.atom(params));
+    let keywords = *steep.kids(params).last().expect("keywords");
+    !kinds.contains('r')
+        && !steep
+            .kids(keywords)
+            .iter()
+            .any(|&key| steep.kind(key) == steep.k.key)
+}
+
+/// `MultipleAssignment#expand`, in the order `Assignments#each` yields:
+/// leading, splat, then trailing (last first).
+pub(crate) fn expand_assignments<'t>(
+    steep: &mut crate::types::Steep,
+    mlhs: &'t Tree,
+    rhs_type: TypeId,
+) -> Option<Vec<(&'t Tree, TypeId)>> {
+    let mut lhss: Vec<&Tree> = mlhs
+        .children
+        .iter()
+        .filter_map(|c| match c {
+            Child::Node(t) => Some(t),
+            _ => None,
+        })
+        .collect();
+    let k = steep.k;
+    let nil = steep.base(k.nil);
+    let any = steep.base(k.any);
+    let untyped = |steep: &crate::types::Steep, ty: TypeId| {
+        let is_any = |t: TypeId| steep.kind(t) == k.any;
+        is_any(ty) || (steep.kind(ty) == k.union && steep.kids(ty).iter().any(|&t| is_any(t)))
+    };
+    let array_instance = steep.kind(rhs_type) == k.name_instance
+        && steep.types.text(steep.atom(rhs_type)) == "::Array";
+    let (mut elements, array_element) = if steep.kind(rhs_type) == k.tuple {
+        (steep.kids(rhs_type).to_vec(), None)
+    } else if array_instance {
+        let element = *steep.kids(rhs_type).first()?;
+        (Vec::new(), Some(element))
+    } else if untyped(steep, rhs_type) {
+        let array = steep.intern(k.name_instance, "::Array", &[any]);
+        let mut leading = Vec::new();
+        let mut trailing = Vec::new();
+        let mut splat = None;
+        for node in lhss {
+            if node.kind == "splat" {
+                splat = Some((node, array));
+            } else if splat.is_some() {
+                trailing.push((node, any));
+            } else {
+                leading.push((node, any));
+            }
+        }
+        leading.extend(splat);
+        leading.extend(trailing);
+        return Some(leading);
+    } else {
+        return None;
+    };
+    let optional = array_element.map(|element| steep.union(&[element, nil]));
+
+    let mut leading = Vec::new();
+    while let Some(&first) = lhss.first() {
+        if first.kind == "splat" {
+            break;
+        }
+        let ty = match optional {
+            Some(optional) => optional,
+            None if elements.is_empty() => nil,
+            None => elements.remove(0),
+        };
+        leading.push((first, ty));
+        lhss.remove(0);
+    }
+    let mut trailing = Vec::new();
+    while let Some(&last) = lhss.last() {
+        if last.kind == "splat" {
+            break;
+        }
+        let ty = match optional {
+            Some(optional) => optional,
+            None => elements.pop().unwrap_or(nil),
+        };
+        trailing.push((last, ty));
+        lhss.pop();
+    }
+    match lhss.len() {
+        0 => {}
+        1 => {
+            let rest = match array_element {
+                Some(element) => steep.intern(k.name_instance, "::Array", &[element]),
+                None => steep.intern(k.tuple, "", &elements),
+            };
+            leading.push((lhss[0], rest));
+        }
+        _ => return None,
+    }
+    leading.extend(trailing);
+    Some(leading)
 }
