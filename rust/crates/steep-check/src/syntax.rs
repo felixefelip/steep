@@ -60,6 +60,13 @@ impl Construction<'_, '_> {
         let lhs_type = self.global_type(&name);
         let (rhs_type, ctx) = self.synthesize(ctx, rhs, lhs_type, false)?;
         self.check_deprecation_global(&name, node);
+        self.gvasgn(ctx, node, rhs_type)
+    }
+
+    /// `TypeConstruction#gvasgn`.
+    pub(crate) fn gvasgn(&mut self, ctx: Context, node: &Tree, rhs_type: TypeId) -> Res<Pair> {
+        let name = sym(node.children.first()).ok_or("global name")?;
+        let lhs_type = self.global_type(&name);
         match lhs_type {
             Some(lhs_type) => {
                 if self.check_relation(&ctx, rhs_type, lhs_type)?.failure() {

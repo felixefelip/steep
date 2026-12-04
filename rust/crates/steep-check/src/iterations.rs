@@ -74,6 +74,10 @@ fn returns_in(node: &Tree) -> bool {
 }
 
 impl Intrinsic {
+    pub(crate) fn is_each(&self) -> bool {
+        self.collect == Collect::Each
+    }
+
     /// `IterationIntrinsics.rewritten?`.
     pub(crate) fn rewritten(&self, node: &Tree, errors: &[(&'static str, *const Tree)]) -> bool {
         self.writes_elements
@@ -91,7 +95,7 @@ enum Truthiness {
 impl Construction<'_, '_> {
     /// `iterated_collection`: the receiver of a block call as a collection
     /// the checker knows.
-    fn iterated_collection(
+    pub(crate) fn iterated_collection(
         &mut self,
         ctx: &Context,
         send_node: &Tree,
@@ -445,7 +449,7 @@ impl Construction<'_, '_> {
     }
 
     /// `IterationIntrinsics.collect`.
-    fn collect(&mut self, intrinsic: Intrinsic, results: &[TypeId]) -> Option<TypeId> {
+    pub(crate) fn collect(&mut self, intrinsic: Intrinsic, results: &[TypeId]) -> Option<TypeId> {
         let types = match intrinsic.collect {
             Collect::Each => return None,
             Collect::Any => {

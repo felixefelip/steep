@@ -4,7 +4,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::logic::expand_assignments;
 
 fn sym(child: Option<&Child>) -> Option<String> {
@@ -157,12 +157,20 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let mut constr = ctx.clone();
-        for (target, ty) in assignments {
+        for (node, ty) in assignments {
             let ty = if optional {
                 let nil = self.base_of(|k| k.nil);
                 self.builder.factory.steep.union(&[ty, nil])
             } else {
                 ty
+            };
+            let target = if node.kind == "splat" {
+                match node.node(0) {
+                    Some(target) => target,
+                    None => continue,
+                }
+            } else {
+                node
             };
             constr = match target.kind {
                 "lvasgn" => self.lvasgn_typed(&constr, target, ty)?.1,
@@ -170,12 +178,21 @@ impl Construction<'_, '_> {
                     let name = sym(target.children.first()).ok_or("ivar name")?;
                     self.ivasgn(&constr, target, &name, ty)?.1
                 }
+                "gvasgn" => self.gvasgn(constr, target, ty)?.1,
                 "mlhs" => match self.type_masgn_type(&constr, target, ty, optional)? {
                     Some(constr) => constr,
                     None => return Ok(None),
                 },
-                other => return Err(format!("{UNSUPPORTED} `{other}` in a multiple assignment")),
+                _ => {
+                    let constr = self.synthesize_children(&constr, target)?;
+                    let any = self.base_of(|k| k.any);
+                    self.typing.borrow_mut().add_typing(target, any);
+                    constr
+                }
             };
+            if node.kind == "splat" {
+                self.typing.borrow_mut().add_typing(node, ty);
+            }
         }
         Ok(Some(constr))
     }
@@ -193,12 +210,7 @@ impl Construction<'_, '_> {
                     let name = sym(target.children.first()).ok_or("ivar name")?;
                     self.ivasgn(&constr, target, &name, any)?.1
                 }
-                "gvasgn" | "splat" => {
-                    return Err(format!(
-                        "{UNSUPPORTED} `{}` in a multiple assignment",
-                        target.kind
-                    ))
-                }
+                "gvasgn" => self.gvasgn(constr, target, any)?.1,
                 _ => {
                     self.typing.borrow_mut().add_typing(target, any);
                     constr
@@ -209,7 +221,7 @@ impl Construction<'_, '_> {
     }
 
     /// `lvasgn(node, type)`: a target assigned a type, not a value.
-    fn lvasgn_typed(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<Pair> {
+    pub(crate) fn lvasgn_typed(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<Pair> {
         let name = sym(node.children.first()).ok_or("local name")?;
         if self.cast_lvar(&name) {
             let any = self.base_of(|k| k.any);

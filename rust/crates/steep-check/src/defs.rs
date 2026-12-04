@@ -74,6 +74,11 @@ impl MethodParams {
         let mut params = MethodParams::default();
         for &arg in args {
             let Some(name) = sym(arg.children.first()) else {
+                if arg.kind == "blockarg" {
+                    let mut param = Self::param(ParamKind::Block, "", None, arg);
+                    param.name = None;
+                    params.insert("", param);
+                }
                 continue;
             };
             let kind = match arg.kind {
@@ -89,6 +94,9 @@ impl MethodParams {
         params
     }
 }
+
+/// `ANONYMOUS_BLOCK_PASSABLE_LVAR`: the local an anonymous `&` binds.
+pub(crate) const ANONYMOUS_BLOCK: &str = "*block";
 
 /// `DefinedMethods.params_of`: a `procarg0` read as the `arg` it wraps.
 fn params_of(args_node: &Tree) -> Vec<&Tree> {
@@ -343,17 +351,16 @@ impl Construction<'_, '_> {
         }
 
         if let Some(&arg) = args.first().filter(|arg| arg.kind == "blockarg") {
-            if let Some(name) = sym(arg.children.first()) {
-                let param = MethodParam {
-                    kind: ParamKind::Block,
-                    name: Some(name.clone()),
-                    ty: None,
-                    node: arg,
-                    record: None,
-                    block: method_type.block.clone(),
-                };
-                instance.insert(&name, param);
-            }
+            let name = sym(arg.children.first());
+            let param = MethodParam {
+                kind: ParamKind::Block,
+                name: name.clone(),
+                ty: None,
+                node: arg,
+                record: None,
+                block: method_type.block.clone(),
+            };
+            instance.insert(name.as_deref().unwrap_or(""), param);
         }
         Ok(instance)
     }
@@ -467,11 +474,6 @@ impl Construction<'_, '_> {
             }
         }
 
-        if nodes(args_node).any(|arg| {
-            arg.kind == "blockarg" && arg.node(0).is_none() && sym(arg.children.first()).is_none()
-        }) {
-            return Err(format!("{UNSUPPORTED} an anonymous block parameter"));
-        }
         let params = match &method_type {
             Some(method_type) => self.build_method_params(node, args_node, method_type)?,
             None => MethodParams::empty(&params_of(args_node)),
@@ -486,6 +488,7 @@ impl Construction<'_, '_> {
             node,
             name: name.to_string(),
             return_type,
+            block_type: method_type.as_ref().and_then(|t| t.block.clone()),
         });
 
         let mut locals: Vec<(String, TypeId)> = Vec::new();
@@ -498,6 +501,9 @@ impl Construction<'_, '_> {
                 } else if name == "_" && !self.cast_lvar("_") {
                     locals.push((name.clone(), any));
                 }
+            } else if param.kind == ParamKind::Block {
+                let ty = self.param_var_type(param);
+                locals.push((ANONYMOUS_BLOCK.to_string(), ty));
             }
         }
 

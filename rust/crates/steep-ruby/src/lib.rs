@@ -43,6 +43,10 @@ module SteepRustFold
 
   REGISTRY = Steep::Project::LiteralMethodRegistry.new
 
+  def self_independent(key)
+    Steep::LiteralIntrinsics.self_independent?(key, override_registry: REGISTRY) ? "1" : ""
+  end
+
   def call(key, receiver, arguments)
     if receiver.empty?
       return "" unless Steep::LiteralIntrinsics::ENTRIES[key]&.module_function
@@ -142,6 +146,16 @@ impl RubyFolder {
 }
 
 impl Folder for RubyFolder {
+    fn self_independent(&mut self, key: &str) -> bool {
+        let Ok(ruby) = Ruby::get() else { return false };
+        let Ok(module) = ruby.eval::<RModule>("SteepRustFold") else {
+            return false;
+        };
+        module
+            .funcall::<_, _, String>("self_independent", (key,))
+            .is_ok_and(|answer| answer == "1")
+    }
+
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {
         let ruby = Ruby::get().ok()?;
         let module: RModule = ruby.eval("SteepRustFold").ok()?;

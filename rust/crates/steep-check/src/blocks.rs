@@ -888,7 +888,7 @@ impl Construction<'_, '_> {
 
     /// `iteration_intrinsic`: the entry of `IterationIntrinsics` a block
     /// call resolved to.
-    fn iteration_intrinsic(
+    pub(crate) fn iteration_intrinsic(
         &self,
         overload: &crate::shape::Overload,
         method_name: &str,
@@ -910,7 +910,6 @@ impl Construction<'_, '_> {
         }
     }
 
-    /// `HashMutation.default_block_params` acts only on `Hash.new`'s block.
     /// `HashMutation.default_block_params`: a `Hash.new` block's params,
     /// with the key read as the keys the hash's reads pass.
     fn default_block_params(

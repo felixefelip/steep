@@ -26,6 +26,12 @@ pub enum Value {
 /// method `key` answers, `None` where the table declines.
 pub trait Folder {
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value>;
+
+    /// `LiteralIntrinsics.self_independent?`: whether `key` answers from
+    /// its arguments alone.
+    fn self_independent(&mut self, _key: &str) -> bool {
+        false
+    }
 }
 
 /// A folder that never folds, for a run with no Ruby to call.

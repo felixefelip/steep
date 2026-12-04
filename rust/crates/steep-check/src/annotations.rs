@@ -20,6 +20,8 @@ pub struct Annots {
     pub return_type: Option<TypeId>,
     pub block_type: Option<TypeId>,
     pub self_type: Option<TypeId>,
+    /// `self_method_name`, which only the method entry facts read.
+    pub self_method: Option<String>,
     pub break_type: Option<TypeId>,
     pub implements: Option<Vec<crate::annotation::ImplementsModule>>,
 }
@@ -71,6 +73,10 @@ impl Construction<'_, '_> {
                 }
                 Annotation::BlockType(ty) => annots.block_type = Some(self.absolute_type(ctx, ty)),
                 Annotation::SelfType(ty) => annots.self_type = Some(self.absolute_type(ctx, ty)),
+                Annotation::SelfMethod { ty, method } => {
+                    annots.self_type = Some(self.absolute_type(ctx, ty));
+                    annots.self_method = Some(method);
+                }
                 Annotation::BreakType(ty) => annots.break_type = Some(self.absolute_type(ctx, ty)),
                 Annotation::Implements(names) => annots.implements = Some(names),
                 other => {
