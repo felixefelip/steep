@@ -757,7 +757,7 @@ impl Construction<'_, '_> {
                     call.return_type = stored;
                 }
             }
-            if answered && self.is_kind(call.return_type, |k| k.tuple) {
+            if answered && self.collection_value(call.return_type) {
                 let mut typing = self.typing.borrow_mut();
                 typing.add_vouched(node, call.return_type);
                 typing.add_nominal(node, declared);
@@ -1090,8 +1090,15 @@ impl Construction<'_, '_> {
             }
             return Ok(None);
         };
+        let bound = if self.is_kind(declared, |k| k.anonymous_class) {
+            let name = self.atom_text(declared).to_string();
+            let k = self.builder.factory.steep.k.singleton;
+            self.builder.factory.steep.intern(k, &name, &[])
+        } else {
+            declared
+        };
         Ok(self
-            .check_relation(ctx, folded, declared)?
+            .check_relation(ctx, folded, bound)?
             .success()
             .then_some(folded))
     }
@@ -1223,7 +1230,7 @@ impl Construction<'_, '_> {
             };
         }
         if matches!(node.kind, "send" | "block")
-            && self.is_kind(inferred, |k| k.tuple)
+            && self.collection_value(inferred)
             && self.typing.borrow().vouched_of(node) == Some(inferred)
         {
             return Ok(inferred);
@@ -1231,7 +1238,7 @@ impl Construction<'_, '_> {
         if node.kind == "begin" && node.children.len() == 1 {
             if let Some(child) = node.node(0) {
                 let nested = self.literal_operand_type(ctx, Some(child), inferred)?;
-                if self.is_kind(nested, |k| k.tuple) || self.is_kind(nested, |k| k.regexp_literal) {
+                if self.collection_value(nested) || self.is_kind(nested, |k| k.regexp_literal) {
                     return Ok(nested);
                 }
                 if self.is_kind(nested, |k| k.literal) {
@@ -1250,7 +1257,7 @@ impl Construction<'_, '_> {
         }
         if node.kind == "const" {
             if let Some(recovered) = self.written_constant(ctx, node)? {
-                let written_out = self.is_kind(recovered, |k| k.tuple)
+                let written_out = self.collection_value(recovered)
                     || self.is_kind(recovered, |k| k.regexp_literal)
                     || self.is_kind(recovered, |k| k.literal);
                 if written_out && self.check_relation(ctx, recovered, inferred)?.success() {
@@ -1266,6 +1273,11 @@ impl Construction<'_, '_> {
             }
             None => built_here_only(self),
         })
+    }
+
+    /// `collection_value?`: a tuple or a finite set.
+    pub(crate) fn collection_value(&self, ty: TypeId) -> bool {
+        self.is_kind(ty, |k| k.tuple) || self.is_kind(ty, |k| k.finite_set)
     }
 
     /// The tuple an array written out in the source holds, read off its
@@ -1322,18 +1334,13 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let initializer: &Tree = initializer;
-        // A pattern's value is a `RegexpLiteral`, which the port does not
-        // have; the `regexp` node itself is read as `built_here_only` too.
-        if initializer.kind == "regexp" {
-            return Ok(None);
-        }
         let resolved = self.typing.borrow().reference(node);
         if resolved.as_deref() != Some(written_as.as_str()) {
             return Ok(None);
         }
         self.typing.borrow().representable(initializer)?;
         let built = self.typing.borrow().type_of(initializer);
-        if let Some(built) = built.filter(|&b| self.is_kind(b, |k| k.tuple)) {
+        if let Some(built) = built.filter(|&b| self.collection_value(b)) {
             return Ok(Some(built));
         }
         let any = self.base_of(|k| k.any);

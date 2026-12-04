@@ -99,6 +99,8 @@ impl Construction<'_, '_> {
             k.regexp_literal,
             k.method_object,
             k.meta_class,
+            k.finite_set,
+            k.anonymous_class,
             k.record,
             k.singleton,
             k.receiver_is_arg,

@@ -1090,6 +1090,16 @@ impl Entries {
         self.classes.get(name).is_some_and(|entry| entry.is_class)
     }
 
+    /// `Constants.superclass_of`: the superclass a class's primary
+    /// declaration names, `::Object` where it names none.
+    pub fn superclass_of(&self, name: &str) -> Option<Name> {
+        let entry = self.classes.get(name).filter(|entry| entry.is_class)?;
+        Some(match &Builder::primary_decl(entry).super_class {
+            Some((super_name, _)) => self.normalize(super_name),
+            None => self.object.clone(),
+        })
+    }
+
     /// The class or module an alias names, followed to the end.
     pub fn alias_target(&self, name: &str) -> Option<&Name> {
         self.aliases.get(name)

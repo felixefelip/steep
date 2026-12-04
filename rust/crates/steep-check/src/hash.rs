@@ -409,6 +409,7 @@ impl Construction<'_, '_> {
             || kind == steep.k.any
             || kind == steep.k.regexp_literal
             || kind == steep.k.singleton
+            || kind == steep.k.anonymous_class
             || kind == steep.k.name_instance
     }
 }

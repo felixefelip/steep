@@ -135,6 +135,7 @@ pub fn fold(
         "::Method#parameters" | "::UnboundMethod#parameters" => {
             parameters(factory, index, receiver, arguments)
         }
+        "::Class.new" => subclass(factory, arguments),
         "::Module#const_set" => each_member(factory, receiver, |factory, member| {
             const_set(factory, member, arguments)
         }),
@@ -201,10 +202,17 @@ fn const_set(factory: &mut Factory, member: TypeId, arguments: &[TypeId]) -> Opt
         return None;
     }
     let constant = format!("{}::{name}", steep.types.text(steep.atom(member)));
+    let env = factory.builder.env();
+    if steep.kind(*value) == steep.k.anonymous_class {
+        let superclass = steep.types.text(steep.atom(*value));
+        return (env.superclass_of(&constant).as_deref() == Some(superclass)).then(|| {
+            let k = factory.steep.k.singleton;
+            factory.steep.intern(k, &constant, &[])
+        });
+    }
     if steep.kind(*value) != steep.k.name_instance {
         return None;
     }
-    let env = factory.builder.env();
     let declared = match steep.types.text(steep.atom(*value)) {
         "::Module" => env.alias_target(&constant).is_none() && env.is_module(&constant),
         "::Class" => env.is_class(&constant),
@@ -764,4 +772,26 @@ fn invented_name(index: usize, taken: &mut Vec<String>) -> String {
     }
     taken.push(candidate.clone());
     candidate
+}
+
+/// `SUBCLASS`: `Class.new(superclass)` builds a subclass of it no constant
+/// names.
+fn subclass(factory: &mut Factory, arguments: &[TypeId]) -> Option<TypeId> {
+    let k = factory.steep.k.anonymous_class;
+    match arguments {
+        [] => Some(factory.steep.intern(k, "::Object", &[])),
+        [superclass] => each_member(factory, *superclass, |factory, member| {
+            let steep = &factory.steep;
+            if steep.kind(member) != steep.k.singleton {
+                return None;
+            }
+            let name = steep.types.text(steep.atom(member)).to_string();
+            factory
+                .builder
+                .env()
+                .is_class(&name)
+                .then(|| factory.steep.intern(k, &name, &[]))
+        }),
+        _ => None,
+    }
 }

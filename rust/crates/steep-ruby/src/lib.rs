@@ -22,6 +22,7 @@ module SteepRustFold
     when "f" then false
     when "n" then nil
     when "a" then Array.new(Integer(token[1..])) { decode(tokens) }
+    when "e" then ::Set.new(Array.new(Integer(token[1..])) { decode(tokens) })
     when "m" then Object.const_get(token[1..])
     when "r"
       options, source = token[1..].split("_", 2)
@@ -40,6 +41,9 @@ module SteepRustFold
     when Array
       out << "a#{value.size}"
       value.each { encode(_1, out) }
+    when ::Set
+      out << "e#{value.size}"
+      value.sort_by { Steep::LiteralIntrinsics.send(:folded_type, _1).to_s }.each { encode(_1, out) }
     when ::Regexp then out << "r#{value.options}_#{value.source.b.unpack1("H*")}"
     else raise ArgumentError, "no literal for #{value.class}"
     end
@@ -106,6 +110,12 @@ fn encode(value: &Value, out: &mut Vec<String>) {
         }
         Value::Module(name) => out.push(format!("m{}", name.trim_start_matches("::"))),
         Value::Regexp(source, options) => out.push(format!("r{options}_{}", hex(source))),
+        Value::Set(values) => {
+            out.push(format!("e{}", values.len()));
+            for v in values {
+                encode(v, out);
+            }
+        }
     }
 }
 
@@ -122,6 +132,10 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
         "a" => {
             let count: usize = rest.parse().ok()?;
             Value::Array((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
+        }
+        "e" => {
+            let count: usize = rest.parse().ok()?;
+            Value::Set((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
         }
         "r" => {
             let (options, source) = rest.split_once('_')?;
