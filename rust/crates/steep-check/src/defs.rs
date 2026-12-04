@@ -490,6 +490,7 @@ impl Construction<'_, '_> {
             return_type,
             block_type: method_type.as_ref().and_then(|t| t.block.clone()),
             params_known: method_type.as_ref().map(|t| t.function.params.is_some()),
+            definition: definition.clone(),
         });
 
         let mut locals: Vec<(String, TypeId)> = Vec::new();

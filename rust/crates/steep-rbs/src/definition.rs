@@ -1389,6 +1389,8 @@ impl TypeDef {
 
 pub struct Method {
     defs: Vec<TypeDef>,
+    /// `Definition::Method#super_method`.
+    super_method: Option<Rc<Method>>,
     accessibility: Acc,
     alias_of: Option<Rc<Method>>,
     alias_member: Option<Name>,
@@ -1397,6 +1399,10 @@ pub struct Method {
 impl Method {
     pub fn defs(&self) -> &[TypeDef] {
         &self.defs
+    }
+
+    pub fn super_method(&self) -> Option<&Rc<Method>> {
+        self.super_method.as_ref()
     }
 
     pub fn is_private(&self) -> bool {
@@ -1414,6 +1420,10 @@ impl Method {
 
     fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Method {
         Method {
+            super_method: self
+                .super_method
+                .as_ref()
+                .map(|m| Rc::new(m.sub(subst, kinds, types))),
             defs: self
                 .defs
                 .iter()
@@ -2453,6 +2463,7 @@ impl<'a> Builder<'a> {
                     .cloned()
                     .ok_or_else(|| format!("UnknownMethodAliasError {old_name}"))?;
                 Method {
+                    super_method: existing.clone(),
                     defs: original
                         .defs
                         .iter()
@@ -2503,6 +2514,7 @@ impl<'a> Builder<'a> {
                     .collect();
                 Method {
                     defs,
+                    super_method: implemented_in.and(existing.clone()),
                     accessibility: visibility
                         .or(special_accessibility(is_instance, name))
                         .unwrap_or(mdef.accessibilities[0]),
@@ -2528,6 +2540,7 @@ impl<'a> Builder<'a> {
                 };
                 let method_type = self.attr_method_type(attr_name, setter, attr_type);
                 Method {
+                    super_method: implemented_in.and(existing.clone()),
                     defs: vec![TypeDef {
                         identity: fresh_identity(),
                         ty: method_type,
@@ -2544,9 +2557,14 @@ impl<'a> Builder<'a> {
                 }
             }
             None => {
+                let super_method = match methods.get(name) {
+                    Some(own) => own.super_method.clone(),
+                    None => existing.clone(),
+                };
                 let existing =
                     existing.ok_or_else(|| format!("InvalidOverloadMethodError {name}"))?;
                 Method {
+                    super_method,
                     defs: existing
                         .defs
                         .iter()
@@ -3081,6 +3099,7 @@ impl<'a> Builder<'a> {
                         .collect();
                     let typed_new = Rc::new(Method {
                         defs,
+                        super_method: Some(new_method.clone()),
                         accessibility: Acc::Public,
                         alias_of: None,
                         alias_member: None,
@@ -3091,6 +3110,7 @@ impl<'a> Builder<'a> {
                     for alias_name in alias_methods {
                         let old = definition.methods[&alias_name].clone();
                         let updated = Method {
+                            super_method: old.super_method.clone(),
                             defs: typed_new
                                 .defs
                                 .iter()

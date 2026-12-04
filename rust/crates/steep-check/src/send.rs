@@ -36,7 +36,7 @@ pub(crate) fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> 
 }
 
 /// A call as `try_method_type` answers it.
-struct Call {
+pub(crate) struct Call {
     kind: CallKind,
     return_type: TypeId,
     /// `MethodCall::Typed#pure?`: no decl is annotated `%a{impure}`.
@@ -133,7 +133,7 @@ impl Construction<'_, '_> {
             }
             _ => (ty, ctx),
         };
-        let ctx = self.after_call(ctx, node, send_node, &arguments)?;
+        let ctx = self.after_call(ctx, node, send_node.node(0), &arguments)?;
         Ok((ty, ctx))
     }
 
@@ -839,6 +839,34 @@ impl Construction<'_, '_> {
         Ok(false)
     }
 
+    /// `add_call` of a `super` call: what `type_method_call` answered,
+    /// recorded at the node.
+    pub(crate) fn record_super_call(
+        &mut self,
+        node: &Tree,
+        method_name: &str,
+        receiver_type: TypeId,
+        call: Call,
+        ctx: Context,
+    ) -> Pair {
+        let pure = call.pure || known_pure(&call.decl_names);
+        let key = (call.kind == CallKind::Typed)
+            .then(|| method_key(&call.decl_names))
+            .flatten();
+        self.add_call_keyed(
+            node,
+            call.kind,
+            pure,
+            key,
+            method_name,
+            receiver_type,
+            call.return_type,
+            &call.errors.clone(),
+            call.decl_types.clone(),
+            ctx,
+        )
+    }
+
     /// `literal_intrinsic_call`: a call on literal operands answered by the
     /// Ruby method itself, where the answer fits the declared return type.
     #[allow(clippy::too_many_arguments)]
@@ -1299,7 +1327,7 @@ impl Construction<'_, '_> {
     /// `type_method_call`: the first overload that types the call, or the
     /// only one that fails on something other than arity.
     #[allow(clippy::too_many_arguments)]
-    fn type_method_call(
+    pub(crate) fn type_method_call(
         &mut self,
         ctx: &Context,
         node: &Tree,

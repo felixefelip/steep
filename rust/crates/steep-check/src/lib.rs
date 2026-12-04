@@ -42,6 +42,7 @@ pub mod send_args;
 pub mod shape;
 pub mod source;
 pub mod subtyping;
+pub mod supers;
 pub mod syntax;
 pub mod type_env;
 pub mod types;

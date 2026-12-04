@@ -186,10 +186,10 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: Context,
         node: &Tree,
-        send_node: &Tree,
+        receiver: Option<&Tree>,
         arguments: &[&Tree],
     ) -> Res<Context> {
-        let ctx = if self.reaches_self(&ctx, send_node, arguments) {
+        let ctx = if self.reaches_self(&ctx, receiver, arguments) {
             ctx
         } else {
             self.block_run_after(ctx, node)
@@ -204,9 +204,14 @@ impl Construction<'_, '_> {
 
     /// `on_self || ClassStates.hands_self?`: a call made on `self`, or one
     /// handed it.
-    fn reaches_self(&mut self, ctx: &Context, send_node: &Tree, arguments: &[&Tree]) -> bool {
+    fn reaches_self(
+        &mut self,
+        ctx: &Context,
+        receiver: Option<&Tree>,
+        arguments: &[&Tree],
+    ) -> bool {
         let self_type = ctx.self_type();
-        let on_self = match send_node.node(0) {
+        let on_self = match receiver {
             None => true,
             Some(r) if r.kind == "self" => true,
             Some(r) if r.kind == "const" => {

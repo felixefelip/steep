@@ -298,12 +298,37 @@ fn replay(
                     self_type: proc_type.self_type,
                 }
             });
+            let def_node = nodes[*index];
+            let target: Option<(String, bool)> = if def_node.kind == "def" {
+                query.instance_definition.clone()
+            } else {
+                let steep = &r.builder.factory.steep;
+                let kind = steep.kind(self_type);
+                let name = steep.types.text(steep.atom(self_type)).to_string();
+                if kind == steep.k.name_instance {
+                    Some((name, false))
+                } else if kind == steep.k.singleton {
+                    Some((name, true))
+                } else {
+                    None
+                }
+            };
+            let definition = target.and_then(|(name, singleton)| {
+                let type_name: Rc<str> = Rc::from(name.as_str());
+                let rbs = &mut r.builder.factory.builder;
+                if singleton {
+                    rbs.build_singleton(&type_name).ok()
+                } else {
+                    rbs.build_instance(&type_name).ok()
+                }
+            });
             Rc::new(MethodContext {
-                node: nodes[*index] as *const Tree,
+                node: def_node as *const Tree,
                 name: name.clone(),
                 return_type: r.ty(return_type),
                 block_type,
                 params_known: query.method_params,
+                definition,
             })
         }),
         class_name: query.class_name.as_deref().map(Rc::from),

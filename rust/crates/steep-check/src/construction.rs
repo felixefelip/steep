@@ -887,6 +887,8 @@ impl Construction<'_, '_> {
             "block_pass" => self.synthesize_block_pass(ctx, node, hint),
             "op_asgn" => self.synthesize_op_asgn(ctx, node, hint),
             "yield" => self.synthesize_yield(ctx, node),
+            "super" => self.synthesize_super(ctx, node, hint),
+            "zsuper" => self.synthesize_zsuper(ctx, node, hint),
             "splat" => {
                 self.typing
                     .borrow_mut()
