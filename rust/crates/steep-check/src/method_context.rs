@@ -36,6 +36,18 @@ impl MethodContext {
     pub fn def_node(&self) -> &Tree {
         unsafe { &*self.node }
     }
+
+    /// `block_param_name`: the block parameter's name, `*block` for an
+    /// anonymous `&`.
+    pub fn block_param_name(&self) -> Option<String> {
+        let def_node = self.def_node();
+        let args = def_node.node(if def_node.kind == "defs" { 2 } else { 1 })?;
+        let blockarg = crate::local_assignments::nodes(args).find(|a| a.kind == "blockarg")?;
+        Some(match blockarg.children.first() {
+            Some(steep_syntax::Child::Sym(name)) => String::from_utf8_lossy(name).into_owned(),
+            _ => crate::defs::ANONYMOUS_BLOCK.to_string(),
+        })
+    }
 }
 
 fn body(def_node: &Tree) -> Option<&Tree> {

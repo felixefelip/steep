@@ -839,6 +839,7 @@ impl Construction<'_, '_> {
             }
             "casgn" => self.synthesize_casgn(ctx, node),
             "block" => self.synthesize_block_call(ctx, node, hint),
+            "numblock" | "itblock" => self.synthesize_implicit_params_block(ctx, node, hint),
             "if" => self.synthesize_if(ctx, node, hint),
             "and" | "or" => self.synthesize_and_or(ctx, node, hint, condition),
             "return" => self.synthesize_return(ctx, node),

@@ -1320,6 +1320,14 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         let send = node.node(0).ok_or("block call")?;
         let params = node.node(1).ok_or("block params")?;
+        if send.kind == "lambda" {
+            let block = BlockCall {
+                node,
+                params,
+                body: node.node(2),
+            };
+            return self.type_lambda(ctx, &block, hint);
+        }
         if send.kind != "send" && send.kind != "csend" {
             return Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind));
         }
@@ -1333,6 +1341,56 @@ impl Construction<'_, '_> {
             body: node.node(2),
         };
         self.type_send_with(ctx, node, send, Some(block), hint)
+    }
+
+    /// `:numblock` and `:itblock`: a block call with the parameters its
+    /// body names (`_1`…, `it`).
+    pub(crate) fn synthesize_implicit_params_block(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let send = node.node(0).ok_or("block call")?;
+        let made = |kind: &'static str, name: String| Tree {
+            kind,
+            children: vec![Child::Sym(name.into_bytes())],
+            loc: None,
+        };
+        let args: Vec<Child> = if node.kind == "itblock" {
+            vec![Child::Node(made("procarg0", "it".to_string()))]
+        } else {
+            let count: usize = match node.children.get(1) {
+                Some(Child::Int(count)) => count.parse().map_err(|_| "numblock count")?,
+                _ => return Err("numblock count".to_string()),
+            };
+            if count == 1 {
+                vec![Child::Node(made("procarg0", "_1".to_string()))]
+            } else {
+                (1..=count)
+                    .map(|i| Child::Node(made("arg", format!("_{i}"))))
+                    .collect()
+            }
+        };
+        let params = Box::new(Tree {
+            kind: "args",
+            children: args,
+            loc: None,
+        });
+        let block = BlockCall {
+            node,
+            params: &params,
+            body: node.node(2),
+        };
+        let result = if send.kind == "lambda" {
+            self.type_lambda(ctx, &block, hint)
+        } else if send.kind == "send" || send.kind == "csend" {
+            self.type_send_with(ctx, node, send, Some(block), hint)
+        } else {
+            Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind))
+        };
+        self.typing.borrow_mut().keep(params);
+        result
     }
 }
 
