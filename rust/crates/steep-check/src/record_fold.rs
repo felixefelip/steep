@@ -29,7 +29,7 @@ const QUIET_READS: &[&str] = &[
     "::Hash#empty?",
     "::Hash#keys",
 ];
-const STORES: &[&str] = &["::Hash#[]=", "::Hash#store"];
+pub(crate) const STORES: &[&str] = &["::Hash#[]=", "::Hash#store"];
 const CLEARS: &[&str] = &["::Hash#clear"];
 const COMBINES: &[&str] = &["::Hash#except", "::Hash#merge", "::Hash#merge!"];
 

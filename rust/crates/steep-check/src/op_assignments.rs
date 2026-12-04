@@ -223,11 +223,8 @@ impl Construction<'_, '_> {
             return Ok((current.ok_or("a set memo")?, ctx.clone()));
         }
         let pair = self.ivasgn(&after, asgn, &name, ty)?;
-        if arm == Some(Arm::Then)
-            && ctx.method.is_none()
-            && self.is_kind(ctx.self_type(), |k| k.singleton)
-        {
-            return Err(format!("{UNSUPPORTED} `ClassMemos.born`"));
+        if arm == Some(Arm::Then) {
+            return self.born(pair, &name, rhs);
         }
         Ok(pair)
     }

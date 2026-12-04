@@ -1,0 +1,18 @@
+module ClassMemo
+  class Registry
+    self.@instance: Registry?
+
+    def self.instance: () -> Registry
+    def self.count: () -> Integer
+  end
+
+  class Registry::Other
+    def self.instance: () -> Registry
+  end
+
+  class Settings
+    self.@current: Registry?
+
+    def self.current: () -> Registry
+  end
+end

@@ -125,10 +125,12 @@ impl Records<'_, '_> {
                     env.constant_types.insert(f[1].to_string(), self.ty(f[2]));
                 }
                 "X" => {
-                    for state in line[2..].split(';') {
-                        let brace = state.find('{').expect("class state");
-                        env.class_states
-                            .insert(state[..brace].to_string(), state[brace..].to_string());
+                    for (name, ivars) in class_states(&unescape(&line[2..])) {
+                        let ivars = ivars
+                            .into_iter()
+                            .map(|(ivar, t)| (ivar, self.ty(&t)))
+                            .collect();
+                        env.class_states.insert(name, ivars);
                     }
                 }
                 other => panic!("unexpected env line {other}"),
@@ -218,11 +220,65 @@ impl Records<'_, '_> {
             let states: Vec<String> = env
                 .class_states
                 .iter()
-                .map(|(name, ivars)| format!("{name}{ivars}"))
+                .map(|(name, ivars)| {
+                    let ivars: Vec<String> = ivars
+                        .iter()
+                        .map(|(ivar, t)| format!("{ivar}:{}", ty(*t)))
+                        .collect();
+                    format!("{name}{{{}}}", ivars.join(","))
+                })
                 .collect();
-            out.push_str(&format!("X {}\n", states.join(";")));
+            let text = crate::construction::escape(states.join(";").as_bytes());
+            out.push_str(&format!("X {text}\n"));
         }
     }
+}
+
+/// `X` line's class states, unescaped: `Name{@a:(type),@b:(type)};…`, each
+/// type a balanced, escaped parenthesized group.
+fn class_states(text: &str) -> Vec<(String, Vec<(String, String)>)> {
+    let bytes = text.as_bytes();
+    let mut states = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let brace = at + text[at..].find('{').expect("class state");
+        let name = text[at..brace].to_string();
+        at = brace + 1;
+        let mut ivars = Vec::new();
+        while bytes[at] != b'}' {
+            let colon = at + text[at..].find(':').expect("ivar");
+            let ivar = text[at..colon].to_string();
+            let start = colon + 1;
+            let mut depth = 0;
+            let mut end = start;
+            while end < bytes.len() {
+                match bytes[end] {
+                    b'\\' => end += 1,
+                    b'(' => depth += 1,
+                    b')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            end += 1;
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                end += 1;
+            }
+            ivars.push((ivar, text[start..end].to_string()));
+            at = end;
+            if bytes[at] == b',' {
+                at += 1;
+            }
+        }
+        states.push((name, ivars));
+        at += 1;
+        if at < bytes.len() && bytes[at] == b';' {
+            at += 1;
+        }
+    }
+    states
 }
 
 pub fn preorder<'t>(tree: &'t Tree, out: &mut Vec<&'t Tree>) {

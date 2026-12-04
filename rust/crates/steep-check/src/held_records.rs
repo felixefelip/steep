@@ -15,8 +15,10 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::builder::Config;
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use std::cell::RefCell;
+
+use crate::builder::{Builder, Config};
+use crate::construction::{Construction, Context, Typing, UNSUPPORTED};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::registry::INITIALIZERS;
 use crate::constructor_bindings::{Body, Use};
@@ -234,7 +236,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.use_within?`.
-    fn use_within(&self, usage: &Use, allowed: &[&str], elements: bool) -> bool {
+    pub(crate) fn use_within(&self, usage: &Use, allowed: &[&str], elements: bool) -> bool {
         if kind_is(usage, "escape") || (!elements && !usage.element_calls.is_empty()) {
             return false;
         }
@@ -427,7 +429,7 @@ impl Construction<'_, '_> {
 
     /// `ClassMemos.called_implicitly?`: a method of `Class` itself, or one
     /// an interface the environment declares at the top level names.
-    fn called_implicitly(&mut self, name: &str) -> bool {
+    pub(crate) fn called_implicitly(&mut self, name: &str) -> bool {
         let builder = &mut self.builder.factory.builder;
         if builder
             .build_instance(&"::Class".into())
@@ -440,7 +442,7 @@ impl Construction<'_, '_> {
 
     /// `Receivers.uses_on`: the uses of `name` whose receiver may be a value
     /// of `target`.
-    fn uses_on(
+    pub(crate) fn uses_on(
         &mut self,
         ctx: &Context,
         name: &str,
@@ -453,7 +455,7 @@ impl Construction<'_, '_> {
 
     /// `Receivers.calls_on`: the calls of `name` whose receiver may be a
     /// value of `target`.
-    fn calls_on(
+    pub(crate) fn calls_on(
         &mut self,
         ctx: &Context,
         name: &str,
@@ -481,7 +483,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Receivers.elsewhere?`: the use's receiver can be no value of
-    /// `target`. Only an escaping use of a class's names a receiver.
+    /// `target`.
     fn elsewhere(
         &mut self,
         ctx: &Context,
@@ -489,42 +491,64 @@ impl Construction<'_, '_> {
         target: &str,
         singleton: bool,
     ) -> Res<bool> {
-        if usage.at.is_some() || usage.self_at.is_some() || !kind_is(usage, "escape") {
-            return Ok(false);
-        }
-        let Some(owner) = usage.owner.as_ref().filter(|owner| !owner.is_empty()) else {
-            return Ok(false);
-        };
-        let name = format!("::{owner}");
-        if !self.builder.factory.builder.env().contains_class(&name) {
-            return Ok(false);
-        }
-        let ty = self.builder.factory.instance_type(&name);
-        let target = if singleton {
-            let k = self.builder.factory.steep.k.singleton;
-            self.builder.factory.steep.intern(k, target, &[])
-        } else {
-            self.builder.factory.instance_type(target)
-        };
-        let config = Config {
-            self_type: Some(ctx.self_type()),
-            class_type: ctx.module_type,
-            instance_type: ctx.instance_type,
-            variable_bounds: ctx.upper_bounds.iter().copied().collect(),
-        };
-        let typing = self.typing.borrow();
-        let mut interpreter = Interpreter {
-            builder: &mut *self.builder,
-            typing: &*typing,
-            config: &config,
-            underscore_casts: self.underscore_casts,
-            self_type: Some(ctx.self_type()),
-            logic_envs: &typing.logic_envs,
-        };
-        match interpreter.type_case_select0(ty, target) {
-            Ok((truthy, _)) => Ok(truthy.is_empty()),
-            Err(error) if error.starts_with(UNSUPPORTED) => Err(error),
-            Err(_) => Ok(false),
-        }
+        elsewhere(
+            self.builder,
+            self.typing,
+            self.underscore_casts,
+            ctx,
+            usage,
+            target,
+            singleton,
+        )
+    }
+}
+
+/// `Receivers.elsewhere?`: the use's receiver can be no value of `target`.
+/// Only an escaping use of a class's names a receiver.
+pub(crate) fn elsewhere(
+    builder: &mut Builder<'_>,
+    typing: &RefCell<Typing>,
+    underscore_casts: bool,
+    ctx: &Context,
+    usage: &Use,
+    target: &str,
+    singleton: bool,
+) -> Res<bool> {
+    if usage.at.is_some() || usage.self_at.is_some() || !kind_is(usage, "escape") {
+        return Ok(false);
+    }
+    let Some(owner) = usage.owner.as_ref().filter(|owner| !owner.is_empty()) else {
+        return Ok(false);
+    };
+    let name = format!("::{owner}");
+    if !builder.factory.builder.env().contains_class(&name) {
+        return Ok(false);
+    }
+    let ty = builder.factory.instance_type(&name);
+    let target = if singleton {
+        let k = builder.factory.steep.k.singleton;
+        builder.factory.steep.intern(k, target, &[])
+    } else {
+        builder.factory.instance_type(target)
+    };
+    let config = Config {
+        self_type: Some(ctx.self_type()),
+        class_type: ctx.module_type,
+        instance_type: ctx.instance_type,
+        variable_bounds: ctx.upper_bounds.iter().copied().collect(),
+    };
+    let typing = typing.borrow();
+    let mut interpreter = Interpreter {
+        builder,
+        typing: &*typing,
+        config: &config,
+        underscore_casts,
+        self_type: Some(ctx.self_type()),
+        logic_envs: &typing.logic_envs,
+    };
+    match interpreter.type_case_select0(ty, target) {
+        Ok((truthy, _)) => Ok(truthy.is_empty()),
+        Err(error) if error.starts_with(UNSUPPORTED) => Err(error),
+        Err(_) => Ok(false),
     }
 }

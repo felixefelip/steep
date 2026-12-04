@@ -10,7 +10,9 @@ use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
 use crate::blocks::BlockCall;
-use crate::construction::{CallKind, CallRecord, Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{
+    CallDecls, CallKind, CallRecord, Construction, Context, Pair, UNSUPPORTED,
+};
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, MethodDef, Overload};
 use crate::subtyping::{Constraints, Variance};
@@ -652,7 +654,7 @@ impl Construction<'_, '_> {
             receiver_type,
             return_type,
             errors,
-            (Vec::new(), None),
+            CallDecls::default(),
             ctx,
         )
     }
@@ -668,7 +670,7 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         return_type: TypeId,
         errors: &[(&'static str, *const Tree)],
-        (decls, backing_ivar): (Vec<TypeId>, Option<String>),
+        decls: CallDecls,
         ctx: Context,
     ) -> Pair {
         let mut typing = self.typing.borrow_mut();
@@ -686,8 +688,10 @@ impl Construction<'_, '_> {
                 return_type,
                 receiver_type,
                 key,
-                decls,
-                backing_ivar,
+                decls: decls.types,
+                backing_ivar: decls.backing_ivar,
+                decl_names: decls.names,
+                initializes: decls.initializes,
             },
         );
         drop(typing);
@@ -902,7 +906,12 @@ impl Construction<'_, '_> {
             receiver_type,
             call.return_type,
             &errors,
-            (call.decl_types.clone(), call.backing_ivar.clone()),
+            CallDecls {
+                types: call.decl_types.clone(),
+                backing_ivar: call.backing_ivar.clone(),
+                names: call.decl_names.clone(),
+                initializes: call.initializes,
+            },
             constr,
         ))
     }
@@ -1018,7 +1027,12 @@ impl Construction<'_, '_> {
             receiver_type,
             call.return_type,
             &call.errors.clone(),
-            (call.decl_types.clone(), call.backing_ivar.clone()),
+            CallDecls {
+                types: call.decl_types.clone(),
+                backing_ivar: call.backing_ivar.clone(),
+                names: call.decl_names.clone(),
+                initializes: call.initializes,
+            },
             ctx,
         )
     }

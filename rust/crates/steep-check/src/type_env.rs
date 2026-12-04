@@ -41,12 +41,15 @@ pub struct TypeEnv {
     pub refined_self: Option<TypeId>,
     /// `constant_types`: the constants an annotation types, by name.
     pub constant_types: BTreeMap<String, TypeId>,
-    /// `{ class name => its ivars }`, each as the canonical text the oracle
-    /// writes: compared, never read.
-    pub class_states: BTreeMap<String, String>,
+    /// `class_states`: `{ class name => its ivars }`, the ivars sorted by
+    /// name.
+    pub class_states: BTreeMap<String, ClassState>,
 }
 
 pub type Env = Rc<TypeEnv>;
+
+/// The ivars a class object holds a state in, by name.
+pub type ClassState = Vec<(String, TypeId)>;
 
 fn lvar(name: &str) -> Tree {
     Tree {
