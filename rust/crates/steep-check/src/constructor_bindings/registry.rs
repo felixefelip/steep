@@ -167,7 +167,7 @@ fn sym(text: &str) -> Sym {
 
 /// `frozen_strings?`: a `frozen_string_literal: true` among the comments
 /// the file starts with.
-fn frozen_strings(content: &[u8]) -> bool {
+pub(crate) fn frozen_strings(content: &[u8]) -> bool {
     let text = String::from_utf8_lossy(content);
     text.split_inclusive('\n')
         .take_while(|line| line.starts_with('#') || line.trim().is_empty())
@@ -746,9 +746,9 @@ impl ConstructorBindingRegistry {
     /// `literal_receiver?`: a call on a plain `Hash` or `Array`.
     fn literal_receiver(&self, call: &Use) -> bool {
         if !(call.singleton == Some(true) || call.enclosing.is_none()) {
-            return literal_writes_receiver(call, &self.methods);
+            return literal_writes_receiver(call, &self.methods, None);
         }
-        class_object_receiver(call, &self.singleton_methods, &self.class_body_ivars)
+        class_object_receiver(call, &self.singleton_methods, &self.class_body_ivars, None)
     }
 
     fn ivar_using_names(&self) -> BTreeSet<Sym> {
@@ -1024,6 +1024,15 @@ impl ConstructorBindingRegistry {
     }
 
     /// `methods_of`, with no definition unreached.
+    /// `initializers_for`: every `initialize` the project defines for the
+    /// class, `None` for one it cannot read. No definition is unreached
+    /// with no postconditions recorded.
+    pub fn initializers_for(&self, class_name: &str) -> &[Option<Body>] {
+        self.initializers
+            .get(class_name.trim_start_matches("::"))
+            .map_or(&[], Vec::as_slice)
+    }
+
     pub fn methods_of(&self, class_name: &str) -> Option<&Methods> {
         self.methods.get(class_name.trim_start_matches("::"))
     }
@@ -1124,6 +1133,92 @@ impl ConstructorBindingRegistry {
     /// `initializing?`.
     pub fn initializing(&self, name: &Sym) -> bool {
         self.initializing.contains(name)
+    }
+
+    /// `uses_of`: every place the project names `name`, as `index_uses`
+    /// found them. Nothing before the registry is built.
+    pub fn uses_of(&self, name: &str) -> &[Use] {
+        self.uses
+            .as_ref()
+            .and_then(|uses| uses.get(&sym(name)))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// `every_use_of`: `uses_of`, or the uses of a reader it does not index.
+    pub fn every_use_of(&self, name: &str) -> &[Use] {
+        if let Some(uses) = self.uses.as_ref().and_then(|uses| uses.get(&sym(name))) {
+            return uses;
+        }
+        self.reader_uses.get(&sym(name)).map_or(&[], Vec::as_slice)
+    }
+
+    /// `calls_of`: every call the project makes of `name`.
+    pub fn calls_of(&self, name: &str) -> &[Use] {
+        self.calls.get(&sym(name)).map_or(&[], Vec::as_slice)
+    }
+
+    /// `used_name?`.
+    pub fn used_name(&self, name: &str) -> bool {
+        let name = sym(name);
+        self.uses
+            .as_ref()
+            .is_some_and(|uses| uses.contains_key(&name))
+            || self.calls.contains_key(&name)
+    }
+
+    /// `possible_bodies`: each body `methods_of` lists, with those defined
+    /// in a branch of the class body read as written, where every body it
+    /// could not read is one of those.
+    pub fn possible_bodies(&self, class_name: &str) -> Vec<(Sym, Vec<Option<Body>>)> {
+        let empty = Methods::new();
+        let conditional = self
+            .conditional_methods
+            .get(class_name.trim_start_matches("::"))
+            .unwrap_or(&empty);
+        let Some(methods) = self.methods_of(class_name) else {
+            return Vec::new();
+        };
+        methods
+            .iter()
+            .map(|(name, bodies)| {
+                let read = conditional.get(name).map_or(&[][..], Vec::as_slice);
+                let unread = bodies.iter().filter(|body| body.is_none()).count();
+                let bodies = if unread == read.len() {
+                    bodies
+                        .iter()
+                        .flatten()
+                        .cloned()
+                        .map(Some)
+                        .chain(read.iter().cloned())
+                        .collect()
+                } else {
+                    bodies.clone()
+                };
+                (name.clone(), bodies)
+            })
+            .collect()
+    }
+
+    /// `aliased`: the method `class_name#method_name` copies, where it is
+    /// an alias its class body makes.
+    pub fn aliased(&self, class_name: &str, method_name: &str) -> Option<&Sym> {
+        self.aliases
+            .get(class_name.trim_start_matches("::"))?
+            .get(&sym(method_name))
+    }
+
+    /// `literal_receiver?`, with the classes that may share an ivar with
+    /// the call's (`RunsWhileBuilt.related_to`).
+    pub fn literal_receiver_related(&self, call: &Use, related: &dyn Fn(&str) -> bool) -> bool {
+        if !(call.singleton == Some(true) || call.enclosing.is_none()) {
+            return literal_writes_receiver(call, &self.methods, Some(related));
+        }
+        class_object_receiver(
+            call,
+            &self.singleton_methods,
+            &self.class_body_ivars,
+            Some(related),
+        )
     }
 
     /// `replayed_everywhere?`.
@@ -1269,7 +1364,11 @@ fn instance_names(methods: &BTreeMap<String, Methods>) -> BTreeSet<Sym> {
 }
 
 /// `LiteralWrites.receiver?`.
-fn literal_writes_receiver(call: &Use, methods: &BTreeMap<String, Methods>) -> bool {
+fn literal_writes_receiver(
+    call: &Use,
+    methods: &BTreeMap<String, Methods>,
+    related: Option<&dyn Fn(&str) -> bool>,
+) -> bool {
     let Some(ivar) = &call.on_ivar else {
         return false;
     };
@@ -1280,7 +1379,7 @@ fn literal_writes_receiver(call: &Use, methods: &BTreeMap<String, Methods>) -> b
     {
         return false;
     }
-    methods.values().all(|by_name| {
+    methods.iter().all(|(class_name, by_name)| {
         by_name.values().all(|bodies| {
             bodies.iter().all(|body| {
                 body.as_ref().is_some_and(|body| {
@@ -1291,7 +1390,7 @@ fn literal_writes_receiver(call: &Use, methods: &BTreeMap<String, Methods>) -> b
                             .is_some_and(|w| w.contains(ivar))
                 })
             })
-        })
+        }) || related.is_some_and(|related| !related(class_name))
     })
 }
 
@@ -1300,27 +1399,31 @@ fn class_object_receiver(
     call: &Use,
     singleton_methods: &BTreeMap<String, Methods>,
     class_bodies: &BTreeMap<String, BTreeMap<Sym, bool>>,
+    related: Option<&dyn Fn(&str) -> bool>,
 ) -> bool {
     let Some(ivar) = &call.on_ivar else {
         return false;
     };
+    let relates = |class_name: &str| related.is_none_or(|related| related(class_name));
     let bodies: Vec<&BTreeMap<Sym, bool>> = class_bodies
-        .values()
-        .filter(|ivars| ivars.contains_key(ivar))
+        .iter()
+        .filter(|(class_name, ivars)| ivars.contains_key(ivar) && relates(class_name))
+        .map(|(_, ivars)| ivars)
         .collect();
     let literal = !bodies.is_empty()
-        || singleton_methods.values().any(|by_name| {
-            by_name.values().any(|each| {
-                each.iter().any(|body| {
-                    body.as_ref().is_some_and(|b| {
-                        b.literal_writes.as_ref().is_some_and(|w| w.contains(ivar))
+        || singleton_methods.iter().any(|(class_name, by_name)| {
+            relates(class_name)
+                && by_name.values().any(|each| {
+                    each.iter().any(|body| {
+                        body.as_ref().is_some_and(|b| {
+                            b.literal_writes.as_ref().is_some_and(|w| w.contains(ivar))
+                        })
                     })
                 })
-            })
         });
     literal
         && bodies.iter().all(|ivars| ivars[ivar])
-        && literal_writes_receiver(call, singleton_methods)
+        && literal_writes_receiver(call, singleton_methods, related)
 }
 
 /// `TypeInference::TakenAnswers.of`: the names the project takes the answer

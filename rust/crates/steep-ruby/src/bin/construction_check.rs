@@ -9,6 +9,8 @@
 //! `steep` loaded through its own bundle.
 //!
 //! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
+//! A record made with `BINDINGS=1` is replayed with the project's
+//! `ConstructorBindingRegistry` built from the sources it names.
 //! `MISMATCHES_SHOWN` sets how many mismatches it names (50).
 //! Run from the project dir the records' paths are relative to.
 
@@ -22,6 +24,8 @@ use std::rc::Rc;
 use steep_check::annotation::Annotation;
 use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
+use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
+use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::contents::{Arm, PassFact, PassRecord};
 use steep_check::differential;
 use steep_check::factory::Factory;
@@ -98,7 +102,46 @@ fn context_key(items: &[String]) -> ContextKey {
 
 /// The flags, the sources the project's `LiteralMethodRegistry` read, and
 /// the queries.
-fn read_queries(text: &str) -> (bool, bool, Vec<String>, Vec<Query>) {
+/// The `ConstructorBindingRegistry` a record was checked with: built from
+/// `paths` with `BINDINGS=1`, empty otherwise.
+#[derive(Default)]
+struct Bindings {
+    built: bool,
+    folded: HashSet<String>,
+    elements: ElementNames,
+    paths: Vec<String>,
+}
+
+impl Bindings {
+    fn registry(self) -> ConstructorBindingRegistry {
+        let mut registry = ConstructorBindingRegistry::new(self.folded, self.elements);
+        if self.built {
+            registry.build(&self.paths);
+        }
+        registry
+    }
+
+    fn read(&mut self, line: &str) -> bool {
+        let (tag, rest) = line.split_once(' ').unwrap_or((line, ""));
+        match tag {
+            "B" => self.built = true,
+            "BE" => {
+                self.folded.insert(rest.to_string());
+            }
+            "BN" => {
+                self.elements.names.insert(rest.to_string());
+            }
+            "BR" => {
+                self.elements.receiver_names.insert(rest.to_string());
+            }
+            "BF" => self.paths.push(rest.to_string()),
+            _ => return false,
+        }
+        true
+    }
+}
+
+fn read_queries(text: &str) -> (bool, bool, Vec<String>, Bindings, Vec<Query>) {
     let mut lines = text.lines();
     let header: Vec<&str> = lines.next().expect("header").split(' ').collect();
     let flags = (header[1] == "1", header[2] == "1");
@@ -106,9 +149,13 @@ fn read_queries(text: &str) -> (bool, bool, Vec<String>, Vec<Query>) {
     let mut current: Option<Query> = None;
     let mut section = "";
     let mut registry_sources = Vec::new();
+    let mut bindings = Bindings::default();
     for line in lines {
         if let Some(path) = line.strip_prefix("RF ") {
             registry_sources.push(path.to_string());
+            continue;
+        }
+        if current.is_none() && bindings.read(line) {
             continue;
         }
         if let Some(rest) = line.strip_prefix("Q ") {
@@ -266,7 +313,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<String>, Vec<Query>) {
             _ => panic!("unexpected line {line}"),
         }
     }
-    (flags.0, flags.1, registry_sources, queries)
+    (flags.0, flags.1, registry_sources, bindings, queries)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -275,6 +322,7 @@ fn replay(
     resolver: &RefCell<ConstantResolver>,
     folder: &RefCell<dyn Folder + '_>,
     registry: &LiteralMethodRegistry,
+    bindings: &RefCell<ConstructorBindingRegistry>,
     descendants: &DescendantIndex,
     source: &FileSource,
     nodes: &[&Tree],
@@ -471,6 +519,7 @@ fn replay(
         resolver,
         folder,
         registry,
+        bindings,
         descendants,
         source,
         typing: &typing,
@@ -587,8 +636,9 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let passes: usize = args.get(3).map(|p| p.parse().expect("passes")).unwrap_or(1);
     let print: Option<usize> = args.get(4).map(|n| n.parse().expect("query number"));
-    let (underscore_casts, implicitly_returns_nil, registry_sources, queries) =
+    let (underscore_casts, implicitly_returns_nil, registry_sources, bindings, queries) =
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
+    let bindings = RefCell::new(bindings.registry());
 
     // SAFETY: the first and only Ruby started, from the main thread.
     let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
@@ -634,7 +684,7 @@ fn main() {
                     index.map(|i| (nodes[i] as *const Tree, list))
                 })
                 .collect();
-            let file = FileSource::new(&tree, annotations);
+            let file = FileSource::new(&tree, annotations, &code);
             for query in &queries[index..end] {
                 if query.skipped {
                     if pass == 0 {
@@ -647,6 +697,7 @@ fn main() {
                     &resolver,
                     &folder,
                     &registry,
+                    &bindings,
                     &descendants,
                     &file,
                     &nodes,

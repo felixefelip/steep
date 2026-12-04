@@ -82,7 +82,7 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.blocked?`: an `Enumerable` method a hash runs walks it
     /// with its `each`.
-    fn hash_blocked(&self, key: &str) -> bool {
+    pub(crate) fn hash_blocked(&self, key: &str) -> bool {
         self.registry.blocked(key)
             || (key.starts_with("::Enumerable#") && self.registry.blocked(EACH))
     }
@@ -974,7 +974,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.storable_value`.
-    fn storable_value(&mut self, ty: TypeId) -> Option<TypeId> {
+    pub(crate) fn storable_value(&mut self, ty: TypeId) -> Option<TypeId> {
         if self.record_value(ty) {
             return Some(ty);
         }

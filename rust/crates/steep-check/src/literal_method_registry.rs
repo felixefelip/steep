@@ -51,6 +51,11 @@ fn core(name: &str) -> bool {
     CORE_CLASSES.contains(&name)
 }
 
+/// `CORE_CLASSES.include?(name)`, for a name spelled without `::`.
+pub(crate) fn core_class(name: &str) -> bool {
+    core(name)
+}
+
 /// One of `TABLES`: the keys it watches and the ones it has entries for.
 #[derive(Clone, Debug, Default)]
 pub struct Table {
