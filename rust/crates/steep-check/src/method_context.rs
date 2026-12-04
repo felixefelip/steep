@@ -24,6 +24,9 @@ pub struct MethodContext {
     pub return_type: TypeId,
     /// `method_type&.block`.
     pub block_type: Option<crate::iface::Block>,
+    /// Whether the method has a method type, and if so whether its
+    /// parameters are known (`method_type.type.params`).
+    pub params_known: Option<bool>,
 }
 
 impl MethodContext {

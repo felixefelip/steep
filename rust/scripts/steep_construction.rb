@@ -41,7 +41,7 @@ KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn iv
           def defs args arg optarg restarg kwarg kwoptarg kwrestarg block procarg0 if and or return break next retry dstr dsym
           case when while until while_post until_post rescue resbody ensure array csend masgn mlhs
           gvar gvasgn back_ref nth_ref irange erange regexp regopt alias defined? block_pass blockarg
-          op_asgn or_asgn and_asgn cvar cvasgn splat kwsplat].to_set.freeze
+          op_asgn or_asgn and_asgn cvar cvasgn splat kwsplat yield].to_set.freeze
 
 # Calls this step does not cover yet: dispatch by name and argument
 # forwarding.
@@ -104,6 +104,8 @@ class ConstructionWriter < EnvCanon::Writer
 
     @facts << "M #{index(def_node)} #{EnvCanon.name(method_context.name)} #{type(method_context.return_type)}"
     block = method_context.block_type
+    method_type = method_context.method_type
+    @facts << "MP #{method_type ? (method_type.type.params ? 1 : 0) : "-"}"
     @facts << (block ? "MB #{block.optional? ? 1 : 0} #{fact_type(Steep::AST::Types::Proc.new(type: block.type, block: nil, self_type: block.self_type))}" : "MB -")
     @facts.concat(method_facts(def_node, constr.typing))
     @facts.concat(accumulator_facts(def_node, constr.typing, constr.source.accumulators))

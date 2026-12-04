@@ -1781,7 +1781,11 @@ impl Construction<'_, '_> {
         self.subst_method_type(method_type, &s)
     }
 
-    fn type_check_untyped_args(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Context> {
+    pub(crate) fn type_check_untyped_args(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+    ) -> Res<Context> {
         let mut ctx = ctx.clone();
         for arg in arguments {
             ctx = if arg.kind == "kwargs" {

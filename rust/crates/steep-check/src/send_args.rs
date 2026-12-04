@@ -594,4 +594,54 @@ impl Construction<'_, '_> {
             .bypass_splat(node, |this, n| this.synthesize(&c, n, None, false))?
             .1)
     }
+
+    pub(crate) fn synthesize_yield(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
+        let Some(method) = ctx.method.clone() else {
+            return Ok(self.fallback_to_any(node, ctx.clone()));
+        };
+        let Some(params_known) = method.params_known else {
+            return Ok(self.fallback_to_any(node, ctx.clone()));
+        };
+        let arguments: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
+        match &method.block_type {
+            Some(block) => {
+                let constr = match &block.function.params {
+                    Some(params) => {
+                        let constraints = Rc::new(RefCell::new(Constraints::new(&[])));
+                        let mut errors = Vec::new();
+                        let constr = self.type_check_send_args(
+                            ctx,
+                            node,
+                            params,
+                            &arguments,
+                            &constraints,
+                            &mut errors,
+                        )?;
+                        let mut typing = self.typing.borrow_mut();
+                        for (class, at) in errors {
+                            // SAFETY: every error node is a node of the tree being checked.
+                            typing.add_error(class, unsafe { &*at });
+                        }
+                        constr
+                    }
+                    None => self.type_check_untyped_args(ctx, &arguments)?,
+                };
+                let returned = block.function.return_type;
+                self.typing.borrow_mut().add_typing(node, returned);
+                Ok((returned, constr))
+            }
+            None if params_known => {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnexpectedYield", node);
+                Ok(self.fallback_to_any(node, ctx.clone()))
+            }
+            None => {
+                let constr = self.type_check_untyped_args(ctx, &arguments)?;
+                let any = self.base_of(|k| k.any);
+                self.typing.borrow_mut().add_typing(node, any);
+                Ok((any, constr))
+            }
+        }
+    }
 }

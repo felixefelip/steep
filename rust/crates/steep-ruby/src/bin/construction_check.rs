@@ -49,6 +49,8 @@ struct Query {
     method: Option<(usize, String, String)>,
     /// `MB <optional> <proc>`: the method's block, as a proc.
     method_block: Option<(bool, String)>,
+    /// `MP -|0|1`: whether the method has a method type with known params.
+    method_params: Option<bool>,
     class_name: Option<String>,
     annotated_methods: Vec<String>,
     block_body_type: String,
@@ -113,6 +115,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
                 context: Vec::new(),
                 method: None,
                 method_block: None,
+                method_params: None,
                 class_name: None,
                 annotated_methods: Vec::new(),
                 block_body_type: "-".to_string(),
@@ -171,6 +174,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<Query>) {
             ("M", _) => {
                 query.method = Some((f[1].parse().unwrap(), unescape(f[2]), f[3..].join(" ")))
             }
+            ("MP", _) => query.method_params = (f[1] != "-").then(|| f[1] == "1"),
             ("MB", _) => {
                 query.method_block = (f[1] != "-").then(|| (f[1] == "1", f[2..].join(" ")));
                 if f.get(2) == Some(&"!") {
@@ -299,6 +303,7 @@ fn replay(
                 name: name.clone(),
                 return_type: r.ty(return_type),
                 block_type,
+                params_known: query.method_params,
             })
         }),
         class_name: query.class_name.as_deref().map(Rc::from),
