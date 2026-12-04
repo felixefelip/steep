@@ -343,6 +343,9 @@ fn replay(
             .as_ref()
             .map(|(name, singleton)| (Rc::from(name.as_str()), *singleton)),
         nesting: query.nesting.as_deref().map(context_key),
+        module_definition: None,
+        implement_name: None,
+        defined: Default::default(),
     };
 
     let mut typing = Typing::default();

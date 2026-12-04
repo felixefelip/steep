@@ -567,12 +567,15 @@ impl Construction<'_, '_> {
             break_context: None,
             class_name: ctx.class_name.clone(),
             instance_definition: ctx.instance_definition.clone(),
+            module_definition: ctx.module_definition.clone(),
+            implement_name: ctx.implement_name.clone(),
+            defined: ctx.defined.clone(),
         };
         Ok((new, params))
     }
 
     /// `ImportInstanceVariableDefinition`.
-    fn import_definition_ivars(
+    pub(crate) fn import_definition_ivars(
         &mut self,
         env: TypeEnv,
         definition: Option<&Definition>,
@@ -591,7 +594,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ImportClassVariableDefinition`.
-    fn import_definition_cvars(
+    pub(crate) fn import_definition_cvars(
         &mut self,
         env: TypeEnv,
         definition: Option<&Definition>,
@@ -677,6 +680,7 @@ impl Construction<'_, '_> {
         let result = self.def_body(&new, node, args_node, body, true);
         self.builder.pop_bounds(0);
         result?;
+        ctx.defined.borrow_mut().instance.insert(name.clone());
         let atom = format!("y:{}", crate::literal::escape(name.as_bytes()));
         let ty = match self.test_literal_type(ctx, &atom, hint)? {
             Some(literal) => literal,
@@ -726,6 +730,9 @@ impl Construction<'_, '_> {
         }
         if let Some(body) = node.node(3) {
             self.method_body_check(&constr, node, body, false)?;
+        }
+        if receiver.kind == "self" {
+            ctx.defined.borrow_mut().module.insert(name.clone());
         }
         let atom = format!("y:{}", crate::literal::escape(name.as_bytes()));
         let ty = match self.test_literal_type(ctx, &atom, hint)? {
