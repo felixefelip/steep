@@ -948,10 +948,10 @@ impl Construction<'_, '_> {
         }
         let keys = match self.default_block_keys(ctx, block.node)? {
             Some(keys) => keys,
-            None => {
-                self.ivar_read_keys(ctx, block.node)?;
-                return Ok(None);
-            }
+            None => match self.ivar_read_keys(ctx, block.node)? {
+                Some(keys) => keys,
+                None => return Ok(None),
+            },
         };
         let key = self.builder.factory.steep.union(&keys);
         if self
@@ -1033,18 +1033,136 @@ impl Construction<'_, '_> {
         ctx.env.name(&name)
     }
 
-    /// `HashMutation::IvarReadKeys.of`, whose keys come from the constructor
-    /// binding registry: a Phase 3 store, empty here, so it answers nothing.
-    /// The held ivars are still computed for the errors that raises.
-    fn ivar_read_keys(&mut self, ctx: &Context, _node: &Tree) -> Res<()> {
+    /// `HashMutation::IvarReadKeys.of`: the keys every read of the hash
+    /// the block's ivar holds may hand it, by any method an object holding
+    /// it may run.
+    fn ivar_read_keys(&mut self, ctx: &Context, node: &Tree) -> Res<Option<Vec<TypeId>>> {
         let self_type = ctx.self_type();
         if !self.is_kind(self_type, |k| k.name_instance) {
-            return Ok(());
+            return Ok(None);
         }
-        if let Some(method) = ctx.method.clone() {
-            self.held_ivars(ctx, &method)?;
+        let Some(method) = ctx.method.clone() else {
+            return Ok(None);
+        };
+        let held = self.held_ivars(ctx, &method)?;
+        let Some(ivar) = held.held_name(node).map(str::to_string) else {
+            return Ok(None);
+        };
+        let steep = &self.builder.factory.steep;
+        let name = steep.types.text(steep.atom(self_type)).to_string();
+        let Some(owners) = self.read_key_owners(&name) else {
+            return Ok(None);
+        };
+        let mut keys = Vec::new();
+        for owner in owners {
+            let bodies = self.bindings.borrow().possible_bodies(&owner);
+            for (method_name, bodies) in bodies {
+                for body in bodies {
+                    match self.body_read_keys(&owner, method_name.as_str(), body.as_ref(), &ivar) {
+                        Some(found) => keys.extend(found),
+                        None => return Ok(None),
+                    }
+                }
+            }
         }
-        Ok(())
+        Ok((!keys.is_empty()).then_some(keys))
+    }
+
+    /// `IvarReadKeys.owners`: every module whose methods an object of
+    /// `name`, or of a class below it, may run.
+    fn read_key_owners(&mut self, name: &str) -> Option<Vec<String>> {
+        let below = self.descendants.descendants(name, 50)?;
+        let mut owners: Vec<String> = Vec::new();
+        for class in std::iter::once(name.to_string()).chain(below.iter().map(|n| n.to_string())) {
+            for (ancestor, _) in self.builder.factory.builder.ancestor_chain(&class, false)? {
+                let ancestor = ancestor.to_string();
+                if !owners.contains(&ancestor) {
+                    owners.push(ancestor);
+                }
+            }
+        }
+        Some(owners)
+    }
+
+    /// `IvarReadKeys.body_keys`.
+    fn body_read_keys(
+        &mut self,
+        owner: &str,
+        method_name: &str,
+        body: Option<&crate::constructor_bindings::Body>,
+        ivar: &str,
+    ) -> Option<Vec<TypeId>> {
+        let body = body?;
+        if body.returns.as_ref().is_some_and(|r| r.as_str() == ivar)
+            || body.handed.iter().any(|h| h.as_str() == ivar)
+        {
+            return None;
+        }
+        let mut keys = Vec::new();
+        let uses = body
+            .ivar_uses
+            .iter()
+            .find(|(name, _)| name.as_str() == ivar);
+        for usage in uses.map_or(&[][..], |(_, uses)| uses.as_slice()) {
+            let kind = usage.kind.as_ref().map_or("", |k| k.as_str());
+            let called = usage.called.as_ref().map_or("", |c| c.as_str());
+            let keyed = !matches!(kind, "escape" | "yielded")
+                && usage.element_calls.is_empty()
+                && usage.forwarded_by.is_none()
+                && usage.handed.is_none()
+                && KEYED_MENTIONS.contains(&called);
+            if !keyed {
+                return None;
+            }
+            if called != "[]" {
+                continue;
+            }
+            keys.push(self.ivar_read_key(owner, method_name, usage)?);
+        }
+        Some(keys)
+    }
+
+    /// `IvarReadKeys.key_type`: a literal key, or the parameter it names as
+    /// the method declares it.
+    fn ivar_read_key(
+        &mut self,
+        owner: &str,
+        method_name: &str,
+        usage: &crate::constructor_bindings::Use,
+    ) -> Option<TypeId> {
+        if let Some(key) = &usage.key {
+            let atom = format!("y:{}", crate::literal::escape(key.as_str().as_bytes()));
+            let k = self.builder.factory.steep.k.literal;
+            return Some(self.builder.factory.steep.intern(k, &atom, &[]));
+        }
+        let index = usage.key_param?;
+        let definition = self
+            .builder
+            .factory
+            .builder
+            .build_instance(&owner.into())
+            .ok()?;
+        let method = definition.method_rc(method_name)?;
+        let mut types = Vec::new();
+        for def in method.defs() {
+            let method_type = self.builder.factory.method_type(def.ty());
+            types.push(self.positional_param(method_type, index)?);
+        }
+        Some(self.builder.factory.steep.union(&types))
+    }
+
+    /// `[*params.required, *params.optional][index]` of a method type.
+    fn positional_param(&mut self, method_type: TypeId, index: usize) -> Option<TypeId> {
+        let steep = &mut self.builder.factory.steep;
+        let at = steep.method_type_params(method_type).len();
+        let function = steep.read_function(steep.kids(method_type)[at]);
+        let params = function.params?;
+        params
+            .positionals
+            .iter()
+            .take_while(|(pos, _)| *pos != Pos::Rest)
+            .nth(index)
+            .map(|(_, ty)| *ty)
     }
 
     /// `AssignedLiterals.widen_changed_in`: the locals a block may change,

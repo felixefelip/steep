@@ -225,6 +225,14 @@ impl HeldIvars {
         self.names.contains(ivar)
     }
 
+    /// `held_name`: the ivar a held value is assigned to.
+    pub fn held_name(&self, node: &Tree) -> Option<&str> {
+        self.values
+            .get(&(node as Id))
+            .filter(|name| self.names.contains(*name))
+            .map(String::as_str)
+    }
+
     pub fn held_value(&self, node: &Tree) -> bool {
         self.values
             .get(&(node as Id))

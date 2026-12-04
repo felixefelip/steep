@@ -76,7 +76,7 @@ impl DescendantIndex {
     }
 
     /// `descendants(name, limit:)`: breadth first, `None` past the limit.
-    fn descendants(&self, name: &str, limit: usize) -> Option<Vec<Name>> {
+    pub(crate) fn descendants(&self, name: &str, limit: usize) -> Option<Vec<Name>> {
         let mut found: Vec<Name> = Vec::new();
         let mut queue: std::collections::VecDeque<Name> =
             self.children.get(name).cloned().unwrap_or_default().into();
