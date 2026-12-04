@@ -609,6 +609,18 @@ impl Construction<'_, '_> {
                 constr,
             ));
         };
+        if method_name == "[]=" || is_attribute_setter(method_name) {
+            let called_by_name = method_name == "[]="
+                && node
+                    .loc
+                    .as_ref()
+                    .is_some_and(|loc| loc.get("dot").is_some());
+            let last_arg = arguments.last().ok_or("a setter's value")?;
+            let assigned = self.typing.borrow().type_of(last_arg);
+            if let (Some(assigned), false) = (assigned, called_by_name) {
+                call.return_type = self.assigned_value_type(&constr, last_arg, assigned)?;
+            }
+        }
         if call.kind == CallKind::Typed {
             let declared = call.return_type;
             let folded = match block {
@@ -650,13 +662,30 @@ impl Construction<'_, '_> {
                 typing.add_nominal(node, declared);
             }
             constr = self.with_accumulated_finals(&constr, node)?;
+            constr = self.subtract_written_attribute(
+                &constr,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+            )?;
 
             if receiver.is_none_or(|r| r.kind == "self") {
                 if let Some(ivar) = &call.backing_ivar {
                     let declared = constr.env.declared_ivar(ivar);
+                    let written = arguments
+                        .last()
+                        .and_then(|last| self.typing.borrow().type_of(last));
                     if declared.is_some_and(|d| self.is_kind(d, |k| k.union))
-                        && !method_name.ends_with('=')
+                        && method_name.ends_with('=')
                     {
+                        if let Some(written) = written {
+                            let env = constr
+                                .env
+                                .refine_types(&[], &[(ivar.clone(), written)], &[]);
+                            constr = constr.with_env(env);
+                        }
+                    } else if declared.is_some_and(|d| self.is_kind(d, |k| k.union)) {
                         let current = constr.env.ivars.get(ivar).copied();
                         if let Some(current) = current {
                             if !self.builder.factory.steep.same(current, call.return_type) {
@@ -720,6 +749,94 @@ impl Construction<'_, '_> {
             call.decl_types.clone(),
             constr,
         ))
+    }
+
+    /// `assigned_value_type`: what a setter call answers, the value it was
+    /// given, as a literal where the operand is one.
+    fn assigned_value_type(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<TypeId> {
+        let literal = self.literal_operand_type(ctx, Some(node), ty)?;
+        let steep = &self.builder.factory.steep;
+        let is_literal = |t: TypeId| steep.kind(t) == steep.k.literal;
+        let literal_union = steep.kind(literal) == steep.k.union
+            && steep.kids(literal).iter().all(|&t| is_literal(t));
+        Ok(if is_literal(literal) || literal_union {
+            literal
+        } else {
+            ty
+        })
+    }
+
+    /// The write `x.attr = value` makes on an intersection receiver: the
+    /// components whose `attr` reader cannot answer the value leave it.
+    fn subtract_written_attribute(
+        &mut self,
+        ctx: &Context,
+        receiver: Option<&Tree>,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+    ) -> Res<Context> {
+        let Some(receiver) = receiver else {
+            return Ok(ctx.clone());
+        };
+        if !is_attribute_setter(method_name) || !self.is_kind(receiver_type, |k| k.intersection) {
+            return Ok(ctx.clone());
+        }
+        let Some(rhs_type) = arguments
+            .last()
+            .and_then(|last| self.typing.borrow().type_of(last))
+        else {
+            return Ok(ctx.clone());
+        };
+        let components = self.builder.factory.steep.kids(receiver_type).to_vec();
+        let getter = &method_name[..method_name.len() - 1];
+        let mut remaining = Vec::new();
+        for &component in &components {
+            if self.accepts_attribute_write(ctx, component, getter, rhs_type)? {
+                remaining.push(component);
+            }
+        }
+        if remaining.is_empty() || remaining.len() == components.len() {
+            return Ok(ctx.clone());
+        }
+        let narrowed = self.builder.factory.steep.intersection(&remaining);
+        let name = sym(receiver.children.first());
+        let env = match (receiver.kind, name) {
+            ("lvar", Some(name)) => ctx.env.refine_types(&[(name, narrowed)], &[], &[]),
+            ("ivar", Some(name)) => ctx.env.refine_types(&[], &[(name, narrowed)], &[]),
+            ("send", _) if ctx.env.pure_call(receiver).is_some() => {
+                return Err(format!(
+                    "{UNSUPPORTED} an attribute write subtracting from a pure call's type"
+                ));
+            }
+            _ => return Ok(ctx.clone()),
+        };
+        Ok(ctx.with_env(env))
+    }
+
+    /// `accepts_attribute_write?`.
+    fn accepts_attribute_write(
+        &mut self,
+        ctx: &Context,
+        component: TypeId,
+        getter: &str,
+        rhs_type: TypeId,
+    ) -> Res<bool> {
+        let Some(shape) = self.calculate_interface(ctx, component, false)? else {
+            return Ok(true);
+        };
+        let Some(entry) = self.builder.entry(&shape.methods, getter)? else {
+            return Ok(true);
+        };
+        for overload in entry.overloads.iter() {
+            let steep = &self.builder.factory.steep;
+            let function = crate::logic::function_of(steep, overload.method_type);
+            let returned = crate::logic::return_of(steep, function);
+            if self.check_relation(ctx, rhs_type, returned)?.success() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// `literal_intrinsic_call`: a call on literal operands answered by the
@@ -1976,5 +2093,14 @@ impl Construction<'_, '_> {
             joined = joined.merge_pure_call(call);
         }
         joined
+    }
+}
+
+/// `/\w=\z/`: an attribute setter's name.
+fn is_attribute_setter(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    bytes.len() >= 2 && bytes[bytes.len() - 1] == b'=' && {
+        let c = bytes[bytes.len() - 2];
+        c.is_ascii_alphanumeric() || c == b'_' || c >= 0x80
     }
 }

@@ -42,9 +42,9 @@ KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn iv
           case when while until while_post until_post rescue resbody ensure array csend masgn mlhs
           gvar gvasgn back_ref nth_ref irange erange regexp regopt alias defined?].to_set.freeze
 
-# Calls this step does not cover yet: dispatch by name, setters, splats,
+# Calls this step does not cover yet: dispatch by name, splats,
 # block passes and argument forwarding.
-UNCOVERED_METHODS = %i[send __send__ public_send block_given? []=].to_set.freeze
+UNCOVERED_METHODS = %i[send __send__ public_send block_given?].to_set.freeze
 UNCOVERED_ARGUMENTS = %i[splat kwsplat block_pass forwarded_args].to_set.freeze
 
 class ConstructionWriter < EnvCanon::Writer
@@ -67,7 +67,7 @@ class ConstructionWriter < EnvCanon::Writer
     end
     if node.type == :send || node.type == :csend
       _, name, *args = node.children
-      return false if UNCOVERED_METHODS.include?(name) || name.to_s.match?(/\w=\z/)
+      return false if UNCOVERED_METHODS.include?(name)
       return false if args.any? { UNCOVERED_ARGUMENTS.include?(_1.type) }
     end
     Steep::Source.each_child_node(node).all? { covered?(_1) }
