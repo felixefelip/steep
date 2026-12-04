@@ -31,6 +31,8 @@ pub struct Kinds {
     pub union: Symbol,
     pub intersection: Symbol,
     pub literal: Symbol,
+    /// `RegexpLiteral`: atom `<options>:<escaped source>`.
+    pub regexp_literal: Symbol,
     pub tuple: Symbol,
     pub record: Symbol,
     pub field: Symbol,
@@ -77,6 +79,7 @@ impl Kinds {
             union: s("Union"),
             intersection: s("Intersection"),
             literal: s("Literal"),
+            regexp_literal: s("RegexpLiteral"),
             tuple: s("Tuple"),
             record: s("Record"),
             field: s("Field"),

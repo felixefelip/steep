@@ -20,6 +20,8 @@ pub enum Value {
     Array(Vec<Value>),
     /// A module a method is called on (`Regexp.escape`).
     Module(String),
+    /// A pattern: its source and `Regexp#options`.
+    Regexp(Vec<u8>, u32),
 }
 
 /// Runs `LiteralIntrinsics.fold_values`: `Some(value)` for the value the
@@ -32,7 +34,17 @@ pub trait Folder {
     fn self_independent(&mut self, _key: &str) -> bool {
         false
     }
+
+    /// `Regexp.new(source, flags).options`, `None` where Ruby rejects the
+    /// pattern. Without Ruby, every pattern is taken as valid, and one
+    /// with a byte outside ASCII as fixed to its encoding.
+    fn regexp_options(&mut self, source: &[u8], flags: u32) -> Option<u32> {
+        Some(flags | if source.is_ascii() { 0 } else { FIXED_ENCODING })
+    }
 }
+
+/// `Regexp::FIXEDENCODING`.
+const FIXED_ENCODING: u32 = 16;
 
 /// A folder that never folds, for a run with no Ruby to call.
 pub struct NoFolding;
@@ -217,7 +229,7 @@ pub fn escape(bytes: &[u8]) -> String {
 fn operand(steep: &Steep, ty: TypeId) -> bool {
     let k = &steep.k;
     let kind = steep.kind(ty);
-    if kind == k.literal || kind == k.nil {
+    if kind == k.literal || kind == k.nil || kind == k.regexp_literal {
         return true;
     }
     if kind == k.singleton {
@@ -244,6 +256,10 @@ pub(crate) fn operand_value(steep: &Steep, ty: TypeId) -> Option<Value> {
             .map(|&t| operand_value(steep, t))
             .collect::<Option<Vec<_>>>()
             .map(Value::Array);
+    }
+    if kind == k.regexp_literal {
+        let (options, source) = regexp_atom(atom)?;
+        return Some(Value::Regexp(source, options));
     }
     if kind != k.literal {
         return None;
@@ -275,7 +291,20 @@ pub fn folded_type(steep: &mut Steep, value: &Value) -> Option<TypeId> {
             steep.intern(k.tuple, "", &types)
         }
         Value::Module(_) => return None,
+        Value::Regexp(source, options) => regexp_literal(steep, source, *options),
     })
+}
+
+/// A `RegexpLiteral` for `source` read with `options`.
+pub fn regexp_literal(steep: &mut Steep, source: &[u8], options: u32) -> TypeId {
+    let k = steep.k.regexp_literal;
+    steep.intern(k, &format!("{options}:{}", escape(source)), &[])
+}
+
+/// A `RegexpLiteral`'s options and source.
+pub fn regexp_atom(atom: &str) -> Option<(u32, Vec<u8>)> {
+    let (options, source) = atom.split_once(':')?;
+    Some((options.parse().ok()?, unescape(source)))
 }
 
 /// `alternatives`: a union's members, and a tuple of unions as the tuples

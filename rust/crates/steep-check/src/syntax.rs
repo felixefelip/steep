@@ -6,10 +6,12 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{sym, Construction, Context, Pair};
+use crate::literal::regexp_literal;
 use crate::local_assignments::nodes;
 
-const REGEXP_OPTIONS: &[&str] = &["i", "x", "m", "o"];
+/// `LiteralSyntax::REGEXP_OPTIONS`.
+const REGEXP_OPTIONS: &[(&str, u32)] = &[("i", 1), ("x", 2), ("m", 4), ("o", 0)];
 
 impl Construction<'_, '_> {
     /// `TypeEnv#[]` of a global: its declared type, never refined.
@@ -148,15 +150,35 @@ impl Construction<'_, '_> {
             self.synthesize(ctx, child, None, false)?;
         }
         let (flags, parts) = children.split_last().ok_or("regexp options")?;
-        let known_flags = flags.children.iter().all(|flag| {
-            matches!(flag, Child::Sym(flag) if REGEXP_OPTIONS.contains(&String::from_utf8_lossy(flag).as_ref()))
-        });
-        if known_flags && self.literal_texts_of(parts).is_some() {
-            return Err(format!("{UNSUPPORTED} `LiteralSyntax.regexp`"));
-        }
-        let ty = self.instance("::Regexp");
+        let ty = match self.literal_regexp(flags, parts) {
+            Some(ty) => ty,
+            None => self.instance("::Regexp"),
+        };
         self.typing.borrow_mut().add_typing(node, ty);
         Ok((ty, ctx.clone()))
+    }
+
+    /// `LiteralSyntax.regexp`: the patterns a `/…/` may evaluate to.
+    pub(crate) fn literal_regexp(&mut self, flags: &Tree, parts: &[&Tree]) -> Option<TypeId> {
+        let mut options = 0;
+        for flag in &flags.children {
+            let Child::Sym(flag) = flag else { return None };
+            options += REGEXP_OPTIONS
+                .iter()
+                .find(|(name, _)| name.as_bytes() == flag.as_slice())?
+                .1;
+        }
+        let sources = self.literal_texts_of(parts)?;
+        let mut patterns = Vec::new();
+        for source in sources {
+            let options = self.folder.borrow_mut().regexp_options(&source, options)?;
+            patterns.push(regexp_literal(
+                &mut self.builder.factory.steep,
+                &source,
+                options,
+            ));
+        }
+        Some(self.builder.factory.steep.union(&patterns))
     }
 
     pub(crate) fn synthesize_defined(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {

@@ -413,7 +413,7 @@ impl Construction<'_, '_> {
         let literal_string =
             self.is_kind(string, |k| k.literal) && self.atom_text(string).starts_with("s:");
         let pattern_type = self.literal_operand_type(ctx, Some(pattern), pattern_type)?;
-        let literal_pattern = pattern.kind == "regexp"
+        let literal_pattern = self.is_kind(pattern_type, |k| k.regexp_literal)
             || (self.is_kind(pattern_type, |k| k.literal)
                 && self.atom_text(pattern_type).starts_with("s:"));
         if literal_string && literal_pattern {
@@ -433,7 +433,7 @@ impl Construction<'_, '_> {
             } else {
                 Truthiness::Truthy
             })
-        } else if kind == steep.k.tuple {
+        } else if kind == steep.k.tuple || kind == steep.k.regexp_literal {
             Some(Truthiness::Truthy)
         } else {
             None
@@ -445,6 +445,7 @@ impl Construction<'_, '_> {
         let kind = steep.kind(ty);
         kind == steep.k.literal
             || kind == steep.k.nil
+            || kind == steep.k.regexp_literal
             || (kind == steep.k.tuple && steep.kids(ty).iter().all(|&t| self.exact(t)))
     }
 
