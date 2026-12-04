@@ -365,6 +365,7 @@ impl Construction<'_, '_> {
         let kind = steep.kind(ty);
         self.fixed(ty)
             || kind == steep.k.tuple
+            || kind == steep.k.regexp_literal
             || kind == steep.k.singleton
             || (kind == steep.k.record
                 && steep
@@ -406,6 +407,7 @@ impl Construction<'_, '_> {
         }
         self.fixed(ty)
             || kind == steep.k.any
+            || kind == steep.k.regexp_literal
             || kind == steep.k.singleton
             || kind == steep.k.name_instance
     }

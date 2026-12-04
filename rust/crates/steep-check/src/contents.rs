@@ -262,7 +262,10 @@ impl Construction<'_, '_> {
     }
 
     fn fold_value(&self, ty: TypeId) -> bool {
-        if self.is_kind(ty, |k| k.literal) || self.is_kind(ty, |k| k.nil) {
+        if self.is_kind(ty, |k| k.literal)
+            || self.is_kind(ty, |k| k.nil)
+            || self.is_kind(ty, |k| k.regexp_literal)
+        {
             return true;
         }
         self.is_kind(ty, |k| k.tuple)

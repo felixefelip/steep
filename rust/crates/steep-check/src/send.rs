@@ -1194,7 +1194,7 @@ impl Construction<'_, '_> {
             } else {
                 inferred
             };
-        if self.is_kind(inferred, |k| k.literal) {
+        if self.is_kind(inferred, |k| k.literal) || self.is_kind(inferred, |k| k.regexp_literal) {
             return Ok(inferred);
         }
         let built_here_only = |this: &mut Self| {
@@ -1227,7 +1227,7 @@ impl Construction<'_, '_> {
         if node.kind == "begin" && node.children.len() == 1 {
             if let Some(child) = node.node(0) {
                 let nested = self.literal_operand_type(ctx, Some(child), inferred)?;
-                if self.is_kind(nested, |k| k.tuple) {
+                if self.is_kind(nested, |k| k.tuple) || self.is_kind(nested, |k| k.regexp_literal) {
                     return Ok(nested);
                 }
                 if self.is_kind(nested, |k| k.literal) {
@@ -1236,10 +1236,19 @@ impl Construction<'_, '_> {
             }
             return Ok(built_here_only(self));
         }
+        if node.kind == "regexp" {
+            let parts: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
+            let regexp = match parts.split_last() {
+                Some((flags, parts)) => self.literal_regexp(flags, parts),
+                None => None,
+            };
+            return Ok(regexp.unwrap_or_else(|| built_here_only(self)));
+        }
         if node.kind == "const" {
             if let Some(recovered) = self.written_constant(ctx, node)? {
-                let written_out =
-                    self.is_kind(recovered, |k| k.tuple) || self.is_kind(recovered, |k| k.literal);
+                let written_out = self.is_kind(recovered, |k| k.tuple)
+                    || self.is_kind(recovered, |k| k.regexp_literal)
+                    || self.is_kind(recovered, |k| k.literal);
                 if written_out && self.check_relation(ctx, recovered, inferred)?.success() {
                     return Ok(recovered);
                 }
@@ -1285,6 +1294,7 @@ impl Construction<'_, '_> {
             let kept = [
                 steep.k.self_type,
                 steep.k.literal,
+                steep.k.regexp_literal,
                 steep.k.tuple,
                 steep.k.nil,
             ]

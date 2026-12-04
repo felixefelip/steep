@@ -38,6 +38,7 @@ module SteepCanon
     when T::Name::Alias then ["Name::Alias", type.name.to_s, type.args]
     when T::Var then ["Var", type.name.to_s, []]
     when T::Literal then ["Literal", Canon.value(type.value), []]
+    when T::RegexpLiteral then ["RegexpLiteral", "#{type.value.options}:#{Canon.escape(type.value.source)}", []]
     when T::Union, T::Intersection, T::Tuple then [type.class.name.split("::").last, "", type.types]
     when T::Record
       fields = type.elements.map { |key, value| Node.new(type.required?(key) ? "Field" : "OptionalField", Canon.value(key), [value]) }

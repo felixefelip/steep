@@ -937,7 +937,7 @@ impl<'a> Builder<'a> {
         if pk == k.nil && sk == k.name_instance && self.names(sub, "::NilClass") {
             return Ok(R::Success);
         }
-        if sk == k.literal {
+        if sk == k.literal || sk == k.regexp_literal {
             let back = self.literal_back_type(sub);
             return self.check_type(c, back, sup);
         }

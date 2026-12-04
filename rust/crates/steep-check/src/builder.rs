@@ -137,6 +137,7 @@ impl<'a> Builder<'a> {
             k.name_instance,
             k.singleton,
             k.literal,
+            k.regexp_literal,
             k.nil,
             k.boolean,
             k.proc,
@@ -228,7 +229,7 @@ impl<'a> Builder<'a> {
                 .cached_raw_shape(expanded, config)?
                 .map(|shape| shape.update(ty)));
         }
-        if kind == k.literal {
+        if kind == k.literal || kind == k.regexp_literal {
             let back = self.literal_back_type(ty);
             return self.object_shape_as(back, Some(ty), ty).map(Some);
         }
@@ -394,7 +395,7 @@ impl<'a> Builder<'a> {
             let app = self.app_subst(ty);
             return Ok(Some(self.shape_subst(&shape, app, Some(ty))));
         }
-        if kind == k.literal {
+        if kind == k.literal || kind == k.regexp_literal {
             let back = self.literal_back_type(ty);
             return self.object_shape_as(back, None, ty).map(Some);
         }
@@ -437,6 +438,9 @@ impl<'a> Builder<'a> {
     /// The class `type.back_type` names for a literal.
     pub(crate) fn literal_back_type(&mut self, literal: TypeId) -> TypeId {
         let steep = &self.factory.steep;
+        if steep.kind(literal) == steep.k.regexp_literal {
+            return self.instance_of("::Regexp", &[]);
+        }
         let atom = steep.types.text(steep.atom(literal));
         let class = match atom.split_at(2).0 {
             "i:" => "::Integer",

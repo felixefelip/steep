@@ -23,6 +23,9 @@ module SteepRustFold
     when "n" then nil
     when "a" then Array.new(Integer(token[1..])) { decode(tokens) }
     when "m" then Object.const_get(token[1..])
+    when "r"
+      options, source = token[1..].split("_", 2)
+      ::Regexp.new([source].pack("H*").force_encoding(Encoding::UTF_8), Integer(options), timeout: Steep::LiteralIntrinsics::REGEXP_TIMEOUT)
     end
   end
 
@@ -37,11 +40,18 @@ module SteepRustFold
     when Array
       out << "a#{value.size}"
       value.each { encode(_1, out) }
+    when ::Regexp then out << "r#{value.options}_#{value.source.b.unpack1("H*")}"
     else raise ArgumentError, "no literal for #{value.class}"
     end
   end
 
   REGISTRY = Steep::Project::LiteralMethodRegistry.new
+
+  def regexp_options(source, flags)
+    ::Regexp.new([source].pack("H*").force_encoding(Encoding::UTF_8), Integer(flags)).options.to_s
+  rescue RegexpError
+    ""
+  end
 
   def self_independent(key)
     Steep::LiteralIntrinsics.self_independent?(key, override_registry: REGISTRY) ? "1" : ""
@@ -95,6 +105,7 @@ fn encode(value: &Value, out: &mut Vec<String>) {
             }
         }
         Value::Module(name) => out.push(format!("m{}", name.trim_start_matches("::"))),
+        Value::Regexp(source, options) => out.push(format!("r{options}_{}", hex(source))),
     }
 }
 
@@ -111,6 +122,10 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
         "a" => {
             let count: usize = rest.parse().ok()?;
             Value::Array((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
+        }
+        "r" => {
+            let (options, source) = rest.split_once('_')?;
+            Value::Regexp(unhex(source)?, options.parse().ok()?)
         }
         _ => return None,
     })
@@ -154,6 +169,15 @@ impl Folder for RubyFolder {
         module
             .funcall::<_, _, String>("self_independent", (key,))
             .is_ok_and(|answer| answer == "1")
+    }
+
+    fn regexp_options(&mut self, source: &[u8], flags: u32) -> Option<u32> {
+        let ruby = Ruby::get().ok()?;
+        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let answer: String = module
+            .funcall("regexp_options", (hex(source), flags.to_string()))
+            .ok()?;
+        answer.parse().ok()
     }
 
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {
