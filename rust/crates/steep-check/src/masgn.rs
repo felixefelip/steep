@@ -221,7 +221,7 @@ impl Construction<'_, '_> {
     }
 
     /// `lvasgn(node, type)`: a target assigned a type, not a value.
-    fn lvasgn_typed(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<Pair> {
+    pub(crate) fn lvasgn_typed(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<Pair> {
         let name = sym(node.children.first()).ok_or("local name")?;
         if self.cast_lvar(&name) {
             let any = self.base_of(|k| k.any);

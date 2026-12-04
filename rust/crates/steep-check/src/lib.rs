@@ -32,6 +32,7 @@ mod loops;
 mod masgn;
 pub mod method_context;
 pub mod object_states;
+pub mod op_assignments;
 pub mod record;
 mod record_fold;
 pub mod reflection;

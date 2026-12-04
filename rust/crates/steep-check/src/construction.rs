@@ -179,7 +179,7 @@ impl Typing {
     }
 
     pub fn type_of(&self, node: &Tree) -> Option<TypeId> {
-        let id = node as Id;
+        let id = self.resolved(node);
         self.layers
             .iter()
             .rev()
@@ -198,7 +198,7 @@ impl Typing {
 
     /// `arm_of`.
     pub fn arm_of(&self, node: &Tree) -> Option<crate::contents::Arm> {
-        let id = node as Id;
+        let id = self.resolved(node);
         for layer in self.layers.iter().rev() {
             if let Some(arm) = layer.arms.get(&id) {
                 return *arm;
@@ -229,7 +229,7 @@ impl Typing {
 
     /// `iterations_of`.
     pub fn iterations_of(&self, node: &Tree) -> Option<Rc<Vec<crate::contents::PassRecord>>> {
-        let id = node as Id;
+        let id = self.resolved(node);
         self.layers
             .iter()
             .rev()
@@ -260,7 +260,7 @@ impl Typing {
 
     /// `nominal_of`.
     pub(crate) fn nominal_of(&self, node: &Tree) -> Option<TypeId> {
-        let id = node as Id;
+        let id = self.resolved(node);
         self.layers
             .iter()
             .rev()
@@ -281,7 +281,7 @@ impl Typing {
 
     /// `unwidened_of`.
     pub(crate) fn unwidened_of(&self, node: &Tree) -> Option<Vec<(String, TypeId)>> {
-        let id = node as Id;
+        let id = self.resolved(node);
         self.layers
             .iter()
             .rev()
@@ -305,7 +305,7 @@ impl Typing {
 
     /// `vouched_of`.
     pub fn vouched_of(&self, node: &Tree) -> Option<TypeId> {
-        let id = node as Id;
+        let id = self.resolved(node);
         self.layers
             .iter()
             .rev()
@@ -315,7 +315,7 @@ impl Typing {
     }
 
     pub fn call_of(&self, node: &Tree) -> Option<&CallRecord> {
-        let id = node as Id;
+        let id = self.resolved(node);
         self.layers
             .iter()
             .rev()
@@ -324,6 +324,12 @@ impl Typing {
 
     fn top(&mut self) -> &mut Layer {
         self.layers.last_mut().expect("a typing layer")
+    }
+
+    /// The node a copy's part stands for, for a read.
+    fn resolved(&self, node: &Tree) -> Id {
+        let id = node as Id;
+        self.shared.borrow().get(&id).copied().unwrap_or(id)
     }
 
     /// The node a copy's part stands for, as `node.updated` shares it.
@@ -371,6 +377,26 @@ impl Typing {
     pub fn add_error(&mut self, class: &'static str, node: &Tree) {
         let id = self.original(node);
         self.top().errors.push((class, Some(id)));
+    }
+
+    /// `Flow#unreachable_ranges`' nodes: those reported unreachable, and
+    /// the dead clauses.
+    pub(crate) fn dead_nodes(&self) -> Vec<Id> {
+        let mut dead: Vec<Id> = self
+            .errors()
+            .into_iter()
+            .filter(|(class, _)| {
+                matches!(
+                    *class,
+                    "Ruby::UnreachableBranch" | "Ruby::UnreachableValueBranch"
+                )
+            })
+            .filter_map(|(_, node)| node)
+            .collect();
+        for layer in &self.layers {
+            dead.extend(layer.dead_clauses.iter().copied());
+        }
+        dead
     }
 
     /// Every error reported, outermost layer first.
@@ -828,6 +854,15 @@ impl Construction<'_, '_> {
             }
             "defined?" => self.synthesize_defined(ctx, node),
             "block_pass" => self.synthesize_block_pass(ctx, node, hint),
+            "op_asgn" => self.synthesize_op_asgn(ctx, node, hint),
+            "or_asgn" | "and_asgn" => self.synthesize_or_and_asgn(ctx, node, hint),
+            "cvar" => {
+                let name = sym(node.children.first()).ok_or("cvar name")?;
+                match ctx.env.name(&name) {
+                    Some(ty) => Ok(self.add_typing(node, ty, ctx.clone())),
+                    None => Ok(self.fallback_to_any(node, ctx.clone())),
+                }
+            }
             "blockarg" => {
                 let any = self.any();
                 self.typing.borrow_mut().add_typing(node, any);
