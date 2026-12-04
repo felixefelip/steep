@@ -13,6 +13,8 @@ pub mod blocks;
 pub mod builder;
 mod built;
 mod case_when;
+mod class_calls;
+mod class_memos;
 pub mod collection_readers;
 pub mod constants;
 pub mod construction;

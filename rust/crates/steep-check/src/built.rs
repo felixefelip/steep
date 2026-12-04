@@ -190,7 +190,7 @@ impl Construction<'_, '_> {
     /// `ObjectStates.initialize_chain`: the `initialize` methods
     /// `Klass.new` runs, from the one it calls to the last one a `super`
     /// reaches, where every one of them can be read.
-    fn initialize_chain(&mut self, instance: &str) -> Option<Vec<Link>> {
+    pub(crate) fn initialize_chain(&mut self, instance: &str) -> Option<Vec<Link>> {
         let definition = self
             .builder
             .factory
@@ -256,7 +256,12 @@ impl Construction<'_, '_> {
     }
 
     /// `KeptSelf.fresh_chain?`: no body of the chain hands `self` on.
-    fn fresh_chain(&mut self, ctx: &Context, instance: &str, chain: &[Link]) -> Res<bool> {
+    pub(crate) fn fresh_chain(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        chain: &[Link],
+    ) -> Res<bool> {
         for (_, body) in chain {
             if let Some(body) = body {
                 if self.exposes_self(ctx, instance, body, &[Sym::new("initialize")])? {

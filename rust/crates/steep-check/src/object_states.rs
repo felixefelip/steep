@@ -211,6 +211,8 @@ impl Construction<'_, '_> {
         } else {
             ctx
         };
+        let on_self = self.on_self(&ctx, receiver, frame_reader);
+        let ctx = self.class_call_moved(ctx, node, reaches_self, on_self)?;
         if self.typing.borrow().call_of(node).is_some() {
             self.followed(&ctx, node)?;
         }
@@ -423,6 +425,22 @@ impl Construction<'_, '_> {
         Ok(ctx.with_env(env))
     }
 
+    /// `on_self`: a call made on `self`, written or by its class's name,
+    /// and not by a frame reader.
+    fn on_self(&mut self, ctx: &Context, receiver: Option<&Tree>, frame_reader: bool) -> bool {
+        let self_type = ctx.self_type();
+        !frame_reader
+            && match receiver {
+                None => true,
+                Some(r) if r.kind == "self" => true,
+                Some(r) if r.kind == "const" => {
+                    let const_type = self.typing.borrow().type_of(r);
+                    const_type.is_some_and(|t| self.builder.factory.steep.same(t, self_type))
+                }
+                Some(_) => false,
+            }
+    }
+
     /// `on_self || ClassStates.hands_self?`: a call made on `self`, or one
     /// handed it.
     fn reaches_self(
@@ -432,20 +450,10 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         frame_reader: bool,
     ) -> bool {
-        let self_type = ctx.self_type();
-        let on_self = !frame_reader
-            && match receiver {
-                None => true,
-                Some(r) if r.kind == "self" => true,
-                Some(r) if r.kind == "const" => {
-                    let const_type = self.typing.borrow().type_of(r);
-                    const_type.is_some_and(|t| self.builder.factory.steep.same(t, self_type))
-                }
-                Some(_) => false,
-            };
-        if on_self {
+        if self.on_self(ctx, receiver, frame_reader) {
             return true;
         }
+        let self_type = ctx.self_type();
         let typing = self.typing.borrow();
         let steep = &self.builder.factory.steep;
         let values = arguments.iter().flat_map(|argument| {

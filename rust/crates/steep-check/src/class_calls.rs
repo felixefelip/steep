@@ -1,0 +1,557 @@
+//! `ObjectStates::ClassMemos.after_class_call`: what a call made in a
+//! class body leaves the class's memos holding. A memo still `nil` that the
+//! call may run (`may_set?`), a hash memo it may store into (`may_store?`)
+//! and a memo whose object a method it reaches yields to a block move to
+//! what the call's own check left them, or their declared type. No call's
+//! check is recorded with its receiver's contents (`exit_of` answers nil
+//! with no specializations), so what is left is what the env holds where
+//! the call keeps every ivar as it was, and the declaration otherwise.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+
+use steep_rbs::definition::Res;
+use steep_syntax::Tree;
+use steep_types::TypeId;
+
+use crate::construction::{CallKind, CallRecord, Construction, Context, UNSUPPORTED};
+use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::registry::{
+    ConstructorBindingRegistry, Owners, Reaching, StoringClosure,
+};
+use crate::constructor_bindings::{Body, Use};
+use crate::held_records::elsewhere;
+
+/// `ClassStates::Reach`: the methods a call runs on its receiver, and
+/// whether one of them may observe `self` beyond them.
+pub(crate) struct Reach {
+    methods: BTreeSet<String>,
+    observes_self: bool,
+}
+
+fn typed(call: Option<&CallRecord>) -> Option<&CallRecord> {
+    call.filter(|call| call.kind == CallKind::Typed)
+}
+
+/// `ReflectionIntrinsics::ENTRIES`' keys.
+const REFLECTIONS: &[&str] = &[
+    "::Class#allocate",
+    "::Module#equal?",
+    "::Class.new",
+    "::Kernel#singleton_class",
+    "::Module#singleton_class?",
+    "::Module#instance_method",
+    "::Module#public_instance_method",
+    "::Kernel#method",
+    "::Method#parameters",
+    "::UnboundMethod#parameters",
+    "::Module#name",
+    "::Module#to_s",
+    "::Module#const_set",
+    "::Module#private_constant",
+    "::Module#const_get",
+    "::Kernel#respond_to?",
+];
+
+/// `MethodIdentity.key` of an error call: its one decl name.
+fn sole_key(decl_names: &[String]) -> Option<String> {
+    let mut keys: Vec<String> = decl_names
+        .iter()
+        .map(|name| format!("::{}", name.trim_start_matches("::")))
+        .collect();
+    keys.dedup();
+    (keys.len() == 1).then(|| keys.remove(0))
+}
+
+/// Whether `key`, a `Type#method` name, is a core class's.
+fn core_key(key: &str) -> bool {
+    let owner = key.rsplit_once(['#', '.']).map_or(key, |(owner, _)| owner);
+    crate::literal_method_registry::core_class(owner.trim_start_matches("::"))
+}
+
+impl Construction<'_, '_> {
+    /// The class-body half of `after_call`: `ClassMemos.after_class_call`,
+    /// skipped for a call not reaching `self` that only builds an object
+    /// (`builds_only?`).
+    pub(crate) fn class_call_moved(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        reaches_self: bool,
+        on_self: bool,
+    ) -> Res<Context> {
+        if ctx.method.is_some() {
+            return Ok(ctx);
+        }
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ctx.self_type()) != steep.k.singleton {
+            return Ok(ctx);
+        }
+        let call = self.typing.borrow().call_of(node).cloned();
+        if !reaches_self && self.builds_only(call.as_ref()) {
+            return Ok(ctx);
+        }
+        let reach = if reaches_self {
+            Some(self.class_reach(&ctx, call.as_ref()))
+        } else {
+            None
+        };
+        self.after_class_call(ctx, node, call.as_ref(), reach, reaches_self, on_self)
+    }
+
+    fn after_class_call(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        call: Option<&CallRecord>,
+        reach: Option<Reach>,
+        reaches_self: bool,
+        on_self: bool,
+    ) -> Res<Context> {
+        let steep = &self.builder.factory.steep;
+        let singleton = steep.types.text(steep.atom(ctx.self_type())).to_string();
+        let hands_self = reaches_self && !on_self;
+        let mut moved: Vec<(String, TypeId)> = Vec::new();
+        for (ivar, ty) in self.memo_values(&ctx)? {
+            let steep = &self.builder.factory.steep;
+            let changes = if steep.kind(ty) == steep.k.nil {
+                self.may_set(&ctx, &singleton, call, &ivar, reach.as_ref(), hands_self)?
+            } else {
+                self.hash_held(&ctx, &singleton, &ivar, ty)?
+                    && self.may_store(&ctx, &singleton, call, &ivar, ty)?
+            };
+            if changes {
+                moved.push((ivar, ty));
+            }
+        }
+        let mut more = match &reach {
+            Some(reach) => self.yielded_memos(&ctx, &singleton, &reach.methods)?,
+            None => Vec::new(),
+        };
+        more.extend(self.yielded_elsewhere(&ctx, &singleton, call)?);
+        for (ivar, ty) in more {
+            match moved.iter_mut().find(|(name, _)| *name == ivar) {
+                Some(slot) => slot.1 = ty,
+                None => moved.push((ivar, ty)),
+            }
+        }
+        if moved.is_empty() {
+            return Ok(ctx);
+        }
+        let unchanged = reaches_self && self.keeps_ivars(node, call, on_self)?;
+        let any = self.base_of(|k| k.any);
+        let refined: Vec<(String, TypeId)> = moved
+            .into_iter()
+            .map(|(ivar, _)| {
+                let left = if unchanged {
+                    ctx.env.name(&ivar)
+                } else {
+                    ctx.env.declared_ivar(&ivar)
+                };
+                (ivar, left.unwrap_or(any))
+            })
+            .collect();
+        let env = ctx
+            .env
+            .invalidate_self_pure_calls()
+            .refine_types(&[], &refined, &[]);
+        Ok(ctx.with_env(env))
+    }
+
+    /// `self_exit_or_unchanged` answering the env's own ivars: the call
+    /// evaluates a string that only defines methods, is a `super` reaching
+    /// a core class's `initialize`, or a core method that reaches no ivar.
+    /// Of those, only a method `LiteralIntrinsics` keys as independent of
+    /// `self` is ported; any other core method is not.
+    fn keeps_ivars(&mut self, node: &Tree, call: Option<&CallRecord>, on_self: bool) -> Res<bool> {
+        let Some(call) = call else { return Ok(false) };
+        if matches!(
+            call.method_name.as_str(),
+            "class_eval" | "module_eval" | "instance_eval"
+        ) && node.children.len() > 2
+        {
+            return Err(format!("{UNSUPPORTED} `Evals.defines_only?`"));
+        }
+        if node.kind == "super"
+            && call.kind == CallKind::Typed
+            && call.method_name == "initialize"
+            && call.decl_names.iter().all(|name| core_key(name))
+        {
+            return Ok(true);
+        }
+        let resolved =
+            matches!(call.kind, CallKind::Typed | CallKind::Error) && !call.decls.is_empty();
+        if !resolved {
+            return Ok(false);
+        }
+        if on_self
+            && call
+                .key
+                .as_deref()
+                .is_some_and(|key| self.self_independent(key))
+        {
+            return Ok(true);
+        }
+        let key = call.key.clone().or_else(|| sole_key(&call.decl_names));
+        let tabled = key.as_deref().is_some_and(|key| {
+            REFLECTIONS.contains(&key)
+                || (on_self && (key.starts_with("::Array#") || key.starts_with("::Hash#")))
+        });
+        if tabled {
+            let predicate = if on_self {
+                "reaches_no_ivar?"
+            } else {
+                "keeps_handed?"
+            };
+            return Err(format!(
+                "{UNSUPPORTED} `CollectionMutation.{predicate}` {key:?}"
+            ));
+        }
+        Ok(false)
+    }
+
+    /// `ClassMemos.builds_only?`: `Klass.new` whose `initialize` chain makes
+    /// no call and no `yield`.
+    fn builds_only(&mut self, call: Option<&CallRecord>) -> bool {
+        let Some(call) = typed(call).filter(|call| call.initializes) else {
+            return false;
+        };
+        let steep = &self.builder.factory.steep;
+        let instance = crate::types::state_in(steep, call.return_type)
+            .map_or(call.return_type, |state| steep.kids(state)[0]);
+        if steep.kind(instance) != steep.k.name_instance {
+            return false;
+        }
+        let name = steep.types.text(steep.atom(instance)).to_string();
+        let Some(chain) = self.initialize_chain(&name) else {
+            return false;
+        };
+        chain
+            .iter()
+            .all(|(_, body)| body.as_ref().is_none_or(|body| !body.calls))
+    }
+
+    /// `ClassStates.reach`.
+    fn class_reach(&mut self, ctx: &Context, call: Option<&CallRecord>) -> Reach {
+        let mut reach = Reach {
+            methods: BTreeSet::new(),
+            observes_self: false,
+        };
+        let Some(call) = typed(call) else {
+            return reach;
+        };
+        let steep = &self.builder.factory.steep;
+        let mut receiver = call.receiver_type;
+        if steep.kind(receiver) == steep.k.self_type {
+            receiver = ctx.self_type();
+        }
+        if let Some(state) = crate::types::state_in(steep, receiver) {
+            receiver = steep.kids(state)[0];
+        }
+        if steep.kind(receiver) == steep.k.literal {
+            receiver = self.builder.literal_back_type(receiver);
+        }
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(receiver);
+        if kind != steep.k.singleton && kind != steep.k.name_instance {
+            return reach;
+        }
+        let name = steep.types.text(steep.atom(receiver)).to_string();
+        let singleton = kind == steep.k.singleton;
+        reach.methods.insert(call.method_name.clone());
+        if let Some((owner, body)) = self.resolved_body(&name, singleton, &call.method_name) {
+            self.visit_reach(&name, singleton, &owner, &body, &mut reach);
+        }
+        reach
+    }
+
+    fn visit_reach(
+        &mut self,
+        name: &str,
+        singleton: bool,
+        owner: &str,
+        body: &Body,
+        reach: &mut Reach,
+    ) {
+        reach.observes_self |= body.exposes_self;
+        for sent in &body.self_sends {
+            if !reach.methods.insert(sent.as_str().to_string()) {
+                continue;
+            }
+            let callee = self.resolved_body(name, singleton, sent.as_str());
+            let sent_owner = callee.as_ref().map(|(owner, _)| owner.as_str());
+            if self.overridden(name, singleton, owner, sent.as_str(), sent_owner) {
+                reach.observes_self = true;
+            }
+            match &callee {
+                Some((sent_owner, callee)) => {
+                    self.visit_reach(name, singleton, sent_owner, callee, reach)
+                }
+                None => reach.observes_self = true,
+            }
+        }
+    }
+
+    /// `ClassStates.overridden?`: `sent`, called on `self` in a method
+    /// `owner` defines, runs another body on the receiver than on `owner`.
+    fn overridden(
+        &mut self,
+        receiver: &str,
+        singleton: bool,
+        owner: &str,
+        sent: &str,
+        sent_owner: Option<&str>,
+    ) -> bool {
+        if owner == receiver {
+            return false;
+        }
+        let env = self.builder.factory.builder.env();
+        if !env.contains_class(owner) {
+            return false;
+        }
+        let on_class = singleton && !env.is_module(owner);
+        let on_owner = self.resolved_body(owner, on_class, sent);
+        on_owner.as_ref().map(|(owner, _)| owner.as_str()) != sent_owner
+    }
+
+    /// `ClassMemos.may_set?`.
+    fn may_set(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        call: Option<&CallRecord>,
+        ivar: &str,
+        reach: Option<&Reach>,
+        hands_self: bool,
+    ) -> Res<bool> {
+        let Some(call) = typed(call) else {
+            return Ok(true);
+        };
+        if hands_self || reach.is_some_and(|reach| reach.observes_self) {
+            return Ok(true);
+        }
+        for (held, owner, method_name) in self.value_memos(ctx, singleton)? {
+            if held.as_str() != ivar {
+                continue;
+            }
+            if owner.is_none() {
+                return Ok(true);
+            }
+            let closure = self.with_closures(ctx, |registry, reaching, in_place| {
+                registry.running_closure(&method_name, reaching, in_place)
+            })?;
+            if self.closure_runs(call, closure.as_ref()) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// `ClassMemos.may_store?`.
+    fn may_store(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        call: Option<&CallRecord>,
+        ivar: &str,
+        ty: TypeId,
+    ) -> Res<bool> {
+        let Some(call) = typed(call) else {
+            return Ok(true);
+        };
+        for (held, _, method_name) in self.value_memos(ctx, singleton)? {
+            if held.as_str() != ivar {
+                continue;
+            }
+            let closure = self.storing_closure(ctx, &held, &method_name, ty)?;
+            if self.closure_runs(call, closure.as_ref()) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// `ClassMemos.may_yield?`.
+    fn may_yield(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        call: Option<&CallRecord>,
+        ivar: &str,
+    ) -> Res<bool> {
+        let Some(call) = typed(call) else {
+            return Ok(true);
+        };
+        for (held, _, method_name) in self.value_memos(ctx, singleton)? {
+            if held.as_str() != ivar {
+                continue;
+            }
+            let yielders: Vec<Sym> = self
+                .bindings
+                .borrow()
+                .uses_of(method_name.as_str())
+                .iter()
+                .filter(|usage| {
+                    usage
+                        .kind
+                        .as_ref()
+                        .is_some_and(|kind| kind.as_str() == "yielded")
+                })
+                .filter_map(|usage| usage.called.clone())
+                .collect();
+            for called in yielders {
+                let closure = self.with_closures(ctx, |registry, reaching, in_place| {
+                    registry.running_closure(&called, reaching, in_place)
+                })?;
+                if self.closure_runs(call, closure.as_ref()) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// `ClassMemos.storing_closure`.
+    fn storing_closure(
+        &mut self,
+        ctx: &Context,
+        ivar: &Sym,
+        method_name: &Sym,
+        ty: TypeId,
+    ) -> Res<Option<StoringClosure>> {
+        let steep = &self.builder.factory.steep;
+        let nested = match crate::types::state_in(steep, ty) {
+            Some(state) => {
+                let back = steep.kids(state)[0];
+                let instance = steep.types.text(steep.atom(back)).to_string();
+                self.forwarded_nested(&instance)
+            }
+            None => None,
+        };
+        self.with_closures(ctx, |registry, reaching, in_place| match nested {
+            Some(_) => registry.forwarded_storing_closure(ivar, reaching, in_place),
+            None => registry.storing_closure(method_name, ivar, reaching, in_place),
+        })
+    }
+
+    /// `ClassMemos.closure_runs?`.
+    fn closure_runs(&mut self, call: &CallRecord, closure: Option<&StoringClosure>) -> bool {
+        let Some(closure) = closure else { return true };
+        if closure
+            .methods
+            .iter()
+            .any(|name| name.as_str() == call.method_name)
+            || (closure.constructs && call.method_name == "new")
+        {
+            return true;
+        }
+        closure
+            .methods
+            .iter()
+            .any(|name| self.called_implicitly(name.as_str()))
+    }
+
+    /// Runs `run` on the registry with `ClassMemos.reaching` and
+    /// `in_place`: a call reaches the owners of a method unless its receiver
+    /// can be none of them (`Receivers.reaches?`), and no block runs in
+    /// place, which only a specialization's receiver type would say.
+    fn with_closures<R>(
+        &mut self,
+        ctx: &Context,
+        run: impl FnOnce(&mut ConstructorBindingRegistry, Reaching<'_>, &dyn Fn(&Use) -> bool) -> R,
+    ) -> Res<R> {
+        let bindings = self.bindings;
+        let typing = self.typing;
+        let underscore_casts = self.underscore_casts;
+        let builder = RefCell::new(&mut *self.builder);
+        let failed: RefCell<Option<String>> = RefCell::new(None);
+        let reaching = |usage: &Use, owners: &Owners| {
+            owners.is_empty()
+                || owners.iter().any(|(class_name, singleton)| {
+                    let target = format!("::{}", class_name.trim_start_matches("::"));
+                    let mut builder = builder.borrow_mut();
+                    match elsewhere(
+                        &mut builder,
+                        typing,
+                        underscore_casts,
+                        ctx,
+                        usage,
+                        &target,
+                        *singleton,
+                    ) {
+                        Ok(elsewhere) => !elsewhere,
+                        Err(error) => {
+                            failed.borrow_mut().get_or_insert(error);
+                            true
+                        }
+                    }
+                })
+        };
+        let in_place = |usage: &Use| {
+            usage
+                .blocks
+                .as_ref()
+                .is_none_or(|(_, blocks)| blocks.is_empty())
+        };
+        let result = run(&mut bindings.borrow_mut(), &reaching, &in_place);
+        match failed.into_inner() {
+            Some(error) => Err(error),
+            None => Ok(result),
+        }
+    }
+
+    /// `ClassMemos.yielded_memos`: the memos holding an object that a method
+    /// the call reaches yields.
+    fn yielded_memos(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        reached: &BTreeSet<String>,
+    ) -> Res<Vec<(String, TypeId)>> {
+        let mut memos = Vec::new();
+        for (ivar, _, method_name) in self.value_memos(ctx, singleton)? {
+            let Some(ty) = self.held_state(ctx, ivar.as_str()) else {
+                continue;
+            };
+            let bindings = self.bindings.borrow();
+            let yields = bindings.uses_of(method_name.as_str()).iter().any(|usage| {
+                usage
+                    .kind
+                    .as_ref()
+                    .is_some_and(|kind| kind.as_str() == "yielded")
+                    && usage
+                        .called
+                        .as_ref()
+                        .is_some_and(|called| reached.contains(called.as_str()))
+            });
+            if yields {
+                memos.push((ivar.as_str().to_string(), ty));
+            }
+        }
+        Ok(memos)
+    }
+
+    /// `ClassMemos.yielded_elsewhere`.
+    fn yielded_elsewhere(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        call: Option<&CallRecord>,
+    ) -> Res<Vec<(String, TypeId)>> {
+        let mut memos = Vec::new();
+        for (ivar, _, _) in self.value_memos(ctx, singleton)? {
+            let Some(ty) = self.held_state(ctx, ivar.as_str()) else {
+                continue;
+            };
+            if self.may_yield(ctx, singleton, call, ivar.as_str())? {
+                memos.push((ivar.as_str().to_string(), ty));
+            }
+        }
+        Ok(memos)
+    }
+
+    fn held_state(&self, ctx: &Context, ivar: &str) -> Option<TypeId> {
+        let ty = ctx.env.name(ivar)?;
+        crate::types::state_in(&self.builder.factory.steep, ty).map(|_| ty)
+    }
+}

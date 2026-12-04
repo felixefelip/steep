@@ -79,6 +79,21 @@ pub struct CallRecord {
     pub decls: Vec<TypeId>,
     /// `attr_method_backing_ivar(method_decls)`.
     pub backing_ivar: Option<String>,
+    /// The `Type#method` names of the decls a typed call took.
+    pub decl_names: Vec<String>,
+    /// `ObjectStates.initialize_call?`.
+    pub initializes: bool,
+}
+
+/// What a call's decls say beyond its type: the method types, the ivar an
+/// attribute reader backs, the decls' names and whether each is an
+/// `initialize`.
+#[derive(Default)]
+pub(crate) struct CallDecls {
+    pub types: Vec<TypeId>,
+    pub backing_ivar: Option<String>,
+    pub names: Vec<String>,
+    pub initializes: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -565,7 +580,7 @@ pub(crate) fn sym(child: Option<&Child>) -> Option<String> {
     }
 }
 
-fn escape(bytes: &[u8]) -> String {
+pub(crate) fn escape(bytes: &[u8]) -> String {
     let mut out = Vec::new();
     for &b in bytes {
         match b {
@@ -780,7 +795,8 @@ impl Construction<'_, '_> {
                 let rhs = node.node(1).ok_or("assigned value")?;
                 let hint = ctx.env.name(&name);
                 let (rhs_type, ctx) = self.synthesize(ctx, rhs, hint, false)?;
-                self.ivasgn(&ctx, node, &name, rhs_type)
+                let pair = self.ivasgn(&ctx, node, &name, rhs_type)?;
+                self.born(pair, &name, rhs)
             }
             "ivar" => {
                 let name = sym(node.children.first()).ok_or("ivar name")?;

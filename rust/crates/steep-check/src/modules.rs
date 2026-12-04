@@ -2,9 +2,9 @@
 //! context `for_class`, `for_module` and `for_sclass` build.
 //!
 //! What a body leaves of the class states (`ObjectStates::ClassStates`,
-//! `ClassMemos`, `Inherited`) reads the constructor binding registry, a
-//! Phase 3 store, empty here: no hook runs, no memo is born, and the states
-//! the body left pass on with the class's own taken out.
+//! `ClassMemos`) reads the constructor binding registry: the memos start
+//! `nil` where the body begins, and the class's state is what the env knows
+//! of them, and of the objects its ivars hold, where it ends.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -522,8 +522,13 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassStates.entered`: the body starts knowing the outer class
-    /// states but its own.
-    fn class_states_entered(&self, body: &Context, outer: &Context) -> Context {
+    /// states but its own, with its memos `nil` (`ClassMemos.entered_class`).
+    fn class_states_entered(
+        &mut self,
+        body: &Context,
+        outer: &Context,
+        inherited_runs: bool,
+    ) -> Res<Context> {
         let mut states = outer.env.class_states.clone();
         let steep = &self.builder.factory.steep;
         if steep.kind(body.self_type) == steep.k.singleton {
@@ -531,23 +536,77 @@ impl Construction<'_, '_> {
         }
         let mut env = (*body.env).clone();
         env.class_states = states;
-        body.with_env(env)
+        self.entered_class(body.with_env(env), inherited_runs)
+    }
+
+    /// `Inherited.runs?`: the class is created by this body, the one the
+    /// project writes, under a superclass whose ancestry defines `inherited`
+    /// in the project. What the hook leaves is not checked yet.
+    fn inherited_runs(&mut self, body: &Context, super_node: Option<&Tree>) -> Res<bool> {
+        let steep = &self.builder.factory.steep;
+        if super_node.is_none_or(|node| node.kind != "const")
+            || steep.kind(body.self_type) != steep.k.singleton
+        {
+            return Ok(false);
+        }
+        let singleton = steep.types.text(steep.atom(body.self_type)).to_string();
+        if self.bindings.borrow().class_body_count(&singleton) > 1 {
+            return Ok(false);
+        }
+        let Some(ancestors) = self
+            .builder
+            .factory
+            .builder
+            .ancestor_chain(&singleton, true)
+        else {
+            return Ok(false);
+        };
+        let runs = ancestors
+            .iter()
+            .skip(1)
+            .any(|(name, _)| self.bindings.borrow().defines(name, "inherited", true));
+        if runs {
+            return Err(format!(
+                "{} `Inherited.body_exit` running the hook",
+                crate::construction::UNSUPPORTED
+            ));
+        }
+        Ok(false)
     }
 
     /// `ClassStates.left`: the outer env, holding the class states the body
-    /// left, its own taken out.
-    fn class_states_left(&self, outer: &Context, exit: Option<&Context>) -> Context {
+    /// left: its own, the objects its ivars hold that it keeps and its memos
+    /// still `nil` or holding a record, where there is any.
+    fn class_states_left(&mut self, outer: &Context, exit: Option<&Context>) -> Res<Context> {
         let Some(exit) = exit else {
-            return outer.clone();
+            return Ok(outer.clone());
         };
         let mut states = exit.env.class_states.clone();
         let steep = &self.builder.factory.steep;
         if steep.kind(exit.self_type) == steep.k.singleton {
-            states.remove(steep.types.text(steep.atom(exit.self_type)));
+            let singleton = steep.types.text(steep.atom(exit.self_type)).to_string();
+            let mut ivars = self.class_held(exit, &singleton)?;
+            for (ivar, ty) in self.memo_values(exit)? {
+                let steep = &self.builder.factory.steep;
+                let kind = steep.kind(ty);
+                if kind != steep.k.nil && kind != steep.k.record {
+                    continue;
+                }
+                match ivars.iter_mut().find(|(name, _)| *name == ivar) {
+                    Some(slot) => slot.1 = ty,
+                    None => ivars.push((ivar, ty)),
+                }
+            }
+            ivars.sort_by(|a, b| a.0.cmp(&b.0));
+            if ivars.is_empty() {
+                states.remove(&singleton);
+            } else {
+                states.insert(singleton, ivars);
+            }
         }
         let mut env = (*outer.env).clone();
         env.class_states = states;
-        outer.with_env(env)
+        Ok(outer.with_env(env))
     }
 
     fn with_bounds<T>(&mut self, ctx: &Context, f: impl FnOnce(&mut Self) -> Res<T>) -> Res<T> {
@@ -587,7 +646,8 @@ impl Construction<'_, '_> {
             self.for_class(ctx, node, class_name.as_deref(), super_name.as_deref())?;
         let exit = self.with_bounds(&body, |this| {
             this.type_declared_name(&body, name_node);
-            let entered = this.class_states_entered(&body, ctx);
+            let runs = this.inherited_runs(&body, node.node(1))?;
+            let entered = this.class_states_entered(&body, ctx, runs)?;
             let exit = match node.node(2) {
                 Some(statements) => Some(this.synthesize(&entered, statements, None, false)?.1),
                 None => None,
@@ -597,7 +657,7 @@ impl Construction<'_, '_> {
             }
             Ok(exit)
         })?;
-        let outer = self.class_states_left(ctx, exit.as_ref());
+        let outer = self.class_states_left(ctx, exit.as_ref())?;
         let nil = self.base_of(|k| k.nil);
         self.typing.borrow_mut().add_typing(node, nil);
         Ok((nil, outer))
@@ -611,7 +671,7 @@ impl Construction<'_, '_> {
             this.type_declared_name(&body, name_node);
             let exit = match node.node(1) {
                 Some(statements) => {
-                    let entered = this.class_states_entered(&body, ctx);
+                    let entered = this.class_states_entered(&body, ctx, false)?;
                     Some(this.synthesize(&entered, statements, None, false)?.1)
                 }
                 None => None,
@@ -621,7 +681,7 @@ impl Construction<'_, '_> {
             }
             Ok(exit)
         })?;
-        let outer = self.class_states_left(ctx, exit.as_ref());
+        let outer = self.class_states_left(ctx, exit.as_ref())?;
         let nil = self.base_of(|k| k.nil);
         self.typing.borrow_mut().add_typing(node, nil);
         Ok((nil, outer))

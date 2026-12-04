@@ -1156,6 +1156,19 @@ impl ConstructorBindingRegistry {
         self.initializing.contains(name)
     }
 
+    /// `class_bodies`: how many `class`/`module` bodies the project writes
+    /// for the class that run code, a mixin counted where it runs any.
+    pub fn class_body_count(&self, class_name: &str) -> usize {
+        let name = class_name.trim_start_matches("::");
+        self.class_bodies.get(name).copied().unwrap_or(0)
+            + self.mixin_bodies.get(name).map_or(0, |mixins| {
+                mixins
+                    .iter()
+                    .filter(|names| names.iter().all(|mixed| !self.inert(mixed)))
+                    .count()
+            })
+    }
+
     /// `answer_taken?`: a call of `name` anywhere in the project may take
     /// what it answers.
     pub fn answer_taken(&self, name: &str) -> bool {
