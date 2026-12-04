@@ -781,8 +781,12 @@ impl Construction<'_, '_> {
                     call.return_type = stored;
                 }
             }
-            if block.is_none() && !call.initializes {
-                call.return_type = self.settled(call.return_type)?;
+            if block.is_none() {
+                call.return_type = if call.initializes {
+                    self.built(&constr, node, call.return_type, arguments)?
+                } else {
+                    self.settled(call.return_type)?
+                };
             }
             if let Some(built) = self.hash_built(&constr, node, &call)? {
                 call.return_type = built;

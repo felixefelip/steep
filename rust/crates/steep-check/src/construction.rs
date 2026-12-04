@@ -39,14 +39,19 @@ pub struct FileSource<'t> {
     pub analyses: RefCell<HashMap<Id, Rc<crate::method_context::MethodAnalyses>>>,
     /// Each method context's `HeldIvars`, once built.
     pub held_ivars: RefCell<HashMap<Id, Rc<crate::method_context::HeldIvars>>>,
+    /// `# frozen_string_literal: true` among the comments the file starts
+    /// with (`ObjectStates.frozen_source?`).
+    pub frozen_strings: bool,
 }
 
 impl<'t> FileSource<'t> {
     pub fn new(
         tree: &'t Tree,
         annotations: HashMap<Id, Vec<crate::annotation::Annotation>>,
+        code: &[u8],
     ) -> FileSource<'t> {
         FileSource {
+            frozen_strings: crate::constructor_bindings::registry::frozen_strings(code),
             tree,
             local_assignments: Analysis::analyze(tree),
             accumulators: crate::accumulators::Analysis::analyze(tree),
@@ -543,6 +548,8 @@ pub struct Construction<'c, 'a> {
     pub folder: &'c RefCell<dyn crate::literal::Folder + 'c>,
     /// The project's reopens of the methods the intrinsic tables answer for.
     pub registry: &'c crate::literal_method_registry::LiteralMethodRegistry,
+    /// The project's `ConstructorBindingRegistry`.
+    pub bindings: &'c RefCell<crate::constructor_bindings::registry::ConstructorBindingRegistry>,
     pub descendants: &'c crate::reflection::DescendantIndex,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,

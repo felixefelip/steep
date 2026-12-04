@@ -1529,6 +1529,11 @@ impl Definition {
         self.methods.get(name).map(|method| &**method)
     }
 
+    /// `method`, shared, to walk its `super_method`s.
+    pub fn method_rc(&self, name: &str) -> Option<Rc<Method>> {
+        self.methods.get(name).cloned()
+    }
+
     fn sub(&self, subst: &Subst, kinds: &Kinds, types: &mut Types) -> Definition {
         if subst.is_empty() {
             return self.copy();
@@ -1679,6 +1684,7 @@ pub struct Builder<'a> {
     singleton0_cache: HashMap<Name, Rc<Definition>>,
     singleton_cache: HashMap<Name, Rc<Definition>>,
     interface_cache: HashMap<Name, Rc<Definition>>,
+    top_level_interface_methods: Option<Rc<HashSet<String>>>,
 }
 
 impl<'a> Builder<'a> {
@@ -1702,6 +1708,7 @@ impl<'a> Builder<'a> {
             singleton0_cache: HashMap::new(),
             singleton_cache: HashMap::new(),
             interface_cache: HashMap::new(),
+            top_level_interface_methods: None,
         }
     }
 
@@ -2104,6 +2111,27 @@ impl<'a> Builder<'a> {
                 })
                 .collect(),
         )
+    }
+
+    /// The methods of every interface the environment declares at the top
+    /// level (`_ToS`, not `Foo::_Bar`), memoized.
+    pub fn top_level_interface_method_names(&mut self) -> Rc<HashSet<String>> {
+        if let Some(names) = &self.top_level_interface_methods {
+            return names.clone();
+        }
+        let env = self.env;
+        let mut names = HashSet::new();
+        for name in &env.interface_order {
+            if name[2..].contains("::") {
+                continue;
+            }
+            if let Ok(definition) = self.build_interface(name) {
+                names.extend(definition.methods.keys().map(|key| key.to_string()));
+            }
+        }
+        let names = Rc::new(names);
+        self.top_level_interface_methods = Some(names.clone());
+        names
     }
 
     /// The name of every instance ancestor of a class or module the

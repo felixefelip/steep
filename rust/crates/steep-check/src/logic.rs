@@ -1011,7 +1011,7 @@ impl Interpreter<'_, '_> {
         Ok((t, f))
     }
 
-    fn type_case_select0(
+    pub(crate) fn type_case_select0(
         &mut self,
         ty: TypeId,
         instance: TypeId,

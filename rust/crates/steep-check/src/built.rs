@@ -1,0 +1,405 @@
+//! `ObjectStates.built`: what `Klass.new` answers, read off the
+//! `initialize` chain the project writes (`ConstructorBindingRegistry`).
+//!
+//! No postconditions are recorded: `may_write` is empty, so
+//! `callee_writes` is too, no ivar is `never_rewritten?`, no definition is
+//! unreached or conditional, and no body `runs_block`. No specialization
+//! is recorded either: the declared return of a `new` is never a state of
+//! its own (`Constructed.kept`), and no call keeps `self` by its check
+//! (`KeptSelf.fresh_chain?`).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use steep_rbs::definition::Res;
+use steep_syntax::Tree;
+use steep_types::TypeId;
+
+use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::{Body, SuperArgs};
+use crate::literal_method_registry::ITERATION;
+
+/// `BlockRun::RUNS_IN_PLACE`.
+const RUNS_IN_PLACE: &[&str] = &[
+    "::String#sub",
+    "::String#sub!",
+    "::String#gsub",
+    "::String#gsub!",
+];
+
+/// One `initialize` the chain runs: its owner, and its body, none for a
+/// core class's.
+type Link = (String, Option<Body>);
+
+fn relative(name: &str) -> &str {
+    name.trim_start_matches("::")
+}
+
+impl Construction<'_, '_> {
+    /// `ObjectStates.built` of a call that runs `initialize`.
+    pub(crate) fn built(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        return_type: TypeId,
+        arguments: &[&Tree],
+    ) -> Res<TypeId> {
+        let steep = &self.builder.factory.steep;
+        if crate::types::state_in(steep, return_type).is_some() {
+            return Err(format!("{UNSUPPORTED} `Constructed.kept`"));
+        }
+        if steep.kind(return_type) != steep.k.name_instance {
+            return Ok(return_type);
+        }
+        let instance = steep.types.text(steep.atom(return_type)).to_string();
+        let Some(chain) = self.initialize_chain(&instance) else {
+            return Ok(return_type);
+        };
+        let fresh = self.unshared(ctx, node)? && self.fresh_chain(ctx, &instance, &chain)?;
+        let held = fresh && self.held_value(ctx, node)?;
+        let mut bindings = BTreeMap::new();
+        if held {
+            for (ivar, position) in compose(&chain) {
+                if self.declared_ivar(&instance, ivar.as_str()) {
+                    bindings.insert(ivar, position);
+                }
+            }
+        }
+        let plain = arguments.iter().all(|argument| plain_argument(argument));
+        let ivars = if plain {
+            self.bound_values(ctx, &instance, &bindings, arguments)?
+        } else {
+            Vec::new()
+        };
+        if ivars.is_empty() {
+            return Ok(self.exact_instance(&instance, return_type));
+        }
+        let names: Vec<&str> = ivars.iter().map(|(name, _)| name.as_str()).collect();
+        let mut kids = vec![return_type];
+        kids.extend(ivars.iter().map(|(_, value)| *value));
+        let k = self.builder.factory.steep.k.object_state;
+        Ok(self
+            .builder
+            .factory
+            .steep
+            .intern(k, &format!("0|{}", names.join(",")), &kids))
+    }
+
+    /// `ObjectStates.initialize_chain`: the `initialize` methods
+    /// `Klass.new` runs, from the one it calls to the last one a `super`
+    /// reaches, where every one of them can be read.
+    fn initialize_chain(&mut self, instance: &str) -> Option<Vec<Link>> {
+        let definition = self
+            .builder
+            .factory
+            .builder
+            .build_instance(&instance.into())
+            .ok()?;
+        let ancestors: Vec<String> = self
+            .builder
+            .factory
+            .builder
+            .ancestor_chain(instance, false)?
+            .into_iter()
+            .map(|(name, _)| name.to_string())
+            .collect();
+        let mut method = definition.method_rc("initialize")?;
+        let bindings = self.bindings.borrow();
+        let mut chain = Vec::new();
+        let mut passed = 0;
+        loop {
+            let owner = method.defs().last()?.implemented_in()?.to_string();
+            let index = ancestors.iter().position(|name| *name == owner)?;
+            if index < passed {
+                return None;
+            }
+            if ancestors[passed..index]
+                .iter()
+                .any(|name| !bindings.initializers_for(name).is_empty())
+            {
+                return None;
+            }
+            let initializers = bindings.initializers_for(&owner);
+            if initializers.is_empty() {
+                if !crate::literal_method_registry::core_class(relative(&owner)) {
+                    return None;
+                }
+                chain.push((owner, None));
+                return Some(chain);
+            }
+            let [Some(initializer)] = initializers else {
+                return None;
+            };
+            chain.push((owner, Some(initializer.clone())));
+            passed = index + 1;
+            match &initializer.super_args {
+                None => return Some(chain),
+                Some(SuperArgs::Opaque) => return None,
+                Some(SuperArgs::Positions(_)) => {}
+            }
+            method = method.super_method()?.clone();
+        }
+    }
+
+    /// `ObjectStates.unshared?`: nothing but the call it is the value of
+    /// names `node`'s value.
+    fn unshared(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+        if self.held_value(ctx, node)? {
+            return Ok(true);
+        }
+        Ok(match ctx.method.clone() {
+            Some(method) => self.analyses(&method).value_uses.receiver(node),
+            None => false,
+        })
+    }
+
+    /// `KeptSelf.fresh_chain?`: no body of the chain hands `self` on.
+    fn fresh_chain(&mut self, ctx: &Context, instance: &str, chain: &[Link]) -> Res<bool> {
+        for (_, body) in chain {
+            if let Some(body) = body {
+                if self.exposes_self(ctx, instance, body, &[Sym::new("initialize")])? {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
+    }
+
+    /// `ObjectStates.exposes_self?`: whether `self` may reach anything but
+    /// a call made on it, here or in a method this calls on `self`.
+    fn exposes_self(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        body: &Body,
+        visiting: &[Sym],
+    ) -> Res<bool> {
+        if body.exposes_self
+            && !self.iterations_in_place(ctx, instance, body.iterations.as_deref())?
+        {
+            return Ok(true);
+        }
+        for name in &body.self_sends {
+            if visiting.contains(name) {
+                continue;
+            }
+            let exposes = match self.resolved_body(instance, false, name.as_str()) {
+                Some((_, callee)) => {
+                    let mut deeper = visiting.to_vec();
+                    deeper.push(name.clone());
+                    self.exposes_self(ctx, instance, &callee, &deeper)?
+                }
+                None => !self.answers_from_arguments(ctx, instance, name.as_str())?,
+            };
+            if exposes {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// `BlockRun.in_place?`: each `[ivar, method]` is, on the type
+    /// `instance` declares the ivar with, an iteration of the core's that
+    /// runs its block before it returns and keeps nothing of it.
+    fn iterations_in_place(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        iterations: Option<&[(Sym, Sym)]>,
+    ) -> Res<bool> {
+        let Some(iterations) = iterations.filter(|list| !list.is_empty()) else {
+            return Ok(false);
+        };
+        let Ok(definition) = self
+            .builder
+            .factory
+            .builder
+            .build_instance(&instance.into())
+        else {
+            return Ok(false);
+        };
+        let declared: BTreeMap<String, TypeId> = definition
+            .variable_types()
+            .into_iter()
+            .filter(|(kind, _, _)| *kind == "IV")
+            .map(|(_, name, ty)| (name.to_string(), ty))
+            .collect();
+        for (ivar, method_name) in iterations {
+            let Some(&ty) = declared.get(ivar.as_str()) else {
+                return Ok(false);
+            };
+            let ty = self.builder.factory.ty(ty);
+            let keys = self.method_keys(ctx, ty, method_name.as_str(), false)?;
+            let in_place = !keys.is_empty()
+                && keys.iter().all(|key| {
+                    RUNS_IN_PLACE.contains(&key.as_str())
+                        || (self.registry.entry_open(ITERATION, key)
+                            && crate::iterations::intrinsic(key).is_some())
+                });
+            if !in_place {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// `LiteralIntrinsics.answers_from_arguments?`.
+    fn answers_from_arguments(&mut self, ctx: &Context, instance: &str, name: &str) -> Res<bool> {
+        let ty = self.instance(instance);
+        let keys = self.method_keys(ctx, ty, name, true)?;
+        Ok(keys.len() == 1 && self.self_independent(&keys[0]))
+    }
+
+    /// `ObjectStates.resolved_body`: `[owner, body]` for the `method_name`
+    /// an instance of `type_name`, or with `singleton` its class object,
+    /// runs, as the RBS definition resolves it, down to the ancestor whose
+    /// source defines it.
+    pub(crate) fn resolved_body(
+        &mut self,
+        type_name: &str,
+        singleton: bool,
+        method_name: &str,
+    ) -> Option<(String, Body)> {
+        let builder = &mut self.builder.factory.builder;
+        let definition = if singleton {
+            builder.build_singleton(&type_name.into())
+        } else {
+            builder.build_instance(&type_name.into())
+        }
+        .ok()?;
+        let owner = definition
+            .method(method_name)?
+            .defs()
+            .last()?
+            .implemented_in()?
+            .to_string();
+        let ancestors = builder.ancestor_chain(type_name, singleton)?;
+        let index = ancestors.iter().position(|(name, _)| **name == *owner)?;
+        let bindings = self.bindings.borrow();
+        let defines = |(name, singleton): &(steep_rbs::definition::Name, bool)| {
+            bindings.defines(name, method_name, *singleton)
+        };
+        if ancestors[..index].iter().any(defines) {
+            return None;
+        }
+        let (source, on_class) = ancestors[index..].iter().find(|a| defines(a))?;
+        let methods = if *on_class {
+            bindings.singleton_method_bodies(source)
+        } else {
+            bindings.methods_of(source)
+        }?;
+        match methods.get(&Sym::new(method_name))?.as_slice() {
+            [Some(body)] => Some((source.to_string(), body.clone())),
+            _ => None,
+        }
+    }
+
+    /// `declared?`: the class declares `ivar`.
+    fn declared_ivar(&mut self, instance: &str, ivar: &str) -> bool {
+        self.builder
+            .factory
+            .builder
+            .build_instance(&instance.into())
+            .is_ok_and(|definition| {
+                definition
+                    .variable_types()
+                    .iter()
+                    .any(|(kind, name, _)| *kind == "IV" && name.as_ref() == ivar)
+            })
+    }
+
+    /// `ObjectStates.bound_values`: the value each bound ivar takes from
+    /// the argument at its position, where nothing can change it.
+    fn bound_values(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        bindings: &BTreeMap<Sym, usize>,
+        arguments: &[&Tree],
+    ) -> Res<Vec<(String, TypeId)>> {
+        let mut ivars = Vec::new();
+        for (ivar, &index) in bindings {
+            let Some(&argument) = arguments.get(index) else {
+                continue;
+            };
+            let Some(argument_type) = self.typing.borrow().type_of(argument) else {
+                continue;
+            };
+            if let Some(record) = self.held_record(ctx, instance, ivar.as_str(), argument)? {
+                ivars.push((ivar.as_str().to_string(), record));
+                continue;
+            }
+            let operand = self.literal_operand_type(ctx, Some(argument), argument_type)?;
+            let ty = self.settled(operand)?;
+            if self.fixed(ty) || self.frozen_literal(argument, ty) {
+                ivars.push((ivar.as_str().to_string(), ty));
+            }
+        }
+        Ok(ivars)
+    }
+
+    /// `frozen_literal?`: a string written in a source under
+    /// `# frozen_string_literal: true`.
+    fn frozen_literal(&self, node: &Tree, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        node.kind == "str"
+            && steep.kind(ty) == steep.k.literal
+            && steep.types.text(steep.atom(ty)).starts_with("s:")
+            && self.source.frozen_strings
+    }
+
+    /// `Overrides#exact`: `instance` as the class it was built as, where an
+    /// instance of a subclass could run another body.
+    fn exact_instance(&mut self, instance: &str, return_type: TypeId) -> TypeId {
+        let bindings = self.bindings.borrow();
+        let overridden = self
+            .descendants
+            .primary_subclasses(instance)
+            .iter()
+            .any(|subclass| bindings.methods_of(subclass).is_some_and(|m| !m.is_empty()));
+        drop(bindings);
+        if !overridden {
+            return return_type;
+        }
+        let k = self.builder.factory.steep.k.object_state;
+        self.builder.factory.steep.intern(k, "0|", &[return_type])
+    }
+}
+
+/// `plain_argument?`: one argument, one position.
+fn plain_argument(argument: &Tree) -> bool {
+    !matches!(
+        argument.kind,
+        "splat" | "kwargs" | "block_pass" | "forwarded_args" | "forwarded_restarg"
+    )
+}
+
+/// `ObjectStates.compose`: `@ivar => call-site position` for the object
+/// the chain leaves behind, composed from the last `initialize` up.
+fn compose(chain: &[Link]) -> BTreeMap<Sym, usize> {
+    let mut bindings: BTreeMap<Sym, usize> = BTreeMap::new();
+    let mut writes: BTreeSet<Sym> = BTreeSet::new();
+    for (_, initializer) in chain.iter().rev() {
+        let Some(initializer) = initializer else {
+            continue;
+        };
+        let mut inherited = BTreeMap::new();
+        if let Some(SuperArgs::Positions(positions)) = &initializer.super_args {
+            for (ivar, &position) in &bindings {
+                if let Some(Some(source)) = positions.get(position) {
+                    if !initializer.writes.contains(ivar) {
+                        inherited.insert(ivar.clone(), *source);
+                    }
+                }
+            }
+        }
+        for (ivar, &position) in &initializer.bindings {
+            if !writes.contains(ivar) {
+                inherited.insert(ivar.clone(), position);
+            }
+        }
+        bindings = inherited;
+        writes.extend(initializer.writes.iter().cloned());
+    }
+    bindings
+}

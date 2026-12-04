@@ -16,13 +16,23 @@ const MAX_DESCENDANTS: usize = 128;
 /// every declaration of it names (`Object` where one names none).
 pub struct DescendantIndex {
     children: HashMap<Name, Vec<Name>>,
+    /// Each class's direct subclasses by the superclass its primary
+    /// declaration names, none where it names none (`Overrides`).
+    primary_children: HashMap<Name, Vec<Name>>,
 }
 
 impl DescendantIndex {
     pub fn new(factory: &Factory) -> DescendantIndex {
         let mut children: HashMap<Name, Vec<Name>> = HashMap::new();
+        let mut primary_children: HashMap<Name, Vec<Name>> = HashMap::new();
         let object: Name = "::Object".into();
         for (name, supers) in factory.builder.env().class_supers() {
+            if let Some(parent) = supers.iter().flatten().next() {
+                primary_children
+                    .entry(parent.clone())
+                    .or_default()
+                    .push(name.clone());
+            }
             for parent in supers {
                 let parent = parent.unwrap_or_else(|| object.clone());
                 if parent == name {
@@ -34,7 +44,35 @@ impl DescendantIndex {
                 }
             }
         }
-        DescendantIndex { children }
+        DescendantIndex {
+            children,
+            primary_children,
+        }
+    }
+
+    /// `Overrides#subclasses`: every class below `name` by the superclass
+    /// its primary declaration names, breadth first.
+    pub(crate) fn primary_subclasses(&self, name: &str) -> Vec<Name> {
+        let mut found: Vec<Name> = Vec::new();
+        let mut queue: std::collections::VecDeque<Name> = self
+            .primary_children
+            .get(name)
+            .cloned()
+            .unwrap_or_default()
+            .into();
+        while let Some(child) = queue.pop_front() {
+            if found.contains(&child) {
+                continue;
+            }
+            found.push(child.clone());
+            queue.extend(
+                self.primary_children
+                    .get(&child)
+                    .cloned()
+                    .unwrap_or_default(),
+            );
+        }
+        found
     }
 
     /// `descendants(name, limit:)`: breadth first, `None` past the limit.

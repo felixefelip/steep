@@ -11,10 +11,14 @@
 # the replay parses the file itself (`source::parse`, checked by
 # `sources_check` to build the same tree).
 #
-# usage: ruby steep_construction.rb <project dir> <listing> <out.txt>
+# usage: [BINDINGS=1] ruby steep_construction.rb <project dir> <listing> <out.txt>
 #   listing: one path per line, relative to the project dir
+#   BINDINGS=1: check with the project's `ConstructorBindingRegistry` built,
+#   with the postconditions store empty, instead of an empty one
 # out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then
-# `RF <path>` for each source the project's `LiteralMethodRegistry` read, then per
+# `RF <path>` for each source the project's `LiteralMethodRegistry` read; with
+# `BINDINGS=1`, `B`, then the lines `steep_binding_registry.rb` starts with
+# (`BE`/`BN`/`BR`/`BF` for its `E`/`N`/`R`/`F`) for its `ConstructorBindingRegistry`; then per
 # query (`Q ! <path>` and `.` for one that names a type the canonical text has
 # no form for):
 #   Q <path>
@@ -341,6 +345,27 @@ Steep::Project::LiteralMethodRegistry.prepend(Module.new do
 end)
 REGISTRY = Steep::Project::LiteralMethodRegistry.build(project)
 INGESTED.each { OUT.write("RF #{Pathname(_1).relative_path_from(Pathname.pwd)}\n") }
+BINDINGS =
+  if ENV["BINDINGS"]
+    empty = Steep::Postconditions::Store.empty
+    project.define_singleton_method(:postconditions) { empty }
+    bindings_read = []
+    Steep::Project::ConstructorBindingRegistry.prepend(Module.new do
+      define_method(:ingest) do |path|
+        bindings_read << path if path.file? && send(:ruby_source?, path)
+        super(path)
+      end
+    end)
+    Steep::Project::ConstructorBindingRegistry.build(project).tap do
+      OUT.write("B\n")
+      project.folded_evals.sort.each { OUT.write("BE #{_1}\n") }
+      Steep::ElementReads::NAMES.each { OUT.write("BN #{_1}\n") }
+      Steep::ElementReads::RECEIVER_NAMES.each { OUT.write("BR #{_1}\n") }
+      bindings_read.each { OUT.write("BF #{Pathname(_1).relative_path_from(Pathname.pwd)}\n") }
+    end
+  else
+    Steep::Project::ConstructorBindingRegistry.new
+  end
 Steep::TypeConstruction.prepend(Module.new do
   def synthesize(node, hint: nil, condition: false)
     return super if RECORDING[0] || !WRITER.index(node) || !WRITER.covered?(node)
@@ -389,7 +414,7 @@ paths.each do |path|
     specializations: Steep::Specializations::Store.empty,
     literal_method_registry: REGISTRY,
     delegation_registry: Steep::Project::DelegationRegistry.new,
-    constructor_bindings: Steep::Project::ConstructorBindingRegistry.new,
+    constructor_bindings: BINDINGS,
     return_forwarding: Steep::Project::ReturnForwardingRegistry.new,
     return_alias: Steep::Project::ReturnAliasRegistry.new
   )

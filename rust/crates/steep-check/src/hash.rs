@@ -376,7 +376,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ObjectStates.fixed?`.
-    fn fixed(&self, ty: TypeId) -> bool {
+    pub(crate) fn fixed(&self, ty: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.literal {

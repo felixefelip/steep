@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 use crate::held_locals::HeldLocals;
 use crate::local_assignments::sym;
 use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
@@ -269,17 +269,12 @@ impl Construction<'_, '_> {
     }
 
     /// `ObjectStates.settled`: each state reduced to the ivars that hold
-    /// under any name. A state the port builds holds no ivar, so it settles
-    /// to its class.
+    /// under any name. No postconditions are recorded, so none is
+    /// `never_rewritten?`, and a state settles to its class.
     pub(crate) fn settled(&mut self, ty: TypeId) -> Res<TypeId> {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.object_state {
-            if !steep.types.text(steep.atom(ty)).ends_with('|') {
-                return Err(format!(
-                    "{UNSUPPORTED} `ObjectStates.settled` of a state with ivars"
-                ));
-            }
             return Ok(steep.kids(ty)[0]);
         }
         if kind == steep.k.union || kind == steep.k.intersection {
