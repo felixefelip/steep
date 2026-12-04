@@ -434,6 +434,7 @@ impl Construction<'_, '_> {
                 Truthiness::Truthy
             })
         } else if kind == steep.k.tuple
+            || kind == steep.k.object_state
             || kind == steep.k.finite_set
             || kind == steep.k.regexp_literal
         {

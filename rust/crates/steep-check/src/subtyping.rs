@@ -937,6 +937,10 @@ impl<'a> Builder<'a> {
         if pk == k.nil && sk == k.name_instance && self.names(sub, "::NilClass") {
             return Ok(R::Success);
         }
+        if sk == k.object_state {
+            let back = self.factory.steep.kids(sub)[0];
+            return self.check_type(c, back, sup);
+        }
         if sk == k.anonymous_class {
             let back = self
                 .factory

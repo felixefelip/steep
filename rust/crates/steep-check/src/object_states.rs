@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context};
+use crate::construction::{Construction, Context, UNSUPPORTED};
 use crate::held_locals::HeldLocals;
 use crate::local_assignments::sym;
 use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
@@ -158,7 +158,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ObjectStates.held_value?`.
-    fn held_value(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+    pub(crate) fn held_value(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
         let Some(method) = ctx.method.clone() else {
             return Ok(false);
         };
@@ -187,6 +187,7 @@ impl Construction<'_, '_> {
         ctx: Context,
         node: &Tree,
         receiver: Option<&Tree>,
+        receiver_type: TypeId,
         arguments: &[&Tree],
     ) -> Res<Context> {
         let ctx = if self.reaches_self(&ctx, receiver, arguments) {
@@ -194,12 +195,154 @@ impl Construction<'_, '_> {
         } else {
             self.block_run_after(ctx, node)
         };
+        let ctx = match receiver {
+            Some(receiver) => self.left_holding_state(ctx, receiver, receiver_type)?,
+            None => ctx,
+        };
         if self.typing.borrow().call_of(node).is_some() {
             self.followed(&ctx, node)?;
         }
         let ctx = self.named_by(ctx, node, arguments);
         let ctx = self.handed_back(ctx, arguments)?;
         self.answer_taken(ctx, node)
+    }
+
+    /// The variable a call is made on, where it holds an object's state,
+    /// left holding what the call leaves of it (`ObjectStates.left`). No
+    /// method effect is recorded (`MethodEffects.of` answers nil with no
+    /// postconditions), so the state left is `settled`.
+    fn left_holding_state(
+        &mut self,
+        ctx: Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+    ) -> Res<Context> {
+        let variable = match receiver.kind {
+            "lvar" => sym(receiver.children.first()).map(|name| (name, false)),
+            "ivar" => sym(receiver.children.first()).map(|name| (name, true)),
+            "send"
+                if receiver.children.len() == 2
+                    && receiver.node(0).is_none_or(|r| r.kind == "self") =>
+            {
+                let name = sym(receiver.children.get(1)).ok_or("a reader's name")?;
+                self.reader_ivar(&ctx, &name)?.map(|ivar| (ivar, true))
+            }
+            _ => None,
+        };
+        let Some((name, ivar)) = variable else {
+            return Ok(ctx);
+        };
+        if !self.holds_state(receiver_type) {
+            return Ok(ctx);
+        }
+        let current = ctx.env.name(&name);
+        let left = self.state_left(receiver_type, current)?;
+        if !ivar {
+            return Ok(refine_local(
+                ctx,
+                &name,
+                left,
+                &mut self.builder.factory.steep,
+            ));
+        }
+        if current.is_some_and(|c| self.builder.factory.steep.same(c, left)) {
+            return Ok(ctx);
+        }
+        let mut env = ctx.env.invalidate_variable(&name);
+        let self_calls: Vec<Tree> = env
+            .pure_calls
+            .iter()
+            .filter(|call| {
+                matches!(call.node.kind, "send" | "csend")
+                    && call.node.node(0).is_none_or(|r| r.kind == "self")
+            })
+            .map(|call| (*call.node).clone())
+            .collect();
+        for call in &self_calls {
+            env = env.invalidate_pure_node(call);
+        }
+        let env = env
+            .invalidate_self_pure_calls()
+            .refine_types(&[], &[(name, left)], &[]);
+        Ok(ctx.with_env(env))
+    }
+
+    /// `ObjectStates.settled`: each state reduced to the ivars that hold
+    /// under any name. A state the port builds holds no ivar, so it settles
+    /// to its class.
+    pub(crate) fn settled(&mut self, ty: TypeId) -> Res<TypeId> {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.object_state {
+            if !steep.types.text(steep.atom(ty)).ends_with('|') {
+                return Err(format!(
+                    "{UNSUPPORTED} `ObjectStates.settled` of a state with ivars"
+                ));
+            }
+            return Ok(steep.kids(ty)[0]);
+        }
+        if kind == steep.k.union || kind == steep.k.intersection {
+            let members = steep.kids(ty).to_vec();
+            let mut settled = Vec::new();
+            for &member in &members {
+                settled.push(self.settled(member)?);
+            }
+            if settled == members {
+                return Ok(ty);
+            }
+            let steep = &mut self.builder.factory.steep;
+            return Ok(if kind == steep.k.union {
+                steep.union(&settled)
+            } else {
+                steep.intersection(&settled)
+            });
+        }
+        Ok(ty)
+    }
+
+    /// `ObjectStates.holds_state?`.
+    fn holds_state(&self, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        crate::types::state_in(steep, ty).is_some()
+            || (steep.kind(ty) == steep.k.union
+                && steep
+                    .kids(ty)
+                    .iter()
+                    .any(|&m| crate::types::state_in(steep, m).is_some()))
+    }
+
+    /// `ObjectStates.left` with no method effect: each state `settled`,
+    /// with the markers the variable held kept beside it.
+    fn state_left(&mut self, ty: TypeId, current: Option<TypeId>) -> Res<TypeId> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) == steep.k.union {
+            let members = steep.kids(ty).to_vec();
+            let mut left = Vec::new();
+            for member in members {
+                left.push(self.state_left(member, None)?);
+            }
+            return Ok(self.builder.factory.steep.union(&left));
+        }
+        let Some(state) = crate::types::state_in(steep, ty) else {
+            return Ok(ty);
+        };
+        let changed = self.settled(state)?;
+        let steep = &self.builder.factory.steep;
+        let markers: Vec<TypeId> = match current {
+            Some(current) if steep.kind(current) == steep.k.intersection => steep
+                .kids(current)
+                .iter()
+                .copied()
+                .filter(|&m| steep.kind(m) != steep.k.object_state && m != changed)
+                .collect(),
+            _ => Vec::new(),
+        };
+        if markers.is_empty() {
+            return Ok(changed);
+        }
+        let mut members = vec![changed];
+        members.extend(markers);
+        Ok(self.builder.factory.steep.intersection(&members))
     }
 
     /// `on_self || ClassStates.hands_self?`: a call made on `self`, or one

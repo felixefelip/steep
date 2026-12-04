@@ -101,6 +101,7 @@ impl Construction<'_, '_> {
             k.meta_class,
             k.finite_set,
             k.anonymous_class,
+            k.object_state,
             k.record,
             k.singleton,
             k.receiver_is_arg,
