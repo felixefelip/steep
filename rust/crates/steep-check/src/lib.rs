@@ -39,5 +39,6 @@ mod send;
 pub mod shape;
 pub mod source;
 pub mod subtyping;
+pub mod syntax;
 pub mod type_env;
 pub mod types;

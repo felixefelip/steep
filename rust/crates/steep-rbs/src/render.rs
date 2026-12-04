@@ -132,7 +132,9 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
                 ty(*constant, types)
             );
         }
-        Decl::Global { name, ty: global } => {
+        Decl::Global {
+            name, ty: global, ..
+        } => {
             let _ = writeln!(
                 out,
                 "{indent}global {} {}",

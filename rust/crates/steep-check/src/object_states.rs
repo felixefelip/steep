@@ -139,7 +139,11 @@ impl Construction<'_, '_> {
 
     /// `method_context.held_ivars`, memoized once built; a build that
     /// raises is tried again, as Ruby's `||=` does.
-    fn held_ivars(&mut self, ctx: &Context, method: &MethodContext) -> Res<Rc<HeldIvars>> {
+    pub(crate) fn held_ivars(
+        &mut self,
+        ctx: &Context,
+        method: &MethodContext,
+    ) -> Res<Rc<HeldIvars>> {
         if let Some(held) = self.source.held_ivars.borrow().get(&method.node) {
             return Ok(held.clone());
         }

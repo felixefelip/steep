@@ -665,7 +665,8 @@ impl Construction<'_, '_> {
             }
         }
         let method_block = method_type.block.clone().unwrap_or(method_block);
-        self.default_block_params_gate(
+        let param_hint = self.default_block_params(
+            ctx,
             block,
             receiver_type,
             method_block.function.params.as_ref(),
@@ -675,7 +676,9 @@ impl Construction<'_, '_> {
             ctx,
             block,
             &params,
-            method_block.function.params.as_ref(),
+            param_hint
+                .as_ref()
+                .or(method_block.function.params.as_ref()),
             None,
             method_block.self_type,
             true,
@@ -908,26 +911,133 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.default_block_params` acts only on `Hash.new`'s block.
-    fn default_block_params_gate(
+    /// `HashMutation.default_block_params`: a `Hash.new` block's params,
+    /// with the key read as the keys the hash's reads pass.
+    fn default_block_params(
         &mut self,
+        ctx: &Context,
         block: &BlockCall<'_>,
-        _receiver_type: TypeId,
+        receiver_type: TypeId,
         params: Option<&Params>,
-    ) -> Res<()> {
-        let Some(params) = params else { return Ok(()) };
+    ) -> Res<Option<Params>> {
+        let Some(params) = params else {
+            return Ok(None);
+        };
         let two_required = params.positionals.len() == 2
             && params
                 .positionals
                 .iter()
                 .all(|(pos, _)| *pos == Pos::Required)
             && params.keywords == Default::default();
+        if !two_required || block.node.kind != "block" {
+            return Ok(None);
+        }
         let send = block.node.node(0).ok_or("block call")?;
-        let hash_new = sym(send.children.get(1)).as_deref() == Some("new")
-            && send.node(0).is_some_and(|r| {
-                r.kind == "const" && sym(r.children.get(1)).as_deref() == Some("Hash")
+        let steep = &self.builder.factory.steep;
+        let fresh_hash = send.kind == "send"
+            && sym(send.children.get(1)).as_deref() == Some("new")
+            && steep.kind(receiver_type) == steep.k.singleton
+            && steep.types.text(steep.atom(receiver_type)) == "::Hash";
+        if !fresh_hash || reads_own_hash(block.node) {
+            return Ok(None);
+        }
+        let keys = match self.default_block_keys(ctx, block.node)? {
+            Some(keys) => keys,
+            None => {
+                self.ivar_read_keys(ctx, block.node)?;
+                return Ok(None);
+            }
+        };
+        let key = self.builder.factory.steep.union(&keys);
+        if self
+            .check_relation(ctx, key, params.positionals[1].1)?
+            .failure()
+        {
+            return Ok(None);
+        }
+        Ok(Some(Params {
+            positionals: vec![
+                (Pos::Required, params.positionals[0].1),
+                (Pos::Required, key),
+            ],
+            keywords: Default::default(),
+        }))
+    }
+
+    /// `HashMutation.default_block_keys`.
+    fn default_block_keys(&mut self, ctx: &Context, node: &Tree) -> Res<Option<Vec<TypeId>>> {
+        let Some(method) = ctx.method.clone() else {
+            return Ok(None);
+        };
+        let analyses = self.analyses(&method);
+        let Some(name) = analyses.held_locals.held_name(node) else {
+            return Ok(None);
+        };
+        let def_node = method.def_node();
+        let body = if def_node.kind == "defs" {
+            def_node.node(3)
+        } else {
+            def_node.node(2)
+        };
+        let mut parents = Vec::new();
+        each_mention(body, name, None, &mut parents);
+        let mut keys = Vec::new();
+        for parent in parents {
+            let keyed = parent.is_some_and(|parent| {
+                parent.kind == "send"
+                    && parent.node(0).is_some_and(|r| {
+                        r.kind == "lvar" && sym(r.children.first()).as_deref() == Some(name)
+                    })
+                    && sym(parent.children.get(1))
+                        .is_some_and(|m| KEYED_MENTIONS.contains(&m.as_str()))
             });
-        if two_required && hash_new {
-            return Err(format!("{UNSUPPORTED} `HashMutation.default_block_params`"));
+            if !keyed {
+                return Ok(None);
+            }
+            let parent = parent.ok_or("keyed mention")?;
+            if sym(parent.children.get(1)).as_deref() != Some("[]") {
+                continue;
+            }
+            match self.read_key_type(ctx, def_node, &analyses.reassigned, &parent.children[2..]) {
+                Some(key) => keys.push(key),
+                None => return Ok(None),
+            }
+        }
+        Ok((!keys.is_empty()).then_some(keys))
+    }
+
+    /// `HashMutation.read_key_type`.
+    fn read_key_type(
+        &mut self,
+        ctx: &Context,
+        def_node: &Tree,
+        reassigned: &std::collections::HashSet<String>,
+        arguments: &[Child],
+    ) -> Option<TypeId> {
+        let [Child::Node(key)] = arguments else {
+            return None;
+        };
+        if let Some(atom) = crate::construction::literal_atom(key) {
+            let k = self.builder.factory.steep.k.literal;
+            return Some(self.builder.factory.steep.intern(k, &atom, &[]));
+        }
+        let name = sym(key.children.first())?;
+        if key.kind != "lvar" || !is_parameter(def_node, &name) || reassigned.contains(&name) {
+            return None;
+        }
+        ctx.env.name(&name)
+    }
+
+    /// `HashMutation::IvarReadKeys.of`, whose keys come from the constructor
+    /// binding registry: a Phase 3 store, empty here, so it answers nothing.
+    /// The held ivars are still computed for the errors that raises.
+    fn ivar_read_keys(&mut self, ctx: &Context, _node: &Tree) -> Res<()> {
+        let self_type = ctx.self_type();
+        if !self.is_kind(self_type, |k| k.name_instance) {
+            return Ok(());
+        }
+        if let Some(method) = ctx.method.clone() {
+            self.held_ivars(ctx, &method)?;
         }
         Ok(())
     }
@@ -1037,6 +1147,54 @@ impl Construction<'_, '_> {
         }
         steep.intern(kind, &atom, &widened)
     }
+}
+
+const KEYED_MENTIONS: &[&str] = &[
+    "[]", "[]=", "store", "key?", "has_key?", "include?", "member?",
+];
+
+/// `HashMutation.reads_own_hash?`: whether the block's body mentions its
+/// first parameter, the hash.
+fn reads_own_hash(block: &Tree) -> bool {
+    let hash = block
+        .node(1)
+        .and_then(|args| args.node(0))
+        .and_then(|first| sym(first.children.first()));
+    let Some(hash) = hash else { return false };
+    let mut parents = Vec::new();
+    each_mention(block.node(2), &hash, None, &mut parents);
+    !parents.is_empty()
+}
+
+/// `HashMutation.each_mention`: the parent of each read of the local `name`.
+fn each_mention<'t>(
+    node: Option<&'t Tree>,
+    name: &str,
+    parent: Option<&'t Tree>,
+    out: &mut Vec<Option<&'t Tree>>,
+) {
+    let Some(node) = node else { return };
+    if node.kind == "lvar" && sym(node.children.first()).as_deref() == Some(name) {
+        out.push(parent);
+    }
+    for child in nodes(node) {
+        each_mention(Some(child), name, Some(node), out);
+    }
+}
+
+/// `HashMutation.parameter?`.
+fn is_parameter(def_node: &Tree, name: &str) -> bool {
+    let args = if def_node.kind == "defs" {
+        def_node.node(2)
+    } else {
+        def_node.node(1)
+    };
+    args.is_some_and(|args| {
+        nodes(args).any(|arg| {
+            matches!(arg.kind, "arg" | "optarg")
+                && sym(arg.children.first()).as_deref() == Some(name)
+        })
+    })
 }
 
 /// `StringMutation.block_parameter_names`.

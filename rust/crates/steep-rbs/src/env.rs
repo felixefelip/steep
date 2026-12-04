@@ -356,9 +356,14 @@ impl Resolver<'_, '_> {
 
     fn declaration(&mut self, decl: &Decl, context: &Context, prefix: &Namespace) -> Decl {
         match decl {
-            Decl::Global { name, ty } => Decl::Global {
+            Decl::Global {
+                name,
+                ty,
+                annotations,
+            } => Decl::Global {
                 name: *name,
                 ty: self.ty(*ty, &Vec::new()),
+                annotations: annotations.clone(),
             },
             Decl::Class {
                 name,

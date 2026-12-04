@@ -480,7 +480,7 @@ pub struct Construction<'c, 'a> {
     pub underscore_casts: bool,
 }
 
-fn sym(child: Option<&Child>) -> Option<String> {
+pub(crate) fn sym(child: Option<&Child>) -> Option<String> {
     match child {
         Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
         _ => None,
@@ -525,7 +525,7 @@ impl Construction<'_, '_> {
         self.steep().base(k)
     }
 
-    fn any(&mut self) -> TypeId {
+    pub(crate) fn any(&mut self) -> TypeId {
         self.base(|k| k.any)
     }
 
@@ -606,7 +606,7 @@ impl Construction<'_, '_> {
         })
     }
 
-    fn fallback_to_any(&mut self, node: &Tree, ctx: Context) -> Pair {
+    pub(crate) fn fallback_to_any(&mut self, node: &Tree, ctx: Context) -> Pair {
         self.typing
             .borrow_mut()
             .add_error("Ruby::FallbackAny", node);
@@ -660,7 +660,7 @@ impl Construction<'_, '_> {
         }
     }
 
-    fn type_any_rec(&mut self, node: &Tree) {
+    pub(crate) fn type_any_rec(&mut self, node: &Tree) {
         let any = self.any();
         self.typing.borrow_mut().add_typing(node, any);
         for child in node.children.iter() {
@@ -810,6 +810,23 @@ impl Construction<'_, '_> {
             "hash" | "kwargs" => self.synthesize_hash(ctx, node, hint),
             "array" => self.synthesize_array(ctx, node, hint),
             "masgn" => self.synthesize_masgn(ctx, node),
+            "gvar" => self.synthesize_gvar(ctx, node),
+            "gvasgn" => self.synthesize_gvasgn(ctx, node),
+            "back_ref" => self.synthesize_back_ref(ctx, node, hint),
+            "nth_ref" => self.synthesize_nth_ref(ctx, node),
+            "irange" | "erange" => self.synthesize_range(ctx, node),
+            "regexp" => self.synthesize_regexp(ctx, node),
+            "regopt" => {
+                let any = self.any();
+                self.typing.borrow_mut().add_typing(node, any);
+                Ok((any, ctx.clone()))
+            }
+            "alias" => {
+                let nil = self.nil();
+                self.typing.borrow_mut().add_typing(node, nil);
+                Ok((nil, ctx.clone()))
+            }
+            "defined?" => self.synthesize_defined(ctx, node),
             "mlhs" => {
                 let mut constr = ctx.clone();
                 for child in node.children.iter() {
@@ -968,7 +985,7 @@ impl Construction<'_, '_> {
     }
 
     /// `TypeEnv#constant(name, false)`.
-    fn resolve_constant(&mut self, ctx: &Context, name: &str) -> Res<Option<Constant>> {
+    pub(crate) fn resolve_constant(&mut self, ctx: &Context, name: &str) -> Res<Option<Constant>> {
         let rbs = &mut self.builder.factory.builder;
         self.resolver
             .borrow_mut()
