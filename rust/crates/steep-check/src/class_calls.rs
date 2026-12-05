@@ -25,8 +25,10 @@ use crate::held_records::elsewhere;
 /// `ClassStates::Reach`: the methods a call runs on its receiver, and
 /// whether one of them may observe `self` beyond them.
 pub(crate) struct Reach {
-    methods: BTreeSet<String>,
-    observes_self: bool,
+    pub(crate) methods: BTreeSet<String>,
+    pub(crate) observes_self: bool,
+    /// The ivars the bodies read, write or answer.
+    pub(crate) ivars: BTreeSet<String>,
 }
 
 pub(crate) fn typed(call: Option<&CallRecord>) -> Option<&CallRecord> {
@@ -79,6 +81,7 @@ impl Construction<'_, '_> {
         node: &Tree,
         reaches_self: bool,
         on_self: bool,
+        exit: Option<&[(String, TypeId)]>,
     ) -> Res<Context> {
         if ctx.method.is_some() {
             return Ok(ctx);
@@ -96,9 +99,10 @@ impl Construction<'_, '_> {
         } else {
             None
         };
-        self.after_class_call(ctx, node, call.as_ref(), reach, reaches_self, on_self)
+        self.after_class_call(ctx, node, call.as_ref(), reach, reaches_self, on_self, exit)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn after_class_call(
         &mut self,
         ctx: Context,
@@ -107,6 +111,7 @@ impl Construction<'_, '_> {
         reach: Option<Reach>,
         reaches_self: bool,
         on_self: bool,
+        exit: Option<&[(String, TypeId)]>,
     ) -> Res<Context> {
         let steep = &self.builder.factory.steep;
         let singleton = steep.types.text(steep.atom(ctx.self_type())).to_string();
@@ -138,15 +143,24 @@ impl Construction<'_, '_> {
         if moved.is_empty() {
             return Ok(ctx);
         }
-        let unchanged = reaches_self && self.keeps_ivars(node, call, on_self)?;
+        let unchanged = exit.is_none() && reaches_self && self.keeps_ivars(node, call, on_self)?;
+        let recorded = match (exit, typed(call)) {
+            (Some(exit), _) => Some(exit.to_vec()),
+            (None, Some(_)) if !unchanged => self.class_exit_of(&ctx, node, &singleton)?,
+            _ => None,
+        };
         let any = self.base_of(|k| k.any);
         let refined: Vec<(String, TypeId)> = moved
             .into_iter()
             .map(|(ivar, _)| {
-                let left = if unchanged {
-                    ctx.env.name(&ivar)
-                } else {
-                    ctx.env.declared_ivar(&ivar)
+                let left = match &recorded {
+                    Some(recorded) => recorded
+                        .iter()
+                        .find(|(name, _)| *name == ivar)
+                        .map(|&(_, ty)| ty)
+                        .or_else(|| ctx.env.declared_ivar(&ivar)),
+                    None if unchanged => ctx.env.name(&ivar),
+                    None => ctx.env.declared_ivar(&ivar),
                 };
                 (ivar, left.unwrap_or(any))
             })
@@ -232,10 +246,11 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassStates.reach`.
-    fn class_reach(&mut self, ctx: &Context, call: Option<&CallRecord>) -> Reach {
+    pub(crate) fn class_reach(&mut self, ctx: &Context, call: Option<&CallRecord>) -> Reach {
         let mut reach = Reach {
             methods: BTreeSet::new(),
             observes_self: false,
+            ivars: BTreeSet::new(),
         };
         let Some(call) = typed(call) else {
             return reach;
@@ -273,6 +288,18 @@ impl Construction<'_, '_> {
         body: &Body,
         reach: &mut Reach,
     ) {
+        reach.ivars.extend(
+            body.ivars
+                .iter()
+                .flatten()
+                .map(|ivar| ivar.as_str().to_string()),
+        );
+        reach
+            .ivars
+            .extend(body.writes.iter().map(|ivar| ivar.as_str().to_string()));
+        reach
+            .ivars
+            .extend(body.returns.iter().map(|ivar| ivar.as_str().to_string()));
         reach.observes_self |= body.exposes_self;
         for sent in &body.self_sends {
             if !reach.methods.insert(sent.as_str().to_string()) {

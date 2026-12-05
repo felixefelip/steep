@@ -29,6 +29,11 @@ pub struct Arguments {
     pub self_contents: Option<TypeId>,
     /// The class states the body may read, each class by name.
     pub class_states: Vec<(String, Ivars)>,
+    /// `narrows_classes?`: an argument is of a class narrower than its
+    /// parameter's.
+    pub narrows_classes: bool,
+    /// `closed_block?`.
+    pub closed_block: bool,
 }
 
 impl Arguments {
@@ -75,6 +80,93 @@ impl Arguments {
             parts.push(format!("**{}", to_s(steep, rest)));
         }
         format!("({})", parts.join(", "))
+    }
+
+    /// `without_self`.
+    pub fn without_self(&self) -> Arguments {
+        Arguments {
+            self_type: None,
+            ..self.clone()
+        }
+    }
+
+    /// `yielded`: a call writing a block, keyed by what the block returns.
+    pub fn yielded(&self) -> Option<Arguments> {
+        (self.block.is_some() && self.block_return.is_some()).then(|| Arguments {
+            block: None,
+            closed_block: false,
+            ..self.clone()
+        })
+    }
+
+    /// `alternatives`: one `Arguments` per choice a union of literals
+    /// passed leaves open.
+    pub fn alternatives(&self, steep: &Steep) -> Vec<Arguments> {
+        let values: Vec<TypeId> = self
+            .positionals
+            .iter()
+            .copied()
+            .chain(self.keywords.iter().map(|(_, ty)| *ty))
+            .collect();
+        let choices: Vec<Vec<TypeId>> = values
+            .iter()
+            .map(|&ty| {
+                let union = steep.kind(ty) == steep.k.union
+                    && steep
+                        .kids(ty)
+                        .iter()
+                        .all(|&t| steep.kind(t) == steep.k.literal);
+                if union {
+                    steep.kids(ty).to_vec()
+                } else {
+                    vec![ty]
+                }
+            })
+            .collect();
+        if choices.is_empty() {
+            return vec![self.clone()];
+        }
+        let mut products: Vec<Vec<TypeId>> = vec![Vec::new()];
+        for choice in &choices {
+            products = products
+                .into_iter()
+                .flat_map(|prefix| {
+                    choice.iter().map(move |&ty| {
+                        let mut next = prefix.clone();
+                        next.push(ty);
+                        next
+                    })
+                })
+                .collect();
+        }
+        let positionals = self.positionals.len();
+        products
+            .into_iter()
+            .map(|values| Arguments {
+                positionals: values[..positionals].to_vec(),
+                keywords: self
+                    .keywords
+                    .iter()
+                    .zip(&values[positionals..])
+                    .map(|((name, _), &ty)| (name.clone(), ty))
+                    .collect(),
+                ..self.clone()
+            })
+            .collect()
+    }
+
+    /// `any_block`: the tuple a yielded call is recorded under for a body
+    /// that cannot read what its block returns.
+    pub fn any_block(&self, steep: &mut Steep) -> Option<Arguments> {
+        let block_return = self.block_return?;
+        if self.block.is_some() || steep.kind(block_return) == steep.k.any {
+            return None;
+        }
+        let any = steep.base(steep.k.any);
+        Some(Arguments {
+            block_return: Some(any),
+            ..self.clone()
+        })
     }
 
     pub fn stateful(&self) -> bool {

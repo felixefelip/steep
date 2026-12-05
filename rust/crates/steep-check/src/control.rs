@@ -371,7 +371,11 @@ impl Construction<'_, '_> {
                 ))
             }
         };
-        if let (Some(expected), Some(method)) = (method_return, &ctx.method) {
+        let answered = match &ctx.method {
+            Some(method) => self.body_answer(method.node)?.is_some(),
+            None => false,
+        };
+        if let (Some(expected), Some(method), false) = (method_return, &ctx.method, answered) {
             if !self.is_kind(expected, |k| k.void)
                 && self
                     .check_relation(&constr, value_type, expected)?

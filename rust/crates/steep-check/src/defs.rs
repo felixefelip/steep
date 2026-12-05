@@ -13,6 +13,9 @@ use crate::local_assignments::{nodes, sym};
 use crate::method_context::MethodContext;
 use crate::type_env::TypeEnv;
 
+/// An error, by its class and the node it is reported at.
+type ErrorKey = (&'static str, Option<*const Tree>);
+
 type Id = *const Tree;
 
 /// `SPECIAL_LVAR_NAMES`.
@@ -817,8 +820,108 @@ impl Construction<'_, '_> {
         Ok(())
     }
 
-    /// `MethodBody.check`, with no call-site unions to check the body under.
+    /// `MethodBody.check`: a body checked under its declaration, and, where
+    /// every call runs it on other `self`s, only with the errors one of
+    /// those reports too.
     fn method_body_check(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        body: &Tree,
+        setters: bool,
+    ) -> Res<Pair> {
+        let Some(selves) = self.body_selves(ctx, node as *const Tree)? else {
+            return self.method_body_checked(ctx, node, body, setters);
+        };
+        let generic = self.typing.borrow().top_errors();
+        let pair = self.method_body_checked(ctx, node, body, setters)?;
+        if self.typing.borrow().top_errors() == generic {
+            return Ok(pair);
+        }
+        let mut reported = Vec::new();
+        for self_type in selves {
+            match self.errors_on(ctx, node, body, self_type, setters)? {
+                Some(errors) => reported.extend(errors),
+                None => return Ok(pair),
+            }
+        }
+        self.typing
+            .borrow_mut()
+            .retain_top_errors(generic, |error| reported.contains(error));
+        Ok(pair)
+    }
+
+    /// `MethodBody.errors_on`: what the body reports checked on `self_type`,
+    /// its declared parameters unchanged. Nothing it types is kept.
+    fn errors_on(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        body: &Tree,
+        self_type: TypeId,
+        setters: bool,
+    ) -> Res<Option<Vec<ErrorKey>>> {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(self_type);
+        if kind != steep.k.singleton && kind != steep.k.name_instance {
+            return Ok(None);
+        }
+        let type_name: Rc<str> = Rc::from(steep.types.text(steep.atom(self_type)));
+        if !self
+            .builder
+            .factory
+            .builder
+            .env()
+            .contains_class(&type_name)
+        {
+            return Ok(None);
+        }
+        let builder = &mut self.builder.factory.builder;
+        let definition = if kind == steep.k.singleton {
+            builder.build_singleton(&type_name)
+        } else {
+            builder.build_instance(&type_name)
+        };
+        let Ok(definition) = definition else {
+            return Ok(None);
+        };
+        let method = ctx.method.clone().expect("a method context");
+        let args_node = if node.kind == "defs" {
+            node.node(2)
+        } else {
+            node.node(1)
+        };
+        let args_node = args_node.ok_or("args")?;
+        self.typing.borrow_mut().new_child();
+        let checked = (|| -> Res<()> {
+            let (new, _) = self.for_new_method(
+                ctx,
+                &method.name,
+                node,
+                args_node,
+                Some(self_type),
+                Some((type_name.clone(), definition)),
+            )?;
+            let bounds: Vec<(Symbol, Option<TypeId>)> = new
+                .upper_bounds
+                .iter()
+                .map(|&(n, t)| (n, Some(t)))
+                .collect();
+            self.builder.push_bounds(0, bounds);
+            let result = self.synthesize_children(&new, args_node).and_then(|inner| {
+                self.method_body_checked(&inner, node, body, setters)
+                    .map(|_| ())
+            });
+            self.builder.pop_bounds(0);
+            result
+        })();
+        let layer = self.typing.borrow_mut().take_child();
+        checked?;
+        Ok(Some(crate::construction::Typing::layer_error_keys(&layer)))
+    }
+
+    /// `MethodBody.checked`.
+    fn method_body_checked(
         &mut self,
         ctx: &Context,
         node: &Tree,
@@ -831,6 +934,18 @@ impl Construction<'_, '_> {
             return self.synthesize(ctx, body, None, false);
         }
         let (actual, after) = self.synthesize(ctx, body, Some(return_type), false)?;
+        if let Some(answer) = self.body_answer(method.node)? {
+            if self.check_relation(ctx, answer, return_type)?.failure() {
+                let class = if setters && method.name.ends_with('=') {
+                    "Ruby::SetterBodyTypeMismatch"
+                } else {
+                    "Ruby::MethodBodyTypeMismatch"
+                };
+                self.typing.borrow_mut().add_error(class, node);
+            }
+            self.typing.borrow_mut().add_typing(body, answer);
+            return Ok((answer, after));
+        }
         if self.check_relation(ctx, actual, return_type)?.failure() {
             let class = if setters && method.name.ends_with('=') {
                 "Ruby::SetterBodyTypeMismatch"

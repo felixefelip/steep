@@ -45,7 +45,7 @@ impl Construction<'_, '_> {
         followed: bool,
     ) -> Res<Option<TypeId>> {
         let record = match argument.kind {
-            "hash" => self.written_record(argument),
+            "hash" => self.site_written_record(argument, None)?,
             "lvar" => self.held_local_record(ctx, argument),
             _ => None,
         };

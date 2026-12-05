@@ -66,7 +66,26 @@ pub(crate) struct Call {
     backing_ivar: Option<String>,
     /// `ObjectStates.initialize_call?`: every decl is an `initialize`.
     initializes: bool,
+    /// The method type the call was typed with, its solution applied.
+    actual_method_type: Option<TypeId>,
     errors: Vec<(&'static str, *const Tree)>,
+}
+
+/// The record `add_call` keeps of a call `try_method_type` answered.
+fn call_record(call: &Call, method_name: &str, receiver_type: TypeId) -> CallRecord {
+    CallRecord {
+        kind: call.kind,
+        pure: call.pure,
+        method_name: method_name.to_string(),
+        return_type: call.return_type,
+        receiver_type,
+        key: None,
+        decls: call.decl_types.clone(),
+        backing_ivar: call.backing_ivar.clone(),
+        decl_names: call.decl_names.clone(),
+        initializes: call.initializes,
+        actual_method_type: call.actual_method_type,
+    }
 }
 
 pub(crate) fn sym(child: Option<&Child>) -> Option<String> {
@@ -708,6 +727,7 @@ impl Construction<'_, '_> {
                 backing_ivar: decls.backing_ivar,
                 decl_names: decls.names,
                 initializes: decls.initializes,
+                actual_method_type: decls.actual_method_type,
             },
         );
         drop(typing);
@@ -761,6 +781,12 @@ impl Construction<'_, '_> {
                 constr,
             ));
         };
+        let facts = if self.specializations.store.is_empty() {
+            None
+        } else {
+            let record = call_record(&call, method_name, receiver_type);
+            Some(self.call_facts(&constr, &record, node, ctx.self_type())?)
+        };
         if method_name == "[]=" || is_attribute_setter(method_name) {
             let called_by_name = method_name == "[]="
                 && node
@@ -775,18 +801,9 @@ impl Construction<'_, '_> {
         }
         if call.kind == CallKind::Typed {
             let declared = call.return_type;
-            let overridden = if call.initializes {
-                None
-            } else {
-                self.overridden_return(
-                    &constr,
-                    receiver,
-                    method_name,
-                    receiver_type,
-                    &call.decl_names,
-                    call.return_type,
-                )?
-            };
+            let record = call_record(&call, method_name, receiver_type);
+            let overridden =
+                self.specialized_return(ctx, node, receiver, &record, block.is_some())?;
             if let Some(overridden) = overridden {
                 call.return_type = overridden;
             }
@@ -848,9 +865,21 @@ impl Construction<'_, '_> {
             if plain {
                 if !remembered_memo {
                     call.return_type = if call.initializes {
-                        self.built(&constr, node, call.return_type, arguments)?
+                        let record = call_record(&call, method_name, receiver_type);
+                        self.built(&constr, node, call.return_type, arguments, &record)?
                     } else {
-                        self.settled(&constr, call.return_type)?
+                        let steep = &self.builder.factory.steep;
+                        let state = crate::types::state_in(steep, call.return_type).is_some();
+                        let record = call_record(&call, method_name, receiver_type);
+                        if state
+                            && !self
+                                .class_states_of_call(&constr, &record, node)?
+                                .is_empty()
+                        {
+                            call.return_type
+                        } else {
+                            self.settled(&constr, call.return_type)?
+                        }
                     };
                 }
                 call.return_type = self.state_read(
@@ -989,7 +1018,7 @@ impl Construction<'_, '_> {
         let key = (call.kind == CallKind::Typed)
             .then(|| method_key(&call.decl_names))
             .flatten();
-        Ok(self.add_call_keyed(
+        let pair = self.add_call_keyed(
             node,
             call.kind,
             pure,
@@ -999,13 +1028,18 @@ impl Construction<'_, '_> {
             call.return_type,
             &errors,
             CallDecls {
+                actual_method_type: call.actual_method_type,
                 types: call.decl_types.clone(),
                 backing_ivar: call.backing_ivar.clone(),
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
             },
             constr,
-        ))
+        );
+        if let Some(facts) = facts {
+            self.typing.borrow_mut().add_call_facts(node, facts);
+        }
+        Ok(pair)
     }
 
     /// `assigned_value_type`: what a setter call answers, the value it was
@@ -1120,6 +1154,7 @@ impl Construction<'_, '_> {
             call.return_type,
             &call.errors.clone(),
             CallDecls {
+                actual_method_type: call.actual_method_type,
                 types: call.decl_types.clone(),
                 backing_ivar: call.backing_ivar.clone(),
                 names: call.decl_names.clone(),
@@ -1989,6 +2024,7 @@ impl Construction<'_, '_> {
                 deprecated: false,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
+                actual_method_type: None,
                 errors: Vec::new(),
             },
             constr,
@@ -2057,6 +2093,7 @@ impl Construction<'_, '_> {
                 deprecated,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
+                actual_method_type: None,
                 errors: Vec::new(),
             },
             ctx.clone(),
@@ -2196,7 +2233,9 @@ impl Construction<'_, '_> {
                 .any(|a| a.contains("deprecated"))
         });
         let backing_ivar = backing_ivar(overload);
+        let actual_method_type = Some(self.builder.factory.steep.write_method_type(method_type));
         let call = Call {
+            actual_method_type,
             backing_ivar,
             initializes: initializes(overload),
             kind: if errors.is_empty() {

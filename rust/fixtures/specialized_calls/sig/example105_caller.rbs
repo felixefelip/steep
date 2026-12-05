@@ -1,0 +1,4 @@
+class Example105Caller
+  def dog: () -> "hello, woof"
+  def cat: () -> "hello, meow"
+end

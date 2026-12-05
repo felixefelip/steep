@@ -214,7 +214,12 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.collection_confined?`.
-    fn collection_confined(&mut self, ctx: &Context, instance: &str, ivar: &str) -> Res<bool> {
+    pub(crate) fn collection_confined(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        ivar: &str,
+    ) -> Res<bool> {
         let Some(ancestors) = self.builder.factory.builder.ancestor_chain(instance, false) else {
             return Ok(false);
         };

@@ -301,6 +301,22 @@ impl Construction<'_, '_> {
                 known.push(singleton);
             }
         }
+        let reaching = self.reaching_names(ctx, call, node);
+        Ok(known
+            .into_iter()
+            .filter(|name| reaching.contains(name))
+            .collect())
+    }
+
+    /// The class states `ClassStates.of_call` keeps among those it knows:
+    /// a class the call's body names, or one its receiver and arguments
+    /// reach, each spelled as `class_states` keys it.
+    pub(crate) fn reaching_names(
+        &mut self,
+        ctx: &Context,
+        call: &CallRecord,
+        node: &Tree,
+    ) -> BTreeSet<String> {
         let reach = self.pure_reach(
             true,
             &call.decl_names,
@@ -309,14 +325,20 @@ impl Construction<'_, '_> {
             node.node(0),
         );
         let (names, reached) = self.reached_by(ctx, &reach);
-        Ok(known
+        let mut known: BTreeSet<String> = ctx.env.class_states.keys().cloned().collect();
+        let self_type = ctx.self_type();
+        let steep = &self.builder.factory.steep;
+        if steep.kind(self_type) == steep.k.singleton {
+            known.insert(steep.types.text(steep.atom(self_type)).to_string());
+        }
+        known
             .into_iter()
             .filter(|name| reached.contains(name) || names.contains(relative(name)))
-            .collect())
+            .collect()
     }
 
     /// `Inherited.hook_call?`.
-    fn hook_call(&self, ctx: &Context, node: &Tree) -> bool {
+    pub(crate) fn hook_call(&self, ctx: &Context, node: &Tree) -> bool {
         node.kind == "send"
             && node.children.len() == 4
             && ctx.method.is_none()

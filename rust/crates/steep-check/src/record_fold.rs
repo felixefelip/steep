@@ -1218,10 +1218,9 @@ impl Construction<'_, '_> {
         fresh: bool,
     ) -> Res<(Option<TypeId>, Option<TypeId>)> {
         if self.only(keys, STORES) {
-            let fresh_value = if fresh {
-                arguments.get(1).and_then(|&a| self.fresh_record(a))
-            } else {
-                None
+            let fresh_value = match arguments.get(1) {
+                Some(&argument) if fresh => self.fresh_record(argument)?,
+                _ => None,
             };
             let stored = self.stored(ctx, record, arguments, fresh_value)?;
             return Ok((stored, fresh_value));
@@ -1283,16 +1282,18 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.fresh_record`: a hash literal of values a record holds.
-    fn fresh_record(&mut self, argument: &Tree) -> Option<TypeId> {
+    fn fresh_record(&mut self, argument: &Tree) -> Res<Option<TypeId>> {
         if argument.kind != "hash" {
-            return None;
+            return Ok(None);
         }
-        let record = self.written_record(argument)?;
+        let Some(record) = self.site_written_record(argument, None)? else {
+            return Ok(None);
+        };
         let values: Vec<TypeId> = self.fields(record).0.iter().map(|&(_, v, _)| v).collect();
-        values
+        Ok(values
             .into_iter()
             .all(|v| self.record_value(v))
-            .then_some(record)
+            .then_some(record))
     }
 
     /// `HashMutation.storable_value`.
