@@ -1,0 +1,8 @@
+---
+methods:
+  Box#zeta:
+    block: lib/box.rb:1:0
+  Box#alpha:
+    block: lib/box.rb:1:0
+  Box#other:
+    params: []

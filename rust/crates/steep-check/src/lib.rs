@@ -60,6 +60,7 @@ mod send;
 pub mod send_args;
 pub mod shape;
 pub mod source;
+pub mod specializations;
 pub mod subtyping;
 pub mod supers;
 pub mod syntax;

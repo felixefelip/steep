@@ -1,0 +1,10 @@
+class Box[T]
+  @item: T
+
+  def get: (Symbol) -> T
+  def self.make: () -> Box[Integer]
+end
+
+module Registry
+  self.@entries: Hash[Symbol, Integer]?
+end

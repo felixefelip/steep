@@ -183,6 +183,16 @@ jobs:
     - name: Postconditions stores match
       working-directory: rust/fixtures/postconditions
       run: ../../target/release/postconditions_check . ../../../tmp/differential/postconditions.txt
+    - name: Record the specializations store a project's sidecar holds, each type parsed
+      working-directory: rust/fixtures/specializations
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/specializations_resolved.tsv
+        bundle exec ruby ../../scripts/steep_specializations.rb . ../../../tmp/differential/specializations.txt
+    - name: Specializations stores match
+      working-directory: rust/fixtures/specializations
+      run: ../../target/release/specializations_check ../../../tmp/differential/specializations_resolved.tsv ../../../tmp/differential/specializations.txt
     - name: Record every TypeConstruction#synthesize call over a project whose objects are built with known ivars, with its ConstructorBindingRegistry built
       working-directory: rust/fixtures/object_states
       env:
