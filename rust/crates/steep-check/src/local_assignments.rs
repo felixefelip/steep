@@ -151,7 +151,7 @@ fn frame_access(name: &str, arguments: &[&Tree]) -> Option<Access> {
     }
 }
 
-fn repeats(node: &Tree, index: usize) -> bool {
+pub(crate) fn repeats(node: &Tree, index: usize) -> bool {
     if CLOSURES.contains(&node.kind) {
         index > 0
     } else if REPEATS.contains(&node.kind) {

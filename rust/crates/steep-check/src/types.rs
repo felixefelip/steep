@@ -196,8 +196,28 @@ impl Steep {
         self.types.intern(kind, empty, &[])
     }
 
+    /// The canonical text of `id`, an object state's origin left out as
+    /// the Ruby's canonical form leaves it.
     pub fn canonical(&self, id: TypeId, out: &mut String) {
-        self.types.canonical(id, out);
+        if !self.carries_origin(id) {
+            self.types.canonical(id, out);
+            return;
+        }
+        let atom = self.types.text(self.atom(id));
+        out.push('(');
+        out.push_str(self.types.text(self.kind(id)));
+        out.push(' ');
+        out.push_str(atom.split_once('#').map_or(atom, |(base, _)| base));
+        for &kid in self.kids(id) {
+            out.push(' ');
+            self.canonical(kid, out);
+        }
+        out.push(')');
+    }
+
+    fn carries_origin(&self, id: TypeId) -> bool {
+        (self.kind(id) == self.k.object_state && self.types.text(self.atom(id)).contains('#'))
+            || self.kids(id).iter().any(|&kid| self.carries_origin(kid))
     }
 
     /// The id every type Steep's `==` holds equal to `id` shares. A union is a
@@ -223,11 +243,22 @@ impl Steep {
                 .count();
             keys[..named].sort();
         }
-        let key = if keys == kids {
-            id
-        } else {
-            let atom = self.atom(id);
-            self.types.intern(kind, atom, &keys)
+        let atom = self.atom(id);
+        let stripped = (kind == self.k.object_state)
+            .then(|| {
+                self.types
+                    .text(atom)
+                    .split_once('#')
+                    .map(|(base, _)| base.to_string())
+            })
+            .flatten();
+        let key = match stripped {
+            Some(base) => {
+                let atom = self.types.symbol(&base);
+                self.types.intern(kind, atom, &keys)
+            }
+            None if keys == kids => id,
+            None => self.types.intern(kind, atom, &keys),
         };
         self.equality.insert(id, key);
         self.equality.insert(key, key);
@@ -731,6 +762,7 @@ pub fn state_contents(steep: &Steep, state: TypeId) -> Option<TypeId> {
 pub fn state_ivars(steep: &Steep, state: TypeId) -> Vec<(String, TypeId)> {
     let atom = steep.types.text(steep.atom(state));
     let names = atom.split_once('|').map_or("", |(_, names)| names);
+    let names = names.split_once('#').map_or(names, |(names, _)| names);
     let skip = if contents_state(steep, state) { 2 } else { 1 };
     names
         .split(',')
@@ -777,6 +809,41 @@ pub fn with_contents(steep: &mut Steep, state: TypeId, contents: TypeId) -> Type
     }
     let k = steep.k.object_state;
     steep.intern(k, &format!("1|{ivars}"), &kids)
+}
+
+/// `ObjectState#origin`: the `Aliases::Id` the state carries, written
+/// after a `#` in its atom. Steep's `==` leaves it out (`equality_key`).
+pub fn state_origin(steep: &Steep, state: TypeId) -> Option<String> {
+    let atom = steep.types.text(steep.atom(state));
+    atom.split_once('#').map(|(_, origin)| origin.to_string())
+}
+
+/// `ObjectState#with_origin`.
+pub fn with_origin(steep: &mut Steep, state: TypeId, origin: Option<&str>) -> TypeId {
+    let atom = steep.types.text(steep.atom(state)).to_string();
+    let base = atom.split_once('#').map_or(atom.as_str(), |(base, _)| base);
+    let atom = match origin {
+        Some(origin) => format!("{base}#{origin}"),
+        None => base.to_string(),
+    };
+    let kids = steep.kids(state).to_vec();
+    let k = steep.k.object_state;
+    steep.intern(k, &atom, &kids)
+}
+
+/// `ObjectState#with_ivars`: the same state, origin and contents kept,
+/// holding `ivars`.
+pub fn with_state_ivars(steep: &mut Steep, state: TypeId, ivars: Vec<(String, TypeId)>) -> TypeId {
+    let back = steep.kids(state)[0];
+    let contents = state_contents(steep, state);
+    let origin = state_origin(steep, state);
+    let rebuilt = object_state(steep, back, contents, ivars);
+    if steep.kind(rebuilt) != steep.k.object_state {
+        let k = steep.k.object_state;
+        let empty = steep.intern(k, "0|", &[back]);
+        return with_origin(steep, empty, origin.as_deref());
+    }
+    with_origin(steep, rebuilt, origin.as_deref())
 }
 
 #[cfg(test)]

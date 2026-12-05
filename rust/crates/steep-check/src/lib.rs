@@ -5,6 +5,7 @@
 //! it.
 
 pub mod accumulators;
+mod aliases;
 pub mod annotation;
 pub mod annotations;
 mod array;

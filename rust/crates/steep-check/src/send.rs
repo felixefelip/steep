@@ -861,8 +861,16 @@ impl Construction<'_, '_> {
                     call.backing_ivar.clone().as_deref(),
                     arguments,
                 )?;
+                call.return_type = self.aliases_reminted(
+                    &constr,
+                    node,
+                    call.return_type,
+                    receiver_type,
+                    arguments,
+                );
                 let answer = self.followed(&constr, node)?.then_some(call.return_type);
                 constr = self.handed_on(constr, arguments, answer)?;
+                constr = self.aliases_spread_answer(constr, call.return_type, receiver_type);
             }
             if let Some(block) = &block {
                 call.return_type = self.tap_answered(
@@ -1677,7 +1685,9 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         ctx: &Context,
     ) -> bool {
-        if !(call.pure || known_pure(&call.decl_names)) {
+        if !(call.pure || known_pure(&call.decl_names))
+            || crate::aliases::labeled(&self.builder.factory.steep, call.return_type)
+        {
             return false;
         }
         pure_arguments(receiver, arguments, ctx)
