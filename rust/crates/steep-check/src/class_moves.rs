@@ -109,7 +109,7 @@ impl Construction<'_, '_> {
                 let mut moved = self.moved_ivars(&ctx, name, ivars)?;
                 for (ivar, ty) in ivars {
                     let steep = &self.builder.factory.steep;
-                    if steep.kind(*ty) == steep.k.nil && self.kept_unset(name, ivar)? {
+                    if steep.kind(*ty) == steep.k.nil && self.kept_unset(&ctx, name, ivar)? {
                         match moved.iter_mut().find(|(held, _)| held == ivar) {
                             Some(slot) => slot.1 = *ty,
                             None => moved.push((ivar.clone(), *ty)),
@@ -183,7 +183,7 @@ impl Construction<'_, '_> {
                 crate::types::state_in(&self.builder.factory.steep, *ty).is_some()
                     && self.may_yield(ctx, singleton, call, ivar)?
             };
-            if !changes || (unset && self.kept_unset(singleton, ivar)?) {
+            if !changes || (unset && self.kept_unset(ctx, singleton, ivar)?) {
                 kept.push((ivar.clone(), *ty));
             }
         }
@@ -222,7 +222,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Allocated.kept_unset?`.
-    fn kept_unset(&mut self, singleton: &str, ivar: &str) -> Res<bool> {
+    fn kept_unset(&mut self, ctx: &Context, singleton: &str, ivar: &str) -> Res<bool> {
         let bodies = self.class_side_bodies(singleton);
         let memos: Vec<_> = bodies
             .iter()
@@ -241,8 +241,8 @@ impl Construction<'_, '_> {
         if !memo.allocated || !memo.wrappers.is_empty() {
             return Ok(false);
         }
-        if !memo.fallbacks.is_empty() {
-            return Err(format!("{UNSUPPORTED} `MemoFallbacks.falsy?`"));
+        if !self.memo_fallbacks_falsy(ctx, memo)? {
+            return Ok(false);
         }
         if !self.slot_written_only_by(singleton, ivar, Some(owner), Some(method_name.as_str())) {
             return Ok(false);

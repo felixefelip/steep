@@ -457,8 +457,9 @@ impl Analyzer<'_> {
         if !(allocated || fresh_object(value)) {
             return None;
         }
-        let fallbacks = helpers::fallbacks(body)
-            .into_iter()
+        let fallback_nodes: Vec<Tree> = helpers::fallbacks(body).into_iter().cloned().collect();
+        let fallbacks = fallback_nodes
+            .iter()
             .map(|node| self.source.node_at(node))
             .collect();
         let ivar = sym_at(target, 0)?;
@@ -470,6 +471,7 @@ impl Analyzer<'_> {
                 by_self: true,
                 allocated,
                 fallbacks,
+                fallback_nodes,
             });
         }
         let klass = value.node(0);
@@ -489,6 +491,7 @@ impl Analyzer<'_> {
             by_self: false,
             allocated,
             fallbacks,
+            fallback_nodes,
         })
     }
 }

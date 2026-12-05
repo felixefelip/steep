@@ -479,9 +479,19 @@ impl Construction<'_, '_> {
             if self.only(&keys, crate::object_states::WRITES)
                 && self.path(ctx, receiver, true).is_some()
             {
-                return Ok((hash, ctx.clone()));
+                return Ok((self.unknown_contents(ctx, receiver), ctx.clone()));
             }
-            return Ok((receiver_type, ctx.clone()));
+            let Some(ivar) = self.memo_held_ivar(ctx, receiver, receiver_type)? else {
+                return Ok((receiver_type, ctx.clone()));
+            };
+            let declared = self.declared_hash(ctx, &ivar);
+            if self.only(&keys, crate::record_fold::STORES) {
+                return Ok((declared, ctx.clone()));
+            }
+            return Ok((
+                declared,
+                self.remembered_as(ctx.clone(), receiver, &ivar, declared),
+            ));
         }
         if self.only(&keys, crate::object_states::WRITES) {
             return Ok((hash, ctx.clone()));
@@ -813,12 +823,26 @@ impl Construction<'_, '_> {
                     call.return_type = stored;
                 }
             }
+            let remembered = if block.is_none() {
+                self.remembered(&constr, node, method_name, receiver_type, call.return_type)?
+            } else {
+                None
+            };
+            let remembered_memo = remembered.is_some();
+            if let Some((ty, after)) = remembered {
+                call.return_type = ty;
+                if let Some(after) = after {
+                    constr = after;
+                }
+            }
             if block.is_none() {
-                call.return_type = if call.initializes {
-                    self.built(&constr, node, call.return_type, arguments)?
-                } else {
-                    self.settled(ctx, call.return_type)?
-                };
+                if !remembered_memo {
+                    call.return_type = if call.initializes {
+                        self.built(&constr, node, call.return_type, arguments)?
+                    } else {
+                        self.settled(&constr, call.return_type)?
+                    };
+                }
                 call.return_type = self.state_read(
                     &constr,
                     call.return_type,
