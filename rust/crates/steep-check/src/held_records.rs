@@ -59,7 +59,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.held_local_record`.
-    fn held_local_record(&mut self, ctx: &Context, node: &Tree) -> Option<TypeId> {
+    pub(crate) fn held_local_record(&mut self, ctx: &Context, node: &Tree) -> Option<TypeId> {
         let name = crate::local_assignments::sym(node.children.first())?;
         let method = ctx.method.clone()?;
         if !self.analyses(&method).held_locals.held(&name) {

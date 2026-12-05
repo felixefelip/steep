@@ -44,6 +44,8 @@ pub struct FileSource<'t> {
     pub frozen_strings: bool,
     /// The file's text, which a closed block's source is read from.
     pub code: &'t [u8],
+    /// The file's path, expanded, as `HarvestedMethods` keys its blocks.
+    pub path: String,
     /// `Collector.definitions`, each `def` node's key, once read.
     pub definitions: RefCell<Option<Rc<HashMap<Id, String>>>>,
 }
@@ -56,6 +58,7 @@ impl<'t> FileSource<'t> {
     ) -> FileSource<'t> {
         FileSource {
             code,
+            path: String::new(),
             definitions: RefCell::new(None),
             frozen_strings: crate::constructor_bindings::registry::frozen_strings(code),
             tree,

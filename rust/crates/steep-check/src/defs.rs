@@ -441,7 +441,7 @@ impl Construction<'_, '_> {
     }
 
     /// `for_new_method`: the context a method body is checked in.
-    fn for_new_method(
+    pub(crate) fn for_new_method(
         &mut self,
         ctx: &Context,
         name: &str,
@@ -823,7 +823,7 @@ impl Construction<'_, '_> {
     /// `MethodBody.check`: a body checked under its declaration, and, where
     /// every call runs it on other `self`s, only with the errors one of
     /// those reports too.
-    fn method_body_check(
+    pub(crate) fn method_body_check(
         &mut self,
         ctx: &Context,
         node: &Tree,
