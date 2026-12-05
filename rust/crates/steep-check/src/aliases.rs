@@ -66,7 +66,7 @@ pub(crate) fn labeled(steep: &Steep, ty: TypeId) -> bool {
 }
 
 /// `Aliases.each_origin`.
-fn each_origin(steep: &Steep, ty: TypeId) -> BTreeSet<Origin> {
+pub(crate) fn each_origin(steep: &Steep, ty: TypeId) -> BTreeSet<Origin> {
     let mut found = Vec::new();
     each_labeled(steep, ty, &mut found);
     found

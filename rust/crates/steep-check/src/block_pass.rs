@@ -216,6 +216,14 @@ impl Construction<'_, '_> {
                             overload,
                             method_name,
                         )?;
+                        constr = self.unrolled_by_symbol(
+                            constr,
+                            node,
+                            &name,
+                            receiver_type,
+                            overload,
+                            method_name,
+                        )?;
                     }
                 }
             }
@@ -327,6 +335,91 @@ impl Construction<'_, '_> {
         }
         self.typing.borrow_mut().keep(call);
         Ok(self.collect(intrinsic, &results))
+    }
+}
+
+impl Construction<'_, '_> {
+    /// `UnrolledEach.by_symbol`: `each(&:name)` over objects this body
+    /// follows under other names (`Aliases`), run as `each { |element|
+    /// element.name }` is, each name left holding what the passes left.
+    fn unrolled_by_symbol(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        name: &str,
+        receiver_type: TypeId,
+        overload: &Overload,
+        method_name: &str,
+    ) -> Res<Context> {
+        let each = self
+            .iteration_intrinsic(overload, method_name)
+            .is_some_and(|intrinsic| intrinsic.is_each());
+        let steep = &self.builder.factory.steep;
+        let followed = steep.kind(receiver_type) == steep.k.tuple
+            && crate::aliases::labeled(steep, receiver_type);
+        if !each || !followed {
+            return Ok(ctx);
+        }
+        let Some(elements) = self.iterated_collection(&ctx, node, receiver_type)? else {
+            let origins = crate::aliases::each_origin(&self.builder.factory.steep, receiver_type);
+            return self.settled_elsewhere(ctx, &origins);
+        };
+        let element = Tree {
+            kind: "lvar",
+            children: vec![Child::Sym(ITERATED_ELEMENT.as_bytes().to_vec())],
+            loc: node.loc.clone(),
+        };
+        let call = Box::new(Tree {
+            kind: "send",
+            children: vec![Child::Node(element), Child::Sym(name.as_bytes().to_vec())],
+            loc: node.loc.clone(),
+        });
+        let mut env = ctx.env.clone();
+        for element in elements {
+            let pass = ctx.with_env(env.assign_local_variable(ITERATED_ELEMENT, element, None));
+            self.typing.borrow_mut().new_child();
+            let result = self.synthesize(&pass, &call, None, false);
+            self.typing.borrow_mut().take_child();
+            env = result?.1.env;
+        }
+        self.typing.borrow_mut().keep(call);
+        Ok(self.unrolled_moved(ctx, &env))
+    }
+
+    /// `UnrolledEach.moved`: each name that held a followed object holding
+    /// it as the passes left it.
+    fn unrolled_moved(&mut self, ctx: Context, env: &crate::type_env::TypeEnv) -> Context {
+        let locals: Vec<(String, TypeId)> = ctx
+            .env
+            .locals
+            .iter()
+            .map(|(name, &(ty, _))| (name.clone(), ty))
+            .collect();
+        let ivars: Vec<(String, TypeId)> = ctx
+            .env
+            .ivars
+            .iter()
+            .map(|(name, &ty)| (name.clone(), ty))
+            .collect();
+        let mut ctx = ctx;
+        for (name, ty) in locals {
+            if crate::aliases::labeled(&self.builder.factory.steep, ty) {
+                let left = env.locals.get(&name).map_or(ty, |&(left, _)| left);
+                ctx = crate::object_states::refine_local(
+                    ctx,
+                    &name,
+                    left,
+                    &mut self.builder.factory.steep,
+                );
+            }
+        }
+        for (name, ty) in ivars {
+            if crate::aliases::labeled(&self.builder.factory.steep, ty) {
+                let left = env.ivars.get(&name).copied().unwrap_or(ty);
+                ctx = self.refine_self_ivar(ctx, &name, left);
+            }
+        }
+        ctx
     }
 }
 
