@@ -1,0 +1,17 @@
+class Memo
+  self.@rules: Memo::Rules?
+
+  def self.rules: () -> Memo::Rules
+
+  def self.first: () -> Symbol?
+
+  class Rules
+    @items: Array[Symbol]
+
+    attr_reader items: Array[Symbol]
+
+    def initialize: () -> void
+
+    def add: (Symbol item) -> Array[Symbol]
+  end
+end

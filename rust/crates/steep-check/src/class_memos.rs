@@ -498,7 +498,7 @@ impl Construction<'_, '_> {
         let Some(chain) = self.initialize_chain(instance) else {
             return Ok(false);
         };
-        self.fresh_chain(ctx, instance, &chain)
+        self.fresh_chain(ctx, instance, &chain, Some("()"))
     }
 
     /// `MemoSlots.written_only_by?`: no ancestor of the class object has a
@@ -689,15 +689,7 @@ impl Construction<'_, '_> {
         singleton: &str,
     ) -> Res<Vec<(String, TypeId)>> {
         let memos = self.memo_ivars(singleton);
-        let held: Vec<(String, TypeId)> = {
-            let steep = &self.builder.factory.steep;
-            ctx.env
-                .ivars
-                .iter()
-                .filter(|(_, &ty)| crate::types::state_in(steep, ty).is_some())
-                .map(|(name, &ty)| (name.clone(), ty))
-                .collect()
-        };
+        let held = self.self_ivars(ctx);
         let mut kept = Vec::new();
         for (ivar, ty) in held {
             let state = crate::types::state_in(&self.builder.factory.steep, ty);

@@ -203,6 +203,20 @@ jobs:
     - name: Specializations keys and type texts match
       working-directory: rust/fixtures/argument_keys
       run: ../../target/release/argument_keys_check ../../../tmp/differential/argument_keys.txt
+    - name: Record every TypeConstruction#synthesize call over a project with a specializations sidecar, the store loaded
+      working-directory: rust/fixtures/specialized_calls
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        BINDINGS: "1"
+        POSTCONDITIONS: "1"
+        SPECIALIZATIONS: "1"
+      run: |
+        find lib -name '*.rb' | sort > ../../../tmp/differential/specialized_calls_files.txt
+        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/specialized_calls_resolved.tsv
+        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/specialized_calls_files.txt ../../../tmp/differential/specialized_calls_construction.txt
+    - name: Construction with the specializations store matches
+      working-directory: rust/fixtures/specialized_calls
+      run: ../../target/release/construction_check ../../../tmp/differential/specialized_calls_resolved.tsv ../../../tmp/differential/specialized_calls_construction.txt 1
     - name: Record every TypeConstruction#synthesize call over a project whose objects are built with known ivars, with its ConstructorBindingRegistry built
       working-directory: rust/fixtures/object_states
       env:

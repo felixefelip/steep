@@ -252,17 +252,22 @@ impl Construction<'_, '_> {
         let ctx = match receiver.filter(|_| matches!(node.kind, "send" | "csend")) {
             Some(receiver) => {
                 let method_name = sym(node.children.get(1)).unwrap_or_default();
-                self.remembered_after(ctx, receiver, receiver_type, &method_name, arguments)?
+                self.remembered_after(ctx, receiver, receiver_type, &method_name, arguments, node)?
             }
             None => ctx,
         };
+        let on_self = self.on_self(&ctx, receiver, frame_reader);
+        let exit = if reaches_self {
+            self.self_exit(&ctx, node, on_self)?
+        } else {
+            None
+        };
         let ctx = if reaches_self {
-            self.held_ivars_moved(ctx, node)?
+            self.held_ivars_moved(ctx, node, exit.as_deref())?
         } else {
             ctx
         };
-        let on_self = self.on_self(&ctx, receiver, frame_reader);
-        let ctx = self.class_call_moved(ctx, node, reaches_self, on_self)?;
+        let ctx = self.class_call_moved(ctx, node, reaches_self, on_self, exit.as_deref())?;
         let handed = self.handed_classes(&ctx, arguments);
         let ctx = self.class_states_moved(ctx, node, receiver_type, &handed)?;
         let ctx = self.class_states_after_call(ctx);
@@ -314,7 +319,7 @@ impl Construction<'_, '_> {
             if !crate::aliases::labeled(&self.builder.factory.steep, receiver_type) {
                 return Ok(ctx);
             }
-            let left = self.state_left(&ctx, receiver_type, None, &method_name, arguments)?;
+            let left = self.state_left(&ctx, receiver_type, None, &method_name, arguments, node)?;
             let left =
                 crate::aliases::relabeled(&mut self.builder.factory.steep, receiver_type, left);
             return Ok(self.aliases_spread(ctx, left));
@@ -323,7 +328,7 @@ impl Construction<'_, '_> {
             return Ok(ctx);
         }
         let current = ctx.env.name(&name);
-        let left = self.state_left(&ctx, receiver_type, current, &method_name, arguments)?;
+        let left = self.state_left(&ctx, receiver_type, current, &method_name, arguments, node)?;
         let left = crate::aliases::relabeled(&mut self.builder.factory.steep, receiver_type, left);
         let left = if self.returned_self_aliased(&ctx, node, receiver_type, &method_name)? {
             self.settled(&ctx, left)?
@@ -636,20 +641,21 @@ impl Construction<'_, '_> {
         current: Option<TypeId>,
         method_name: &str,
         arguments: &[&Tree],
+        node: &Tree,
     ) -> Res<TypeId> {
         let steep = &self.builder.factory.steep;
         if steep.kind(ty) == steep.k.union {
             let members = steep.kids(ty).to_vec();
             let mut left = Vec::new();
             for member in members {
-                left.push(self.state_left(ctx, member, None, method_name, arguments)?);
+                left.push(self.state_left(ctx, member, None, method_name, arguments, node)?);
             }
             return Ok(self.builder.factory.steep.union(&left));
         }
         let Some(state) = crate::types::state_in(steep, ty) else {
             return Ok(ty);
         };
-        let changed = self.changed(ctx, state, method_name, arguments)?;
+        let changed = self.changed(ctx, state, method_name, arguments, node)?;
         let steep = &self.builder.factory.steep;
         let markers: Vec<TypeId> = match current {
             Some(current) if steep.kind(current) == steep.k.intersection => steep
@@ -693,7 +699,12 @@ impl Construction<'_, '_> {
     /// `CollectionMutation.reaches_no_ivar?`/`keeps_handed?`, with no method
     /// effect `reads_only` without postconditions); those answer
     /// `UNSUPPORTED` until their tables are ported.
-    fn held_ivars_moved(&mut self, ctx: Context, node: &Tree) -> Res<Context> {
+    fn held_ivars_moved(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        exit: Option<&[(String, TypeId)]>,
+    ) -> Res<Context> {
         let steep = &self.builder.factory.steep;
         if steep.kind(ctx.self_type()) != steep.k.name_instance {
             return Ok(ctx);
@@ -707,6 +718,18 @@ impl Construction<'_, '_> {
             .collect();
         if held.is_empty() {
             return Ok(ctx);
+        }
+        if let Some(exit) = exit {
+            let mut moved = Vec::new();
+            for (ivar, value) in held {
+                let left = match exit.iter().find(|(name, _)| *name == ivar) {
+                    Some(&(_, left)) => left,
+                    None => self.settled(&ctx, value)?,
+                };
+                moved.push((ivar, left));
+            }
+            let env = ctx.env.refine_types(&[], &moved, &[]);
+            return Ok(ctx.with_env(env));
         }
         if matches!(node.kind, "super" | "zsuper") {
             return Err(format!("{UNSUPPORTED} `Supers.core_initializer?`"));

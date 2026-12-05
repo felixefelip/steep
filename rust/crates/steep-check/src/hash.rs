@@ -41,7 +41,7 @@ impl Construction<'_, '_> {
         hint: Option<TypeId>,
     ) -> Res<Pair> {
         let pair = self.type_hash(ctx, node, hint)?;
-        if let Some(held) = self.held_literal(&pair.1, node, hint) {
+        if let Some(held) = self.held_literal(&pair.1, node, hint)? {
             return Ok(held);
         }
         let any = self.base_of(|k| k.any);
@@ -267,103 +267,37 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.held_literal`: a hash a held local is set to, with no
     /// hint, is the record it writes, where that is a state.
-    fn held_literal(&mut self, ctx: &Context, node: &Tree, hint: Option<TypeId>) -> Option<Pair> {
+    fn held_literal(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<Option<Pair>> {
         if node.kind != "hash" || hint.is_some() {
-            return None;
+            return Ok(None);
         }
-        let method = ctx.method.clone()?;
+        let Some(method) = ctx.method.clone() else {
+            return Ok(None);
+        };
         if !self.analyses(&method).held_locals.held_value(node) {
-            return None;
+            return Ok(None);
         }
-        let record = self.written_record(node)?;
+        let Some(record) = self.site_written_record(node, None)? else {
+            return Ok(None);
+        };
         if !self.state_value(record) {
-            return None;
+            return Ok(None);
         }
         self.typing.borrow_mut().add_typing(node, record);
-        Some((record, ctx.clone()))
-    }
-
-    /// `Specializations::Arguments.written_record`, with nothing vouched for.
-    pub(crate) fn written_record(&mut self, node: &Tree) -> Option<TypeId> {
-        if node.kind != "hash" {
-            return None;
-        }
-        let mut fields = Vec::new();
-        for pair in pairs(node) {
-            if pair.kind != "pair" {
-                return None;
-            }
-            let key = pair.node(0)?;
-            let value = pair.node(1)?;
-            if !matches!(key.kind, "sym" | "str" | "int") {
-                return None;
-            }
-            self.typing.borrow().type_of(value)?;
-            let ty = self.argument_type(value)?;
-            let field = self.builder.factory.steep.k.field;
-            let field = self
-                .builder
-                .factory
-                .steep
-                .intern(field, &record_key(key)?, &[ty]);
-            fields.push(field);
-        }
-        let record = self.builder.factory.steep.k.record;
-        Some(self.builder.factory.steep.intern(record, "", &fields))
-    }
-
-    /// `Specializations::Arguments.argument_type`, with no exact self and
-    /// nothing vouched for.
-    fn argument_type(&mut self, node: &Tree) -> Option<TypeId> {
-        if matches!(node.kind, "str" | "sym" | "int") {
-            let atom = crate::literal::written_literal(node)?;
-            let k = self.builder.factory.steep.k.literal;
-            return Some(self.builder.factory.steep.intern(k, &atom, &[]));
-        }
-        if let Some(record) = self.written_record(node) {
-            return Some(record);
-        }
-        let ty = self.typing.borrow().type_of(node)?;
-        let steep = &mut self.builder.factory.steep;
-        let kind = steep.kind(ty);
-        let any = steep.base(steep.k.any);
-        let union_or_untyped = |steep: &mut crate::types::Steep, types: &[TypeId]| {
-            if types.is_empty() {
-                any
-            } else {
-                steep.union(types)
-            }
-        };
-        if kind == steep.k.tuple {
-            if node.kind == "array" {
-                return Some(ty);
-            }
-            let members = steep.kids(ty).to_vec();
-            let element = union_or_untyped(steep, &members);
-            return Some(steep.intern(steep.k.name_instance, "::Array", &[element]));
-        }
-        if kind == steep.k.record {
-            let fields = steep.kids(ty).to_vec();
-            let mut keys = Vec::new();
-            let mut values = Vec::new();
-            for field in fields {
-                let atom = steep.types.text(steep.atom(field)).to_string();
-                let lit = steep.record_key_type(&atom);
-                keys.push(lit);
-                values.push(steep.kids(field)[0]);
-            }
-            let key = union_or_untyped(steep, &keys);
-            let value = union_or_untyped(steep, &values);
-            return Some(steep.intern(steep.k.name_instance, "::Hash", &[key, value]));
-        }
-        Some(ty)
+        Ok(Some((record, ctx.clone())))
     }
 
     /// `ObjectStates.state_value?`, for the types the port has.
-    fn state_value(&self, ty: TypeId) -> bool {
+    pub(crate) fn state_value(&self, ty: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
-        self.fixed(ty)
+        kind == steep.k.closed_proc
+            || self.fixed(ty)
             || crate::types::contents_state(steep, ty)
             || kind == steep.k.tuple
             || kind == steep.k.regexp_literal

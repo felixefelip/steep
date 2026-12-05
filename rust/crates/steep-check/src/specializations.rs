@@ -223,7 +223,7 @@ pub struct Parser<'f, 'a> {
 impl Parser<'_, '_> {
     /// `owner_type_params`: the type parameters of the class an instance
     /// method `key` is defined in.
-    fn owner_type_params(&mut self, key: &str) -> Vec<String> {
+    pub fn owner_type_params(&mut self, key: &str) -> Vec<String> {
         let (owner, singleton) = method_key_parts(key);
         if singleton {
             return Vec::new();
@@ -551,6 +551,9 @@ pub struct Reader<'s> {
     pub store: &'s Store,
     loaded: std::cell::RefCell<Option<Vec<(String, crate::type_env::ClassState)>>>,
     receivers: std::cell::RefCell<HashMap<String, Option<TypeId>>>,
+    returns: std::cell::RefCell<HashMap<(String, String), Option<TypeId>>>,
+    declarations: std::cell::RefCell<HashMap<String, Option<TypeId>>>,
+    selves: std::cell::RefCell<HashMap<String, Option<Vec<TypeId>>>>,
 }
 
 impl<'s> Reader<'s> {
@@ -559,7 +562,128 @@ impl<'s> Reader<'s> {
             store,
             loaded: std::cell::RefCell::new(None),
             receivers: std::cell::RefCell::new(HashMap::new()),
+            returns: std::cell::RefCell::new(HashMap::new()),
+            declarations: std::cell::RefCell::new(HashMap::new()),
+            selves: std::cell::RefCell::new(HashMap::new()),
         }
+    }
+
+    /// `Store#keeps_self?`: the body `key` checked under `argument_key` kept
+    /// `self`.
+    pub fn keeps_self(&self, key: &str, argument_key: &str) -> bool {
+        let Some(raw) = self
+            .store
+            .exits
+            .get(key)
+            .and_then(|entries| entries.get(argument_key))
+        else {
+            return false;
+        };
+        matches!(raw.get("keeps_self"), Raw::Bool(true))
+    }
+
+    /// `Store#return_type`: the return recorded for `key` called with
+    /// `argument_key`, `None` where none is or it does not parse.
+    pub fn return_type(
+        &self,
+        key: &str,
+        argument_key: &str,
+        factory: &mut Factory,
+    ) -> Res<Option<TypeId>> {
+        let cache_key = (key.to_string(), argument_key.to_string());
+        if let Some(known) = self.returns.borrow().get(&cache_key) {
+            return Ok(*known);
+        }
+        let answer = match self
+            .store
+            .methods
+            .get(key)
+            .and_then(|entries| entries.get(argument_key))
+        {
+            None => None,
+            Some(raw) => match (Parser { factory }).parse(key, raw)? {
+                Some(Value::Type(ty)) => Some(ty),
+                Some(Value::Unrepresentable) => {
+                    return Err(format!("{UNSUPPORTED} an unrepresentable return of {key}"))
+                }
+                None => None,
+            },
+        };
+        self.returns.borrow_mut().insert(cache_key, answer);
+        Ok(answer)
+    }
+
+    /// `Store#declaration_type`: what the method `key` answers across all
+    /// its calls.
+    pub fn declaration_type(&self, key: &str, factory: &mut Factory) -> Res<Option<TypeId>> {
+        if let Some(known) = self.declarations.borrow().get(key) {
+            return Ok(*known);
+        }
+        let answer = match self.store.declarations.get(key) {
+            None => None,
+            Some(raw) => match (Parser { factory }).parse(key, &Raw::Str(raw.clone()))? {
+                Some(Value::Type(ty)) => Some(ty),
+                Some(Value::Unrepresentable) => {
+                    return Err(format!(
+                        "{UNSUPPORTED} an unrepresentable declaration of {key}"
+                    ))
+                }
+                None => None,
+            },
+        };
+        self.declarations
+            .borrow_mut()
+            .insert(key.to_string(), answer);
+        Ok(answer)
+    }
+
+    /// `Store#selves`: the `self`s each call of `key` runs it on, `None`
+    /// where none is recorded or one does not parse.
+    pub fn selves(&self, key: &str, factory: &mut Factory) -> Res<Option<Vec<TypeId>>> {
+        if let Some(known) = self.selves.borrow().get(key) {
+            return Ok(known.clone());
+        }
+        let mut types = Vec::new();
+        let mut answer = None;
+        if let Some(raws) = self.store.selves.get(key) {
+            let mut parsed = true;
+            for raw in raws {
+                match (Parser {
+                    factory: &mut *factory,
+                })
+                .parse(key, &Raw::Str(raw.clone()))?
+                {
+                    Some(Value::Type(ty)) => types.push(ty),
+                    Some(Value::Unrepresentable) => {
+                        return Err(format!("{UNSUPPORTED} an unrepresentable self of {key}"))
+                    }
+                    None => parsed = false,
+                }
+            }
+            if parsed && !types.is_empty() {
+                answer = Some(types);
+            }
+        }
+        self.selves
+            .borrow_mut()
+            .insert(key.to_string(), answer.clone());
+        Ok(answer)
+    }
+
+    /// The exit recorded for the body `key` checked under `argument_key`.
+    pub fn exit(&self, key: &str, argument_key: &str, factory: &mut Factory) -> Res<Option<Exit>> {
+        let Some(raw) = self
+            .store
+            .exits
+            .get(key)
+            .and_then(|entries| entries.get(argument_key))
+        else {
+            return Ok(None);
+        };
+        if !matches!(raw, Raw::Hash(_)) {
+            return Ok(None);
+        }
+        Parser { factory }.parse_exit(key, raw)
     }
 
     /// `Store#receiver_type`: what the receivers of the call at `site` were

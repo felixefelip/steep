@@ -166,12 +166,13 @@ impl Construction<'_, '_> {
         receiver: &Tree,
         method_name: &str,
         arguments: &[&Tree],
+        node: &Tree,
     ) -> Res<Context> {
         let ctx = self.forwarded_store_after(ctx, receiver, method_name, arguments)?;
         let Some(state) = self.hash_element_followed(&ctx, receiver)? else {
             return Ok(ctx);
         };
-        let left = self.changed(&ctx, state, method_name, arguments)?;
+        let left = self.changed(&ctx, state, method_name, arguments, node)?;
         self.hash_element_left_by(ctx, receiver, left)
     }
 

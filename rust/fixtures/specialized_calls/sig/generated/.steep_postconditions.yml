@@ -1,0 +1,75 @@
+---
+version: 1
+postconditions:
+- class: Example19
+  method: authenticate
+  conditional_const_returns:
+    Example19::Registry.user:
+      gate_ivar: "@halted"
+      type: "::Example19::User"
+- class: Example19
+  method: fetch_token
+  when_true:
+    block_truthy: true
+- class: Example19
+  method: from_token
+  conditional_const_returns:
+    Example19::Registry.user:
+      gate_ivar: "@halted"
+      type: "::Example19::User"
+- class: Example19
+  method: halt
+  unconditional:
+    ivars:
+      "@halted": 'true'
+    self: "::Example19 & ::Example19::AfterHalt"
+  effects:
+    may_write:
+    - "@halted"
+- class: Example19
+  method: record
+  effects:
+    may_write:
+    - "@message"
+- class: Example19
+  method: with_token
+  conditional_block_truthy:
+    gate_ivar: "@halted"
+- class: Example19::Registry
+  method: user
+  effects:
+    returns_ivar: "@user"
+- class: Example19::Registry
+  method: user=
+  unconditional:
+    ivars:
+      "@user": "::Example19::User"
+    establishes_consts:
+      user: "::Example19::User"
+  effects:
+    may_write:
+    - "@user"
+- class: Example19::User
+  method: initialize
+  effects:
+    may_write:
+    - "@name"
+- class: Memo
+  method: rules
+  effects:
+    may_write:
+    - "@rules"
+- class: Memo::Rules
+  method: initialize
+  effects:
+    may_write:
+    - "@items"
+method_entry_facts:
+- class: Example19
+  method: show
+  consts:
+    Example19::Registry.user: "::Example19::User"
+- class: Example19::Registry
+  method: user
+  consts:
+    Example19::Registry.user: "::Example19::User"

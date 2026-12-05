@@ -62,6 +62,9 @@ pub struct ValueUses {
     discarded: HashSet<Id>,
     returned: HashSet<Id>,
     receivers: HashSet<Id>,
+    /// `@receiving`: the call each receiver is the receiver of, a block's
+    /// for a call written with one.
+    receiving: std::collections::HashMap<Id, Id>,
     arguments: HashSet<Id>,
     assignments: HashMap<Id, Id>,
     repeated: HashSet<Id>,
@@ -95,8 +98,16 @@ impl ValueUses {
                     }
                 }
             }
+            "block" | "numblock" | "itblock" => {
+                if let Some(call) = node.node(0).filter(|call| call.kind != "lambda") {
+                    if let Some(receiver) = call.node(0) {
+                        self.receiving.insert(receiver as Id, node as Id);
+                    }
+                }
+            }
             "send" | "csend" => {
                 if let Some(receiver) = node.node(0) {
+                    self.receiving.entry(receiver as Id).or_insert(node as Id);
                     self.receivers.insert(receiver as Id);
                 }
                 let args: Vec<&Tree> = node
@@ -136,6 +147,13 @@ impl ValueUses {
 
     pub fn receiver(&self, node: &Tree) -> bool {
         self.receivers.contains(&(node as Id))
+    }
+
+    /// `receiving_call`: the call `node` is the receiver of.
+    pub fn receiving_call(&self, node: &Tree) -> Option<&Tree> {
+        let call = *self.receiving.get(&(node as Id))?;
+        // SAFETY: a node of the same body.
+        Some(unsafe { &*call })
     }
 
     pub fn argument(&self, node: &Tree) -> bool {

@@ -11,48 +11,12 @@ use steep_types::TypeId;
 use crate::construction::{Construction, Context};
 
 impl Construction<'_, '_> {
-    /// `Specializations.specialized_call` under an empty store: the return
-    /// type of a typed call that may run another body than its own.
-    pub(crate) fn overridden_return(
-        &mut self,
-        ctx: &Context,
-        receiver: Option<&Tree>,
-        method_name: &str,
-        receiver_type: TypeId,
-        decl_names: &[String],
-        return_type: TypeId,
-    ) -> Res<Option<TypeId>> {
-        if is_setter_name(method_name) {
-            return Ok(None);
-        }
-        let Some(runs) = self.runs(ctx, receiver, receiver_type, decl_names)? else {
-            return Ok(None);
-        };
-        if runs.len() < 2 {
-            return Ok(None);
-        }
-        let mut others = Vec::new();
-        for (_, receiver) in runs.into_iter().skip(1) {
-            let Some(declared) = self.declared_return(ctx, receiver, method_name)? else {
-                return Ok(None);
-            };
-            others.push(declared);
-        }
-        let mut types = vec![return_type];
-        for other in others {
-            if !self.check_relation(ctx, other, return_type)?.success() {
-                types.push(other);
-            }
-        }
-        Ok(Some(self.builder.factory.steep.union(&types)))
-    }
-
     /// `Overrides#runs`: the bodies the call may run, keyed, each with the
     /// first class the receiver may be that runs it, the receiver's own
     /// first; `None` where one of them is not a body the source names. No
     /// method is harvested from a block, so each class runs the body
     /// `ran_key` finds.
-    fn runs(
+    pub(crate) fn runs(
         &mut self,
         ctx: &Context,
         receiver: Option<&Tree>,
@@ -115,7 +79,7 @@ impl Construction<'_, '_> {
 
     /// `Specializations.exact_self`: with no specialization, `self` where a
     /// class body runs on its one class.
-    fn exact_self(&self, ctx: &Context) -> Option<TypeId> {
+    pub(crate) fn exact_self(&self, ctx: &Context) -> Option<TypeId> {
         let steep = &self.builder.factory.steep;
         (ctx.method.is_none() && steep.kind(ctx.self_type()) == steep.k.singleton)
             .then(|| ctx.self_type())
@@ -184,7 +148,7 @@ impl Construction<'_, '_> {
 
     /// `Specializations.declared_return`: the union of what `receiver`'s
     /// overloads of `method_name` return, none where one is generic.
-    fn declared_return(
+    pub(crate) fn declared_return(
         &mut self,
         ctx: &Context,
         receiver: TypeId,
@@ -212,11 +176,4 @@ impl Construction<'_, '_> {
         }
         Ok(Some(self.builder.factory.steep.union(&returns)))
     }
-}
-
-/// `/\w=\z/`.
-fn is_setter_name(name: &str) -> bool {
-    name.strip_suffix('=')
-        .and_then(|rest| rest.chars().last())
-        .is_some_and(|c| c.is_alphanumeric() || c == '_')
 }

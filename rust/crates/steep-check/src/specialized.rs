@@ -1,0 +1,375 @@
+//! `Specializations.specialized_call`: what a call returns under the
+//! argument tuple its site supplies, as the specializations store recorded
+//! it, and what a call that may run several bodies returns.
+
+use steep_rbs::definition::Res;
+use steep_syntax::Tree;
+use steep_types::TypeId;
+
+use crate::arguments::Arguments;
+use crate::construction::{CallRecord, Construction, Context, UNSUPPORTED};
+use crate::types::Substitution;
+
+impl Construction<'_, '_> {
+    /// The return type `specialized_call` gives a typed call made where
+    /// `ctx` holds, `None` to keep its own.
+    pub(crate) fn specialized_return(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        receiver: Option<&Tree>,
+        call: &CallRecord,
+        block: bool,
+    ) -> Res<Option<TypeId>> {
+        if is_setter_name(&call.method_name) {
+            return Ok(None);
+        }
+        let Some(runs) = self.runs(ctx, receiver, call.receiver_type, &call.decl_names)? else {
+            return Ok(None);
+        };
+        if runs.len() > 1 {
+            return self.overridden_call(ctx, node, call, &runs, block);
+        }
+        if self.specializations.store.is_empty() {
+            return Ok(None);
+        }
+        let key = runs[0].0.clone();
+        let Some(arguments) = self.returned_arguments(ctx, node, call, block)? else {
+            return Ok(None);
+        };
+        let Some(ty) = self.recorded_return(&key, &arguments)? else {
+            return Ok(None);
+        };
+        if self.used_as_untyped(ty) {
+            return Ok(None);
+        }
+        if call.initializes {
+            let kept = self.constructed_contents(ctx, node, ty, &arguments)?;
+            return Ok(Some(self.constructed(kept, call.return_type)));
+        }
+        let mut ty = ty;
+        if self.builder.factory.steep.mentions_self(ty) {
+            if let Some(receiver) = self.receiver_left(ctx, call, &key, &arguments)? {
+                ty = self.builder.factory.steep.apply(
+                    ty,
+                    &Substitution {
+                        dictionary: Vec::new(),
+                        instance_type: None,
+                        module_type: None,
+                        self_type: Some(receiver),
+                    },
+                );
+            }
+        }
+        self.instantiated(&key, ty).map(Some)
+    }
+
+    /// `CallSiteUnions.body_answer`: what the body of `def_node` answers in
+    /// place of its own type, where every call of the method was answered.
+    pub(crate) fn body_answer(&mut self, def_node: *const Tree) -> Res<Option<TypeId>> {
+        if self.specializations.store.is_empty() {
+            return Ok(None);
+        }
+        let Some(key) = self.definition_key(def_node) else {
+            return Ok(None);
+        };
+        self.specializations
+            .declaration_type(&key, &mut self.builder.factory)
+    }
+
+    /// The key `Collector.definitions` gives `def_node` in this file.
+    pub(crate) fn definition_key(&mut self, def_node: *const Tree) -> Option<String> {
+        let known = self.source.definitions.borrow().clone();
+        let keys = match known {
+            Some(keys) => keys,
+            None => {
+                let keys = std::rc::Rc::new(crate::collector::definition_keys(
+                    self.source.tree,
+                    &self.source.annotations,
+                ));
+                *self.source.definitions.borrow_mut() = Some(keys.clone());
+                keys
+            }
+        };
+        keys.get(&def_node).cloned()
+    }
+
+    /// `CallSiteUnions.body_selves`: the `self`s every call runs the body
+    /// of `def_node` on, where it is checked on another one.
+    pub(crate) fn body_selves(
+        &mut self,
+        ctx: &Context,
+        def_node: *const Tree,
+    ) -> Res<Option<Vec<TypeId>>> {
+        if self.specializations.store.is_empty() {
+            return Ok(None);
+        }
+        let Some(key) = self.definition_key(def_node) else {
+            return Ok(None);
+        };
+        let Some(selves) = self
+            .specializations
+            .selves(&key, &mut self.builder.factory)?
+        else {
+            return Ok(None);
+        };
+        Ok((!selves.contains(&ctx.self_type())).then_some(selves))
+    }
+
+    /// `Specializations.overridden_call`: what any of the bodies a call may
+    /// run returns for its arguments, the receiver's own as the call
+    /// resolved it; a body without a record returns what its class declares.
+    fn overridden_call(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        call: &CallRecord,
+        runs: &[(String, TypeId)],
+        block: bool,
+    ) -> Res<Option<TypeId>> {
+        if call.initializes {
+            return Ok(None);
+        }
+        let arguments = if self.specializations.store.is_empty() {
+            None
+        } else {
+            self.returned_arguments(ctx, node, call, block)?
+        };
+        let mut types = Vec::new();
+        for (index, (key, receiver)) in runs.iter().enumerate() {
+            let recorded = match &arguments {
+                Some(arguments) => self
+                    .recorded_return(key, arguments)?
+                    .filter(|&ty| !self.builder.factory.steep.mentions_self(ty)),
+                None => None,
+            };
+            let ty = match recorded {
+                Some(ty) => ty,
+                None if index == 0 => call.return_type,
+                None => match self.declared_return(ctx, *receiver, &call.method_name)? {
+                    Some(ty) => ty,
+                    None => return Ok(None),
+                },
+            };
+            types.push(ty);
+        }
+        let own = types[0];
+        let mut kept = vec![own];
+        for &other in &types[1..] {
+            if !self.check_relation(ctx, other, own)?.success() {
+                kept.push(other);
+            }
+        }
+        Ok(Some(self.builder.factory.steep.union(&kept)))
+    }
+
+    /// `Specializations.returned_arguments`: the arguments a call's return
+    /// is recorded under, a block it writes by the value it returns unless
+    /// the block is closed.
+    fn returned_arguments(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        call: &CallRecord,
+        block: bool,
+    ) -> Res<Option<Arguments>> {
+        let Some(arguments) = self.call_site_arguments(ctx, node, call)? else {
+            return Ok(None);
+        };
+        Ok(if block && !arguments.closed_block {
+            arguments.yielded()
+        } else {
+            Some(arguments)
+        })
+    }
+
+    /// `Store#call_return_type`: what the body returned for each choice the
+    /// arguments leave open, under its receiver's class or without it, or
+    /// under any block.
+    fn recorded_return(&mut self, key: &str, arguments: &Arguments) -> Res<Option<TypeId>> {
+        let alternatives = arguments.alternatives(&self.builder.factory.steep);
+        let mut types = Vec::new();
+        for alternative in alternatives {
+            let steep = &mut self.builder.factory.steep;
+            let mut keys = vec![alternative.key(steep)];
+            if alternative.self_type.is_some() {
+                keys.push(alternative.without_self().key(steep));
+            }
+            if let Some(any) = alternative.any_block(steep) {
+                keys.push(any.key(steep));
+            }
+            let mut found = None;
+            for argument_key in keys {
+                found = self.specializations.return_type(
+                    key,
+                    &argument_key,
+                    &mut self.builder.factory,
+                )?;
+                if found.is_some() {
+                    break;
+                }
+            }
+            match found {
+                Some(ty) => types.push(ty),
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(self.builder.factory.steep.union(&types)))
+    }
+
+    /// `Specializations.receiver_left`: the receiver as the body left it.
+    fn receiver_left(
+        &mut self,
+        ctx: &Context,
+        call: &CallRecord,
+        key: &str,
+        arguments: &Arguments,
+    ) -> Res<Option<TypeId>> {
+        let steep = &self.builder.factory.steep;
+        let Some(state) = crate::types::state_in(steep, call.receiver_type) else {
+            return Ok(None);
+        };
+        let back = steep.kids(state)[0];
+        let Some(exit) = self.recorded_exit(key, arguments)? else {
+            return Ok(None);
+        };
+        let Some(ivars) = crate::call_arguments::exit_types(&exit.ivars) else {
+            return Err(format!("{UNSUPPORTED} a closed block in an exit"));
+        };
+        let instance = self
+            .builder
+            .factory
+            .steep
+            .types
+            .text(self.builder.factory.steep.atom(back))
+            .to_string();
+        let mut kept = Vec::new();
+        for (ivar, value) in ivars {
+            let tuple =
+                self.builder.factory.steep.kind(value) == self.builder.factory.steep.k.tuple;
+            if !tuple || self.collection_confined(ctx, &instance, &ivar)? {
+                kept.push((ivar, value));
+            }
+        }
+        Ok(Some(crate::types::object_state(
+            &mut self.builder.factory.steep,
+            back,
+            None,
+            kept,
+        )))
+    }
+
+    /// `Specializations.instantiated`: an answer spelled in the type
+    /// parameters of the class the body is defined in, read as the receiver
+    /// instantiates them.
+    fn instantiated(&mut self, key: &str, ty: TypeId) -> Res<TypeId> {
+        let params = crate::specializations::Parser {
+            factory: &mut self.builder.factory,
+        }
+        .owner_type_params(key);
+        if params.is_empty() {
+            return Ok(ty);
+        }
+        let mut free = Vec::new();
+        crate::send::free_var_names(&self.builder.factory.steep, ty, &mut free);
+        let steep = &self.builder.factory.steep;
+        if free
+            .iter()
+            .any(|&var| params.iter().any(|param| param == steep.types.text(var)))
+        {
+            return Err(format!(
+                "{UNSUPPORTED} `Specializations.instantiated` with the owner's type parameters"
+            ));
+        }
+        Ok(ty)
+    }
+
+    /// `Specializations.constructed_contents`: a constructor's recorded
+    /// answer, without what its hashes hold where that cannot be kept.
+    fn constructed_contents(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        ty: TypeId,
+        arguments: &Arguments,
+    ) -> Res<TypeId> {
+        let steep = &self.builder.factory.steep;
+        let instance = crate::types::state_in(steep, ty).map(|state| steep.kids(state)[0]);
+        let instance = instance.filter(|&back| steep.kind(back) == steep.k.name_instance);
+        let kept = match instance {
+            Some(back) => {
+                let name = steep.types.text(steep.atom(back)).to_string();
+                match self.initialize_chain(&name) {
+                    Some(chain) => {
+                        let key = arguments.key(&self.builder.factory.steep);
+                        self.unshared(ctx, node)?
+                            && self.fresh_chain(ctx, &name, &chain, Some(&key))?
+                    }
+                    None => false,
+                }
+            }
+            None => false,
+        };
+        Ok(if kept { ty } else { self.without_contents(ty) })
+    }
+
+    /// `Unshared.without_contents`: what each hash a state holds forgotten.
+    pub(crate) fn without_contents(&mut self, ty: TypeId) -> TypeId {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.object_state {
+            let back = steep.kids(ty)[0];
+            let ivars = crate::types::state_ivars(steep, ty);
+            let ivars: Vec<(String, TypeId)> = ivars
+                .into_iter()
+                .map(|(ivar, value)| (ivar, self.without_contents(value)))
+                .collect();
+            return state_of(&mut self.builder.factory.steep, back, ivars);
+        }
+        if kind == steep.k.union {
+            let members = steep.kids(ty).to_vec();
+            let members: Vec<TypeId> = members
+                .into_iter()
+                .map(|member| self.without_contents(member))
+                .collect();
+            return self.builder.factory.steep.union(&members);
+        }
+        ty
+    }
+
+    /// `Specializations.constructed`: what `Klass.new` recorded under the
+    /// class whose `initialize` it runs answers for the class it builds.
+    fn constructed(&mut self, ty: TypeId, built: TypeId) -> TypeId {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(built) != steep.k.name_instance {
+            return ty;
+        }
+        let Some(state) = crate::types::state_in(steep, ty) else {
+            return built;
+        };
+        let ivars = crate::types::state_ivars(steep, state);
+        state_of(&mut self.builder.factory.steep, built, ivars)
+    }
+}
+
+/// `/\w=\z/`.
+fn is_setter_name(name: &str) -> bool {
+    name.strip_suffix('=')
+        .and_then(|rest| rest.chars().last())
+        .is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// `ObjectState.new(back_type:, ivars:)`: its ivars sorted by name, kept
+/// however few.
+fn state_of(
+    steep: &mut crate::types::Steep,
+    back: TypeId,
+    mut ivars: Vec<(String, TypeId)>,
+) -> TypeId {
+    ivars.sort_by(|a, b| a.0.cmp(&b.0));
+    let names: Vec<&str> = ivars.iter().map(|(name, _)| name.as_str()).collect();
+    let mut kids = vec![back];
+    kids.extend(ivars.iter().map(|(_, value)| *value));
+    let k = steep.k.object_state;
+    steep.intern(k, &format!("0|{}", names.join(",")), &kids)
+}

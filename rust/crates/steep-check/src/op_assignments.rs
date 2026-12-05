@@ -237,7 +237,10 @@ impl Construction<'_, '_> {
         if self.is_kind(current, |k| k.nil) {
             return Some(Arm::Then);
         }
-        if self.is_kind(current, |k| k.singleton) || self.is_kind(current, |k| k.record) {
+        if self.is_kind(current, |k| k.singleton)
+            || self.is_kind(current, |k| k.object_state)
+            || self.is_kind(current, |k| k.record)
+        {
             return Some(Arm::Else);
         }
         None

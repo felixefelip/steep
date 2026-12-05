@@ -14,7 +14,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::{Body, SuperArgs};
 use crate::literal_method_registry::ITERATION;
@@ -43,19 +43,30 @@ impl Construction<'_, '_> {
         node: &Tree,
         return_type: TypeId,
         arguments: &[&Tree],
+        call: &crate::construction::CallRecord,
     ) -> Res<TypeId> {
         let steep = &self.builder.factory.steep;
-        if crate::types::state_in(steep, return_type).is_some() {
-            return Err(format!("{UNSUPPORTED} `Constructed.kept`"));
-        }
-        if steep.kind(return_type) != steep.k.name_instance {
+        let constructed = crate::types::state_in(steep, return_type);
+        let instance_type = constructed.map_or(return_type, |state| steep.kids(state)[0]);
+        if steep.kind(instance_type) != steep.k.name_instance {
             return Ok(return_type);
         }
+        let return_type = instance_type;
         let instance = steep.types.text(steep.atom(return_type)).to_string();
         let Some(chain) = self.initialize_chain(&instance) else {
             return Ok(return_type);
         };
-        let fresh = self.unshared(ctx, node)? && self.fresh_chain(ctx, &instance, &chain)?;
+        let fresh = if self.unshared(ctx, node)? {
+            let key = if self.specializations.store.is_empty() {
+                None
+            } else {
+                self.call_site_arguments(ctx, node, call)?
+                    .map(|arguments| arguments.key(&self.builder.factory.steep))
+            };
+            self.fresh_chain(ctx, &instance, &chain, key.as_deref())?
+        } else {
+            false
+        };
         let held = fresh && self.held_value(ctx, node)?;
         let mut rewritten = BTreeSet::new();
         for (_, body) in &chain {
@@ -75,11 +86,19 @@ impl Construction<'_, '_> {
             }
         }
         let plain = arguments.iter().all(|argument| plain_argument(argument));
-        let ivars = if plain {
+        let mut ivars = if plain {
             self.bound_values(ctx, &instance, &bindings, arguments, held)?
         } else {
             Vec::new()
         };
+        let records = fresh && !held && self.kept_by_its_call(ctx, node, &instance);
+        for (ivar, value) in self.constructed_kept(ctx, constructed, held, fresh, records)? {
+            match ivars.iter_mut().find(|(name, _)| *name == ivar) {
+                Some(slot) => slot.1 = value,
+                None => ivars.push((ivar, value)),
+            }
+        }
+        ivars.sort_by(|a, b| a.0.cmp(&b.0));
         if ivars.is_empty() {
             return Ok(self.exact_instance(&instance, return_type));
         }
@@ -243,9 +262,95 @@ impl Construction<'_, '_> {
         }
     }
 
+    /// `Constructed.kept`: the ivars of what a `Klass.new` recorded that
+    /// hold for the object it answers.
+    fn constructed_kept(
+        &mut self,
+        ctx: &Context,
+        state: Option<TypeId>,
+        held: bool,
+        contents: bool,
+        records: bool,
+    ) -> Res<Vec<(String, TypeId)>> {
+        let Some(state) = state else {
+            return Ok(Vec::new());
+        };
+        let state = if contents {
+            state
+        } else {
+            self.without_contents(state)
+        };
+        let steep = &self.builder.factory.steep;
+        let instance = steep
+            .types
+            .text(steep.atom(steep.kids(state)[0]))
+            .to_string();
+        let ivars = crate::types::state_ivars(steep, state);
+        if !held {
+            let settled = self.settled(ctx, state)?;
+            let steep = &self.builder.factory.steep;
+            let mut kept = crate::types::state_in(steep, settled)
+                .map(|state| crate::types::state_ivars(steep, state))
+                .unwrap_or_default();
+            if !contents {
+                return Ok(kept);
+            }
+            for (ivar, value) in ivars {
+                let steep = &self.builder.factory.steep;
+                if !(records || crate::types::contents_state(steep, value)) {
+                    continue;
+                }
+                if self
+                    .mutation_held(ctx, &instance, &ivar, value, true)?
+                    .is_some()
+                {
+                    match kept.iter_mut().find(|(name, _)| *name == ivar) {
+                        Some(slot) => slot.1 = value,
+                        None => kept.push((ivar, value)),
+                    }
+                }
+            }
+            return Ok(kept);
+        }
+        let mut kept = Vec::new();
+        for (ivar, value) in ivars {
+            let tuple =
+                self.builder.factory.steep.kind(value) == self.builder.factory.steep.k.tuple;
+            if self.fixed(value)
+                || tuple
+                || self
+                    .mutation_held(ctx, &instance, &ivar, value, true)?
+                    .is_some()
+            {
+                kept.push((ivar, value));
+            }
+        }
+        Ok(kept)
+    }
+
+    /// `Unshared.kept_by_its_call?`: the call `node` is the receiver of runs
+    /// a body of the project that does not return `self`.
+    fn kept_by_its_call(&mut self, ctx: &Context, node: &Tree, instance: &str) -> bool {
+        let Some(method) = ctx.method.clone() else {
+            return false;
+        };
+        let analyses = self.analyses(&method);
+        let Some(call) = analyses.value_uses.receiving_call(node) else {
+            return false;
+        };
+        if !matches!(call.kind, "send" | "csend") {
+            return false;
+        }
+        let Some(name) = crate::construction::sym(call.children.get(1)) else {
+            return false;
+        };
+        self.resolved_body(instance, false, &name)
+            .is_some_and(|(_, body)| !body.returns_self)
+    }
+
     /// `ObjectStates.unshared?`: nothing but the call it is the value of
     /// names `node`'s value.
-    fn unshared(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+    pub(crate) fn unshared(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
         if self.held_value(ctx, node)? {
             return Ok(true);
         }
@@ -261,7 +366,14 @@ impl Construction<'_, '_> {
         ctx: &Context,
         instance: &str,
         chain: &[Link],
+        arguments_key: Option<&str>,
     ) -> Res<bool> {
+        if let (Some(arguments_key), Some((owner, _))) = (arguments_key, chain.first()) {
+            let key = format!("{}.new", owner.trim_start_matches("::"));
+            if self.specializations.keeps_self(&key, arguments_key) {
+                return Ok(true);
+            }
+        }
         for (_, body) in chain {
             if let Some(body) = body {
                 if self.exposes_self(ctx, instance, body, &[Sym::new("initialize")])? {
