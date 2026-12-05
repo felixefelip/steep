@@ -33,7 +33,7 @@ impl Raw {
         }
     }
 
-    fn str(&self) -> Option<&str> {
+    pub fn str(&self) -> Option<&str> {
         match self {
             Raw::Str(s) => Some(s),
             _ => None,
@@ -45,7 +45,7 @@ impl Raw {
     }
 
     /// `to_s` of a class name.
-    fn to_s(&self) -> Option<String> {
+    pub fn to_s(&self) -> Option<String> {
         match self {
             Raw::Str(s) => Some(s.clone()),
             Raw::Int(i) => Some(i.to_string()),
@@ -55,7 +55,7 @@ impl Raw {
         }
     }
 
-    fn pairs(&self) -> &[(Raw, Raw)] {
+    pub fn pairs(&self) -> &[(Raw, Raw)] {
         match self {
             Raw::Hash(pairs) => pairs,
             _ => &[],

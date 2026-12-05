@@ -26,6 +26,13 @@ extern "C" {
         classish_allowed: bool,
     ) -> bool;
     fn rbs_parser_advance(parser: *mut rbs_parser_t);
+    fn rbs_parser_push_typevar_table(parser: *mut rbs_parser_t, reset: bool);
+    fn rbs_parser_insert_typevar(parser: *mut rbs_parser_t, id: rbs_constant_id_t) -> bool;
+    fn rbs_constant_pool_insert_constant(
+        pool: *mut rbs_constant_pool_t,
+        start: *const u8,
+        length: usize,
+    ) -> rbs_constant_id_t;
 }
 
 /// A type read from a fragment, and the byte range of `source` its location
@@ -150,6 +157,42 @@ pub fn parse_type(
     parser.read(node, source, types).map(Some)
 }
 
+/// `RBS::Parser.parse_type(source, variables:)`: each of `variables` read
+/// as a type variable rather than a class name.
+pub fn parse_type_with_variables(
+    source: &str,
+    variables: &[String],
+    types: &mut Types,
+) -> Result<Option<Parsed>, String> {
+    let parser = Parser::new(source);
+    if parser.at_eof() {
+        return Ok(None);
+    }
+    unsafe {
+        let raw = parser.raw();
+        rbs_parser_push_typevar_table(raw, true);
+        for name in variables {
+            let id = rbs_constant_pool_insert_constant(
+                &mut (*raw).constant_pool,
+                name.as_ptr(),
+                name.len(),
+            );
+            if !rbs_parser_insert_typevar(raw, id) {
+                return Err(format!("type variable {name}"));
+            }
+        }
+    }
+    let mut node = ptr::null_mut();
+    let ok = unsafe { rbs_parse_type(parser.raw(), &mut node, true, true, true) };
+    if let Some(error) = parser.error() {
+        return Err(error);
+    }
+    if !ok || node.is_null() {
+        return Err("syntax error".to_string());
+    }
+    parser.read(node, source, types).map(Some)
+}
+
 /// `RBS::Parser.parse_method_type(source, require_eof:)`, with no type
 /// variables.
 pub fn parse_method_type(
@@ -198,6 +241,20 @@ mod tests {
         assert!(canonical("Integer junk", true).is_err());
         assert_eq!(canonical("   ", false).unwrap(), None);
         assert!(canonical("[", false).is_err());
+    }
+
+    #[test]
+    fn reads_the_variables_it_is_given_as_type_variables() {
+        let mut types = Types::new();
+        let parsed = parse_type_with_variables("Array[T] | U", &["T".to_string()], &mut types)
+            .unwrap()
+            .unwrap();
+        let mut text = String::new();
+        types.canonical(parsed.ty, &mut text);
+        assert_eq!(
+            text,
+            "(Union  (ClassInstance Array (Variable T)) (ClassInstance U))"
+        );
     }
 
     #[test]

@@ -1,0 +1,88 @@
+---
+version: 1
+methods:
+  Box#get:
+    "(:a)": T
+    "(:b)": "Unknown["
+    "(:c)": "Box[Integer]"
+    "(:d)":
+      class: "::Box[::Integer]"
+      ivars:
+        "@item": "1"
+    "(:e)":
+      class: "::Box[::Integer]"
+      ivars: {}
+    "(:f)":
+      class: "singleton(::Box)"
+      ivars: {}
+    "(:g)":
+      class: "::Box[::Integer]"
+      ivars:
+        "@item": "Unknown["
+    "(:h)":
+      class: "::Hash[::Symbol, ::Integer]"
+      ivars: {}
+      contents:
+        record:
+          ":a": "1"
+    "(:i)":
+      record:
+        ":a": "1"
+        "?:b": "::String"
+        '"s"': "nil"
+    "(:j)":
+      record:
+        "singleton(::Box)": "1"
+    "(:k)":
+      record:
+        "::Integer": "1"
+    "(:l)":
+      anonymous_class: "Box"
+    "(:m)": ["1", ":x", "Box[T]"]
+    "(:n)": ["1", "Unknown["]
+    "(:o)":
+      proc: "^(::Integer) -> ::Integer"
+      block: "{ |x| x + 1 }"
+    "(:p)":
+      proc: "::Integer"
+      block: "{ |x| x }"
+    "(:q)": 1
+  Box.make:
+    "()": "Box[T]"
+declarations:
+  Box#get: "::Integer | nil"
+  Box.make: "Unknown["
+selves:
+  Box#get: ["singleton(::Box)", "::Box[::Integer]"]
+  Box.make: ["Unknown["]
+receivers:
+  "lib/box.rb:1:0": ["::Box[::Integer]", "::Box[::String]"]
+  "/abs/site.rb:3:2": ["Unknown["]
+exits:
+  Box#get:
+    "(:a)":
+      ivars:
+        "@item": "1"
+      classes:
+        "::Registry":
+          "@entries": "{ a: 1 }"
+      params:
+        "0": "{ a: 1 }"
+        "rest": "nil"
+      keeps_self: true
+      name_error: raises
+    "(:b)":
+      ivars:
+        "@item": "Unknown["
+    "(:c)": "not an exit"
+    "(:d)":
+      name_error: elsewhere
+loaded:
+  "::Registry":
+    "@entries": "{ a: 1 }"
+  "Box":
+    "@item": "Unknown["
+entering:
+  lib/box.rb:
+    "::Registry":
+      "@entries": "nil"

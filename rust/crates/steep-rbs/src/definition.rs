@@ -1064,6 +1064,16 @@ impl Entries {
         self.classes.contains_key(name)
     }
 
+    /// The names of the type parameters a class or module declares, as
+    /// `module_class_entry(name).type_params` answers them: none for an
+    /// alias or a name the environment does not declare.
+    pub fn class_type_param_names(&self, name: &str) -> Vec<Symbol> {
+        self.classes
+            .get(name)
+            .map(|entry| entry.params.iter().map(|param| param.name).collect())
+            .unwrap_or_default()
+    }
+
     /// Each class, in declaration order, with the superclass each of its
     /// declarations names (`None` for one naming none).
     pub fn class_supers(&self) -> Vec<(Name, Vec<Option<Name>>)> {

@@ -1,0 +1,532 @@
+//! `Steep::Specializations::Store`: the per-argument-tuple facts the
+//! `sig/generated/.steep_specializations.yml` sidecar records (returns,
+//! declarations, `self`s, receiver types, exits, the class states the load
+//! leaves and each file starts with) and the bodies harvested blocks define,
+//! as `Specializations.load` reads them. Types are kept as written; `parse`
+//! reads one the way `Store#parse` does, where it is asked for.
+
+use std::collections::HashMap;
+
+use steep_rbs::definition::Res;
+use steep_types::TypeId;
+
+use crate::construction::UNSUPPORTED;
+use crate::factory::Factory;
+use crate::postconditions::Raw;
+
+/// `DEFAULT_SIDECAR_PATH`.
+pub const SIDECAR_PATH: &str = "sig/generated/.steep_specializations.yml";
+
+/// `HarvestedMethods::DEFAULT_OUTPUT_PATH`.
+pub const HARVESTED_PATH: &str = "sig/generated/.steep_defined_methods.yml";
+
+const SCHEMA_VERSION: i64 = 1;
+
+const NAME_ERROR_OUTCOMES: &[&str] = &["resolves", "raises"];
+
+/// Entries in the order the sidecar writes them, with an index by key.
+#[derive(Clone, Debug)]
+pub struct Ordered<V> {
+    pub entries: Vec<(String, V)>,
+    index: HashMap<String, usize>,
+}
+
+impl<V> Default for Ordered<V> {
+    fn default() -> Self {
+        Ordered {
+            entries: Vec::new(),
+            index: HashMap::new(),
+        }
+    }
+}
+
+impl<V> Ordered<V> {
+    fn push(&mut self, key: String, value: V) {
+        match self.index.get(&key) {
+            Some(&at) => self.entries[at].1 = value,
+            None => {
+                self.index.insert(key.clone(), self.entries.len());
+                self.entries.push((key, value));
+            }
+        }
+    }
+
+    pub fn get(&self, key: &str) -> Option<&V> {
+        self.index.get(key).map(|&at| &self.entries[at].1)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+/// `Specializations::Store`, as a sidecar holds it.
+#[derive(Clone, Debug, Default)]
+pub struct Store {
+    pub methods: Ordered<Ordered<Raw>>,
+    pub declarations: Ordered<String>,
+    pub selves: Ordered<Vec<String>>,
+    /// By site, made absolute against the project dir.
+    pub receivers: Ordered<Vec<String>>,
+    pub exits: Ordered<Ordered<Raw>>,
+    /// `persisted["loaded"]` and `persisted["entering"]`, as written.
+    pub loaded: Option<Raw>,
+    pub entering: Option<Raw>,
+    /// `HarvestedMethods.bodies`: the methods each block defines, by site.
+    pub bodies: Ordered<Vec<String>>,
+}
+
+/// Each class's ivars, as a sidecar records class states.
+pub type ClassStates = Vec<(String, Vec<(String, Value)>)>;
+
+/// `ObjectStates::Exit`, as `parse_exit` reads one.
+#[derive(Clone, Debug)]
+pub struct Exit {
+    pub ivars: Vec<(String, Value)>,
+    pub classes: ClassStates,
+    pub params: Vec<(String, Value)>,
+    pub keeps_self: bool,
+    pub name_error: Option<String>,
+}
+
+/// A type a sidecar holds: one the port has, or one it has no form for
+/// (a `ClosedProc`, a class as a record key).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Value {
+    Type(TypeId),
+    Unrepresentable,
+}
+
+fn expand_path(site: &str, base_dir: &str) -> String {
+    if site.starts_with('/') {
+        site.to_string()
+    } else {
+        format!("{}/{site}", base_dir.trim_end_matches('/'))
+    }
+}
+
+fn strings(raw: &Raw) -> Option<Vec<String>> {
+    match raw {
+        Raw::Array(items) => items
+            .iter()
+            .map(|item| item.str().map(str::to_string))
+            .collect(),
+        _ => None,
+    }
+}
+
+impl Store {
+    /// `Store.from_hash` of the sidecar, with `HarvestedMethods.bodies` of
+    /// the harvested methods file.
+    pub fn from_raw(sidecar: Option<&Raw>, harvested: Option<&Raw>, base_dir: &str) -> Store {
+        let mut store = Store {
+            bodies: bodies(harvested, base_dir),
+            ..Store::default()
+        };
+        let Some(raw) = sidecar else { return store };
+        if let Raw::Int(version) = raw.get("version") {
+            if *version != SCHEMA_VERSION {
+                return Store::default();
+            }
+        }
+        for (key, entries) in raw.get("methods").pairs() {
+            let (Some(key), Raw::Hash(entries)) = (key.str(), entries) else {
+                continue;
+            };
+            let mut kept = Ordered::default();
+            for (argument_key, ty) in entries {
+                if let (Some(argument_key), Raw::Str(_) | Raw::Hash(_) | Raw::Array(_)) =
+                    (argument_key.str(), ty)
+                {
+                    kept.push(argument_key.to_string(), ty.clone());
+                }
+            }
+            store.methods.push(key.to_string(), kept);
+        }
+        for (key, ty) in raw.get("declarations").pairs() {
+            if let (Some(key), Some(ty)) = (key.str(), ty.str()) {
+                store.declarations.push(key.to_string(), ty.to_string());
+            }
+        }
+        for (key, types) in raw.get("selves").pairs() {
+            if let (Some(key), Some(types)) = (key.str(), strings(types)) {
+                store.selves.push(key.to_string(), types);
+            }
+        }
+        for (site, types) in raw.get("receivers").pairs() {
+            if let (Some(site), Some(types)) = (site.str(), strings(types)) {
+                store.receivers.push(expand_path(site, base_dir), types);
+            }
+        }
+        for (key, entries) in raw.get("exits").pairs() {
+            let (Some(key), Raw::Hash(entries)) = (key.str(), entries) else {
+                continue;
+            };
+            let mut kept = Ordered::default();
+            for (argument_key, exit) in entries {
+                if let Some(argument_key) = argument_key.str() {
+                    kept.push(argument_key.to_string(), exit.clone());
+                }
+            }
+            store.exits.push(key.to_string(), kept);
+        }
+        store.loaded = Some(raw.get("loaded").clone()).filter(|r| matches!(r, Raw::Hash(_)));
+        store.entering = Some(raw.get("entering").clone()).filter(|r| matches!(r, Raw::Hash(_)));
+        store
+    }
+
+    /// `Store#empty?`.
+    pub fn is_empty(&self) -> bool {
+        self.methods.is_empty()
+            && self.exits.is_empty()
+            && self.declarations.is_empty()
+            && self.selves.is_empty()
+    }
+}
+
+/// `HarvestedMethods.bodies`: each method a harvested block defines, by
+/// the block's site, sorted.
+fn bodies(harvested: Option<&Raw>, base_dir: &str) -> Ordered<Vec<String>> {
+    let mut bodies: Ordered<Vec<String>> = Ordered::default();
+    let Some(harvested) = harvested else {
+        return bodies;
+    };
+    for (key, signature) in harvested.get("methods").pairs() {
+        let (Some(key), Some(block)) = (key.str(), signature.get("block").str()) else {
+            continue;
+        };
+        let site = expand_path(block, base_dir);
+        let mut keys = bodies.get(&site).cloned().unwrap_or_default();
+        keys.push(key.to_string());
+        bodies.push(site, keys);
+    }
+    for (_, keys) in bodies.entries.iter_mut() {
+        keys.sort();
+    }
+    bodies
+}
+
+/// `Specializations.method_key_parts`: the owner, and whether the method
+/// is a singleton one.
+fn method_key_parts(key: &str) -> (&str, bool) {
+    match key.rfind(['.', '#']) {
+        Some(at) => (&key[..at], &key[at..at + 1] == "."),
+        None => ("", false),
+    }
+}
+
+/// `Store#parse` and what it reads through, on a factory.
+pub struct Parser<'f, 'a> {
+    pub factory: &'f mut Factory<'a>,
+}
+
+impl Parser<'_, '_> {
+    /// `owner_type_params`: the type parameters of the class an instance
+    /// method `key` is defined in.
+    fn owner_type_params(&mut self, key: &str) -> Vec<String> {
+        let (owner, singleton) = method_key_parts(key);
+        if singleton {
+            return Vec::new();
+        }
+        let name = format!("::{owner}");
+        let symbols = self.factory.builder.env().class_type_param_names(&name);
+        let types = self.factory.builder.types_mut();
+        symbols
+            .into_iter()
+            .map(|symbol| types.text(symbol).to_string())
+            .collect()
+    }
+
+    /// `Store#parse`: `None` where the entry does not parse.
+    pub fn parse(&mut self, key: &str, raw: &Raw) -> Res<Option<Value>> {
+        match raw {
+            Raw::Hash(_) => self.parse_state(key, raw),
+            Raw::Array(items) => {
+                let mut types = Vec::new();
+                let mut unrepresentable = false;
+                for item in items {
+                    match self.parse(key, item)? {
+                        Some(Value::Type(ty)) => types.push(ty),
+                        Some(Value::Unrepresentable) => unrepresentable = true,
+                        None => return Ok(None),
+                    }
+                }
+                if unrepresentable {
+                    return Ok(Some(Value::Unrepresentable));
+                }
+                let k = self.factory.steep.k.tuple;
+                Ok(Some(Value::Type(self.factory.steep.intern(k, "", &types))))
+            }
+            Raw::Str(text) => Ok(self.parse_text(key, text).map(Value::Type)),
+            _ => Ok(None),
+        }
+    }
+
+    fn parse_text(&mut self, key: &str, text: &str) -> Option<TypeId> {
+        let variables = self.owner_type_params(key);
+        let types = self.factory.builder.types_mut();
+        let parsed =
+            steep_rbs::fragment::parse_type_with_variables(text, &variables, types).ok()??;
+        let ty = self.factory.ty(parsed.ty);
+        Some(absolute_names(&mut self.factory.steep, ty))
+    }
+
+    fn parse_state(&mut self, key: &str, raw: &Raw) -> Res<Option<Value>> {
+        let has = |name: &str| raw.pairs().iter().any(|(k, _)| k.str() == Some(name));
+        if has("proc") {
+            return self.parse_closed_proc(key, raw);
+        }
+        if has("record") {
+            return self.parse_record(key, raw.get("record"));
+        }
+        if let Some(name) = raw.get("anonymous_class").str() {
+            let name = if name.starts_with("::") {
+                name.to_string()
+            } else {
+                format!("::{name}")
+            };
+            let k = self.factory.steep.k.anonymous_class;
+            return Ok(Some(Value::Type(self.factory.steep.intern(k, &name, &[]))));
+        }
+        let back = self.parse(key, raw.get("class"))?;
+        let mut ivars = Vec::new();
+        let mut missing = false;
+        let mut unrepresentable = false;
+        for (name, value) in raw.get("ivars").pairs() {
+            let Some(name) = name.str() else { continue };
+            match self.parse(key, value)? {
+                Some(Value::Type(ty)) => ivars.push((name.to_string(), ty)),
+                Some(Value::Unrepresentable) => unrepresentable = true,
+                None => missing = true,
+            }
+        }
+        let back = match back {
+            Some(Value::Type(back))
+                if self.factory.steep.kind(back) == self.factory.steep.k.name_instance =>
+            {
+                back
+            }
+            Some(Value::Unrepresentable) => return Ok(Some(Value::Unrepresentable)),
+            _ => return Ok(None),
+        };
+        if missing {
+            return Ok(None);
+        }
+        let contents = match raw.get("contents") {
+            Raw::Nil => None,
+            contents => match self.parse(key, contents)? {
+                Some(Value::Type(ty))
+                    if self.factory.steep.kind(ty) == self.factory.steep.k.record =>
+                {
+                    Some(ty)
+                }
+                Some(Value::Unrepresentable) => {
+                    unrepresentable = true;
+                    None
+                }
+                _ => None,
+            },
+        };
+        if unrepresentable {
+            return Ok(Some(Value::Unrepresentable));
+        }
+        Ok(Some(Value::Type(object_state(
+            &mut self.factory.steep,
+            back,
+            contents,
+            ivars,
+        ))))
+    }
+
+    /// `parse_closed_proc`: a proc and what each outer local its block
+    /// reads held. The port carries no closed block yet
+    /// (`ObjectStates::Yields`), so one whose proc and captures parse is a
+    /// type it has no form for; whether its block reads back as a closed
+    /// one is not checked.
+    fn parse_closed_proc(&mut self, key: &str, raw: &Raw) -> Res<Option<Value>> {
+        match self.parse(key, raw.get("proc"))? {
+            Some(Value::Type(proc))
+                if self.factory.steep.kind(proc) == self.factory.steep.k.proc => {}
+            Some(Value::Unrepresentable) => {}
+            _ => return Ok(None),
+        }
+        if self.values(key, raw.get("captures"))?.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(Value::Unrepresentable))
+    }
+
+    fn parse_record(&mut self, key: &str, raw: &Raw) -> Res<Option<Value>> {
+        let Raw::Hash(pairs) = raw else {
+            return Ok(None);
+        };
+        let mut fields = Vec::new();
+        let mut unrepresentable = false;
+        for (written, value) in pairs {
+            let Some(written) = written.str() else {
+                return Ok(None);
+            };
+            let types = self.factory.builder.types_mut();
+            let Ok(Some(parsed)) =
+                steep_rbs::fragment::parse_type(written.trim_start_matches('?'), false, types)
+            else {
+                return Ok(None);
+            };
+            let literal = self.factory.ty(parsed.ty);
+            let steep = &self.factory.steep;
+            let atom = if steep.kind(literal) == steep.k.literal {
+                Some(steep.types.text(steep.atom(literal)).to_string())
+            } else if steep.kind(literal) == steep.k.singleton {
+                unrepresentable = true;
+                None
+            } else {
+                return Ok(None);
+            };
+            match self.parse(key, value)? {
+                Some(Value::Type(ty)) => {
+                    if let Some(atom) = atom {
+                        let kind = if written.starts_with('?') {
+                            self.factory.steep.k.optional_field
+                        } else {
+                            self.factory.steep.k.field
+                        };
+                        fields.push(self.factory.steep.intern(kind, &atom, &[ty]));
+                    }
+                }
+                Some(Value::Unrepresentable) => unrepresentable = true,
+                None => return Ok(None),
+            }
+        }
+        if unrepresentable {
+            return Ok(Some(Value::Unrepresentable));
+        }
+        let k = self.factory.steep.k.record;
+        Ok(Some(Value::Type(self.factory.steep.intern(k, "", &fields))))
+    }
+
+    /// `Store#parse_exit`.
+    pub fn parse_exit(&mut self, key: &str, raw: &Raw) -> Res<Option<Exit>> {
+        let Some(ivars) = self.values(key, raw.get("ivars"))? else {
+            return Ok(None);
+        };
+        let mut classes = Vec::new();
+        for (name, written) in raw.get("classes").pairs() {
+            let Some(name) = name.to_s() else {
+                return Ok(None);
+            };
+            let Some(values) = self.values(key, written)? else {
+                return Ok(None);
+            };
+            classes.push((name, values));
+        }
+        let Some(params) = self.values(key, raw.get("params"))? else {
+            return Ok(None);
+        };
+        let name_error = raw
+            .get("name_error")
+            .str()
+            .filter(|outcome| NAME_ERROR_OUTCOMES.contains(outcome))
+            .map(str::to_string);
+        Ok(Some(Exit {
+            ivars,
+            classes,
+            params,
+            keeps_self: matches!(raw.get("keeps_self"), Raw::Bool(true)),
+            name_error,
+        }))
+    }
+
+    fn values(&mut self, key: &str, written: &Raw) -> Res<Option<Vec<(String, Value)>>> {
+        let mut values = Vec::new();
+        for (name, value) in written.pairs() {
+            let Some(name) = name.to_s() else {
+                return Ok(None);
+            };
+            match self.parse(key, value)? {
+                Some(value) => values.push((name, value)),
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(values))
+    }
+
+    /// `persisted_classes`: each class's ivars, a class whose ivars do not
+    /// all parse left out.
+    pub fn persisted_classes(&mut self, raw: Option<&Raw>) -> Res<ClassStates> {
+        let mut classes = Vec::new();
+        for (name, ivars) in raw.map_or(&[][..], Raw::pairs) {
+            let (Some(name), Raw::Hash(_)) = (name.to_s(), ivars) else {
+                continue;
+            };
+            let relative = name.trim_start_matches("::");
+            let key = format!("{relative}.__state__");
+            if let Some(values) = self.values(&key, ivars)? {
+                let name = if name.starts_with("::") {
+                    name
+                } else {
+                    format!("::{name}")
+                };
+                classes.push((name, values));
+            }
+        }
+        Ok(classes)
+    }
+
+    /// `Store#receiver_type`: the union of what each call naming the reader
+    /// at `site` was given.
+    pub fn receiver_type(&mut self, site: &str, raws: &[String]) -> Res<Option<Value>> {
+        let mut types = Vec::new();
+        let mut unrepresentable = false;
+        for raw in raws {
+            match self.parse(site, &Raw::Str(raw.clone()))? {
+                Some(Value::Type(ty)) => types.push(ty),
+                Some(Value::Unrepresentable) => unrepresentable = true,
+                None => return Ok(None),
+            }
+        }
+        if unrepresentable {
+            return Ok(Some(Value::Unrepresentable));
+        }
+        Ok(Some(Value::Type(self.factory.steep.union(&types))))
+    }
+}
+
+/// `ObjectState.new(back_type:, ivars:, contents:)`, a state even with
+/// nothing in it.
+fn object_state(
+    steep: &mut crate::types::Steep,
+    back: TypeId,
+    contents: Option<TypeId>,
+    mut ivars: Vec<(String, TypeId)>,
+) -> TypeId {
+    ivars.sort_by(|a, b| a.0.cmp(&b.0));
+    let names: Vec<&str> = ivars.iter().map(|(name, _)| name.as_str()).collect();
+    let mut kids = vec![back];
+    kids.extend(contents);
+    kids.extend(ivars.iter().map(|(_, value)| *value));
+    let flag = u8::from(contents.is_some());
+    let k = steep.k.object_state;
+    steep.intern(k, &format!("{flag}|{}", names.join(",")), &kids)
+}
+
+/// `map_type_name { |name| name.absolute! }`.
+fn absolute_names(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
+    let kind = steep.kind(ty);
+    let kids: Vec<TypeId> = steep.kids(ty).to_vec();
+    let moved: Vec<TypeId> = kids.iter().map(|&kid| absolute_names(steep, kid)).collect();
+    let k = steep.k;
+    let named = [k.name_instance, k.singleton, k.interface, k.alias].contains(&kind);
+    let atom = steep.types.text(steep.atom(ty)).to_string();
+    if named && !atom.starts_with("::") {
+        return steep.intern(kind, &format!("::{atom}"), &moved);
+    }
+    if moved == kids {
+        return ty;
+    }
+    steep.intern(kind, &atom, &moved)
+}
+
+/// The error a reader raises for a type the port has no form for.
+pub fn unrepresentable() -> String {
+    format!("{UNSUPPORTED} a specialization type the port has no form for")
+}

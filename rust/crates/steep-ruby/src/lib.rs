@@ -308,6 +308,40 @@ impl RubyFolder {
         Ok((paths, Store::load(&files, &mut parse)))
     }
 
+    /// `YAML.safe_load(path, aliases: true)`, as a `Raw`: `None` where the
+    /// file is missing or does not parse.
+    pub fn yaml_file(&self, path: &Path) -> Result<Option<Raw>, String> {
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let ruby = Ruby::get().map_err(|e| e.to_string())?;
+        let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
+        let text: String = module
+            .funcall("yaml", (path.to_string_lossy().to_string(),))
+            .map_err(|e| e.to_string())?;
+        if text == "x" {
+            return Ok(None);
+        }
+        let mut tokens = text.split(' ').filter(|t| !t.is_empty());
+        Ok(decode_yaml(&mut tokens))
+    }
+
+    /// `Specializations.load(base_dir)`: the sidecar and the harvested
+    /// bodies.
+    pub fn specializations(
+        &self,
+        base_dir: &Path,
+    ) -> Result<steep_check::specializations::Store, String> {
+        let sidecar = self.yaml_file(&base_dir.join(steep_check::specializations::SIDECAR_PATH))?;
+        let harvested =
+            self.yaml_file(&base_dir.join(steep_check::specializations::HARVESTED_PATH))?;
+        Ok(steep_check::specializations::Store::from_raw(
+            sidecar.as_ref(),
+            harvested.as_ref(),
+            &base_dir.to_string_lossy(),
+        ))
+    }
+
     /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.
     pub fn repository_lib() -> String {
         format!("{}/../../../lib", env!("CARGO_MANIFEST_DIR"))
