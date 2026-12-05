@@ -3,8 +3,10 @@
 //! (`LiteralIntrinsics.fold_values`), and so does the port (#818).
 
 use magnus::{embed::Cleanup, prelude::*, RModule, Ruby};
+use std::path::{Path, PathBuf};
 use steep_check::literal::{Folder, Value};
 use steep_check::literal_method_registry::Tables;
+use steep_check::postconditions::{Parsed, Raw, Store, SIDECAR_NAME};
 
 /// Encodes values for the bridge, one space-separated token each: `i<n>`,
 /// `s<hex>`, `y<hex>`, `t`, `f`, `n`, `a<count>` followed by its elements,
@@ -73,6 +75,33 @@ module SteepRustFold
     end
     Steep::ReflectionIntrinsics.dispatched_names.sort.each { out << "D #{_1}" }
     out.join("\n")
+  end
+
+  # A sidecar as `YAML.safe_load` reads it, as `decode_yaml` reads it back;
+  # "x" where Psych refuses it.
+  def yaml(path)
+    out = []
+    yaml_encode(YAML.safe_load(File.read(path), aliases: true), out)
+    out.join(" ")
+  rescue Psych::Exception, LoadError
+    "x"
+  end
+
+  def yaml_encode(value, out)
+    case value
+    when Hash
+      out << "h#{value.size}"
+      value.each { |k, v| yaml_encode(k, out); yaml_encode(v, out) }
+    when Array
+      out << "a#{value.size}"
+      value.each { yaml_encode(_1, out) }
+    when String then out << "s#{value.b.unpack1("H*")}"
+    when Integer then out << "i#{value}"
+    when true then out << "t"
+    when false then out << "f"
+    when nil then out << "n"
+    else out << "o#{value.to_s.b.unpack1("H*")}"
+    end
   end
 
   def self_independent(key)
@@ -163,6 +192,57 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
     })
 }
 
+/// `Dir.glob("**/.steep_postconditions.yml")` below `dir`: no hidden
+/// directory, and no symlinked one followed.
+fn sidecars(dir: &Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() && !name.to_string_lossy().starts_with('.') {
+            sidecars(&path, found);
+        } else if !kind.is_dir() && name == SIDECAR_NAME {
+            found.push(path);
+        }
+    }
+}
+
+fn decode_yaml<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Raw> {
+    let token = tokens.next()?;
+    let (tag, rest) = token.split_at(1);
+    Some(match tag {
+        "h" => {
+            let size: usize = rest.parse().ok()?;
+            let mut pairs = Vec::with_capacity(size);
+            for _ in 0..size {
+                let key = decode_yaml(tokens)?;
+                pairs.push((key, decode_yaml(tokens)?));
+            }
+            Raw::Hash(pairs)
+        }
+        "a" => {
+            let size: usize = rest.parse().ok()?;
+            Raw::Array(
+                (0..size)
+                    .map(|_| decode_yaml(tokens))
+                    .collect::<Option<_>>()?,
+            )
+        }
+        "s" => Raw::Str(String::from_utf8(unhex(rest)?).ok()?),
+        "i" => Raw::Int(rest.parse().ok()?),
+        "t" => Raw::Bool(true),
+        "f" => Raw::Bool(false),
+        "n" => Raw::Nil,
+        "o" => Raw::Other(String::from_utf8(unhex(rest)?).ok()?),
+        _ => return None,
+    })
+}
+
 /// A Ruby embedded in this process, with the fork's `steep` loaded through
 /// the bundle of the directory it runs in.
 pub struct RubyFolder {
@@ -193,6 +273,39 @@ impl RubyFolder {
         let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
         let text: String = module.funcall("tables", ()).map_err(|e| e.to_string())?;
         Ok(Tables::read(&text))
+    }
+
+    /// `Postconditions.load(base_dir)`: every `sig/**/.steep_postconditions.yml`
+    /// under `base_dir`, read by Psych in the order of their sorted paths.
+    pub fn postconditions(&self, base_dir: &Path) -> Result<(Vec<PathBuf>, Store), String> {
+        let ruby = Ruby::get().map_err(|e| e.to_string())?;
+        let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
+        let mut paths = Vec::new();
+        sidecars(&base_dir.join("sig"), &mut paths);
+        paths.sort_by(|a, b| {
+            a.as_os_str()
+                .as_encoded_bytes()
+                .cmp(b.as_os_str().as_encoded_bytes())
+        });
+        let mut files = Vec::new();
+        for path in &paths {
+            let text: String = module
+                .funcall("yaml", (path.to_string_lossy().to_string(),))
+                .map_err(|e| e.to_string())?;
+            if text == "x" {
+                continue;
+            }
+            let mut tokens = text.split(' ').filter(|t| !t.is_empty());
+            files.push(decode_yaml(&mut tokens).ok_or("a sidecar's YAML")?);
+        }
+        let mut types = steep_types::Types::new();
+        let mut parse = |text: &str| match steep_rbs::fragment::parse_type(text, false, &mut types)
+        {
+            Ok(Some(_)) => Parsed::Type,
+            Ok(None) => Parsed::Empty,
+            Err(_) => Parsed::Error,
+        };
+        Ok((paths, Store::load(&files, &mut parse)))
     }
 
     /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.

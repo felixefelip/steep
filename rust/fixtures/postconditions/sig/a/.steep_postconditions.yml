@@ -1,0 +1,59 @@
+---
+postconditions:
+  - class: "::Order"
+    method: shipped?
+    when_true:
+      self: Order & Order::Shipped
+      via_receiver:
+        - { through: "Host#order", as: "Host & Host::Ready" }
+        - { through: "no_hash", as: "Host" }
+        - { through: "Host#x", as: "" }
+      drops: [Order::Draft, "", 3]
+    when_false:
+      self: ""
+  - class: Order
+    method: shipped?
+    when_true: { self: Order }
+  - class: Order
+    method: save
+    effects:
+      may_write: ["@errors", "@errors", "plain", 4]
+      returns_ivar: "@saved"
+      runs_block: once
+    unconditional:
+      ivars: { "@errors": "Array[String]", "plain": "X", "@empty": "" }
+      returns: { establishes: [post, "", user] }
+      establishes_consts: { name: "::String", "@bad": "X", empty: "" }
+      params: { 0: { value: ":published", "": "X" }, -1: { a: "B" }, x: { a: "B" }, 2: {} }
+    conditional_returns:
+      current_user: { gate_ivar: "@halted", type: "::User" }
+      broken: { gate_ivar: "@halted", type: "Array[" }
+      empty: { gate_ivar: "@halted", type: "" }
+      nogate: { gate_ivar: "halted", type: "::User" }
+    conditional_const_returns:
+      Current.user: { gate_ivar: "@performed", type: "::User?" }
+  - class: Order
+    method: nothing
+    effects: { runs_block: twice }
+  - { class: Order }
+  - not a hash
+  - class: 12
+    method: count
+    effects: { may_write: ["@n"] }
+method_entry_facts:
+  - class: Order
+    method: show
+    self_methods: { user: "::User", bad: "Array[", empty: "", num: 3 }
+    consts: { "Order::LIMIT": "Integer" }
+  - class: Order
+    method: show
+    ivars: { "@x": "::String" }
+  - class: Order
+    method: blank
+    self_methods: { bad: "[" }
+argument_entry_facts:
+  - { class: Order, method: show, param: which, pattern: ":name", consts: { "Order.name": "::String" } }
+  - { class: Order, method: show, param: which, pattern: ":id", ivars: { "@id": "Integer" } }
+  - { class: Order, method: show, param: which, pattern: ":none" }
+unreached_definitions: ["Order#gone", 5, "Order.gone"]
+conditional_definitions: ["Order#maybe"]

@@ -568,6 +568,8 @@ pub struct Construction<'c, 'a> {
     /// The project's `ConstructorBindingRegistry`.
     pub bindings: &'c RefCell<crate::constructor_bindings::registry::ConstructorBindingRegistry>,
     pub descendants: &'c crate::reflection::DescendantIndex,
+    /// The project's `Postconditions::Store`.
+    pub postconditions: &'c crate::postconditions::Store,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,
