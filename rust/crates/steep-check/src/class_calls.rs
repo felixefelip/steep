@@ -468,6 +468,7 @@ impl Construction<'_, '_> {
         let typing = self.typing;
         let underscore_casts = self.underscore_casts;
         let postconditions = self.postconditions;
+        let specializations = self.specializations;
         let builder = RefCell::new(&mut *self.builder);
         let failed: RefCell<Option<String>> = RefCell::new(None);
         let reaching = |usage: &Use, owners: &Owners| {
@@ -479,6 +480,7 @@ impl Construction<'_, '_> {
                         &mut builder,
                         typing,
                         postconditions,
+                        specializations,
                         underscore_casts,
                         ctx,
                         usage,

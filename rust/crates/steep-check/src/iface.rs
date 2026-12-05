@@ -168,7 +168,11 @@ impl Steep {
     }
 
     pub fn read_proc(&self, id: TypeId) -> ProcType {
-        let atom = self.types.text(self.atom(id)).to_string();
+        let text = self.types.text(self.atom(id));
+        let atom = text
+            .split_once('|')
+            .map_or(text, |(flags, _)| flags)
+            .to_string();
         let kids = self.kids(id).to_vec();
         let mut rest = kids[1..].iter();
         let block = atom
@@ -916,7 +920,7 @@ impl Steep {
             self.kids(id).to_vec()
         } else if kind == k.record {
             self.kids(id).iter().map(|&f| self.kids(f)[0]).collect()
-        } else if kind == k.proc {
+        } else if kind == k.proc || kind == k.closed_proc {
             let mut children = Vec::new();
             for &kid in self.kids(id) {
                 let kid_kind = self.kind(kid);

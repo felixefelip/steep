@@ -46,8 +46,9 @@ module SteepCanon
     when T::RegexpLiteral then ["RegexpLiteral", "#{type.value.options}:#{Canon.escape(type.value.source)}", []]
     when T::Union, T::Intersection, T::Tuple then [type.class.name.split("::").last, "", type.types]
     when T::Record
-      fields = type.elements.map { |key, value| Node.new(type.required?(key) ? "Field" : "OptionalField", Canon.value(key), [value]) }
+      fields = type.elements.map { |key, value| Node.new(type.required?(key) ? "Field" : "OptionalField", key.is_a?(RBS::TypeName) ? "c:#{key}" : Canon.value(key), [value]) }
       ["Record", "", fields]
+    when T::ClosedProc then ["ClosedProc", "#{flag(type.block)}#{flag(type.self_type)}|#{type.digest}", [type.type, *type.block, *type.self_type]]
     when T::Proc then ["Proc", "#{flag(type.block)}#{flag(type.self_type)}", [type.type, *type.block, *type.self_type]]
     when I::Function
       next_kids = type.params ? [params(type.params), type.return_type] : [type.return_type]

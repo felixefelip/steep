@@ -75,6 +75,9 @@ fn write(steep: &Steep, ty: TypeId, out: &mut String) {
         method_object(atom, out);
     } else if kind == k.proc {
         proc(steep, atom, kids, out);
+    } else if kind == k.closed_proc {
+        let digest = atom.split_once('|').map_or("", |(_, digest)| digest);
+        out.push_str(&format!("proc(&{{{digest}}})"));
     } else if kind == k.block {
         block(steep, atom, kids, out);
     } else if kind == k.function {
@@ -125,6 +128,7 @@ fn record(steep: &Steep, fields: &[TypeId], out: &mut String) {
             let (sort, text) = match atom.split_once(':') {
                 Some(("y", name)) => (unescape(name), symbol_inspect(&unescape(name))),
                 Some(("s", text)) => (unescape(text), string_inspect(&unescape(text))),
+                Some(("c", name)) => (name.as_bytes().to_vec(), format!("singleton({name})")),
                 Some((_, value)) => (value.as_bytes().to_vec(), value.to_string()),
                 None => (atom.as_bytes().to_vec(), atom.to_string()),
             };

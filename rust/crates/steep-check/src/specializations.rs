@@ -338,22 +338,37 @@ impl Parser<'_, '_> {
         ))))
     }
 
-    /// `parse_closed_proc`: a proc and what each outer local its block
-    /// reads held. The port carries no closed block yet
-    /// (`ObjectStates::Yields`), so one whose proc and captures parse is a
-    /// type it has no form for; whether its block reads back as a closed
-    /// one is not checked.
+    /// `parse_closed_proc`: a proc, the closed block it was made from and
+    /// what each outer local the block reads held. Whether the block reads
+    /// back as a closed one (`Yields.parsed_block`) is not checked: the
+    /// sidecar only ever writes one that did.
     fn parse_closed_proc(&mut self, key: &str, raw: &Raw) -> Res<Option<Value>> {
-        match self.parse(key, raw.get("proc"))? {
+        let proc = match self.parse(key, raw.get("proc"))? {
             Some(Value::Type(proc))
-                if self.factory.steep.kind(proc) == self.factory.steep.k.proc => {}
-            Some(Value::Unrepresentable) => {}
+                if self.factory.steep.kind(proc) == self.factory.steep.k.proc =>
+            {
+                proc
+            }
+            Some(Value::Unrepresentable) => return Ok(Some(Value::Unrepresentable)),
             _ => return Ok(None),
-        }
-        if self.values(key, raw.get("captures"))?.is_none() {
+        };
+        let Some(captures) = self.values(key, raw.get("captures"))? else {
             return Ok(None);
+        };
+        let mut types = Vec::new();
+        for (name, value) in captures {
+            match value {
+                Value::Type(ty) => types.push((name.trim_start_matches(':').to_string(), ty)),
+                Value::Unrepresentable => return Ok(Some(Value::Unrepresentable)),
+            }
         }
-        Ok(Some(Value::Unrepresentable))
+        let Some(source) = raw.get("block").str() else {
+            return Ok(None);
+        };
+        let source = source.to_string();
+        Ok(Some(Value::Type(
+            self.factory.steep.closed_proc(proc, &source, types),
+        )))
     }
 
     fn parse_record(&mut self, key: &str, raw: &Raw) -> Res<Option<Value>> {
@@ -377,8 +392,8 @@ impl Parser<'_, '_> {
             let atom = if steep.kind(literal) == steep.k.literal {
                 Some(steep.types.text(steep.atom(literal)).to_string())
             } else if steep.kind(literal) == steep.k.singleton {
-                unrepresentable = true;
-                None
+                let name = steep.types.text(steep.atom(literal));
+                Some(format!("c:::{}", name.trim_start_matches("::")))
             } else {
                 return Ok(None);
             };
@@ -529,4 +544,70 @@ fn absolute_names(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
 /// The error a reader raises for a type the port has no form for.
 pub fn unrepresentable() -> String {
     format!("{UNSUPPORTED} a specialization type the port has no form for")
+}
+
+/// A store as one check reads it: what it parses, kept for the check.
+pub struct Reader<'s> {
+    pub store: &'s Store,
+    loaded: std::cell::RefCell<Option<Vec<(String, crate::type_env::ClassState)>>>,
+    receivers: std::cell::RefCell<HashMap<String, Option<TypeId>>>,
+}
+
+impl<'s> Reader<'s> {
+    pub fn new(store: &'s Store) -> Reader<'s> {
+        Reader {
+            store,
+            loaded: std::cell::RefCell::new(None),
+            receivers: std::cell::RefCell::new(HashMap::new()),
+        }
+    }
+
+    /// `Store#receiver_type`: what the receivers of the call at `site` were
+    /// given, `None` where nothing is recorded or a type does not parse.
+    pub fn receiver_type(&self, site: &str, factory: &mut Factory) -> Res<Option<TypeId>> {
+        if let Some(known) = self.receivers.borrow().get(site) {
+            return Ok(*known);
+        }
+        let answer = match self.store.receivers.get(site) {
+            None => None,
+            Some(raws) => match (Parser { factory }).receiver_type(site, raws)? {
+                Some(Value::Type(ty)) => Some(ty),
+                Some(Value::Unrepresentable) => {
+                    return Err(format!(
+                        "{UNSUPPORTED} an unrepresentable receiver type at {site}"
+                    ))
+                }
+                None => None,
+            },
+        };
+        self.receivers.borrow_mut().insert(site.to_string(), answer);
+        Ok(answer)
+    }
+
+    /// `Store#loaded`, once `resolve_persisted` read it: the class states the
+    /// program's load leaves, each class's ivars sorted by name.
+    pub fn loaded(&self, factory: &mut Factory) -> Res<Vec<(String, crate::type_env::ClassState)>> {
+        if let Some(loaded) = self.loaded.borrow().as_ref() {
+            return Ok(loaded.clone());
+        }
+        let classes = Parser { factory }.persisted_classes(self.store.loaded.as_ref())?;
+        let mut loaded = Vec::new();
+        for (name, ivars) in classes {
+            let mut state = Vec::new();
+            for (ivar, value) in ivars {
+                match value {
+                    Value::Type(ty) => state.push((ivar, ty)),
+                    Value::Unrepresentable => {
+                        return Err(format!(
+                            "{UNSUPPORTED} a closed block in the loaded state of {name}"
+                        ))
+                    }
+                }
+            }
+            state.sort_by(|a, b| a.0.cmp(&b.0));
+            loaded.push((name, state));
+        }
+        *self.loaded.borrow_mut() = Some(loaded.clone());
+        Ok(loaded)
+    }
 }
