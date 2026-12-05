@@ -242,7 +242,7 @@ impl Construction<'_, '_> {
 
     /// `ClassMemos.forwarded_hash`: the ivar of an object `born_object`
     /// keeps, where it holds a hash the object forwards to.
-    fn forwarded_hash(
+    pub(crate) fn forwarded_hash(
         &mut self,
         ctx: &Context,
         singleton: &str,
@@ -254,10 +254,11 @@ impl Construction<'_, '_> {
         let ty = if own {
             ctx.env.name(ivar)
         } else {
-            return Err(format!(
-                "{} `ClassMemos.forwarded_hash` of another class's state",
-                crate::construction::UNSUPPORTED
-            ));
+            ctx.env
+                .class_states
+                .get(singleton)
+                .and_then(|state| state.iter().find(|(name, _)| name == ivar))
+                .map(|&(_, ty)| ty)
         };
         let Some(ty) = ty else { return Ok(None) };
         if self.forwarded_record(ty).is_none() {
@@ -280,7 +281,7 @@ impl Construction<'_, '_> {
 
     /// `ForwardedHash.record`: the record the object `ty` is a state of
     /// keeps in its nested hash.
-    fn forwarded_record(&mut self, ty: TypeId) -> Option<TypeId> {
+    pub(crate) fn forwarded_record(&mut self, ty: TypeId) -> Option<TypeId> {
         let state = crate::types::state_in(&self.builder.factory.steep, ty)?;
         let back = self.builder.factory.steep.kids(state)[0];
         let class = self.atom_text(back);
@@ -291,6 +292,82 @@ impl Construction<'_, '_> {
             .find(|(name, _)| name == nested.as_str())
             .map(|(_, record)| record)
             .filter(|&record| steep.kind(record) == steep.k.record)
+    }
+
+    /// `ForwardedHash.store`: `(key index, value index)` where
+    /// `method_name` stores into the hash `instance` keeps in `nested`:
+    /// itself, or by a `super` in a block handed to a method that runs it
+    /// once.
+    pub(crate) fn forwarded_store(
+        &mut self,
+        instance: &str,
+        nested: &Sym,
+        method_name: &str,
+    ) -> Option<(usize, usize)> {
+        let (owner, body) = self.resolved_body(instance, false, method_name)?;
+        self.forwarded_store_of(instance, nested, method_name, &owner, &body)
+    }
+
+    fn forwarded_store_of(
+        &mut self,
+        instance: &str,
+        nested: &Sym,
+        method_name: &str,
+        owner: &str,
+        body: &Body,
+    ) -> Option<(usize, usize)> {
+        if let Some((ivar, key, value)) = &body.stores_element {
+            if ivar == nested {
+                return Some((*key, *value));
+            }
+        }
+        let (holder, runner) = body.block_super.clone()?;
+        let held = self
+            .builder
+            .factory
+            .builder
+            .build_instance(&instance.into())
+            .ok()?
+            .variable_types()
+            .into_iter()
+            .find(|(tag, name, _)| *tag == "IV" && name.as_ref() == holder.as_str())
+            .map(|(_, _, ty)| ty)?;
+        let held = self.builder.factory.ty(held);
+        if !self.runs_once(held, runner.as_str()) {
+            return None;
+        }
+        let (owner, body) = self.super_body(instance, owner, method_name)?;
+        self.forwarded_store_of(instance, nested, method_name, &owner, &body)
+    }
+
+    /// `ForwardedHash.super_body`: the body a `super` in `owner`'s
+    /// `method_name` reaches, on `instance`.
+    fn super_body(
+        &mut self,
+        instance: &str,
+        owner: &str,
+        method_name: &str,
+    ) -> Option<(String, Body)> {
+        let ancestors = self
+            .builder
+            .factory
+            .builder
+            .ancestor_chain(instance, false)?;
+        let index = ancestors
+            .iter()
+            .position(|(name, _)| name.as_ref() == owner)?;
+        let bindings = self.bindings.borrow();
+        let (source, _) = ancestors[index + 1..]
+            .iter()
+            .find(|(name, singleton)| bindings.defines(name, method_name, *singleton))?;
+        match bindings
+            .methods_of(source)?
+            .get(&Sym::new(method_name))?
+            .as_slice()
+        {
+            [Some(body)] => Some((source.to_string(), body.clone())),
+            _ => None,
+        }
     }
 
     /// `ForwardedHash.store_names`: every method of `instance` that stores
@@ -315,11 +392,10 @@ impl Construction<'_, '_> {
                 .map(|methods| methods.keys().cloned().collect())
                 .unwrap_or_default();
             for name in methods {
-                let stores = self
-                    .resolved_body(instance, false, name.as_str())
-                    .and_then(|(_, body)| body.stores_element)
-                    .is_some_and(|(ivar, _, _)| ivar == *nested);
-                if stores {
+                if self
+                    .forwarded_store(instance, nested, name.as_str())
+                    .is_some()
+                {
                     names.insert(name);
                 }
             }
@@ -364,7 +440,7 @@ impl Construction<'_, '_> {
             Some(nested) => self.store_names(&class, &nested),
             None => BTreeSet::new(),
         };
-        self.confined(ctx, singleton, ivar, &BTreeSet::new(), &stores)
+        self.confined(ctx, singleton, &class, ivar, &BTreeSet::new(), &stores)
     }
 
     /// `ClassMemos.born`: a class body setting a hash it keeps
@@ -399,7 +475,7 @@ impl Construction<'_, '_> {
 
     /// `ClassMemos.born_hash`: a hash a statement of the class body sets
     /// `ivar` to, written by nothing else, and only read and stored into.
-    fn born_hash(&mut self, ctx: &Context, singleton: &str, ivar: &str) -> Res<bool> {
+    pub(crate) fn born_hash(&mut self, ctx: &Context, singleton: &str, ivar: &str) -> Res<bool> {
         let born = self
             .bindings
             .borrow()
@@ -425,9 +501,9 @@ impl Construction<'_, '_> {
         self.fresh_chain(ctx, instance, &chain)
     }
 
-    /// `MemoSlots.written_only_by?`: with no postconditions, no method may
-    /// write an ivar slot; a class variable is written by what the registry
-    /// reads.
+    /// `MemoSlots.written_only_by?`: no ancestor of the class object has a
+    /// method but `owner`'s `method_name` that may write an ivar slot; a
+    /// class variable is written by what the registry reads.
     pub(crate) fn slot_written_only_by(
         &mut self,
         singleton: &str,
@@ -438,11 +514,19 @@ impl Construction<'_, '_> {
         if slot.starts_with("@@") {
             return self.class_variable_written_only_by(slot, owner, method_name);
         }
-        self.builder
-            .factory
-            .builder
-            .build_singleton(&singleton.into())
-            .is_ok()
+        let builder = &mut self.builder.factory.builder;
+        if builder.build_singleton(&singleton.into()).is_err() {
+            return false;
+        }
+        let Some(ancestors) = builder.ancestor_chain(singleton, true) else {
+            return false;
+        };
+        let owner = owner.map(|o| o.trim_start_matches("::"));
+        ancestors.iter().all(|(name, _)| {
+            let name = name.as_ref().trim_start_matches("::");
+            let except = (Some(name) == owner).then_some(method_name).flatten();
+            !self.postconditions.may_write(name, slot, except)
+        })
     }
 
     /// `MemoSlots.class_variable_written_only_by?`.
@@ -492,10 +576,11 @@ impl Construction<'_, '_> {
 
     /// `ClassMemos.confined?`: every use of `name` whose receiver may be the
     /// class is one this follows.
-    fn confined(
+    pub(crate) fn confined(
         &mut self,
         ctx: &Context,
         singleton: &str,
+        instance: &str,
         name: &str,
         forwarders: &BTreeSet<String>,
         stores: &BTreeSet<Sym>,
@@ -508,7 +593,7 @@ impl Construction<'_, '_> {
                 }
                 let mut deeper = forwarders.clone();
                 deeper.insert(name.to_string());
-                if !self.confined(ctx, singleton, forwarder, &deeper, stores)? {
+                if !self.confined(ctx, singleton, instance, forwarder, &deeper, stores)? {
                     return Ok(false);
                 }
                 continue;
@@ -527,7 +612,12 @@ impl Construction<'_, '_> {
             if forwarders.is_empty() && stores.contains(&called) {
                 continue;
             }
-            return Ok(false);
+            let Some(effect) = self.method_effect(ctx, instance, called.as_str(), &[])? else {
+                return Ok(false);
+            };
+            if !(effect.reads_only || (kind == "statement" && forwarders.is_empty())) {
+                return Ok(false);
+            }
         }
         Ok(true)
     }

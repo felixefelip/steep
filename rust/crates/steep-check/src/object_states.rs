@@ -244,7 +244,16 @@ impl Construction<'_, '_> {
             self.block_run_after(ctx, node, receiver_type)?
         };
         let ctx = match receiver {
-            Some(receiver) => self.left_holding_state(ctx, receiver, receiver_type)?,
+            Some(receiver) => {
+                self.left_holding_state(ctx, node, receiver, receiver_type, arguments)?
+            }
+            None => ctx,
+        };
+        let ctx = match receiver.filter(|_| matches!(node.kind, "send" | "csend")) {
+            Some(receiver) => {
+                let method_name = sym(node.children.get(1)).unwrap_or_default();
+                self.remembered_after(ctx, receiver, receiver_type, &method_name, arguments)?
+            }
             None => ctx,
         };
         let ctx = if reaches_self {
@@ -279,8 +288,10 @@ impl Construction<'_, '_> {
     fn left_holding_state(
         &mut self,
         ctx: Context,
+        node: &Tree,
         receiver: &Tree,
         receiver_type: TypeId,
+        arguments: &[&Tree],
     ) -> Res<Context> {
         let variable = match receiver.kind {
             "lvar" => sym(receiver.children.first()).map(|name| (name, false)),
@@ -301,7 +312,12 @@ impl Construction<'_, '_> {
             return Ok(ctx);
         }
         let current = ctx.env.name(&name);
-        let left = self.state_left(&ctx, receiver_type, current)?;
+        let method_name = if matches!(node.kind, "send" | "csend") {
+            sym(node.children.get(1)).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let left = self.state_left(&ctx, receiver_type, current, &method_name, arguments)?;
         if !ivar {
             return Ok(refine_local(
                 ctx,
@@ -524,27 +540,34 @@ impl Construction<'_, '_> {
 
     /// `ObjectStates.left` with no method effect: each state `settled`,
     /// with the markers the variable held kept beside it.
-    fn state_left(&mut self, ctx: &Context, ty: TypeId, current: Option<TypeId>) -> Res<TypeId> {
+    fn state_left(
+        &mut self,
+        ctx: &Context,
+        ty: TypeId,
+        current: Option<TypeId>,
+        method_name: &str,
+        arguments: &[&Tree],
+    ) -> Res<TypeId> {
         let steep = &self.builder.factory.steep;
         if steep.kind(ty) == steep.k.union {
             let members = steep.kids(ty).to_vec();
             let mut left = Vec::new();
             for member in members {
-                left.push(self.state_left(ctx, member, None)?);
+                left.push(self.state_left(ctx, member, None, method_name, arguments)?);
             }
             return Ok(self.builder.factory.steep.union(&left));
         }
         let Some(state) = crate::types::state_in(steep, ty) else {
             return Ok(ty);
         };
-        let changed = self.settled(ctx, state)?;
+        let changed = self.changed(ctx, state, method_name, arguments)?;
         let steep = &self.builder.factory.steep;
         let markers: Vec<TypeId> = match current {
             Some(current) if steep.kind(current) == steep.k.intersection => steep
                 .kids(current)
                 .iter()
                 .copied()
-                .filter(|&m| steep.kind(m) != steep.k.object_state && m != changed)
+                .filter(|&m| steep.kind(m) != steep.k.object_state && m != steep.kids(state)[0])
                 .collect(),
             _ => Vec::new(),
         };
@@ -1022,6 +1045,11 @@ impl Construction<'_, '_> {
                     .iter()
                     .any(|&v| steep.kind(v) == steep.k.record)
             });
+        }
+        if kind == steep.k.object_state {
+            return crate::types::state_ivars(steep, ty)
+                .iter()
+                .any(|&(_, value)| self.nested_in(value));
         }
         (kind == steep.k.union || kind == steep.k.intersection)
             && steep.kids(ty).iter().any(|&t| self.nested_in(t))

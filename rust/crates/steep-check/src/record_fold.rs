@@ -1,8 +1,9 @@
 //! `StringMutation.fold_in_place` and the fork's `HashMutation.fold_record`:
 //! after a call with no block, what a call on a record answers and what it
 //! leaves the variable holding — a read by literal key, a query, `except` and
-//! `merge`, and a literal-key write on a held local or along a path into one.
-//! No specialization runs and no class memo is tracked, as in the oracle.
+//! `merge`, and a literal-key write on a held local or along a path into one,
+//! or into the hash a class memo keeps (`stored_in_memo`). No specialization
+//! runs, as in the oracle.
 
 use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
@@ -38,10 +39,10 @@ const EACH: &str = "::Hash#each";
 
 /// A record's fields in order: key atom, value, required.
 #[derive(Clone)]
-struct Fields(Vec<(String, TypeId, bool)>);
+pub(crate) struct Fields(pub(crate) Vec<(String, TypeId, bool)>);
 
 impl Fields {
-    fn get(&self, key: &str) -> Option<(TypeId, bool)> {
+    pub(crate) fn get(&self, key: &str) -> Option<(TypeId, bool)> {
         self.0
             .iter()
             .find(|(k, _, _)| k == key)
@@ -50,7 +51,7 @@ impl Fields {
 
     /// `elements.merge(key => value)`, with `required` the key's new
     /// requiredness.
-    fn with(mut self, key: &str, value: TypeId, required: bool) -> Fields {
+    pub(crate) fn with(mut self, key: &str, value: TypeId, required: bool) -> Fields {
         match self.0.iter_mut().find(|(k, _, _)| k == key) {
             Some(slot) => {
                 slot.1 = value;
@@ -328,8 +329,9 @@ impl Construction<'_, '_> {
                 return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
             }
         }
+        let memo = self.memo_held_ivar(&ctx, receiver, receiver_type)?;
         if self.only(&keys, KEY_READ) {
-            return match self.read(&ctx, receiver_type, arguments)? {
+            return match self.read(&ctx, receiver_type, memo.as_deref(), arguments)? {
                 Some(read) => {
                     self.typing.borrow_mut().add_typing(node, read);
                     Ok((read, ctx))
@@ -337,7 +339,92 @@ impl Construction<'_, '_> {
                 None => self.read_by_key(ctx, receiver, arguments, ty),
             };
         }
-        Ok((ty, ctx))
+        match memo {
+            Some(ivar) if self.only(&keys, STORES) => {
+                self.stored_in_memo(ctx, receiver, receiver_type, &ivar, arguments, ty)
+            }
+            _ => Ok((ty, ctx)),
+        }
+    }
+
+    /// `HashMutation.held_ivar`: the ivar of the hash memo a record is
+    /// read through, on `self` or by the ivar a class body set it to.
+    pub(crate) fn memo_held_ivar(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+    ) -> Res<Option<String>> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(receiver_type) != steep.k.record
+            || steep.kind(ctx.self_type()) != steep.k.singleton
+        {
+            return Ok(None);
+        }
+        let singleton = steep.types.text(steep.atom(ctx.self_type())).to_string();
+        if crate::hash_elements::on_self(receiver) {
+            let call = self.typing.borrow().call_of(receiver).cloned();
+            return match call.filter(|call| call.kind == crate::construction::CallKind::Typed) {
+                Some(call) => self.tracked_hash_named(ctx, &singleton, &call.method_name),
+                None => Ok(None),
+            };
+        }
+        if receiver.kind != "ivar" {
+            return Ok(None);
+        }
+        let Some(ivar) = sym(receiver.children.first()) else {
+            return Ok(None);
+        };
+        Ok(self.born_hash(ctx, &singleton, &ivar)?.then_some(ivar))
+    }
+
+    /// `HashMutation.declared_hash`: what the ivar declares, without `nil`.
+    pub(crate) fn declared_hash(&mut self, ctx: &Context, ivar: &str) -> TypeId {
+        let declared = ctx
+            .env
+            .declared_ivar(ivar)
+            .unwrap_or_else(|| self.base_of(|k| k.any));
+        let steep = &mut self.builder.factory.steep;
+        if steep.kind(declared) != steep.k.union {
+            return declared;
+        }
+        let members: Vec<TypeId> = steep
+            .kids(declared)
+            .iter()
+            .copied()
+            .filter(|&member| steep.kind(member) != steep.k.nil)
+            .collect();
+        steep.union(&members)
+    }
+
+    /// `HashMutation.stored_in_memo`: what a store into a memo's hash
+    /// answers, and the record it leaves.
+    fn stored_in_memo(
+        &mut self,
+        ctx: Context,
+        receiver: &Tree,
+        record: TypeId,
+        ivar: &str,
+        arguments: &[&Tree],
+        ty: TypeId,
+    ) -> Res<Pair> {
+        let element = self.hash_element_stored(&ctx, receiver, record, ivar, arguments)?;
+        let (object, stored) = match element {
+            Some((object, stored)) => (Some(object), stored),
+            None => match self.stored(&ctx, record, arguments, None)? {
+                Some(stored) => (None, stored),
+                None => (None, self.declared_hash(&ctx, ivar)),
+            },
+        };
+        let ctx = if receiver.kind == "ivar" {
+            ctx.with_env(ctx.env.invalidate_self_pure_calls())
+        } else {
+            ctx
+        };
+        Ok((
+            object.unwrap_or(ty),
+            self.remembered_as(ctx, receiver, ivar, stored),
+        ))
     }
 
     /// `Hash[untyped, untyped]`.
@@ -361,7 +448,7 @@ impl Construction<'_, '_> {
                 .all(|&member| steep.kind(member) == steep.k.record)
     }
 
-    fn fields(&self, record: TypeId) -> Fields {
+    pub(crate) fn fields(&self, record: TypeId) -> Fields {
         let steep = &self.builder.factory.steep;
         Fields(
             steep
@@ -378,7 +465,7 @@ impl Construction<'_, '_> {
         )
     }
 
-    fn build_record(&mut self, fields: &Fields) -> TypeId {
+    pub(crate) fn build_record(&mut self, fields: &Fields) -> TypeId {
         let steep = &mut self.builder.factory.steep;
         let kids: Vec<TypeId> = fields
             .0
@@ -396,7 +483,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.record_key`: a symbol's or a string's literal.
-    fn record_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
+    pub(crate) fn record_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
         let Some(ty) = ty else { return Ok(None) };
         if self.is_kind(ty, |k| k.singleton) {
             return Err(format!("{UNSUPPORTED} a class as a record key"));
@@ -409,7 +496,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.read_key`: any literal's value.
-    fn read_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
+    pub(crate) fn read_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
         match ty {
             Some(ty) if self.is_kind(ty, |k| k.literal) => Ok(Some(self.atom_of(ty).to_string())),
             _ => self.record_key(ty),
@@ -417,7 +504,11 @@ impl Construction<'_, '_> {
     }
 
     /// `CollectionMutation.operand_types`.
-    fn operand_types(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Option<Vec<TypeId>>> {
+    pub(crate) fn operand_types(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+    ) -> Res<Option<Vec<TypeId>>> {
         let mut types = Vec::new();
         for &argument in arguments {
             let Some(inferred) = self.typing.borrow().type_of(argument) else {
@@ -428,7 +519,11 @@ impl Construction<'_, '_> {
         Ok(Some(types))
     }
 
-    fn first_operand(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<Option<TypeId>> {
+    pub(crate) fn first_operand(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+    ) -> Res<Option<TypeId>> {
         Ok(self
             .operand_types(ctx, arguments)?
             .and_then(|types| types.first().copied()))
@@ -639,18 +734,29 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.read`, with no memo: `nil` under a literal key the
     /// record does not hold.
-    fn read(&mut self, ctx: &Context, record: TypeId, arguments: &[&Tree]) -> Res<Option<TypeId>> {
-        if arguments.len() != 1 {
-            return Ok(None);
+    fn read(
+        &mut self,
+        ctx: &Context,
+        record: TypeId,
+        ivar: Option<&str>,
+        arguments: &[&Tree],
+    ) -> Res<Option<TypeId>> {
+        if arguments.len() == 1 {
+            let operand = self.first_operand(ctx, arguments)?;
+            if let Some(key) = self.read_key(operand)? {
+                if self.fields(record).get(&key).is_some() {
+                    return Ok(None);
+                }
+                return Ok(Some(self.base_of(|k| k.nil)));
+            }
         }
-        let operand = self.first_operand(ctx, arguments)?;
-        let Some(key) = self.read_key(operand)? else {
-            return Ok(None);
-        };
-        if self.fields(record).get(&key).is_some() {
-            return Ok(None);
-        }
-        Ok(Some(self.base_of(|k| k.nil)))
+        let Some(ivar) = ivar else { return Ok(None) };
+        let declared = self.declared_hash(ctx, ivar);
+        let steep = &self.builder.factory.steep;
+        let hash = steep.kind(declared) == steep.k.name_instance
+            && steep.types.text(steep.atom(declared)) == "::Hash"
+            && steep.kids(declared).len() == 2;
+        Ok(hash.then(|| steep.kids(declared)[1]))
     }
 
     /// `HashMutation.read_by_key`.
@@ -726,6 +832,16 @@ impl Construction<'_, '_> {
                 }
             }
             return self.build_record(&fields);
+        }
+        if self.is_kind(ty, |k| k.object_state) {
+            let steep = &self.builder.factory.steep;
+            let back = steep.kids(ty)[0];
+            let ivars = crate::types::state_ivars(steep, ty);
+            let flat: Vec<(String, TypeId)> = ivars
+                .into_iter()
+                .map(|(ivar, value)| (ivar, self.flatten(value)))
+                .collect();
+            return crate::types::object_state(&mut self.builder.factory.steep, back, None, flat);
         }
         let union = self.is_kind(ty, |k| k.union);
         let members = self.builder.factory.steep.kids(ty).to_vec();
@@ -1116,7 +1232,7 @@ impl Construction<'_, '_> {
         self.deleted(ctx, record, arguments)
     }
 
-    fn stored(
+    pub(crate) fn stored(
         &mut self,
         ctx: &Context,
         record: TypeId,

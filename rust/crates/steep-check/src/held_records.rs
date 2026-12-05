@@ -279,7 +279,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.reading_use?`, with `every: false`.
-    fn reading_use(&self, usage: &Use, forwarders: &BTreeSet<String>) -> bool {
+    pub(crate) fn reading_use(&self, usage: &Use, forwarders: &BTreeSet<String>) -> bool {
         if let Some(forwarded_by) = &usage.forwarded_by {
             let uses = self
                 .bindings

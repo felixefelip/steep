@@ -248,7 +248,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.reading_uses?`.
-    fn reading_collection_uses(&self, uses: &[Use]) -> bool {
+    pub(crate) fn reading_collection_uses(&self, uses: &[Use]) -> bool {
         uses.iter().all(|usage| {
             if let Some(handed) = &usage.handed {
                 return self.reading_collection_uses(handed);

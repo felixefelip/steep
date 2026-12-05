@@ -283,7 +283,7 @@ impl Construction<'_, '_> {
 
     /// `ObjectStates.exposes_self?`: whether `self` may reach anything but
     /// a call made on it, here or in a method this calls on `self`.
-    fn exposes_self(
+    pub(crate) fn exposes_self(
         &mut self,
         ctx: &Context,
         instance: &str,
@@ -467,7 +467,7 @@ impl Construction<'_, '_> {
 
     /// `ObjectStates.bound_values`: the value each bound ivar takes from
     /// the argument at its position, where nothing can change it.
-    fn bound_values(
+    pub(crate) fn bound_values(
         &mut self,
         ctx: &Context,
         instance: &str,
@@ -527,7 +527,7 @@ impl Construction<'_, '_> {
 }
 
 /// `plain_argument?`: one argument, one position.
-fn plain_argument(argument: &Tree) -> bool {
+pub(crate) fn plain_argument(argument: &Tree) -> bool {
     !matches!(
         argument.kind,
         "splat" | "kwargs" | "block_pass" | "forwarded_args" | "forwarded_restarg"

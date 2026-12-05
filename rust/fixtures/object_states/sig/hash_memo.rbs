@@ -1,0 +1,12 @@
+module HashMemo
+  class Wheel
+    def label: () -> :spoked
+  end
+
+  class Registry
+    self.@entries: Hash[Symbol, untyped]?
+    self.@table: Hash[Symbol, Integer]
+
+    def self.entries: () -> Hash[Symbol, untyped]
+  end
+end

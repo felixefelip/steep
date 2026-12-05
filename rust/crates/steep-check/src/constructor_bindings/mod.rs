@@ -325,6 +325,9 @@ pub struct Memo {
     pub by_self: bool,
     pub allocated: bool,
     pub fallbacks: Vec<NodeAt>,
+    /// The fallbacks themselves, which `MemoFallbacks.falsy?` types where
+    /// the memo is called: the registry keeps no tree once built.
+    pub fallback_nodes: Vec<Tree>,
 }
 
 impl Canon for Memo {
