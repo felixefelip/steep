@@ -203,7 +203,7 @@ impl Construction<'_, '_> {
     /// object is wrapped in calls first builds what its own check left the
     /// ivar holding (`built`, `recorded_exit`), which no specialization
     /// records here.
-    fn tracked(
+    pub(crate) fn tracked(
         &mut self,
         ctx: &Context,
         singleton: &str,

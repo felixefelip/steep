@@ -365,7 +365,7 @@ impl Construction<'_, '_> {
     /// The classes the registry keys bodies by that `RunsWhileBuilt.related_to`
     /// relates to `owner`: two classes can share an ivar where one descends
     /// from the other.
-    fn related_classes(&mut self, owner: &str) -> std::collections::HashSet<String> {
+    pub(crate) fn related_classes(&mut self, owner: &str) -> std::collections::HashSet<String> {
         let names: BTreeSet<String> = {
             let bindings = self.bindings.borrow();
             bindings
@@ -433,7 +433,7 @@ impl Construction<'_, '_> {
     }
 
     /// `UnreachedMethods.inside_unreached?`.
-    fn inside_unreached(
+    pub(crate) fn inside_unreached(
         &mut self,
         ctx: &Context,
         call: &Use,

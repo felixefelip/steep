@@ -45,7 +45,7 @@ impl Construction<'_, '_> {
     /// `method_context.method` and `method_context.super_method`: `None`
     /// where the method context has no method; `Some(None)` where it has
     /// one with nothing above it.
-    fn super_overloads(&mut self, ctx: &Context) -> Res<Option<Option<Vec<Overload>>>> {
+    pub(crate) fn super_overloads(&mut self, ctx: &Context) -> Res<Option<Option<Vec<Overload>>>> {
         let Some(method) = ctx.method.clone() else {
             return Err("method_context! outside a method".to_string());
         };
@@ -233,6 +233,9 @@ impl Construction<'_, '_> {
             let result = self.synthesize(ctx, &explicit, hint, false);
             self.typing.borrow_mut().keep(explicit);
             let (ty, constr) = result?;
+            let ty = self
+                .keyed_memo_read_type(&constr, node, None)?
+                .unwrap_or(ty);
             self.typing.borrow_mut().add_typing(node, ty);
             return Ok((ty, constr));
         }
@@ -245,6 +248,7 @@ impl Construction<'_, '_> {
             })
             .collect();
         let ty = self.builder.factory.steep.union(&returns);
+        let ty = self.keyed_memo_read_type(ctx, node, None)?.unwrap_or(ty);
         self.typing.borrow_mut().add_typing(node, ty);
         Ok((ty, ctx.clone()))
     }
