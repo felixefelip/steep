@@ -1,0 +1,4 @@
+class Texts
+  def call: (*untyped, **untyped) ?{ (untyped) -> untyped } -> untyped
+  def run: () -> untyped
+end

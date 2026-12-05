@@ -1,0 +1,5 @@
+---
+version: 1
+methods:
+  Texts#call:
+    "(1)": "::Integer"
