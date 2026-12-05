@@ -301,7 +301,13 @@ impl Construction<'_, '_> {
                 known.push(singleton);
             }
         }
-        let reach = self.pure_reach(true, &call.decl_names, call.receiver_type, node);
+        let reach = self.pure_reach(
+            true,
+            &call.decl_names,
+            call.receiver_type,
+            node,
+            node.node(0),
+        );
         let (names, reached) = self.reached_by(ctx, &reach);
         Ok(known
             .into_iter()
@@ -330,7 +336,9 @@ impl Construction<'_, '_> {
         decl_names: &[String],
         receiver_type: TypeId,
         node: &Tree,
+        receiver: Option<&Tree>,
     ) -> Rc<PureReach> {
+        let slot_base = self.slot_base(receiver);
         let typing = self.typing.borrow();
         let argument_types = crate::local_assignments::argument_values(&call_arguments(node))
             .into_iter()
@@ -341,6 +349,7 @@ impl Construction<'_, '_> {
             decl_names: decl_names.to_vec(),
             receiver_type,
             argument_types,
+            slot_base,
         })
     }
 

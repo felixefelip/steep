@@ -827,6 +827,8 @@ impl Construction<'_, '_> {
                     call.backing_ivar.clone().as_deref(),
                     arguments,
                 )?;
+                let answer = self.followed(&constr, node)?.then_some(call.return_type);
+                constr = self.handed_on(constr, arguments, answer)?;
             }
             if let Some(block) = &block {
                 call.return_type = self.tap_answered(
@@ -902,6 +904,7 @@ impl Construction<'_, '_> {
                     &call.decl_names,
                     receiver_type,
                     node,
+                    receiver,
                 );
                 let env = constr.env.add_pure_call(
                     node,
@@ -1733,7 +1736,13 @@ impl Construction<'_, '_> {
                 return Ok(None);
             }
         }
-        let reach = self.pure_reach(true, &call.decl_names, call.receiver_type, &read);
+        let reach = self.pure_reach(
+            true,
+            &call.decl_names,
+            call.receiver_type,
+            &read,
+            Some(receiver),
+        );
         let env = ctx.env.add_pure_call_typed(
             &read,
             call.return_type,

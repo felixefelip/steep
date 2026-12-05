@@ -333,6 +333,15 @@ impl Construction<'_, '_> {
         (steep.types.text(steep.atom(ty)).trim_start_matches("::") == base).then_some(base)
     }
 
+    /// The `Const` a read made on `receiver` names a slot of, as
+    /// `invalidate_pure_slot_reads` resolves it.
+    pub(crate) fn slot_base(&self, receiver: Option<&Tree>) -> Option<String> {
+        match receiver {
+            Some(r) if r.kind == "const" => Some(self.resolved_const_name(r)),
+            _ => self.memoized_accessor_base(receiver),
+        }
+    }
+
     /// `apply_const_establishes_on_write`.
     fn const_establishes_on_write(
         &mut self,
@@ -390,10 +399,9 @@ impl Construction<'_, '_> {
                     let Some(recv) = read.node(0) else {
                         return false;
                     };
-                    let resolved = if recv.kind == "const" {
-                        Some(self.resolved_const_name(recv))
-                    } else {
-                        self.memoized_accessor_base(Some(recv))
+                    let resolved = match call.reach.as_ref() {
+                        Some(reach) => reach.slot_base.clone(),
+                        None => self.slot_base(Some(recv)),
                     };
                     resolved.as_deref() == Some(base.as_str())
                 })
