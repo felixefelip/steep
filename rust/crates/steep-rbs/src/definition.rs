@@ -2088,7 +2088,8 @@ impl<'a> Builder<'a> {
         type_name: &str,
         singleton: bool,
     ) -> Option<Vec<(Name, bool)>> {
-        let name = self.env.classes.get_key_value(type_name)?.0.clone();
+        let type_name = self.env.normalize(&Name::from(type_name));
+        let name = self.env.classes.get_key_value(&type_name)?.0.clone();
         let ancestors = if singleton {
             self.singleton_ancestors(&name)
         } else {
@@ -2147,7 +2148,8 @@ impl<'a> Builder<'a> {
     /// The name of every instance ancestor of a class or module the
     /// environment declares, itself first.
     pub fn instance_ancestor_names(&mut self, type_name: &str) -> Option<Vec<Name>> {
-        let name = self.env.classes.get_key_value(type_name)?.0.clone();
+        let type_name = self.env.normalize(&Name::from(type_name));
+        let name = self.env.classes.get_key_value(&type_name)?.0.clone();
         let ancestors = self.instance_ancestors(&name);
         Some(
             ancestors

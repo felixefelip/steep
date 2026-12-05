@@ -554,6 +554,8 @@ pub struct Reader<'s> {
     returns: std::cell::RefCell<HashMap<(String, String), Option<TypeId>>>,
     declarations: std::cell::RefCell<HashMap<String, Option<TypeId>>>,
     selves: std::cell::RefCell<HashMap<String, Option<Vec<TypeId>>>>,
+    /// `BlockRun.runs_in_place?` of each call site and method asked.
+    pub in_place: std::cell::RefCell<HashMap<(String, String), bool>>,
 }
 
 impl<'s> Reader<'s> {
@@ -565,6 +567,7 @@ impl<'s> Reader<'s> {
             returns: std::cell::RefCell::new(HashMap::new()),
             declarations: std::cell::RefCell::new(HashMap::new()),
             selves: std::cell::RefCell::new(HashMap::new()),
+            in_place: std::cell::RefCell::new(HashMap::new()),
         }
     }
 

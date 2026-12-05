@@ -27,7 +27,14 @@ fn call_arguments(node: &Tree) -> Vec<&Tree> {
         "super" => 0,
         _ => return Vec::new(),
     };
-    crate::local_assignments::nodes(node).skip(skip).collect()
+    node.children
+        .iter()
+        .skip(skip)
+        .filter_map(|child| match child {
+            steep_syntax::Child::Node(tree) => Some(tree),
+            _ => None,
+        })
+        .collect()
 }
 
 /// `MethodDecl#method_name` read back from `Type#name` / `Type.name`: the
@@ -90,6 +97,7 @@ impl Construction<'_, '_> {
         }
         let call = self.typing.borrow().call_of(node).cloned();
         let mut carried: Option<Vec<String>> = None;
+        let mut exit: Option<Option<crate::specializations::Exit>> = None;
         let mut left = std::collections::BTreeMap::new();
         for (name, ivars) in &states {
             let kept = if !reached(name) {
@@ -100,13 +108,15 @@ impl Construction<'_, '_> {
                     });
                 }
                 let carried = carried.as_ref().is_some_and(|c| c.contains(name));
-                self.stored_through(&ctx, name, ivars, call.as_ref(), carried)?
+                self.stored_through(&ctx, node, name, ivars, call.as_ref(), carried, &mut exit)?
             } else if (receiver.as_ref() == Some(name) && self.builds_only(call.as_ref()))
                 || self.reflects_only(call.as_ref())?
             {
                 ivars.clone()
             } else {
-                let mut moved = self.moved_ivars(&ctx, name, ivars)?;
+                let on_receiver = receiver.as_ref() == Some(name);
+                let left_exit = self.exit_left(&ctx, node, &mut exit, name, on_receiver)?;
+                let mut moved = self.moved_ivars(&ctx, name, ivars, left_exit)?;
                 for (ivar, ty) in ivars {
                     let steep = &self.builder.factory.steep;
                     if steep.kind(*ty) == steep.k.nil && self.kept_unset(&ctx, name, ivar)? {
@@ -154,15 +164,19 @@ impl Construction<'_, '_> {
         Ok(false)
     }
 
-    /// `ClassMemos.stored_through`, with no exit recorded: an ivar the call
-    /// may change is dropped.
+    /// `ClassMemos.stored_through`: an ivar the call may change holds what
+    /// its own check left (`exit_left`), where that is still a memo's value,
+    /// and is dropped otherwise.
+    #[allow(clippy::too_many_arguments)]
     fn stored_through(
         &mut self,
         ctx: &Context,
+        node: &Tree,
         singleton: &str,
         ivars: &ClassState,
         call: Option<&CallRecord>,
         carried: bool,
+        exit: &mut Option<Option<crate::specializations::Exit>>,
     ) -> Res<ClassState> {
         if !carried {
             return Ok(ivars.clone());
@@ -185,9 +199,57 @@ impl Construction<'_, '_> {
             };
             if !changes || (unset && self.kept_unset(ctx, singleton, ivar)?) {
                 kept.push((ivar.clone(), *ty));
+                continue;
+            }
+            let left = self.exit_left(ctx, node, exit, singleton, false)?;
+            let Some(value) = left.and_then(|left| {
+                left.into_iter()
+                    .find(|(name, _)| name == ivar)
+                    .map(|(_, value)| value)
+            }) else {
+                continue;
+            };
+            let steep = &self.builder.factory.steep;
+            let left_unset = steep.kind(value) == steep.k.nil;
+            let state = crate::types::state_in(steep, value).is_some();
+            if (unset && left_unset)
+                || self.hash_held(ctx, singleton, ivar, value)?
+                || (!held && state)
+            {
+                kept.push((ivar.clone(), value));
             }
         }
         Ok(kept)
+    }
+
+    /// What the body a call reached left `singleton` holding: its receiver's
+    /// ivars or the class states it was handed (`exit_of(under:
+    /// :stateful?)`), read once per call.
+    fn exit_left(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        exit: &mut Option<Option<crate::specializations::Exit>>,
+        singleton: &str,
+        on_receiver: bool,
+    ) -> Res<Option<ClassState>> {
+        if exit.is_none() {
+            *exit = Some(self.exit_of(ctx, node)?);
+        }
+        let Some(Some(exit)) = exit.as_ref() else {
+            return Ok(None);
+        };
+        let values = if on_receiver {
+            &exit.ivars
+        } else {
+            match exit.classes.iter().find(|(class, _)| class == singleton) {
+                Some((_, ivars)) => ivars,
+                None => return Ok(None),
+            }
+        };
+        crate::call_arguments::exit_types(values)
+            .map(Some)
+            .ok_or_else(|| format!("{UNSUPPORTED} a closed block in an exit"))
     }
 
     /// `ClassMemos.may_rewrite?`.
@@ -258,13 +320,18 @@ impl Construction<'_, '_> {
         Ok(!read_elsewhere)
     }
 
-    /// `ObjectStates.moved_ivars` with no exit: only what no call can change.
+    /// `ObjectStates.moved_ivars`: what the call's own check left, or only
+    /// what no call can change.
     fn moved_ivars(
         &mut self,
         ctx: &Context,
         singleton: &str,
         ivars: &ClassState,
+        exit: Option<ClassState>,
     ) -> Res<ClassState> {
+        if let Some(exit) = exit {
+            return Ok(exit);
+        }
         let mut kept = Vec::new();
         for (ivar, ty) in ivars {
             let steep = &self.builder.factory.steep;
@@ -614,8 +681,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassStates.after_call`: in a class body, an ivar holding a state a
-    /// call may rewrite goes back to its declaration. With no
-    /// postconditions every ivar but a memo's may be rewritten.
+    /// call may rewrite goes back to its declaration.
     pub(crate) fn class_states_after_call(&mut self, ctx: Context) -> Context {
         let self_type = ctx.self_type();
         let singleton = {
@@ -625,20 +691,24 @@ impl Construction<'_, '_> {
             }
             steep.types.text(steep.atom(self_type)).to_string()
         };
-        let memos = self.memo_ivars(&singleton);
         let any = self.base_of(|k| k.any);
-        let stale: Vec<(String, TypeId)> = {
+        let held: Vec<String> = {
             let steep = &self.builder.factory.steep;
             ctx.env
                 .ivars
                 .iter()
-                .filter(|(ivar, &ty)| {
-                    crate::types::state_in(steep, ty).is_some()
-                        && !memos.contains(&Sym::new(ivar.as_str()))
-                })
-                .map(|(ivar, _)| (ivar.clone(), ctx.env.declared_ivar(ivar).unwrap_or(any)))
+                .filter(|(_, &ty)| crate::types::state_in(steep, ty).is_some())
+                .map(|(ivar, _)| ivar.clone())
                 .collect()
         };
+        let stale: Vec<(String, TypeId)> = held
+            .into_iter()
+            .filter(|ivar| self.rewritable(&singleton, ivar))
+            .map(|ivar| {
+                let declared = ctx.env.declared_ivar(&ivar).unwrap_or(any);
+                (ivar, declared)
+            })
+            .collect();
         if stale.is_empty() {
             return ctx;
         }

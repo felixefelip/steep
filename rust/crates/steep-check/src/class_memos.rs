@@ -18,7 +18,7 @@ use steep_types::TypeId;
 
 use steep_syntax::Tree;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::helpers::fresh_object;
 use crate::constructor_bindings::registry::INITIALIZERS;
@@ -444,9 +444,9 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.born`: a class body setting a hash it keeps
-    /// (`born_hash`) to `{}` leaves it holding the empty record. One setting
-    /// an object it keeps (`born_object`) to `Klass.new` would leave what
-    /// `Klass.new` holds (`fresh_state`), which is not ported.
+    /// (`born_hash`) to `{}` leaves it holding the empty record; one setting
+    /// an object it keeps (`born_object`) to `Klass.new`, what `Klass.new`
+    /// holds (`fresh_state`).
     pub(crate) fn born(&mut self, (ty, ctx): Pair, ivar: &str, value: &Tree) -> Res<Pair> {
         let steep = &self.builder.factory.steep;
         if ctx.method.is_some() || steep.kind(ctx.self_type()) != steep.k.singleton {
@@ -467,10 +467,14 @@ impl Construction<'_, '_> {
         }
         let steep = &self.builder.factory.steep;
         let instance = crate::types::state_in(steep, ty).map_or(ty, |state| steep.kids(state)[0]);
-        if self.born_object(&ctx, &singleton, ivar, Some(instance))? {
-            return Err(format!("{UNSUPPORTED} `ClassMemos.fresh_state`"));
+        if !self.born_object(&ctx, &singleton, ivar, Some(instance))? {
+            return Ok((ty, ctx));
         }
-        Ok((ty, ctx))
+        let Some(state) = self.fresh_object_state(&ctx, instance)? else {
+            return Ok((ty, ctx));
+        };
+        let env = ctx.env.refine_types(&[], &[(ivar.to_string(), state)], &[]);
+        Ok((ty, ctx.with_env(env)))
     }
 
     /// `ClassMemos.born_hash`: a hash a statement of the class body sets

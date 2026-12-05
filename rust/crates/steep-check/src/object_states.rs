@@ -511,7 +511,7 @@ impl Construction<'_, '_> {
     }
 
     /// `LiteralIntrinsics.fold_value?` of a tuple.
-    fn fold_tuple(&self, ty: TypeId) -> bool {
+    pub(crate) fn fold_tuple(&self, ty: TypeId) -> bool {
         fn fold_value(steep: &crate::types::Steep, ty: TypeId) -> bool {
             let kind = steep.kind(ty);
             kind == steep.k.literal
@@ -525,7 +525,12 @@ impl Construction<'_, '_> {
 
     /// `ArrayMutation.read_everywhere?`: every method an instance may run
     /// once built only reads the ivar's array.
-    fn array_read_everywhere(&mut self, ctx: &Context, instance: &str, ivar: &str) -> Res<bool> {
+    pub(crate) fn array_read_everywhere(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        ivar: &str,
+    ) -> Res<bool> {
         let Some(ancestors) = self.builder.factory.builder.ancestor_chain(instance, false) else {
             return Ok(false);
         };

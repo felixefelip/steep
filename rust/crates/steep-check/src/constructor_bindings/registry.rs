@@ -163,6 +163,45 @@ pub struct ConstructorBindingRegistry {
     /// the file it is in; built once, while the files are kept.
     defs_by_name: Option<HashMap<Sym, Vec<(usize, *const Tree)>>>,
     cuts: Option<HashSet<ParameterKey>>,
+    /// The postconditions' `unreached_definitions` and
+    /// `conditional_definitions`, as `Owner#method` / `Owner.method`.
+    unreached_definitions: BTreeSet<String>,
+    conditional_definitions: BTreeSet<String>,
+    /// `ReachedMethods`: the method tables of the classes that define an
+    /// unreached method, without it.
+    reached_methods: BTreeMap<String, Methods>,
+    reached_singleton_methods: BTreeMap<String, Methods>,
+}
+
+/// `ReachedMethods#of` for each class `unreached` names a method of.
+fn reached(
+    table: &BTreeMap<String, Methods>,
+    unreached: &BTreeSet<String>,
+    separator: char,
+) -> BTreeMap<String, Methods> {
+    let mut result = BTreeMap::new();
+    for key in unreached {
+        let Some((class, _)) = key.rsplit_once(separator) else {
+            continue;
+        };
+        if result.contains_key(class) {
+            continue;
+        }
+        let Some(methods) = table.get(class) else {
+            continue;
+        };
+        let kept: Methods = methods
+            .iter()
+            .filter(|(name, _)| {
+                !unreached.contains(&format!("{class}{separator}{}", name.as_str()))
+            })
+            .map(|(name, bodies)| (name.clone(), bodies.clone()))
+            .collect();
+        if kept.len() != methods.len() {
+            result.insert(class.to_string(), kept);
+        }
+    }
+    result
 }
 
 fn sym(text: &str) -> Sym {
@@ -1049,18 +1088,48 @@ impl ConstructorBindingRegistry {
     /// class, `None` for one it cannot read. No definition is unreached
     /// with no postconditions recorded.
     pub fn initializers_for(&self, class_name: &str) -> &[Option<Body>] {
-        self.initializers
-            .get(class_name.trim_start_matches("::"))
-            .map_or(&[], Vec::as_slice)
+        let name = class_name.trim_start_matches("::");
+        if self.unreached(&format!("{name}#initialize")) {
+            return &[];
+        }
+        self.initializers.get(name).map_or(&[], Vec::as_slice)
+    }
+
+    /// `unreached?`.
+    pub fn unreached(&self, key: &str) -> bool {
+        self.unreached_definitions.contains(key)
+    }
+
+    /// `conditional?`.
+    pub fn conditional(&self, owner: &str, method_name: &str, singleton: bool) -> bool {
+        let separator = if singleton { "." } else { "#" };
+        self.conditional_definitions.contains(&format!(
+            "{}{separator}{method_name}",
+            owner.trim_start_matches("::")
+        ))
     }
 
     pub fn methods_of(&self, class_name: &str) -> Option<&Methods> {
-        self.methods.get(class_name.trim_start_matches("::"))
+        let name = class_name.trim_start_matches("::");
+        self.reached_methods
+            .get(name)
+            .or_else(|| self.methods.get(name))
     }
 
     pub fn singleton_method_bodies(&self, class_name: &str) -> Option<&Methods> {
-        self.singleton_methods
-            .get(class_name.trim_start_matches("::"))
+        let name = class_name.trim_start_matches("::");
+        self.reached_singleton_methods
+            .get(name)
+            .or_else(|| self.singleton_methods.get(name))
+    }
+
+    /// The postconditions' definitions no class body reaches, or reaches
+    /// only on some branch.
+    pub fn set_definitions(&mut self, unreached: BTreeSet<String>, conditional: BTreeSet<String>) {
+        self.reached_methods = reached(&self.methods, &unreached, '#');
+        self.reached_singleton_methods = reached(&self.singleton_methods, &unreached, '.');
+        self.unreached_definitions = unreached;
+        self.conditional_definitions = conditional;
     }
 
     /// `defines_any?([name])`: some class of the project defines `name`.

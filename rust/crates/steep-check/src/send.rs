@@ -905,7 +905,8 @@ impl Construction<'_, '_> {
                 }
             }
             let remembered = if plain {
-                self.remembered(&constr, node, method_name, receiver_type, call.return_type)?
+                let record = call_record(&call, method_name, receiver_type);
+                self.remembered(&constr, node, &record)?
             } else {
                 None
             };
@@ -1359,8 +1360,8 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.built`: a hash `Hash.new` builds, held by a local or an
-    /// ivar nothing else names, holds nothing yet. No constructor binding
-    /// is recorded, so no `initialize` the project writes for `Hash` runs.
+    /// ivar nothing else names, holds nothing yet, beside the ivars its
+    /// `initialize` left.
     fn hash_built(&mut self, ctx: &Context, node: &Tree, call: &Call) -> Res<Option<TypeId>> {
         let send = if node.kind == "block" {
             node.node(0)
@@ -1381,22 +1382,54 @@ impl Construction<'_, '_> {
         };
         let is_hash = receiver_type
             .is_some_and(|t| self.is_kind(t, |k| k.singleton) && self.atom_text(t) == "::Hash");
-        if !is_hash || !self.held_value(ctx, node)? {
+        if !is_hash || !self.held_value(ctx, node)? || !self.hash_initializers_keep_entries(ctx)? {
             return Ok(None);
         }
         let steep = &self.builder.factory.steep;
-        if crate::types::state_in(steep, call.return_type).is_some()
-            || steep.kind(call.return_type) != steep.k.name_instance
-        {
+        let state = crate::types::state_in(steep, call.return_type);
+        if state.is_some_and(|state| state != call.return_type) {
             return Ok(None);
         }
+        let instance = state.map_or(call.return_type, |state| steep.kids(state)[0]);
+        if steep.kind(instance) != steep.k.name_instance {
+            return Ok(None);
+        }
+        let ivars = state
+            .map(|state| crate::types::state_ivars(steep, state))
+            .unwrap_or_default();
         let k = self.builder.factory.steep.k;
         let empty = self.builder.factory.steep.intern(k.record, "", &[]);
-        Ok(Some(self.builder.factory.steep.intern(
-            k.object_state,
-            "1|",
-            &[call.return_type, empty],
+        Ok(Some(crate::types::object_state(
+            &mut self.builder.factory.steep,
+            instance,
+            Some(empty),
+            ivars,
         )))
+    }
+
+    /// No `initialize` the project writes for `Hash` hands `self` out or
+    /// calls a method of its own that writes entries (`writes_entries?`).
+    fn hash_initializers_keep_entries(&mut self, ctx: &Context) -> Res<bool> {
+        let bodies: Vec<_> = self.bindings.borrow().initializers_for("::Hash").to_vec();
+        let any = self.base_of(|k| k.any);
+        let k = self.builder.factory.steep.k.name_instance;
+        let hash = self.builder.factory.steep.intern(k, "::Hash", &[any, any]);
+        for body in bodies {
+            let Some(body) = body else { continue };
+            if body.exposes_self {
+                return Ok(false);
+            }
+            for name in &body.self_sends {
+                let keys = self.method_keys(ctx, hash, name.as_str(), true)?;
+                if keys.iter().any(|key| {
+                    key.starts_with("::Hash#")
+                        && !crate::object_states::READS.contains(&key.as_str())
+                }) {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
 
     /// `KeyedMemo.stored`: `Hash#store` answers the value it stores.

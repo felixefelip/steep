@@ -114,7 +114,7 @@ impl Construction<'_, '_> {
         }
         .ok()?;
         let defined_in = definition.method(method)?.defined_in()?.to_string();
-        let found = self.source_key(class, singleton, method);
+        let found = self.source_key(class, singleton, method)?;
         if defined_in == decl_owner {
             Some(found.unwrap_or_else(|| key.to_string()))
         } else {
@@ -123,13 +123,17 @@ impl Construction<'_, '_> {
     }
 
     /// `Overrides#source_key`: the key of the nearest body the source
-    /// defines. No definition is conditional with no postconditions.
-    fn source_key(&mut self, class: &str, singleton: bool, method: &str) -> Option<String> {
-        let ancestors = self
+    /// defines, `None` where that body is defined in a branch its class body
+    /// may not take.
+    fn source_key(&mut self, class: &str, singleton: bool, method: &str) -> Option<Option<String>> {
+        let Some(ancestors) = self
             .builder
             .factory
             .builder
-            .ancestor_chain(class, singleton)?;
+            .ancestor_chain(class, singleton)
+        else {
+            return Some(None);
+        };
         let bindings = self.bindings.borrow();
         for (ancestor, on_class) in ancestors {
             let owner = ancestor.trim_start_matches("::");
@@ -139,11 +143,19 @@ impl Construction<'_, '_> {
                 bindings.defines(&ancestor, method, on_class)
             };
             if defines {
+                let conditional = if on_class && method == "new" {
+                    bindings.conditional(owner, "initialize", false)
+                } else {
+                    bindings.conditional(owner, method, on_class)
+                };
+                if conditional {
+                    return None;
+                }
                 let separator = if on_class { "." } else { "#" };
-                return Some(format!("{owner}{separator}{method}"));
+                return Some(Some(format!("{owner}{separator}{method}")));
             }
         }
-        None
+        Some(None)
     }
 
     /// `Specializations.declared_return`: the union of what `receiver`'s

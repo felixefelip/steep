@@ -484,13 +484,35 @@ impl Construction<'_, '_> {
 
     /// Runs `run` on the registry with `ClassMemos.reaching` and
     /// `in_place`: a call reaches the owners of a method unless its receiver
-    /// can be none of them (`Receivers.reaches?`), and no block runs in
-    /// place, which only a specialization's receiver type would say.
+    /// can be none of them (`Receivers.reaches?`), and its blocks run in
+    /// place where each runs where it is written (`BlockRun.runs_in_place?`).
+    /// A block not asked about yet is answered once the run is done, and
+    /// the run made again.
     pub(crate) fn with_closures<R>(
         &mut self,
         ctx: &Context,
-        run: impl FnOnce(&mut ConstructorBindingRegistry, Reaching<'_>, &dyn Fn(&Use) -> bool) -> R,
+        mut run: impl FnMut(&mut ConstructorBindingRegistry, Reaching<'_>, &dyn Fn(&Use) -> bool) -> R,
     ) -> Res<R> {
+        loop {
+            let (result, unknown) = self.closures_once(ctx, &mut run)?;
+            if unknown.is_empty() {
+                return Ok(result);
+            }
+            for (site, method_name) in unknown {
+                let answer = self.runs_in_place(ctx, &site, &method_name)?;
+                self.specializations
+                    .in_place
+                    .borrow_mut()
+                    .insert((site, method_name), answer);
+            }
+        }
+    }
+
+    fn closures_once<R>(
+        &mut self,
+        ctx: &Context,
+        run: &mut impl FnMut(&mut ConstructorBindingRegistry, Reaching<'_>, &dyn Fn(&Use) -> bool) -> R,
+    ) -> Res<(R, BTreeSet<(String, String)>)> {
         let bindings = self.bindings;
         let typing = self.typing;
         let underscore_casts = self.underscore_casts;
@@ -498,6 +520,7 @@ impl Construction<'_, '_> {
         let specializations = self.specializations;
         let builder = RefCell::new(&mut *self.builder);
         let failed: RefCell<Option<String>> = RefCell::new(None);
+        let unknown: RefCell<BTreeSet<(String, String)>> = RefCell::new(BTreeSet::new());
         let reaching = |usage: &Use, owners: &Owners| {
             owners.is_empty()
                 || owners.iter().any(|(class_name, singleton)| {
@@ -523,16 +546,47 @@ impl Construction<'_, '_> {
                 })
         };
         let in_place = |usage: &Use| {
-            usage
-                .blocks
-                .as_ref()
-                .is_none_or(|(_, blocks)| blocks.is_empty())
+            let Some((_, blocks)) = usage.blocks.as_ref() else {
+                return true;
+            };
+            let known = specializations.in_place.borrow();
+            blocks.iter().all(|(site, method_name)| {
+                let key = (site.clone(), method_name.as_str().to_string());
+                match known.get(&key) {
+                    Some(&answer) => answer,
+                    None => {
+                        unknown.borrow_mut().insert(key);
+                        false
+                    }
+                }
+            })
         };
         let result = run(&mut bindings.borrow_mut(), &reaching, &in_place);
         match failed.into_inner() {
             Some(error) => Err(error),
-            None => Ok(result),
+            None => Ok((result, unknown.into_inner())),
         }
+    }
+
+    /// `BlockRun.runs_in_place?`: the call at `site` runs its block where it
+    /// is written, by the type its receiver has there.
+    fn runs_in_place(&mut self, ctx: &Context, site: &str, method_name: &str) -> Res<bool> {
+        let Some(ty) = self
+            .specializations
+            .receiver_type(site, &mut self.builder.factory)?
+        else {
+            return Ok(false);
+        };
+        let keys = self.method_keys(ctx, ty, method_name, true)?;
+        let in_place = !keys.is_empty()
+            && keys.iter().all(|key| {
+                crate::built::RUNS_IN_PLACE.contains(&key.as_str())
+                    || (self
+                        .registry
+                        .entry_open(crate::literal_method_registry::ITERATION, key)
+                        && crate::iterations::intrinsic(key).is_some())
+            });
+        Ok(in_place || self.runs_once(ty, method_name))
     }
 
     /// `ClassMemos.yielded_memos`: the memos holding an object that a method
