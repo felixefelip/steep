@@ -52,6 +52,9 @@ pub struct Kinds {
     pub field: Symbol,
     pub optional_field: Symbol,
     pub proc: Symbol,
+    /// `ClosedProc`: atom `<proc flags>|<digest>`, kids a `Proc`'s; its
+    /// block's source and captures are in `Steep::closed_sources`.
+    pub closed_proc: Symbol,
     pub function: Symbol,
     pub params: Symbol,
     pub keywords: Symbol,
@@ -104,6 +107,7 @@ impl Kinds {
             field: s("Field"),
             optional_field: s("OptionalField"),
             proc: s("Proc"),
+            closed_proc: s("ClosedProc"),
             function: s("Function"),
             params: s("Params"),
             keywords: s("Keywords"),
@@ -124,9 +128,19 @@ impl Kinds {
     }
 }
 
+/// A closed block a `ClosedProc` was made from: its source, and what each
+/// outer local it reads held.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClosedSource {
+    pub source: String,
+    pub captures: Vec<(String, TypeId)>,
+}
+
 pub struct Steep {
     pub types: Types,
     pub k: Kinds,
+    /// Each `ClosedProc`'s block, by digest.
+    pub closed_sources: HashMap<String, ClosedSource>,
     equality: HashMap<TypeId, TypeId>,
     pub(crate) fresh: u64,
 }
@@ -144,9 +158,108 @@ impl Steep {
         Steep {
             types,
             k,
+            closed_sources: HashMap::new(),
             equality: HashMap::new(),
             fresh: 0,
         }
+    }
+
+    /// `Record.key_type`: the type a record field's key is, a class key's
+    /// (`c:<name>`) its class object.
+    pub fn record_key_type(&mut self, atom: &str) -> TypeId {
+        match atom.strip_prefix("c:") {
+            Some(name) => {
+                let k = self.k.singleton;
+                self.intern(k, name, &[])
+            }
+            None => {
+                let k = self.k.literal;
+                self.intern(k, atom, &[])
+            }
+        }
+    }
+
+    /// `is_a?(Proc)`: a proc, closed or not.
+    pub fn is_proc(&self, id: TypeId) -> bool {
+        let kind = self.kind(id);
+        kind == self.k.proc || kind == self.k.closed_proc
+    }
+
+    /// `ClosedProc.of(proc, source, captures)`.
+    pub fn closed_proc(
+        &mut self,
+        proc: TypeId,
+        source: &str,
+        captures: Vec<(String, TypeId)>,
+    ) -> TypeId {
+        let digest = self.closed_digest(source, &captures);
+        let flags = self.types.text(self.atom(proc)).to_string();
+        let kids = self.kids(proc).to_vec();
+        self.closed_sources.insert(
+            digest.clone(),
+            ClosedSource {
+                source: source.to_string(),
+                captures,
+            },
+        );
+        let k = self.k.closed_proc;
+        self.intern(k, &format!("{flags}|{digest}"), &kids)
+    }
+
+    /// `ClosedProc#plain`.
+    pub fn plain_proc(&mut self, id: TypeId) -> TypeId {
+        if self.kind(id) != self.k.closed_proc {
+            return id;
+        }
+        let atom = self.types.text(self.atom(id));
+        let flags = atom
+            .split_once('|')
+            .map_or(atom, |(flags, _)| flags)
+            .to_string();
+        let kids = self.kids(id).to_vec();
+        let k = self.k.proc;
+        self.intern(k, &flags, &kids)
+    }
+
+    /// A `ClosedProc`'s digest.
+    pub fn closed_proc_digest(&self, id: TypeId) -> Option<&str> {
+        (self.kind(id) == self.k.closed_proc)
+            .then(|| {
+                self.types
+                    .text(self.atom(id))
+                    .split_once('|')
+                    .map(|(_, d)| d)
+            })
+            .flatten()
+    }
+
+    /// `Yields.digest`: a closed block's name, from its source with each run
+    /// of whitespace as one space, and its captures.
+    pub fn closed_digest(&self, source: &str, captures: &[(String, TypeId)]) -> String {
+        let mut text = String::new();
+        let mut space = false;
+        for c in source.chars() {
+            if c.is_ascii_whitespace() || c == '\x0b' {
+                if !space {
+                    text.push(' ');
+                }
+                space = true;
+            } else {
+                text.push(c);
+                space = false;
+            }
+        }
+        if !captures.is_empty() {
+            let mut sorted: Vec<&(String, TypeId)> = captures.iter().collect();
+            sorted.sort_by(|a, b| a.0.cmp(&b.0));
+            let key: Vec<String> = sorted
+                .iter()
+                .map(|(name, ty)| format!("{name}: {}", crate::type_text::to_s(self, *ty)))
+                .collect();
+            text.push_str(" with ");
+            text.push_str(&key.join(", "));
+        }
+        crate::sha256::hexdigest(text.as_bytes())[..16].to_string()
     }
 
     /// Sets the counter `Var.fresh_name` numbers fresh variables from.
@@ -558,7 +671,7 @@ impl Steep {
     pub fn each_child(&self, id: TypeId) -> Vec<TypeId> {
         let kind = self.kind(id);
         let k = &self.k;
-        if kind == k.proc {
+        if kind == k.proc || kind == k.closed_proc {
             let mut out = Vec::new();
             for &kid in self.kids(id) {
                 let kid_kind = self.kind(kid);

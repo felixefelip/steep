@@ -146,6 +146,7 @@ impl<'a> Builder<'a> {
             k.nil,
             k.boolean,
             k.proc,
+            k.closed_proc,
             k.tuple,
             k.record,
             k.receiver_is_arg,
@@ -250,7 +251,7 @@ impl<'a> Builder<'a> {
             let nil_class = self.instance_of("::NilClass", &[]);
             return self.object_shape_as(nil_class, Some(ty), ty).map(Some);
         }
-        if kind == k.proc {
+        if kind == k.proc || kind == k.closed_proc {
             let proc_class = self.instance_of("::Proc", &[]);
             let shape = {
                 let bot = self.factory.steep.base(k.bot);
@@ -416,7 +417,7 @@ impl<'a> Builder<'a> {
             let back = self.literal_back_type(ty);
             return self.object_shape_as(back, None, ty).map(Some);
         }
-        if kind == k.proc {
+        if kind == k.proc || kind == k.closed_proc {
             let proc_class = self.instance_of("::Proc", &[]);
             let shape = {
                 let bot = self.factory.steep.base(k.bot);
@@ -923,8 +924,7 @@ impl<'a> Builder<'a> {
             let optional = steep.kind(field) == steep.k.optional_field;
             let key = steep.types.text(steep.atom(field)).to_string();
             let value = steep.kids(field)[0];
-            let literal = self.factory.steep.k.literal;
-            let key = self.factory.steep.intern(literal, &key, &[]);
+            let key = self.factory.steep.record_key_type(&key);
             entries.push((key, value, optional));
         }
         let key_backs: Vec<TypeId> = entries

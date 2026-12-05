@@ -486,7 +486,7 @@ impl Construction<'_, '_> {
     pub(crate) fn record_key(&self, ty: Option<TypeId>) -> Res<Option<String>> {
         let Some(ty) = ty else { return Ok(None) };
         if self.is_kind(ty, |k| k.singleton) {
-            return Err(format!("{UNSUPPORTED} a class as a record key"));
+            return Ok(Some(format!("c:{}", self.atom_of(ty))));
         }
         if !self.is_kind(ty, |k| k.literal) {
             return Ok(None);

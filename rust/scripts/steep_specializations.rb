@@ -15,7 +15,7 @@
 #   N <path> <class> <ivar> <type>             `entering`
 #   B <site> <method key>…                     the harvested bodies
 # A type is `-` where it does not parse, `!` where the canonical text has no
-# form for it, or it holds a closed block. A site and a path are relative to
+# form for it. A site and a path are relative to
 # the project dir.
 require "steep"
 require_relative "steep_canon"
@@ -33,19 +33,8 @@ FACTORY = Steep::AST::Types::Factory.new(builder: RBS::DefinitionBuilder.new(env
 
 def q(text) = "\"#{text.to_s.gsub("\\") { "\\\\" }.gsub('"') { "\\\"" }}\""
 
-# A `ClosedProc` renders as the plain proc, without the block that names
-# it, which the port does not carry yet: no form for it either.
-def closed?(type)
-  return true if type.is_a?(Steep::AST::Types::ClosedProc)
-
-  SteepCanon.describe(type)[2].any? { closed?(_1) }
-rescue RuntimeError
-  false
-end
-
 def canon(type)
   return "-" unless type
-  return "!" if closed?(type)
 
   SteepCanon.type(type)
 rescue RuntimeError => e

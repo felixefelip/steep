@@ -851,7 +851,7 @@ impl<'a> Builder<'a> {
             }
             return Ok(any.result());
         }
-        if sk == k.proc && pk == k.proc {
+        if (sk == k.proc || sk == k.closed_proc) && (pk == k.proc || pk == k.closed_proc) {
             return self.check_proc(c, sub, sup);
         }
         if sk == k.tuple && pk == k.tuple {
@@ -895,9 +895,13 @@ impl<'a> Builder<'a> {
             let keys: Vec<TypeId> = fields
                 .iter()
                 .map(|&f| {
-                    let atom = self.factory.steep.atom(f);
-                    let literal = self.factory.steep.k.literal;
-                    self.factory.steep.types.intern(literal, atom, &[])
+                    let atom = self
+                        .factory
+                        .steep
+                        .types
+                        .text(self.factory.steep.atom(f))
+                        .to_string();
+                    self.factory.steep.record_key_type(&atom)
                 })
                 .collect();
             let values: Vec<TypeId> = fields
@@ -918,7 +922,10 @@ impl<'a> Builder<'a> {
             }
             return Ok(any.result());
         }
-        if sk == k.proc && pk == k.name_instance && self.names(sup, "::Proc") {
+        if (sk == k.proc || sk == k.closed_proc)
+            && pk == k.name_instance
+            && self.names(sup, "::Proc")
+        {
             return Ok(R::Success);
         }
         if pk == k.literal {
@@ -1177,7 +1184,11 @@ impl<'a> Builder<'a> {
     fn check_proc(&mut self, c: usize, sub: TypeId, sup: TypeId) -> Res<R> {
         let parts = |b: &Self, p: TypeId| {
             let steep = &b.factory.steep;
-            let atom = steep.types.text(steep.atom(p)).to_string();
+            let text = steep.types.text(steep.atom(p));
+            let atom = text
+                .split_once('|')
+                .map_or(text, |(flags, _)| flags)
+                .to_string();
             let kids = steep.kids(p).to_vec();
             let function = steep.read_function(kids[0]);
             let mut rest = kids[1..].iter();
@@ -1770,7 +1781,7 @@ fn eliminate_variable(
             steep.intersection(&members)
         };
     }
-    if kind == k.record || kind == k.proc {
+    if kind == k.record || kind == k.proc || kind == k.closed_proc {
         return map_component_types(steep, ty, &mut |steep, t| {
             eliminate_variable(steep, vars, t, any)
         });
@@ -1881,7 +1892,7 @@ impl Variance {
         let tk = steep.kind(ty);
         if tk == k.var {
             self.push(steep.atom(ty), kind, flipped);
-        } else if tk == k.proc {
+        } else if tk == k.proc || tk == k.closed_proc {
             let proc = steep.read_proc(ty);
             if let Some(params) = &proc.function.params {
                 for t in params_types(params) {

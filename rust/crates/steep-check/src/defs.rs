@@ -552,6 +552,7 @@ impl Construction<'_, '_> {
         };
         let env = env.with_ivar_declarations(&annots.ivars, true);
         let env = self.method_entry_facts(ctx, name, env);
+        let env = self.entered_loaded(env, self_type)?;
 
         for &(class, error_node) in &params.errors {
             self.typing
@@ -586,6 +587,33 @@ impl Construction<'_, '_> {
             defined: ctx.defined.clone(),
         };
         Ok((new, params))
+    }
+
+    /// `ClassStates.entered_method` for a body checked under its
+    /// declaration: it runs after the program has loaded, so it starts with
+    /// the class states the load leaves, a class method with its own class's
+    /// as `self`'s ivars.
+    fn entered_loaded(&mut self, mut env: TypeEnv, self_type: Option<TypeId>) -> Res<TypeEnv> {
+        let states = self.specializations.loaded(&mut self.builder.factory)?;
+        if states.is_empty() {
+            return Ok(env);
+        }
+        let steep = &self.builder.factory.steep;
+        let own_name = self_type
+            .filter(|&ty| steep.kind(ty) == steep.k.singleton)
+            .map(|ty| steep.types.text(steep.atom(ty)).to_string());
+        let own = own_name
+            .as_ref()
+            .and_then(|name| states.iter().find(|(class, _)| class == name));
+        if let Some((_, ivars)) = own {
+            env = env.refine_types(&[], ivars, &[]);
+        }
+        env.class_states = states
+            .iter()
+            .filter(|(class, _)| own.is_none() || Some(class) != own_name.as_ref())
+            .cloned()
+            .collect();
+        Ok(env)
     }
 
     /// `ImportInstanceVariableDefinition`.

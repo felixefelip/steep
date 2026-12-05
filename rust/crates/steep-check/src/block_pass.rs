@@ -37,7 +37,7 @@ impl Construction<'_, '_> {
         hint: Option<TypeId>,
     ) -> Res<TypeId> {
         let (mut ty, _) = self.synthesize(ctx, value, hint, false)?;
-        if let Some(hint) = hint.filter(|&h| self.is_kind(h, |k| k.proc)) {
+        if let Some(hint) = hint.filter(|&h| self.builder.factory.steep.is_proc(h)) {
             if value.kind == "send"
                 && sym(value.children.get(1)).as_deref() == Some("method")
                 && self.is_instance_of(ty, "::Method")
@@ -50,7 +50,7 @@ impl Construction<'_, '_> {
                 }
             }
         }
-        if !self.is_kind(ty, |k| k.proc) && !self.is_instance_of(ty, "::Proc") {
+        if !self.builder.factory.steep.is_proc(ty) && !self.is_instance_of(ty, "::Proc") {
             ty = self.try_convert(ctx, ty, "to_proc")?.unwrap_or(ty);
         }
         Ok(ty)
