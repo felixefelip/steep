@@ -944,6 +944,55 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.declared_on`: the type `instance` declares `ivar` with,
     /// `Hash[untyped, untyped]` where it declares none.
+    /// `HashMutation.widened_by`: `record` where the write `usage` may or may
+    /// not have run; `None` for a write by a key it does not name.
+    pub(crate) fn widened_by(
+        &mut self,
+        record: TypeId,
+        usage: &crate::constructor_bindings::Use,
+        value: TypeId,
+    ) -> Option<TypeId> {
+        let fields = self.fields(record);
+        let called = usage.called.as_ref().map_or("", |c| c.as_str());
+        if called == "clear" {
+            let all = Fields(
+                fields
+                    .0
+                    .into_iter()
+                    .map(|(k, v, _)| (k, v, false))
+                    .collect(),
+            );
+            return Some(self.build_record(&all));
+        }
+        let key = format!(
+            "y:{}",
+            crate::literal::escape(usage.key.as_ref()?.as_str().as_bytes())
+        );
+        let current = fields.get(&key);
+        if called == "delete" {
+            let fields = Fields(
+                fields
+                    .0
+                    .into_iter()
+                    .map(|(k, v, r)| {
+                        let required = r && k != key;
+                        (k, v, required)
+                    })
+                    .collect(),
+            );
+            return Some(self.build_record(&fields));
+        }
+        let (element, required) = match current {
+            Some((current, required)) => (
+                self.builder.factory.steep.union(&[current, value]),
+                required,
+            ),
+            None => (value, false),
+        };
+        let fields = fields.with(&key, element, required);
+        Some(self.build_record(&fields))
+    }
+
     pub(crate) fn declared_on(&mut self, instance: TypeId, ivar: &str) -> TypeId {
         let class = self.atom_of(instance).to_string();
         let declared = self

@@ -180,6 +180,7 @@ fn replay(
             method_name: method.clone(),
             return_type: r.ty(ret),
             decls: decls.iter().map(|d| r.ty(d)).collect(),
+            decl_names: Vec::new(),
         };
         typing.calls.insert(nodes[*index] as *const Tree, call);
     }
@@ -198,6 +199,7 @@ fn replay(
     let self_type = r.optional(&query.self_type);
     let env = r.env(&query.env);
 
+    let empty_postconditions = steep_check::postconditions::Store::default();
     let mut logic_envs = HashMap::new();
     for &ty in &r.logic_types {
         let steep = &r.builder.factory.steep;
@@ -219,6 +221,7 @@ fn replay(
             underscore_casts,
             self_type,
             logic_envs: &logic_envs,
+            postconditions: &empty_postconditions,
         };
         let start = Instant::now();
         let results = interpreter.eval(&env, &tree);

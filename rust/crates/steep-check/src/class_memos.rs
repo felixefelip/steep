@@ -617,7 +617,7 @@ impl Construction<'_, '_> {
             {
                 ty
             } else {
-                self.settled(ty)?
+                self.settled(ctx, ty)?
             };
             if crate::types::state_in(&self.builder.factory.steep, value).is_some() {
                 kept.push((ivar, value));

@@ -66,6 +66,15 @@ pub struct TypeEnv {
     /// `class_states`: `{ class name => its ivars }`, the ivars sorted by
     /// name.
     pub class_states: BTreeMap<String, ClassState>,
+    /// `conditional_method_returns`: a self-method's type while the gate
+    /// ivar is falsy, `{ method => (gate ivar, type) }`.
+    pub conditional_method_returns: BTreeMap<String, (String, TypeId)>,
+    /// `conditional_const_returns`: the same for a `Const.attr` path.
+    pub conditional_const_returns: BTreeMap<String, (String, TypeId)>,
+    /// `unconditional_method_returns`: a self-method's type, outright.
+    pub unconditional_method_returns: BTreeMap<String, TypeId>,
+    /// `unconditional_const_returns`: a `Const.attr` path's type, outright.
+    pub unconditional_const_returns: BTreeMap<String, TypeId>,
 }
 
 pub type Env = Rc<TypeEnv>;
@@ -360,6 +369,36 @@ impl TypeEnv {
             reach,
         });
         self.merged(BTreeMap::new(), BTreeMap::new(), updates)
+    }
+
+    /// `with_conditional_method_return`.
+    pub fn with_conditional_method_return(&self, method: &str, gate: &str, ty: TypeId) -> TypeEnv {
+        let mut env = self.clone();
+        env.conditional_method_returns
+            .insert(method.to_string(), (gate.to_string(), ty));
+        env
+    }
+
+    /// `with_conditional_const_return`.
+    pub fn with_conditional_const_return(&self, path: &str, gate: &str, ty: TypeId) -> TypeEnv {
+        let mut env = self.clone();
+        env.conditional_const_returns
+            .insert(path.to_string(), (gate.to_string(), ty));
+        env
+    }
+
+    /// `with_method_entry_facts`.
+    pub fn with_method_entry_facts(
+        &self,
+        self_methods: &[(String, TypeId)],
+        consts: &[(String, TypeId)],
+    ) -> TypeEnv {
+        let mut env = self.clone();
+        env.unconditional_method_returns
+            .extend(self_methods.iter().cloned());
+        env.unconditional_const_returns
+            .extend(consts.iter().cloned());
+        env
     }
 
     /// `TypeEnv#invalidate_self_pure_calls`: forgets every pure call made

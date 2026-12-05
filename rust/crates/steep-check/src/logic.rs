@@ -2,9 +2,8 @@
 //! truthy or falsy tells about the env, given the types `typing` has already
 //! given its nodes.
 //!
-//! The postconditions it consults in the fork (`apply_postconditions`,
-//! `returns_ivar_of`) belong to Phase 3 of #818 and are not here: this is the
-//! interpreter with an empty postconditions store.
+//! The postconditions it consults (`apply_postconditions`,
+//! `returns_ivar_of`) are in `logic_postconditions`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -25,6 +24,8 @@ pub struct Call {
     pub return_type: TypeId,
     /// `factory.method_type` of each of its method decls.
     pub decls: Vec<TypeId>,
+    /// The `Type#method` names of its method decls.
+    pub decl_names: Vec<String>,
 }
 
 /// What the interpreter reads of `typing`: each node's type and typed call.
@@ -156,6 +157,8 @@ pub struct Interpreter<'i, 'a> {
     pub self_type: Option<TypeId>,
     /// The truthy and falsy envs of each `Logic::Env` type.
     pub logic_envs: &'i HashMap<TypeId, (Env, Env)>,
+    /// The project's `Postconditions::Store`.
+    pub postconditions: &'i crate::postconditions::Store,
 }
 
 fn sym(child: Option<&Child>) -> Option<String> {
@@ -220,7 +223,7 @@ impl Interpreter<'_, '_> {
         self.steep().union(types)
     }
 
-    fn partition(&mut self, ty: TypeId) -> Res<(Option<TypeId>, Option<TypeId>)> {
+    pub(crate) fn partition(&mut self, ty: TypeId) -> Res<(Option<TypeId>, Option<TypeId>)> {
         self.builder.factory.partition_union(ty)
     }
 
@@ -479,10 +482,21 @@ impl Interpreter<'_, '_> {
             }
         }
 
+        if let Some(ivar) = self.returns_ivar_of(node) {
+            let declared = falsy.env.declared_ivar(&ivar);
+            let (ivar_truthy, ivar_falsy) = self.partition_ivar(declared)?;
+            if let Some(t) = ivar_truthy {
+                truthy.env = Rc::new(truthy.env.refine_types(&[], &[(ivar.clone(), t)], &[]));
+            }
+            if let Some(f) = ivar_falsy {
+                falsy.env = Rc::new(falsy.env.refine_types(&[], &[(ivar, f)], &[]));
+            }
+        }
+
         if let Some(equality) = self.equality_narrowed_env(&truthy.env, node)? {
             truthy.env = equality;
         }
-        Ok((truthy, falsy))
+        self.apply_postconditions(node, receiver, truthy, falsy)
     }
 
     /// `LogicTypeInterpreter#evaluate_assignment`.
@@ -552,7 +566,7 @@ impl Interpreter<'_, '_> {
     }
 
     /// `LogicTypeInterpreter#refine_node_type`.
-    fn refine_node_type(
+    pub(crate) fn refine_node_type(
         &mut self,
         env: &Env,
         node: &Tree,
@@ -600,14 +614,13 @@ impl Interpreter<'_, '_> {
                 ))
             }
             "send" => {
-                if env.node(node).is_some() {
+                let (t, f) = if env.node(node).is_some() {
                     let key = Rc::new(node.clone());
-                    Ok(pair(env, &|e, t| {
-                        e.refine_types(&[], &[], &[(key.clone(), t)])
-                    }))
+                    pair(env, &|e, t| e.refine_types(&[], &[], &[(key.clone(), t)]))
                 } else {
-                    Ok((env.clone(), env.clone()))
-                }
+                    (env.clone(), env.clone())
+                };
+                Ok(self.returns_ivar_refined(node, t, f, truthy, falsy))
             }
             "csend" => {
                 let Some(receiver) = kid(node, 0) else {
