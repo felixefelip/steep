@@ -210,12 +210,21 @@ impl Construction<'_, '_> {
     /// `Contents.element_type`: a pushed element, read from the node.
     fn element_type(&mut self, ctx: &Context, node: &Tree) -> Res<Option<TypeId>> {
         let ty = self.contents_operand_type(ctx, node)?;
+        let ty = if self.is_kind(ty, |k| k.object_state) {
+            self.aliases_current(ctx, ty)?
+        } else {
+            ty
+        };
         Ok(self.contents_value(ty).then_some(ty))
     }
 
-    /// `Contents.value?`, on the types the port has: a literal or `nil`.
+    /// `Contents.value?`: a literal, `nil`, or an object this body follows.
     fn contents_value(&self, ty: TypeId) -> bool {
-        self.is_kind(ty, |k| k.literal) || self.is_kind(ty, |k| k.nil)
+        let steep = &self.builder.factory.steep;
+        self.is_kind(ty, |k| k.literal)
+            || self.is_kind(ty, |k| k.nil)
+            || (self.is_kind(ty, |k| k.object_state)
+                && crate::types::state_origin(steep, ty).is_some())
     }
 
     /// `Contents.operand_type`.

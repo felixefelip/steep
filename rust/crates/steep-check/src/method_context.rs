@@ -64,6 +64,7 @@ pub struct ValueUses {
     receivers: HashSet<Id>,
     arguments: HashSet<Id>,
     assignments: HashMap<Id, Id>,
+    repeated: HashSet<Id>,
 }
 
 impl ValueUses {
@@ -73,14 +74,17 @@ impl ValueUses {
             crate::held_locals::each_value_of(body, &mut |node| {
                 uses.returned.insert(node as Id);
             });
-            uses.walk(body);
+            uses.walk(body, false);
         }
         uses
     }
 
-    fn walk(&mut self, node: &Tree) {
+    fn walk(&mut self, node: &Tree, repeated: bool) {
         if SCOPES.contains(&node.kind) {
             return;
+        }
+        if repeated {
+            self.repeated.insert(node as Id);
         }
         match node.kind {
             "begin" | "kwbegin" => {
@@ -115,9 +119,19 @@ impl ValueUses {
             }
             _ => {}
         }
-        for child in nodes(node) {
-            self.walk(child);
+        for (index, child) in node.children.iter().enumerate() {
+            if let Child::Node(child) = child {
+                self.walk(
+                    child,
+                    repeated || crate::local_assignments::repeats(node, index),
+                );
+            }
         }
+    }
+
+    /// `repeated?`: the node may run more than once in one run of the body.
+    pub fn repeated(&self, node: &Tree) -> bool {
+        self.repeated.contains(&(node as Id))
     }
 
     pub fn receiver(&self, node: &Tree) -> bool {

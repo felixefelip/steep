@@ -87,11 +87,14 @@ impl Construction<'_, '_> {
         let mut kids = vec![return_type];
         kids.extend(ivars.iter().map(|(_, value)| *value));
         let k = self.builder.factory.steep.k.object_state;
-        Ok(self
+        let state = self
             .builder
             .factory
             .steep
-            .intern(k, &format!("0|{}", names.join(",")), &kids))
+            .intern(k, &format!("0|{}", names.join(",")), &kids);
+        let composed: BTreeMap<Sym, usize> = compose(&chain).into_iter().collect();
+        let state = self.aliases_bound(state, &composed, arguments);
+        self.aliases_labeled(ctx, node, state)
     }
 
     /// `ObjectStates.read`: a reader called with no arguments on an object
@@ -139,19 +142,7 @@ impl Construction<'_, '_> {
         let held = crate::types::state_in(steep, receiver_type);
         let (back_type, ivars) = match held {
             Some(state) => {
-                let names = steep.types.text(steep.atom(state));
-                let names = names.split_once('|').map_or("", |(_, n)| n);
-                let skip = if crate::types::contents_state(steep, state) {
-                    2
-                } else {
-                    1
-                };
-                let ivars: Vec<(String, TypeId)> = names
-                    .split(',')
-                    .filter(|n| !n.is_empty())
-                    .map(str::to_string)
-                    .zip(steep.kids(state)[skip..].iter().copied())
-                    .collect();
+                let ivars = crate::types::state_ivars(steep, state);
                 (steep.kids(state)[0], ivars)
             }
             None => {
