@@ -169,6 +169,14 @@ impl Arguments {
         })
     }
 
+    /// `hands_records?`: the call hands the body a record.
+    pub fn hands_records(&self, steep: &Steep) -> bool {
+        self.positionals
+            .iter()
+            .chain(self.keywords.iter().map(|(_, ty)| ty))
+            .any(|&ty| steep.kind(ty) == steep.k.record)
+    }
+
     pub fn stateful(&self) -> bool {
         !self.self_ivars.is_empty() || !self.class_states.is_empty() || self.self_contents.is_some()
     }
