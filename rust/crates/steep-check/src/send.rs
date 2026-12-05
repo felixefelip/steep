@@ -817,13 +817,23 @@ impl Construction<'_, '_> {
                 answered = true;
                 call.return_type = reflected;
             }
-            if block.is_none() {
+            let keyed = if block.is_none() {
+                let decls = (call.kind, call.decl_names.clone());
+                self.keyed_memo_read_type(&constr, node, Some((decls.0, &decls.1)))?
+            } else {
+                None
+            };
+            if let Some(keyed) = keyed {
+                call.return_type = keyed;
+            }
+            let plain = block.is_none() && keyed.is_none();
+            if plain {
                 if let Some(stored) = self.keyed_memo_stored(&constr, arguments, &call)? {
                     answered = true;
                     call.return_type = stored;
                 }
             }
-            let remembered = if block.is_none() {
+            let remembered = if plain {
                 self.remembered(&constr, node, method_name, receiver_type, call.return_type)?
             } else {
                 None
@@ -835,7 +845,7 @@ impl Construction<'_, '_> {
                     constr = after;
                 }
             }
-            if block.is_none() {
+            if plain {
                 if !remembered_memo {
                     call.return_type = if call.initializes {
                         self.built(&constr, node, call.return_type, arguments)?

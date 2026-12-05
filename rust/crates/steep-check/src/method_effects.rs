@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::Use;
 
@@ -39,8 +39,8 @@ impl Construction<'_, '_> {
         let Some((owner, body)) = self.resolved_body_or_owner(instance, false, method_name) else {
             return Ok(None);
         };
-        if body.as_ref().is_some_and(|b| b.keyed_memo.is_some()) {
-            return Err(format!("{UNSUPPORTED} `KeyedMemo.effect`"));
+        if let Some(body) = body.as_ref().filter(|b| b.keyed_memo.is_some()) {
+            return self.keyed_memo_effect(ctx, instance, body);
         }
         let Some(body) = body else { return Ok(None) };
         if body.super_args.is_some()
@@ -80,7 +80,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Nested.reads_ivar?`: each use of `ivar` only reads what it holds.
-    fn reads_ivar(
+    pub(crate) fn reads_ivar(
         &mut self,
         ctx: &Context,
         instance: &str,

@@ -397,6 +397,10 @@ pub struct Body {
     pub block_super: Option<(Sym, Sym)>,
     pub hands_back_elements: Option<(Option<Sym>, BTreeSet<Sym>)>,
     pub keyed_memo: Option<(NodeAt, NodeAt)>,
+    /// The keyed memo's read and value themselves, which `KeyedMemo` matches
+    /// and walks where the memo is called: the registry keeps no tree once
+    /// built.
+    pub keyed_memo_nodes: Option<std::rc::Rc<(Tree, Tree)>>,
     pub outside_state: bool,
     pub own_class_sends: BTreeSet<Sym>,
     pub cvars: BTreeSet<Sym>,

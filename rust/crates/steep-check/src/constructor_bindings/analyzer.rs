@@ -395,6 +395,8 @@ impl Analyzer<'_> {
             hands_back_elements: helpers::hands_back_elements(body),
             keyed_memo: helpers::keyed_memo(args, body)
                 .map(|(read, value)| (self.source.node_at(read), self.source.node_at(value))),
+            keyed_memo_nodes: helpers::keyed_memo(args, body)
+                .map(|(read, value)| std::rc::Rc::new((read.clone(), value.clone()))),
             outside_state: outside.outside_state,
             own_class_sends: outside.own_class_sends,
             cvars: outside.cvars,

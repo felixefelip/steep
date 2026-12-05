@@ -6,9 +6,8 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{sym, Construction, Context, Pair};
 use crate::contents::Arm;
-use crate::local_assignments::nodes;
 use crate::logic::LogicTyping;
 
 pub(crate) fn made(kind: &'static str, children: Vec<Child>, like: &Tree) -> Tree {
@@ -244,9 +243,9 @@ impl Construction<'_, '_> {
         None
     }
 
-    /// `SettledMemo.answers?`. `only_writer?` and `KeyedMemo`'s
-    /// `written_while_built?` read the constructor binding registry, a
-    /// Phase 3 store, empty here: no method body is known to write the ivar.
+    /// `SettledMemo.answers?`: `@x ||= value` as the whole body of an
+    /// instance method, where no other method writes `@x` and `value` reads
+    /// only what stays as it was once the object is built.
     fn settled_memo_answers(
         &mut self,
         ctx: &Context,
@@ -255,10 +254,12 @@ impl Construction<'_, '_> {
         rhs: &Tree,
     ) -> Res<bool> {
         let instance = ctx.self_type();
+        let Some(method_name) = ctx.method.as_ref().map(|m| m.name.clone()) else {
+            return Ok(false);
+        };
         if node.kind != "or_asgn"
             || asgn.kind != "ivasgn"
             || !self.is_kind(instance, |k| k.name_instance)
-            || ctx.method.is_none()
         {
             return Ok(false);
         }
@@ -268,58 +269,33 @@ impl Construction<'_, '_> {
             Err(_) => return Ok(false),
             Ok(_) => {}
         }
-        self.reads_settled(ctx, instance, rhs)
+        let ivar = sym(asgn.children.first()).ok_or("an ivar")?;
+        Ok(self.only_writer(&class, &ivar, &method_name)
+            && self.keyed_settled(ctx, instance, rhs)?)
     }
 
-    /// `KeyedMemo.reads_settled?`, where no method has a known body.
-    fn reads_settled(&mut self, ctx: &Context, instance: TypeId, node: &Tree) -> Res<bool> {
-        if matches!(
-            node.kind,
-            "gvar" | "nth_ref" | "back_ref" | "const" | "cvar"
-        ) {
-            return Ok(false);
-        }
-        if node.kind == "send" && node.node(0).is_some_and(own_class) {
-            let name = sym(node.children.get(1)).ok_or("method name")?;
-            let class = self.atom_text(instance);
-            let k = self.builder.factory.steep.k.singleton;
-            let singleton = self.builder.factory.steep.intern(k, &class, &[]);
-            if !self.method_settled(ctx, singleton, &name)? {
-                return Ok(false);
-            }
-            for argument in nodes(node).skip(1) {
-                if !self.reads_settled(ctx, instance, argument)? {
-                    return Ok(false);
-                }
-            }
-            return Ok(true);
-        }
-        if own_class(node) {
-            return Ok(false);
-        }
-        if node.kind == "send" && node.node(0).is_none_or(|r| r.kind == "self") {
-            let name = sym(node.children.get(1)).ok_or("method name")?;
-            if !self.method_settled(ctx, instance, &name)? {
-                return Ok(false);
-            }
-        }
-        for child in nodes(node) {
-            if !self.reads_settled(ctx, instance, child)? {
-                return Ok(false);
-            }
-        }
-        Ok(true)
-    }
-
-    /// `KeyedMemo.method_settled?`, where `ObjectStates.resolved_body`
-    /// finds no body: what a method of the intrinsic tables answers from
-    /// its arguments alone.
-    fn method_settled(&mut self, ctx: &Context, ty: TypeId, name: &str) -> Res<bool> {
-        if name == "new" && self.is_kind(ty, |k| k.singleton) {
-            return Err(format!("{UNSUPPORTED} `KeyedMemo.built_settled?`"));
-        }
-        let keys = self.method_keys(ctx, ty, name, true)?;
-        Ok(keys.len() == 1 && self.self_independent(&keys[0]))
+    /// `SettledMemo.only_writer?`.
+    fn only_writer(&mut self, class: &str, ivar: &str, method_name: &str) -> bool {
+        let Some(ancestors) = self.builder.factory.builder.instance_ancestor_names(class) else {
+            return false;
+        };
+        let ivar = crate::constructor_bindings::canon::Sym::new(ivar);
+        let bindings = self.bindings.borrow();
+        ancestors.iter().all(|ancestor| {
+            bindings
+                .methods_of(ancestor)
+                .into_iter()
+                .flatten()
+                .all(|(name, bodies)| {
+                    bodies.iter().all(|body| {
+                        body.as_ref().is_some_and(|body| {
+                            !body.writes.contains(&ivar)
+                                || (name.as_str() == method_name
+                                    && body.memoizes.as_ref() == Some(&ivar))
+                        })
+                    })
+                })
+        })
     }
 
     /// `SettledMemo.value`.
@@ -349,13 +325,6 @@ impl Construction<'_, '_> {
         }
         Ok(if values.len() == 1 { values[0] } else { ty })
     }
-}
-
-/// `OutsideReads.own_class?`: `self.class`.
-fn own_class(node: &Tree) -> bool {
-    node.kind == "send"
-        && sym(node.children.get(1)).as_deref() == Some("class")
-        && node.node(0).is_some_and(|r| r.kind == "self")
 }
 
 /// `Flow#dead?`: within a node reported unreachable or a dead clause.

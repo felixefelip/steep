@@ -33,6 +33,7 @@ pub mod held_locals;
 mod held_records;
 pub mod iface;
 mod iterations;
+mod keyed_memo;
 pub mod literal;
 pub mod literal_method_registry;
 pub mod local_assignments;
