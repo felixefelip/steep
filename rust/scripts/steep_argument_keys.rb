@@ -41,16 +41,8 @@ resolver = RBS::Resolver::ConstantResolver.new(builder: factory.definition_build
 
 def q(text) = "\"#{text.to_s.gsub("\\") { "\\\\" }.gsub('"') { "\\\"" }}\""
 
-def closed?(type)
-  return true if type.is_a?(Steep::AST::Types::ClosedProc)
-
-  SteepCanon.describe(type)[2].any? { closed?(_1) }
-end
-
 # The canonical text of `type`, or nil where it has none.
 def canon(type)
-  return nil if closed?(type)
-
   SteepCanon.type(type)
 rescue RuntimeError => e
   raise unless e.message.start_with?("unexpected")
@@ -88,7 +80,6 @@ def record_key(arguments, key)
     type.("R ", arguments.keyword_rest) if arguments.keyword_rest
     type.("S ", arguments.self_type) if arguments.self_type
     if arguments.block
-      throw(:unrepresentable) if arguments.closed_block?
       lines << "B #{q(arguments.block_key.delete_prefix("#{Dir.pwd}/"))}"
     end
     type.("X ", arguments.block_return) if arguments.block_return

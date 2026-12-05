@@ -1531,7 +1531,7 @@ impl Construction<'_, '_> {
         if kind == steep.k.record {
             return Some("::Hash".to_string());
         }
-        if kind == steep.k.proc {
+        if steep.is_proc(ty) {
             return Some("::Proc".to_string());
         }
         None

@@ -571,6 +571,8 @@ pub struct Construction<'c, 'a> {
     pub descendants: &'c crate::reflection::DescendantIndex,
     /// The project's `Postconditions::Store`.
     pub postconditions: &'c crate::postconditions::Store,
+    /// The project's `Specializations::Store`.
+    pub specializations: &'c crate::specializations::Reader<'c>,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,

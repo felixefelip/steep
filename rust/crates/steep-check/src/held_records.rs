@@ -554,6 +554,7 @@ impl Construction<'_, '_> {
             self.builder,
             self.typing,
             self.postconditions,
+            self.specializations,
             self.underscore_casts,
             ctx,
             usage,
@@ -570,23 +571,36 @@ pub(crate) fn elsewhere(
     builder: &mut Builder<'_>,
     typing: &RefCell<Typing>,
     postconditions: &crate::postconditions::Store,
+    specializations: &crate::specializations::Reader,
     underscore_casts: bool,
     ctx: &Context,
     usage: &Use,
     target: &str,
     singleton: bool,
 ) -> Res<bool> {
-    if usage.at.is_some() || usage.self_at.is_some() || !kind_is(usage, "escape") {
-        return Ok(false);
-    }
-    let Some(owner) = usage.owner.as_ref().filter(|owner| !owner.is_empty()) else {
-        return Ok(false);
+    let ty = if let Some(site) = usage.at.as_ref().or(usage.self_at.as_ref()) {
+        let Some(ty) = specializations.receiver_type(site, &mut builder.factory)? else {
+            return Ok(false);
+        };
+        let steep = &builder.factory.steep;
+        let any = |t: TypeId| steep.kind(t) == steep.k.any;
+        if any(ty) || (steep.kind(ty) == steep.k.union && steep.kids(ty).iter().any(|&t| any(t))) {
+            return Ok(true);
+        }
+        ty
+    } else {
+        if !kind_is(usage, "escape") {
+            return Ok(false);
+        }
+        let Some(owner) = usage.owner.as_ref().filter(|owner| !owner.is_empty()) else {
+            return Ok(false);
+        };
+        let name = format!("::{owner}");
+        if !builder.factory.builder.env().contains_class(&name) {
+            return Ok(false);
+        }
+        builder.factory.instance_type(&name)
     };
-    let name = format!("::{owner}");
-    if !builder.factory.builder.env().contains_class(&name) {
-        return Ok(false);
-    }
-    let ty = builder.factory.instance_type(&name);
     let target = if singleton {
         let k = builder.factory.steep.k.singleton;
         builder.factory.steep.intern(k, target, &[])

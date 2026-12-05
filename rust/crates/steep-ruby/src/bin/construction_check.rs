@@ -36,6 +36,9 @@ use steep_check::postconditions::Store;
 use steep_check::record::{fields, preorder, unescape, Records};
 use steep_check::reflection::DescendantIndex;
 use steep_check::source;
+use steep_check::specializations::{
+    Reader as SpecializationsReader, Store as SpecializationsStore,
+};
 use steep_check::type_env::Env;
 use steep_ruby::RubyFolder;
 
@@ -110,6 +113,8 @@ struct Bindings {
     built: bool,
     /// Checked with the project's postconditions store (`P`).
     postconditions: bool,
+    /// Checked with the project's specializations store (`S`).
+    specializations: bool,
     folded: HashSet<String>,
     elements: ElementNames,
     paths: Vec<String>,
@@ -129,6 +134,7 @@ impl Bindings {
         match tag {
             "B" => self.built = true,
             "P" => self.postconditions = true,
+            "S" => self.specializations = true,
             "BE" => {
                 self.folded.insert(rest.to_string());
             }
@@ -328,6 +334,7 @@ fn replay<'a>(
     registry: &LiteralMethodRegistry,
     bindings: &RefCell<ConstructorBindingRegistry>,
     postconditions: &Store,
+    specializations: &SpecializationsReader,
     descendants: &DescendantIndex,
     source: &FileSource,
     nodes: &[&Tree],
@@ -527,6 +534,7 @@ fn replay<'a>(
         bindings,
         descendants,
         postconditions,
+        specializations,
         source,
         typing: &typing,
         underscore_casts,
@@ -645,6 +653,7 @@ fn main() {
     let (underscore_casts, implicitly_returns_nil, registry_sources, bindings, queries) =
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
     let with_postconditions = bindings.postconditions;
+    let with_specializations = bindings.specializations;
     let bindings = RefCell::new(bindings.registry());
 
     // SAFETY: the first and only Ruby started, from the main thread.
@@ -656,6 +665,13 @@ fn main() {
             .1
     } else {
         Store::default()
+    };
+    let specializations = if with_specializations {
+        let dir = std::env::current_dir().expect("the project dir");
+        ruby.specializations(&dir)
+            .expect("the specializations sidecar")
+    } else {
+        SpecializationsStore::default()
     };
     let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
     let mut registry = LiteralMethodRegistry::new(tables);
@@ -678,6 +694,7 @@ fn main() {
             implicitly_returns_nil,
         );
         let descendants = DescendantIndex::new(&builder.factory);
+        let reader = SpecializationsReader::new(&specializations);
         let mut time = 0.0;
         let mut index = 0;
         while index < queries.len() {
@@ -714,6 +731,7 @@ fn main() {
                     &registry,
                     &bindings,
                     &postconditions,
+                    &reader,
                     &descendants,
                     &file,
                     &nodes,
@@ -735,8 +753,29 @@ fn main() {
                 if got.as_deref() != Ok(query.expected.as_str()) {
                     mismatches += 1;
                     if mismatches <= shown {
+                        let first = got.as_ref().ok().and_then(|text| {
+                            let ruby: Vec<&str> = query.expected.lines().collect();
+                            let rust: Vec<&str> = text.lines().collect();
+                            (0..ruby.len().max(rust.len()))
+                                .find(|&i| ruby.get(i) != rust.get(i))
+                                .map(|i| {
+                                    let line = |l: Option<&&str>| {
+                                        l.map_or(String::new(), |l| l.chars().take(160).collect())
+                                    };
+                                    format!(
+                                        "\n  < {}\n  > {}",
+                                        line(ruby.get(i)),
+                                        line(rust.get(i))
+                                    )
+                                })
+                        });
                         let reason = got.err().unwrap_or_default();
-                        eprintln!("mismatch #{} {} {reason}", query.number, query.path);
+                        eprintln!(
+                            "mismatch #{} {} {reason}{}",
+                            query.number,
+                            query.path,
+                            first.unwrap_or_default()
+                        );
                     }
                 }
             }

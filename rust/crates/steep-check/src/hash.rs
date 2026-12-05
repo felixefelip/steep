@@ -348,7 +348,7 @@ impl Construction<'_, '_> {
             let mut values = Vec::new();
             for field in fields {
                 let atom = steep.types.text(steep.atom(field)).to_string();
-                let lit = steep.intern(steep.k.literal, &atom, &[]);
+                let lit = steep.record_key_type(&atom);
                 keys.push(lit);
                 values.push(steep.kids(field)[0]);
             }
