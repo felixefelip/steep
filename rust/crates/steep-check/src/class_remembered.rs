@@ -104,8 +104,9 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         arguments: &[&Tree],
+        node: &Tree,
     ) -> Res<Context> {
-        let ctx = self.hash_elements_after(ctx, receiver, method_name, arguments)?;
+        let ctx = self.hash_elements_after(ctx, receiver, method_name, arguments, node)?;
         if !on_self(receiver) {
             return Ok(ctx);
         }
@@ -140,7 +141,7 @@ impl Construction<'_, '_> {
                 steep.intern(k, "0|", &[instance])
             }
         };
-        let left = self.changed(&ctx, state, method_name, arguments)?;
+        let left = self.changed(&ctx, state, method_name, arguments, node)?;
         Ok(self.remembered_as(ctx, receiver, &ivar, left))
     }
 

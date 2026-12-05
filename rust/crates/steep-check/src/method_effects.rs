@@ -153,9 +153,32 @@ impl Construction<'_, '_> {
         state: TypeId,
         method_name: &str,
         arguments: &[&Tree],
+        node: &Tree,
     ) -> Res<TypeId> {
         let back = self.builder.factory.steep.kids(state)[0];
         let instance = self.atom_text(back);
+        if let Some(exit) = self.exit_of(ctx, node)? {
+            let Some(ivars) = crate::call_arguments::exit_types(&exit.ivars) else {
+                return Err(format!(
+                    "{} a closed block in an exit",
+                    crate::construction::UNSUPPORTED
+                ));
+            };
+            let mut kept = Vec::new();
+            for (ivar, value) in ivars {
+                let tuple =
+                    self.builder.factory.steep.kind(value) == self.builder.factory.steep.k.tuple;
+                if !tuple || self.collection_confined(ctx, &instance, &ivar)? {
+                    kept.push((ivar, value));
+                }
+            }
+            return Ok(crate::types::object_state(
+                &mut self.builder.factory.steep,
+                back,
+                None,
+                kept,
+            ));
+        }
         let Some(effect) = self.method_effect(ctx, &instance, method_name, &[])? else {
             return self.settled(ctx, state);
         };

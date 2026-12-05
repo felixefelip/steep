@@ -1,0 +1,63 @@
+---
+version: 1
+methods:
+  Example105::Animal#introduce:
+    "() on ::Example105Cat": '"hello, meow"'
+    "() on ::Example105Dog": '"hello, woof"'
+  Example19#record:
+    ("denied"): '"denied"'
+  Memo::Rules.new:
+    "()":
+      class: "::Memo::Rules"
+      ivars:
+        "@items": "[]"
+declarations:
+  Example105::Animal#introduce: ("hello, woof" | "hello, meow")
+  Example19#record: '"denied"'
+selves:
+  Example105::Animal#introduce:
+  - "::Example105Cat"
+  - "::Example105Dog"
+  Example19#halt:
+  - singleton(::Example19::Responder)
+  Example19#record:
+  - singleton(::Example19::Responder)
+receivers:
+  lib/example19.rb:100:4:
+  - "::Example19"
+  lib/example19.rb:110:27:
+  - "::Example19"
+  lib/example19.rb:110:4:
+  - "::Example19"
+  lib/example19.rb:117:12:
+  - "::Proc"
+  lib/example19.rb:125:14:
+  - singleton(::Example19::Responder)
+  lib/example19.rb:66:11:
+  - "::Example19"
+  lib/example19.rb:67:11:
+  - "::Example19"
+  lib/example19.rb:72:25:
+  - "::Example19::User"
+  lib/example19.rb:76:4:
+  - "::Example19"
+  lib/example19.rb:95:18:
+  - "::Example19"
+  lib/example19.rb:95:4:
+  - "::Example19"
+  lib/memo.rb:18:2:
+  - singleton(::Memo)
+  lib/memo.rb:18:8:
+  - "::Memo::Rules"
+  lib/memo.rb:21:10:
+  - "::Memo::Rules"
+  lib/memo.rb:21:16:
+  - "::Array[::Symbol]"
+  lib/memo.rb:21:4:
+  - singleton(::Memo)
+exits:
+  Memo.rules:
+    "() on singleton(::Memo) with {@rules: nil}":
+      ivars: {}
+    "() with {@rules: nil}":
+      ivars: {}

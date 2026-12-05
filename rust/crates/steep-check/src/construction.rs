@@ -42,15 +42,21 @@ pub struct FileSource<'t> {
     /// `# frozen_string_literal: true` among the comments the file starts
     /// with (`ObjectStates.frozen_source?`).
     pub frozen_strings: bool,
+    /// The file's text, which a closed block's source is read from.
+    pub code: &'t [u8],
+    /// `Collector.definitions`, each `def` node's key, once read.
+    pub definitions: RefCell<Option<Rc<HashMap<Id, String>>>>,
 }
 
 impl<'t> FileSource<'t> {
     pub fn new(
         tree: &'t Tree,
         annotations: HashMap<Id, Vec<crate::annotation::Annotation>>,
-        code: &[u8],
+        code: &'t [u8],
     ) -> FileSource<'t> {
         FileSource {
+            code,
+            definitions: RefCell::new(None),
             frozen_strings: crate::constructor_bindings::registry::frozen_strings(code),
             tree,
             local_assignments: Analysis::analyze(tree),
@@ -83,6 +89,8 @@ pub struct CallRecord {
     pub decl_names: Vec<String>,
     /// `ObjectStates.initialize_call?`.
     pub initializes: bool,
+    /// `MethodCall::Typed#actual_method_type`, as the port records it.
+    pub actual_method_type: Option<TypeId>,
 }
 
 /// What a call's decls say beyond its type: the method types, the ivar an
@@ -90,6 +98,7 @@ pub struct CallRecord {
 /// `initialize`.
 #[derive(Default)]
 pub(crate) struct CallDecls {
+    pub actual_method_type: Option<TypeId>,
     pub types: Vec<TypeId>,
     pub backing_ivar: Option<String>,
     pub names: Vec<String>,
@@ -110,6 +119,8 @@ pub(crate) struct Layer {
     arms: HashMap<Id, Option<crate::contents::Arm>>,
     types: HashMap<Id, TypeId>,
     calls: HashMap<Id, CallRecord>,
+    /// What `add_call` records of where each call was made.
+    facts: HashMap<Id, crate::call_facts::CallFacts>,
     errors: Vec<(&'static str, Option<Id>)>,
     dead_clauses: std::collections::HashSet<Id>,
     iterations: HashMap<Id, Option<Rc<Vec<crate::contents::PassRecord>>>>,
@@ -197,6 +208,7 @@ impl Typing {
         below.arms.extend(layer.arms);
         below.types.extend(layer.types);
         below.calls.extend(layer.calls);
+        below.facts.extend(layer.facts);
         below.errors.extend(layer.errors);
         below.dead_clauses.extend(layer.dead_clauses);
         below.iterations.extend(layer.iterations);
@@ -376,6 +388,20 @@ impl Typing {
             .find_map(|layer| layer.calls.get(&id))
     }
 
+    /// The facts `add_call` recorded of where the call at `node` was made.
+    pub(crate) fn facts_of(&self, node: &Tree) -> Option<&crate::call_facts::CallFacts> {
+        let id = self.resolved(node);
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.facts.get(&id))
+    }
+
+    pub(crate) fn add_call_facts(&mut self, node: &Tree, facts: crate::call_facts::CallFacts) {
+        let id = self.original(node);
+        self.top().facts.insert(id, facts);
+    }
+
     fn top(&mut self) -> &mut Layer {
         self.layers.last_mut().expect("a typing layer")
     }
@@ -422,6 +448,29 @@ impl Typing {
     /// The errors a layer `take_child` removed reported.
     pub(crate) fn layer_errors(layer: &Layer) -> usize {
         layer.errors.len()
+    }
+
+    /// The errors a layer `take_child` removed reported, each by its class
+    /// and node.
+    pub(crate) fn layer_error_keys(layer: &Layer) -> Vec<(&'static str, Option<Id>)> {
+        layer.errors.clone()
+    }
+
+    /// How many errors the innermost layer holds.
+    pub(crate) fn top_errors(&self) -> usize {
+        self.layers.last().map_or(0, |layer| layer.errors.len())
+    }
+
+    /// Keeps, of the innermost layer's errors from `from` on, those `keep`
+    /// accepts.
+    pub(crate) fn retain_top_errors(
+        &mut self,
+        from: usize,
+        keep: impl Fn(&(&'static str, Option<Id>)) -> bool,
+    ) {
+        let errors = &mut self.top().errors;
+        let tail: Vec<_> = errors.drain(from..).filter(|error| keep(error)).collect();
+        errors.extend(tail);
     }
 
     pub(crate) fn layer_call<'l>(layer: &'l Layer, node: &Tree) -> Option<&'l CallRecord> {
@@ -658,7 +707,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Union.used_as_untyped?`.
-    fn used_as_untyped(&self, ty: TypeId) -> bool {
+    pub(crate) fn used_as_untyped(&self, ty: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
         let any = |t: TypeId| steep.kind(t) == steep.k.any;
         any(ty) || (steep.kind(ty) == steep.k.union && steep.kids(ty).iter().any(|&t| any(t)))
