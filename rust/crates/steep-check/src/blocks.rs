@@ -613,7 +613,7 @@ impl Construction<'_, '_> {
         method_name: &str,
         hint: Option<TypeId>,
         errors: &mut Vec<(&'static str, *const Tree)>,
-    ) -> Res<TypeId> {
+    ) -> Res<(TypeId, Context)> {
         let annots = self.annotations_of(ctx, block.node)?;
         let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
@@ -625,7 +625,7 @@ impl Construction<'_, '_> {
             } else if block.body.is_some() {
                 self.type_block_without_hint(ctx, block)?;
             }
-            return Ok(method_type.function.return_type);
+            return Ok((method_type.function.return_type, ctx.clone()));
         };
 
         if let Some(hint) = hint {
@@ -709,6 +709,7 @@ impl Construction<'_, '_> {
         );
         let layer = self.typing.borrow_mut().take_child();
         let (mut return_type, solved) = result?;
+        let constr;
         if solved {
             if let Some(break_type) = annots.break_type {
                 return_type = self.builder.factory.steep.union(&[break_type, return_type]);
@@ -720,7 +721,7 @@ impl Construction<'_, '_> {
                 .as_ref()
                 .map(|b| b.function.return_type)
                 .ok_or("a method block")?;
-            let iterated = self.iterate_block(
+            let (after, iterated) = self.iterate_block(
                 ctx,
                 &block_constr,
                 block,
@@ -729,6 +730,7 @@ impl Construction<'_, '_> {
                 intrinsic,
                 block_type_hint,
             )?;
+            constr = after;
             if let Some(iterated) = iterated {
                 let rewritten = intrinsic.is_some_and(|i| i.rewritten(node, errors));
                 if rewritten
@@ -744,9 +746,9 @@ impl Construction<'_, '_> {
         } else {
             self.type_block_without_hint(ctx, block)?;
             *method_type = self.eliminate_vars(method_type, type_param_names);
-            return Ok(method_type.function.return_type);
+            return Ok((method_type.function.return_type, ctx.clone()));
         }
-        Ok(return_type)
+        Ok((return_type, constr))
     }
 
     #[allow(clippy::too_many_arguments)]

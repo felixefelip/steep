@@ -2277,7 +2277,7 @@ impl Construction<'_, '_> {
         };
         let mut return_type = None;
         if let Some(block) = block {
-            return_type = Some(self.type_given_block(
+            let (returned, after) = self.type_given_block(
                 &constr,
                 node,
                 &block,
@@ -2290,7 +2290,9 @@ impl Construction<'_, '_> {
                 method_name,
                 hint,
                 &mut errors,
-            )?);
+            )?;
+            constr = after;
+            return_type = Some(returned);
         } else if method_type.function.params.is_some() {
             let (next, returned) = self.check_block_pass(
                 &constr,
