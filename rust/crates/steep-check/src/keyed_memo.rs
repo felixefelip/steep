@@ -300,7 +300,7 @@ impl Construction<'_, '_> {
         for name in ["new", "allocate"] {
             let found = self.bindings.borrow().calls_of(name).to_vec();
             for call in found {
-                if self.builds(&call, instance)
+                if self.builds(&call, instance)?
                     && !self.inside_unreached(ctx, &call, &BTreeSet::new())?
                 {
                     calls.push(call);
@@ -338,18 +338,50 @@ impl Construction<'_, '_> {
     }
 
     /// `KeyedMemo.builds?`: a call of `new` may build an object of
-    /// `instance`'s class. One made on a receiver is answered by the
-    /// receiver's type, which no specialization records here, so it may.
-    fn builds(&mut self, call: &crate::constructor_bindings::Use, instance: TypeId) -> bool {
-        if call.kind.as_ref().is_some_and(|k| k.as_str() == "escape") || call.at.is_some() {
-            return true;
+    /// `instance`'s class: one of a class that descends from it, made on it
+    /// or, bare, in it. A receiver typed `untyped` is taken as none of them.
+    fn builds(&mut self, call: &crate::constructor_bindings::Use, instance: TypeId) -> Res<bool> {
+        if call.kind.as_ref().is_some_and(|k| k.as_str() == "escape") {
+            return Ok(true);
         }
-        let owner = call.owner.clone().unwrap_or_default();
-        if owner.is_empty() {
-            return true;
-        }
+        let classes: Vec<String> = match &call.at {
+            Some(site) => {
+                let Some(ty) = self
+                    .specializations
+                    .receiver_type(site, &mut self.builder.factory)?
+                else {
+                    return Ok(true);
+                };
+                if self.used_as_untyped(ty) {
+                    return Ok(false);
+                }
+                let steep = &self.builder.factory.steep;
+                let members = if steep.kind(ty) == steep.k.union {
+                    steep.kids(ty).to_vec()
+                } else {
+                    vec![ty]
+                };
+                let mut classes = Vec::new();
+                for member in members {
+                    if steep.kind(member) != steep.k.singleton {
+                        return Ok(true);
+                    }
+                    classes.push(steep.types.text(steep.atom(member)).to_string());
+                }
+                classes
+            }
+            None => {
+                let owner = call.owner.clone().unwrap_or_default();
+                if owner.is_empty() {
+                    return Ok(true);
+                }
+                vec![format!("::{owner}")]
+            }
+        };
         let ancestor = self.atom_text(instance);
-        self.keyed_descends(&format!("::{owner}"), &ancestor)
+        Ok(classes
+            .iter()
+            .any(|name| self.keyed_descends(name, &ancestor)))
     }
 
     fn keyed_descends(&mut self, name: &str, ancestor: &str) -> bool {
