@@ -27,7 +27,14 @@ fn call_arguments(node: &Tree) -> Vec<&Tree> {
         "super" => 0,
         _ => return Vec::new(),
     };
-    crate::local_assignments::nodes(node).skip(skip).collect()
+    node.children
+        .iter()
+        .skip(skip)
+        .filter_map(|child| match child {
+            steep_syntax::Child::Node(tree) => Some(tree),
+            _ => None,
+        })
+        .collect()
 }
 
 /// `MethodDecl#method_name` read back from `Type#name` / `Type.name`: the
