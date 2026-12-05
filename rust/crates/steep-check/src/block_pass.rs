@@ -388,7 +388,11 @@ impl Construction<'_, '_> {
 
     /// `UnrolledEach.moved`: each name that held a followed object holding
     /// it as the passes left it.
-    fn unrolled_moved(&mut self, ctx: Context, env: &crate::type_env::TypeEnv) -> Context {
+    pub(crate) fn unrolled_moved(
+        &mut self,
+        ctx: Context,
+        env: &crate::type_env::TypeEnv,
+    ) -> Context {
         let locals: Vec<(String, TypeId)> = ctx
             .env
             .locals

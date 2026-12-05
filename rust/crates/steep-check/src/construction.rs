@@ -134,6 +134,8 @@ pub(crate) struct Layer {
     block_exits: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
     /// The block calls whose method type gives the block a `self`.
     rebinding: std::collections::HashSet<Id>,
+    /// `jump_envs`: the env each `break` and `return` left with.
+    jump_envs: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
 }
 
 /// `Typing`: each node's type, call and the errors reported, by node
@@ -197,6 +199,10 @@ impl Layer {
     pub(crate) fn type_of(&self, node: &Tree) -> Option<TypeId> {
         self.types.get(&(node as Id)).copied()
     }
+
+    pub(crate) fn jump_env_of(&self, node: &Tree) -> Option<Rc<crate::type_env::TypeEnv>> {
+        self.jump_envs.get(&(node as Id)).cloned()
+    }
 }
 
 impl Typing {
@@ -220,6 +226,22 @@ impl Typing {
         below.unwidened.extend(layer.unwidened);
         below.block_exits.extend(layer.block_exits);
         below.rebinding.extend(layer.rebinding);
+        below.jump_envs.extend(layer.jump_envs);
+    }
+
+    /// `add_jump_env`.
+    pub(crate) fn add_jump_env(&mut self, node: &Tree, env: Rc<crate::type_env::TypeEnv>) {
+        let id = self.original(node);
+        self.top().jump_envs.insert(id, env);
+    }
+
+    /// `jump_env_of`.
+    pub(crate) fn jump_env_of(&self, node: &Tree) -> Option<Rc<crate::type_env::TypeEnv>> {
+        let id = self.resolved(node);
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.jump_envs.get(&id).cloned())
     }
 
     pub(crate) fn add_block_exit(&mut self, node: &Tree, env: Rc<crate::type_env::TypeEnv>) {

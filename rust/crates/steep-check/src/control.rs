@@ -389,6 +389,9 @@ impl Construction<'_, '_> {
                 self.typing.borrow_mut().add_error(class, node);
             }
         }
+        self.typing
+            .borrow_mut()
+            .add_jump_env(node, constr.env.clone());
         let bot = self.base_of(|k| k.bot);
         self.typing.borrow_mut().add_typing(node, bot);
         Ok((bot, constr))
@@ -427,6 +430,7 @@ impl Construction<'_, '_> {
                     .add_error("Ruby::UnexpectedJump", node);
             }
         }
+        self.typing.borrow_mut().add_jump_env(node, ctx.env.clone());
         let bot = self.base_of(|k| k.bot);
         self.typing.borrow_mut().add_typing(node, bot);
         Ok((bot, ctx.clone()))

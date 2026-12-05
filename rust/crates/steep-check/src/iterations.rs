@@ -75,6 +75,107 @@ fn children(node: &Tree) -> impl Iterator<Item = &Tree> {
     })
 }
 
+/// A `break` or `return` of a loop, with the conditions that lead to it,
+/// outermost first, `true` for the truthy arm.
+type Jump<'t> = (&'t Tree, Vec<(&'t Tree, bool)>);
+
+/// What `UnrolledEach.run` leaves: the env the passes end with, the jump
+/// that ended them, and the typing of the pass that took it.
+type Ran<'t> = (
+    crate::type_env::TypeEnv,
+    Option<&'t Tree>,
+    Option<crate::construction::Layer>,
+);
+
+/// What a pass did with the jumps of its body.
+enum Taken<'t> {
+    None,
+    At(&'t Tree),
+    Open,
+}
+
+/// `UnrolledEach::NESTED`: `LocalReach::SCOPES`, `CLOSURES`, `REPEATS` and
+/// `for`.
+const NESTED: &[&str] = &[
+    "def",
+    "defs",
+    "class",
+    "module",
+    "sclass",
+    "block",
+    "numblock",
+    "while",
+    "until",
+    "while_post",
+    "until_post",
+    "for",
+];
+
+/// `UnrolledEach.jumps_other_than_break?`: a `next`, `redo` or `retry`.
+fn jumps_other_than_break(node: &Tree) -> bool {
+    matches!(node.kind, "next" | "redo" | "retry") || children(node).any(jumps_other_than_break)
+}
+
+/// `UnrolledEach.breaks_in`: each `break` and `return` of this loop with
+/// the conditions that lead to it, outermost first, `true` for the truthy
+/// arm; none for one reached through anything but `if` and a list of
+/// statements.
+fn breaks_in<'t>(node: &'t Tree, conditions: &[(&'t Tree, bool)]) -> Option<Vec<Jump<'t>>> {
+    let mut found = Vec::new();
+    breaks_into(node, conditions, &mut found)?;
+    Some(found)
+}
+
+fn breaks_into<'t>(
+    node: &'t Tree,
+    conditions: &[(&'t Tree, bool)],
+    found: &mut Vec<Jump<'t>>,
+) -> Option<()> {
+    if NESTED.contains(&node.kind) {
+        let mut returns = Vec::new();
+        each_return(node, &mut returns);
+        return returns.is_empty().then_some(());
+    }
+    if node.kind == "break" || node.kind == "return" {
+        found.push((node, conditions.to_vec()));
+        return Some(());
+    }
+    for (index, child) in node.children.iter().enumerate() {
+        let Child::Node(child) = child else { continue };
+        let mut inner = conditions.to_vec();
+        if node.kind == "if" {
+            if index == 0 {
+                if breaks_in(child, &[]).is_some_and(|jumps| !jumps.is_empty()) {
+                    return None;
+                }
+            } else {
+                let condition = node.node(0)?;
+                inner.push((condition, index == 1));
+            }
+        } else if node.kind != "begin"
+            && breaks_in(child, &[]).is_some_and(|jumps| !jumps.is_empty())
+        {
+            return None;
+        }
+        breaks_into(child, &inner, found)?;
+    }
+    Some(())
+}
+
+/// `UnrolledEach.returns_in`: the `return`s of a body, scopes nested in it
+/// left out.
+fn each_return<'t>(node: &'t Tree, found: &mut Vec<&'t Tree>) {
+    if SCOPES.contains(&node.kind) {
+        return;
+    }
+    if node.kind == "return" {
+        found.push(node);
+    }
+    for child in children(node) {
+        each_return(child, found);
+    }
+}
+
 /// `UnrolledEach.returns_in?`.
 fn returns_in(node: &Tree) -> bool {
     if SCOPES.contains(&node.kind) {
@@ -97,6 +198,7 @@ impl Intrinsic {
     }
 }
 
+#[derive(PartialEq, Eq)]
 enum Truthiness {
     Truthy,
     Falsy,
@@ -201,8 +303,8 @@ impl Construction<'_, '_> {
     }
 
     /// `record_iterations`, `iterated_value` and `UnrolledEach.apply` after a
-    /// block call's body was checked: the collection the passes answer
-    /// exactly, if they do.
+    /// block call's body was checked: the env after the call, and the
+    /// collection the passes answer exactly, if they do.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn iterate_block(
         &mut self,
@@ -213,7 +315,7 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         intrinsic: Option<Intrinsic>,
         block_type_hint: TypeId,
-    ) -> Res<Option<TypeId>> {
+    ) -> Res<(Context, Option<TypeId>)> {
         self.record_iterations(
             ctx,
             entry,
@@ -232,8 +334,16 @@ impl Construction<'_, '_> {
             intrinsic,
             block_type_hint,
         )?;
-        self.unrolled_each_gate(ctx, block, receiver_type, intrinsic)?;
-        Ok(iterated)
+        self.unrolled_each(
+            ctx,
+            entry,
+            block,
+            params,
+            receiver_type,
+            intrinsic,
+            block_type_hint,
+            iterated,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -310,7 +420,7 @@ impl Construction<'_, '_> {
     }
 
     /// `UnrolledEach.starting_env`: the block's env with the method's locals
-    /// unpinned, the literals the body widened in their place.
+    /// unpinned, the literals and records the body widened in their place.
     fn starting_env(
         &mut self,
         ctx: &Context,
@@ -329,7 +439,11 @@ impl Construction<'_, '_> {
                 unpinned.push((name.clone(), (ty, None)));
             }
         }
-        env.merge_locals(&unpinned)
+        let ivars: Vec<(String, TypeId)> = overrides
+            .into_iter()
+            .filter(|(name, _)| name.starts_with('@'))
+            .collect();
+        env.merge_locals(&unpinned).refine_types(&[], &ivars, &[])
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -375,30 +489,197 @@ impl Construction<'_, '_> {
         Ok(self.collect(intrinsic, &results))
     }
 
-    /// `UnrolledEach.apply` runs the passes in order where the body may
-    /// change a local's literal or return from the method.
-    fn unrolled_each_gate(
+    /// `UnrolledEach.apply`: where the body may change a local's literal or
+    /// a record, follows objects held under other names, or may return from
+    /// the method, the passes run in order, each from what the one before it
+    /// left, and the first `break` or `return` taken ends the call. A
+    /// `return` taken makes the call `bot`; one no pass takes never runs.
+    #[allow(clippy::too_many_arguments)]
+    fn unrolled_each(
         &mut self,
         ctx: &Context,
+        entry: &Context,
         block: &BlockCall<'_>,
+        params: &BlockParams,
         receiver_type: TypeId,
         intrinsic: Option<Intrinsic>,
-    ) -> Res<()> {
-        let Some(body) = block.body else {
-            return Ok(());
+        block_type_hint: TypeId,
+        iterated: Option<TypeId>,
+    ) -> Res<(Context, Option<TypeId>)> {
+        let unwidened = block
+            .body
+            .and_then(|body| self.typing.borrow().unwidened_of(body));
+        let steep = &self.builder.factory.steep;
+        let followed = steep.kind(receiver_type) == steep.k.tuple
+            && crate::aliases::labeled(steep, receiver_type);
+        if unwidened.is_none() && !followed && !block.body.is_some_and(returns_in) {
+            return Ok((ctx.clone(), iterated));
+        }
+        let ran = self.unrolled_run(
+            ctx,
+            entry,
+            block,
+            params,
+            receiver_type,
+            intrinsic,
+            block_type_hint,
+        )?;
+        let Some((env, taken, pass)) = ran else {
+            if followed {
+                let origins =
+                    crate::aliases::each_origin(&self.builder.factory.steep, receiver_type);
+                return Ok((self.settled_elsewhere(ctx.clone(), &origins)?, iterated));
+            }
+            return Ok((ctx.clone(), iterated));
         };
-        let engaged = self.typing.borrow().unwidened_of(body).is_some() || returns_in(body);
-        let each = intrinsic.is_some_and(|i| i.collect == Collect::Each && !i.over_matches);
-        if !engaged || !each {
-            return Ok(());
+        self.typing
+            .borrow_mut()
+            .add_block_exit(block.node, Rc::new(env.clone()));
+        let mut locals = Vec::new();
+        let mut ivars = Vec::new();
+        for (name, _) in unwidened.unwrap_or_default() {
+            if name.starts_with('@') {
+                let ty = *env.ivars.get(&name).ok_or("an unwidened ivar")?;
+                ivars.push((name, ty));
+            } else {
+                let (ty, _) = *env.locals.get(&name).ok_or("an unwidened local")?;
+                locals.push((name, ty));
+            }
         }
+        let refined = ctx.with_env(ctx.env.refine_types(&locals, &ivars, &[]));
+        let constr = self.unrolled_moved(refined, &env);
+        let returned = taken.filter(|node| node.kind == "return");
+        let mut found = Vec::new();
+        if let Some(body) = block.body {
+            each_return(body, &mut found);
+        }
+        for left in found {
+            if returned.is_some_and(|taken| std::ptr::eq(taken, left)) {
+                self.taken_return(left, pass.as_ref())?;
+            } else {
+                self.typing.borrow_mut().add_dead_clause(left);
+            }
+        }
+        let iterated = if returned.is_some() {
+            Some(self.base_of(|k| k.bot))
+        } else {
+            iterated
+        };
+        Ok((constr, iterated))
+    }
+
+    /// `UnrolledEach.run`: the env the passes end with, the jump that ended
+    /// them, and the typing of the pass that took it; none where a pass
+    /// cannot say whether it stops.
+    #[allow(clippy::too_many_arguments)]
+    fn unrolled_run<'t>(
+        &mut self,
+        ctx: &Context,
+        entry: &Context,
+        block: &BlockCall<'t>,
+        params: &BlockParams,
+        receiver_type: TypeId,
+        intrinsic: Option<Intrinsic>,
+        block_type_hint: TypeId,
+    ) -> Res<Option<Ran<'t>>> {
+        let (Some(intrinsic), Some(body)) = (intrinsic, block.body) else {
+            return Ok(None);
+        };
+        if intrinsic.collect != Collect::Each || jumps_other_than_break(body) {
+            return Ok(None);
+        }
+        let Some(jumps) = breaks_in(body, &[]) else {
+            return Ok(None);
+        };
         let send = block.node.node(0).ok_or("block call")?;
-        if self
-            .iterated_collection(ctx, send, receiver_type)?
-            .is_some()
-        {
-            return Err(format!("{UNSUPPORTED} `UnrolledEach.run`"));
+        if intrinsic.over_matches {
+            self.matches_gate(ctx, send, receiver_type)?;
+            return Ok(None);
         }
+        let Some(elements) = self.iterated_collection(ctx, send, receiver_type)? else {
+            return Ok(None);
+        };
+        let mut env = self.starting_env(ctx, entry, body);
+        let carried: Vec<String> = env.locals.keys().cloned().collect();
+        for element in elements {
+            let Some(bindings) = self.element_bindings(params, element) else {
+                return Ok(None);
+            };
+            let pass = entry.with_env(env.refine_types(&bindings, &[], &[]));
+            self.typing.borrow_mut().new_child();
+            let result =
+                self.pass_body(&pass, body, Some(block_type_hint))
+                    .map(|(body_type, after)| {
+                        let taken = self.taken_break(&jumps);
+                        let exit = match taken {
+                            Taken::Open => None,
+                            Taken::At(node) => self.typing.borrow().jump_env_of(node),
+                            Taken::None => Some(after.env.clone()),
+                        };
+                        (body_type, taken, exit)
+                    });
+            let layer = self.typing.borrow_mut().take_child();
+            let (body_type, taken, exit) = result?;
+            let taken = match taken {
+                Taken::Open => return Ok(None),
+                Taken::At(node) => Some(node),
+                Taken::None => None,
+            };
+            let Some(exit) = exit else {
+                return Ok(None);
+            };
+            if taken.is_none() && self.is_kind(body_type, |k| k.bot) {
+                return Ok(None);
+            }
+            let mut next = (*exit).clone();
+            next.locals.retain(|name, _| carried.contains(name));
+            env = next;
+            if taken.is_some() {
+                return Ok(Some((env, taken, Some(layer))));
+            }
+        }
+        Ok(Some((env, None, None)))
+    }
+
+    /// `UnrolledEach.taken_break`: the first `break` or `return` the pass
+    /// reached, or `Open` where a condition on the way to one was left
+    /// undecided.
+    fn taken_break<'t>(&self, jumps: &[Jump<'t>]) -> Taken<'t> {
+        for (jump, conditions) in jumps {
+            let mut reached = true;
+            for &(condition, truthy) in conditions {
+                let ty = self.typing.borrow().type_of(condition);
+                let Some(truthiness) = ty.and_then(|ty| self.truthiness(ty)) else {
+                    return Taken::Open;
+                };
+                if (truthiness == Truthiness::Truthy) != truthy {
+                    reached = false;
+                    break;
+                }
+            }
+            if reached {
+                return Taken::At(jump);
+            }
+        }
+        Taken::None
+    }
+
+    /// `UnrolledEach.taken_return`: the `return` the pass took, as it ran it.
+    fn taken_return(&mut self, node: &Tree, pass: Option<&crate::construction::Layer>) -> Res<()> {
+        let pass = pass.ok_or("the pass that took the return")?;
+        let mut typing = self.typing.borrow_mut();
+        if let Some(value) = node.node(0) {
+            let ty = pass
+                .type_of(value)
+                .or_else(|| typing.type_of(value))
+                .ok_or("the type of a returned value")?;
+            typing.add_typing(value, ty);
+        }
+        let env = pass
+            .jump_env_of(node)
+            .or_else(|| typing.jump_env_of(node))
+            .ok_or("the env of a taken return")?;
+        typing.add_jump_env(node, env);
         Ok(())
     }
 
