@@ -614,8 +614,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassStates.after_call`: in a class body, an ivar holding a state a
-    /// call may rewrite goes back to its declaration. With no
-    /// postconditions every ivar but a memo's may be rewritten.
+    /// call may rewrite goes back to its declaration.
     pub(crate) fn class_states_after_call(&mut self, ctx: Context) -> Context {
         let self_type = ctx.self_type();
         let singleton = {
@@ -625,20 +624,24 @@ impl Construction<'_, '_> {
             }
             steep.types.text(steep.atom(self_type)).to_string()
         };
-        let memos = self.memo_ivars(&singleton);
         let any = self.base_of(|k| k.any);
-        let stale: Vec<(String, TypeId)> = {
+        let held: Vec<String> = {
             let steep = &self.builder.factory.steep;
             ctx.env
                 .ivars
                 .iter()
-                .filter(|(ivar, &ty)| {
-                    crate::types::state_in(steep, ty).is_some()
-                        && !memos.contains(&Sym::new(ivar.as_str()))
-                })
-                .map(|(ivar, _)| (ivar.clone(), ctx.env.declared_ivar(ivar).unwrap_or(any)))
+                .filter(|(_, &ty)| crate::types::state_in(steep, ty).is_some())
+                .map(|(ivar, _)| ivar.clone())
                 .collect()
         };
+        let stale: Vec<(String, TypeId)> = held
+            .into_iter()
+            .filter(|ivar| self.rewritable(&singleton, ivar))
+            .map(|ivar| {
+                let declared = ctx.env.declared_ivar(&ivar).unwrap_or(any);
+                (ivar, declared)
+            })
+            .collect();
         if stale.is_empty() {
             return ctx;
         }

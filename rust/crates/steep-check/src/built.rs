@@ -1,12 +1,5 @@
 //! `ObjectStates.built`: what `Klass.new` answers, read off the
 //! `initialize` chain the project writes (`ConstructorBindingRegistry`).
-//!
-//! No postconditions are recorded: `may_write` is empty, so
-//! `callee_writes` is too, no ivar is `never_rewritten?`, no definition is
-//! unreached or conditional, and no body `runs_block`. No specialization
-//! is recorded either: the declared return of a `new` is never a state of
-//! its own (`Constructed.kept`), and no call keeps `self` by its check
-//! (`KeptSelf.fresh_chain?`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,7 +22,7 @@ const RUNS_IN_PLACE: &[&str] = &[
 
 /// One `initialize` the chain runs: its owner, and its body, none for a
 /// core class's.
-type Link = (String, Option<Body>);
+pub(crate) type Link = (String, Option<Body>);
 
 fn relative(name: &str) -> &str {
     name.trim_start_matches("::")
@@ -241,6 +234,12 @@ impl Construction<'_, '_> {
                 return None;
             }
             let initializers = bindings.initializers_for(&owner);
+            if initializers.is_empty()
+                && bindings.unreached(&format!("{}#initialize", relative(&owner)))
+            {
+                method = method.super_method()?.clone();
+                continue;
+            }
             if initializers.is_empty() {
                 if !crate::literal_method_registry::core_class(relative(&owner)) {
                     return None;

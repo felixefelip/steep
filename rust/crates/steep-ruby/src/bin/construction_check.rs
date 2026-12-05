@@ -673,6 +673,10 @@ fn main() {
     } else {
         SpecializationsStore::default()
     };
+    bindings.borrow_mut().set_definitions(
+        postconditions.unreached_definitions.clone(),
+        postconditions.conditional_definitions.clone(),
+    );
     let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
     let mut registry = LiteralMethodRegistry::new(tables);
     for path in &registry_sources {

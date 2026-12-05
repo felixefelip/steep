@@ -66,7 +66,8 @@ impl Construction<'_, '_> {
 
     /// `ClassStates.rewritable?`: a call made in a class body may reach a
     /// method that writes the class's `ivar`.
-    fn rewritable(&mut self, singleton: &str, ivar: &str) -> bool {
+    /// `ClassStates.rewritable?`.
+    pub(crate) fn rewritable(&mut self, singleton: &str, ivar: &str) -> bool {
         if self.memo_ivars(singleton).contains(&Sym::new(ivar)) {
             return false;
         }

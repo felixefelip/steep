@@ -179,10 +179,9 @@ impl Construction<'_, '_> {
         Ok(held.held(&name).then_some(instance))
     }
 
-    /// `ClassMemos.fresh_state`'s ivars: the collections `initialize` sets
-    /// empty and nothing the project holds can change. No constructor's
-    /// return is recorded (`built_objects` reads the specializations), so
-    /// those are all.
+    /// `ClassMemos.fresh_state`'s ivars: what `built_objects` keeps, and
+    /// the collections `initialize` sets empty and nothing the project
+    /// holds can change.
     pub(crate) fn fresh_state(
         &mut self,
         ctx: &Context,
@@ -196,7 +195,8 @@ impl Construction<'_, '_> {
             .iter()
             .flat_map(|(_, body)| body.iter().flat_map(|body| body.empties.iter().cloned()))
             .collect();
-        let mut ivars = Vec::new();
+        let mut ivars = self.built_objects(ctx, &name, &chain)?;
+        let built = ivars.len();
         for ivar in empties {
             if ivars
                 .iter()
@@ -207,10 +207,52 @@ impl Construction<'_, '_> {
             if self.collection_confined(ctx, &name, ivar.as_str())? {
                 let steep = &mut self.builder.factory.steep;
                 let empty = steep.intern(steep.k.tuple, "", &[]);
-                ivars.push((ivar.as_str().to_string(), empty));
+                match ivars[..built]
+                    .iter_mut()
+                    .find(|(known, _)| known == ivar.as_str())
+                {
+                    Some(slot) => slot.1 = empty,
+                    None => ivars.push((ivar.as_str().to_string(), empty)),
+                }
             }
         }
         Ok(Some(ivars))
+    }
+
+    /// `ClassMemos.built_objects`: the objects, the values no call can
+    /// change and the hashes and arrays the checker follows that `Klass.new`
+    /// called with nothing leaves in its ivars, as its check recorded them.
+    fn built_objects(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        chain: &[crate::built::Link],
+    ) -> Res<Vec<(String, TypeId)>> {
+        let Some((owner, _)) = chain.first() else {
+            return Ok(Vec::new());
+        };
+        let key = format!("{}.new", owner.trim_start_matches("::"));
+        let recorded = self
+            .specializations
+            .return_type(&key, "()", &mut self.builder.factory)?;
+        let steep = &self.builder.factory.steep;
+        let Some(state) = recorded.and_then(|ty| crate::types::state_in(steep, ty)) else {
+            return Ok(Vec::new());
+        };
+        let mut kept = Vec::new();
+        for (ivar, value) in crate::types::state_ivars(steep, state) {
+            let steep = &self.builder.factory.steep;
+            if crate::types::state_in(steep, value).is_some()
+                || self.fixed(value)
+                || self
+                    .mutation_held(ctx, instance, &ivar, value, true)?
+                    .is_some()
+                || (self.fold_tuple(value) && self.array_read_everywhere(ctx, instance, &ivar)?)
+            {
+                kept.push((ivar, value));
+            }
+        }
+        Ok(kept)
     }
 
     /// `ClassMemos.collection_confined?`.
