@@ -45,6 +45,10 @@ pub struct PureReach {
     pub decl_names: Vec<String>,
     pub receiver_type: TypeId,
     pub argument_types: Vec<TypeId>,
+    /// The `Const` of a `Const.attr` or `Const.<memoized accessor>.attr`
+    /// read, resolved off the receiver the call was typed with
+    /// (`resolved_const_name_string` / `memoized_singleton_accessor_base`).
+    pub slot_base: Option<String>,
 }
 
 impl PureCall {

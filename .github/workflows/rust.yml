@@ -202,7 +202,7 @@ jobs:
         BINDINGS: "1"
         POSTCONDITIONS: "1"
       run: |
-        find lib -name '*.rb' | sort | grep -v -e example84.rb -e example86.rb > ../../../tmp/differential/object_states_p_files.txt
+        find lib -name '*.rb' | sort | grep -v example84.rb > ../../../tmp/differential/object_states_p_files.txt
         bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/object_states_p_files.txt ../../../tmp/differential/object_states_p_construction.txt
     - name: Synthesized types match under the postconditions store
       working-directory: rust/fixtures/object_states

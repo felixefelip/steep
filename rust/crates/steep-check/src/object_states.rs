@@ -215,7 +215,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Aliases.followed?`.
-    fn followed(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+    pub(crate) fn followed(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
         let Some(method) = ctx.method.clone() else {
             return Ok(false);
         };
@@ -241,7 +241,7 @@ impl Construction<'_, '_> {
         let ctx = if reaches_self {
             ctx
         } else {
-            self.block_run_after(ctx, node)
+            self.block_run_after(ctx, node, receiver_type)?
         };
         let ctx = match receiver {
             Some(receiver) => self.left_holding_state(ctx, receiver, receiver_type)?,
@@ -689,15 +689,20 @@ impl Construction<'_, '_> {
     }
 
     /// `BlockRun.after`: a block run on another object leaves each ivar it
-    /// changes as it was or as one pass left it. Whether the method runs it
-    /// exactly once (`runs_once?`) reads the constructor binding registry, a
-    /// Phase 3 store, empty here.
-    fn block_run_after(&mut self, ctx: Context, node: &Tree) -> Context {
+    /// changes as one pass left it where the method runs it exactly once
+    /// before it returns (`runs_once?`), and as it was or as one pass left it
+    /// otherwise.
+    fn block_run_after(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver_type: TypeId,
+    ) -> Res<Context> {
         if !matches!(node.kind, "block" | "numblock" | "itblock") || node.node(2).is_none() {
-            return ctx;
+            return Ok(ctx);
         }
         let Some(left) = self.typing.borrow().block_exit_of(node) else {
-            return ctx;
+            return Ok(ctx);
         };
         let rebinds = {
             let typing = self.typing.borrow();
@@ -707,14 +712,25 @@ impl Construction<'_, '_> {
                     .is_some_and(|call| call.kind == crate::construction::CallKind::Typed)
         };
         if rebinds {
-            return ctx;
+            return Ok(ctx);
         }
+        let method_name = node.node(0).and_then(|send| sym(send.children.get(1)));
+        let once = match (&method_name, node.node(2)) {
+            (Some(method_name), Some(body)) if !crate::tap::jumps(body) => {
+                self.runs_once(receiver_type, method_name)
+            }
+            _ => false,
+        };
         let entered = ctx.env.clone();
         let nil = self.base_of(|k| k.nil);
         let mut refined = Vec::new();
         for (ivar, &after) in &left.ivars {
             let before = entered.ivars.get(ivar).copied();
             if before.is_some_and(|b| self.builder.factory.steep.same(b, after)) {
+                continue;
+            }
+            if once {
+                refined.push((ivar.clone(), after));
                 continue;
             }
             let before = before
@@ -724,10 +740,30 @@ impl Construction<'_, '_> {
             refined.push((ivar.clone(), either));
         }
         if refined.is_empty() {
-            return ctx;
+            return Ok(ctx);
         }
         let env = ctx.env.refine_types(&[], &refined, &[]);
-        ctx.with_env(env)
+        Ok(ctx.with_env(env))
+    }
+
+    /// `BlockRun.runs_once?`: the body the call runs on the receiver's class
+    /// runs its block once before it returns (`runs_block`).
+    pub(crate) fn runs_once(&mut self, receiver_type: TypeId, method_name: &str) -> bool {
+        let steep = &self.builder.factory.steep;
+        let receiver = crate::types::state_in(steep, receiver_type)
+            .map_or(receiver_type, |state| steep.kids(state)[0]);
+        let kind = steep.kind(receiver);
+        if kind != steep.k.name_instance && kind != steep.k.singleton {
+            return false;
+        }
+        let name = steep.types.text(steep.atom(receiver)).to_string();
+        let singleton = kind == steep.k.singleton;
+        let Some((owner, _)) = self.resolved_body(&name, singleton, method_name) else {
+            return false;
+        };
+        self.postconditions
+            .lookup_instance(&owner, method_name)
+            .is_some_and(|entry| entry.runs_block)
     }
 
     /// `Constants.named_by`: `const_set` answers the object it was handed,
@@ -1037,7 +1073,7 @@ impl Construction<'_, '_> {
     /// that hold under any name. The port carries no origins, so where one
     /// could keep a local (an answer or a kept argument holding a state) or
     /// reach another local holding the same object, it is not ported.
-    fn handed_on(
+    pub(crate) fn handed_on(
         &mut self,
         ctx: Context,
         arguments: &[&Tree],
