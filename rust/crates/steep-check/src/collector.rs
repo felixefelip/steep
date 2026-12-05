@@ -234,7 +234,7 @@ fn plain_param(param: &Tree) -> bool {
     )
 }
 
-fn locals(node: Option<&Tree>, own: &mut BTreeSet<String>, read: &mut BTreeSet<String>) {
+pub(crate) fn locals(node: Option<&Tree>, own: &mut BTreeSet<String>, read: &mut BTreeSet<String>) {
     let Some(node) = node else { return };
     match node.kind {
         "def" | "defs" | "class" | "module" | "sclass" => return,

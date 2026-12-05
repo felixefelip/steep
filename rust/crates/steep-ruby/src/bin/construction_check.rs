@@ -716,7 +716,12 @@ fn main() {
                     index.map(|i| (nodes[i] as *const Tree, list))
                 })
                 .collect();
-            let file = FileSource::new(&tree, annotations, &code);
+            let mut file = FileSource::new(&tree, annotations, &code);
+            file.path = std::env::current_dir()
+                .expect("the project dir")
+                .join(path)
+                .to_string_lossy()
+                .into_owned();
             for query in &queries[index..end] {
                 if query.skipped {
                     if pass == 0 {

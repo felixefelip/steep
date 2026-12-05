@@ -32,6 +32,7 @@ pub mod defs;
 pub mod differential;
 pub mod factory;
 pub mod fold;
+mod harvested;
 mod hash;
 mod hash_elements;
 pub mod held_locals;

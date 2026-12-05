@@ -35,6 +35,25 @@ impl Construction<'_, '_> {
         ctx: &crate::construction::Context,
         node: &Tree,
     ) -> Res<Option<Exit>> {
+        self.exit_under(ctx, node, |arguments, _| arguments.stateful())
+    }
+
+    /// `ObjectStates.exit_of(under: :hands_records?)`: what the body left
+    /// the records it was handed holding.
+    pub(crate) fn records_exit_of(
+        &mut self,
+        ctx: &crate::construction::Context,
+        node: &Tree,
+    ) -> Res<Option<Exit>> {
+        self.exit_under(ctx, node, |arguments, steep| arguments.hands_records(steep))
+    }
+
+    fn exit_under(
+        &mut self,
+        ctx: &crate::construction::Context,
+        node: &Tree,
+        under: impl Fn(&Arguments, &crate::types::Steep) -> bool,
+    ) -> Res<Option<Exit>> {
         if self.specializations.store.exits.is_empty() {
             return Ok(None);
         }
@@ -50,7 +69,7 @@ impl Construction<'_, '_> {
         let Some(arguments) = self.recorded_arguments(node, &call)? else {
             return Ok(None);
         };
-        if !arguments.stateful() {
+        if !under(&arguments, &self.builder.factory.steep) {
             return Ok(None);
         }
         let Some(key) = self.exit_key(ctx, &call, node)? else {

@@ -71,6 +71,59 @@ pub(crate) struct Call {
     errors: Vec<(&'static str, *const Tree)>,
 }
 
+impl Construction<'_, '_> {
+    /// `record_vouched_arguments`: each record a held local hands on
+    /// (`HashMutation.vouch_held_records`), and each array an accumulator
+    /// built for an argument, as what the argument holds.
+    fn record_vouched_arguments(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<()> {
+        for &argument in arguments {
+            if argument.kind != "lvar" {
+                continue;
+            }
+            let Some(name) = sym(argument.children.first()) else {
+                continue;
+            };
+            if !self.followed_local(ctx, &name) {
+                continue;
+            }
+            if let Some(record) = self.held_local_record(ctx, argument) {
+                self.typing.borrow_mut().add_vouched(argument, record);
+            }
+        }
+        if self.source.accumulators.at_args.is_empty() {
+            return Ok(());
+        }
+        for &argument in arguments {
+            let values: Vec<&Tree> = if argument.kind == "kwargs" {
+                crate::local_assignments::nodes(argument)
+                    .filter(|pair| pair.kind == "pair")
+                    .filter_map(|pair| pair.node(1))
+                    .collect()
+            } else {
+                vec![argument]
+            };
+            for value in values {
+                let Some(elements) = self
+                    .source
+                    .accumulators
+                    .at_args
+                    .get(&(value as *const Tree))
+                    .cloned()
+                else {
+                    continue;
+                };
+                let Some(types) = self.contents_types(ctx, &elements, None)? else {
+                    continue;
+                };
+                let k = self.builder.factory.steep.k.tuple;
+                let tuple = self.builder.factory.steep.intern(k, "", &types);
+                self.typing.borrow_mut().add_vouched(value, tuple);
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The record `add_call` keeps of a call `try_method_type` answered.
 fn call_record(call: &Call, method_name: &str, receiver_type: TypeId) -> CallRecord {
     CallRecord {
@@ -801,6 +854,7 @@ impl Construction<'_, '_> {
         }
         if call.kind == CallKind::Typed {
             let declared = call.return_type;
+            self.record_vouched_arguments(ctx, arguments)?;
             let record = call_record(&call, method_name, receiver_type);
             let overridden =
                 self.specialized_return(ctx, node, receiver, &record, block.is_some())?;

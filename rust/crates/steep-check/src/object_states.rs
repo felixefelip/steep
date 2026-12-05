@@ -282,7 +282,7 @@ impl Construction<'_, '_> {
         };
         let ctx = self.named_by(ctx, node, arguments);
         let ctx = self.handed_on(ctx, arguments, answer)?;
-        let ctx = self.handed_back(ctx, arguments)?;
+        let ctx = self.handed_back(ctx, node, arguments)?;
         self.answer_taken(ctx, node)
     }
 
@@ -1049,24 +1049,42 @@ impl Construction<'_, '_> {
         self.held_local(ctx, &method, name) && self.analyses(&method).held_locals.written_hash(name)
     }
 
-    /// `HashMutation.handed_back`: a record a held local hands to a call may
-    /// come back changed, so the local holds an unknown hash after it.
-    fn handed_back(&mut self, ctx: Context, arguments: &[&Tree]) -> Res<Context> {
+    /// `HashMutation.handed_back`: what each record a held local hands to a
+    /// call holds once it returns: what the body left its parameter holding,
+    /// where it was checked under the record; an unknown hash otherwise.
+    fn handed_back(&mut self, ctx: Context, node: &Tree, arguments: &[&Tree]) -> Res<Context> {
         let mut values: Vec<&Tree> = arguments.to_vec();
-        if let Some(kwargs) = values.pop_if(|a| a.kind == "kwargs") {
-            for pair in kwargs.children.iter().filter_map(|c| match c {
-                Child::Node(t)
-                    if t.kind == "pair" && t.node(0).is_some_and(|k| k.kind == "sym") =>
-                {
-                    Some(t)
+        let keywords: Vec<&Tree> = match values.pop_if(|a| a.kind == "kwargs") {
+            Some(kwargs) => crate::local_assignments::nodes(kwargs).collect(),
+            None => Vec::new(),
+        };
+        let name = sym(node.children.get(1)).unwrap_or_default();
+        let dispatched = matches!(name.as_str(), "send" | "__send__" | "public_send")
+            && self
+                .typing
+                .borrow()
+                .call_of(node)
+                .is_some_and(|call| call.method_name != name);
+        if dispatched && !values.is_empty() {
+            values.remove(0);
+        }
+        let mut slots: Vec<(String, &Tree)> = values
+            .into_iter()
+            .enumerate()
+            .map(|(index, argument)| (index.to_string(), argument))
+            .collect();
+        for pair in keywords {
+            if pair.kind != "pair" {
+                continue;
+            }
+            if let (Some(key), Some(value)) = (pair.node(0), pair.node(1)) {
+                if key.kind == "sym" {
+                    slots.push((sym(key.children.first()).unwrap_or_default(), value));
                 }
-                _ => None,
-            }) {
-                values.extend(pair.node(1));
             }
         }
         let mut handed = Vec::new();
-        for argument in values {
+        for (slot, argument) in slots {
             if argument.kind != "lvar" {
                 continue;
             }
@@ -1088,20 +1106,56 @@ impl Construction<'_, '_> {
                 .type_of(argument)
                 .filter(|&t| self.is_kind(t, |k| k.record));
             if record.is_some() {
-                handed.push(name);
+                handed.push((slot, name));
             }
         }
         if handed.is_empty() {
             return Ok(ctx);
         }
+        let kept = ctx
+            .method
+            .clone()
+            .and_then(|method| self.analyses(&method).value_uses.kept_in(node));
+        let taken = match ctx.method.clone() {
+            Some(method) => self.analyses(&method).value_uses.taken(node),
+            None => true,
+        };
+        let answers_record = self
+            .typing
+            .borrow()
+            .call_of(node)
+            .is_some_and(|call| self.record_in(call.return_type));
+        let exits = if kept.is_none() && taken && answers_record {
+            None
+        } else {
+            self.records_exit_of(&ctx, node)?.map(|exit| exit.params)
+        };
         let any = self.base_of(|k| k.any);
         let hash = {
             let k = self.builder.factory.steep.k.name_instance;
             self.builder.factory.steep.intern(k, "::Hash", &[any, any])
         };
         let mut ctx = ctx;
-        for name in handed {
-            ctx = refine_local(ctx, &name, hash, &mut self.builder.factory.steep);
+        for (slot, name) in handed {
+            let left = match exits
+                .as_ref()
+                .and_then(|params| params.iter().find(|(known, _)| *known == slot))
+            {
+                Some((_, crate::specializations::Value::Type(left))) => Some(*left),
+                Some((_, crate::specializations::Value::Unrepresentable)) => {
+                    return Err(format!("{UNSUPPORTED} a closed block in a parameter exit"))
+                }
+                None => None,
+            };
+            if left.is_some() && kept.is_some() {
+                return Err(format!("{UNSUPPORTED} `HashMutation.kept_in_ivar`"));
+            }
+            ctx = refine_local(
+                ctx,
+                &name,
+                left.unwrap_or(hash),
+                &mut self.builder.factory.steep,
+            );
         }
         Ok(ctx)
     }

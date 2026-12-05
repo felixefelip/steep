@@ -1249,7 +1249,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Specializations.widen_literals`.
-    fn widen_literals(&mut self, ty: TypeId) -> TypeId {
+    pub(crate) fn widen_literals(&mut self, ty: TypeId) -> TypeId {
         let steep = &self.builder.factory.steep;
         if steep.kind(ty) == steep.k.literal {
             return self.builder.literal_back_type(ty);
@@ -1459,7 +1459,8 @@ impl Construction<'_, '_> {
             params,
             body: node.node(2),
         };
-        self.type_send_with(ctx, node, send, Some(block), hint)
+        let pair = self.type_send_with(ctx, node, send, Some(block), hint)?;
+        self.harvested_check(ctx, node, pair)
     }
 
     /// `:numblock` and `:itblock`: a block call with the parameters its
