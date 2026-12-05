@@ -42,6 +42,7 @@ impl Construction<'_, '_> {
         instance: &str,
         ivar: &str,
         argument: &Tree,
+        followed: bool,
     ) -> Res<Option<TypeId>> {
         let record = match argument.kind {
             "hash" => self.written_record(argument),
@@ -54,7 +55,7 @@ impl Construction<'_, '_> {
         let Some(record) = self.storable(record) else {
             return Ok(None);
         };
-        self.held_followed(ctx, instance, ivar, record)
+        self.mutation_held(ctx, instance, ivar, record, followed)
     }
 
     /// `HashMutation.held_local_record`.
@@ -89,23 +90,22 @@ impl Construction<'_, '_> {
         Some(self.builder.factory.steep.intern(k, "", &stored))
     }
 
-    /// `HashMutation.held` for a record one local holds (`followed`): the
-    /// record itself, where every value it holds is one a state may hold
-    /// and the project's methods only ever read the ivar's hash or write it
-    /// by key.
-    fn held_followed(
+    /// `HashMutation.held`: the record a state may hold in `ivar`, where every
+    /// value it holds is one a state may hold and the project's methods only
+    /// read the ivar's hash or write it by key. One a local holds
+    /// (`followed`) is the record itself; any other, the record each of
+    /// those writes may or may not have changed.
+    pub(crate) fn mutation_held(
         &mut self,
         ctx: &Context,
         instance: &str,
         ivar: &str,
-        record: TypeId,
+        held: TypeId,
+        followed: bool,
     ) -> Res<Option<TypeId>> {
         let steep = &self.builder.factory.steep;
-        if crate::types::contents_state(steep, record) {
-            return Err(format!(
-                "{UNSUPPORTED} `HashMutation.held` of a state's contents"
-            ));
-        }
+        let state = crate::types::contents_state(steep, held).then_some(held);
+        let record = state.map_or(held, |state| steep.kids(state)[1]);
         if steep.kind(record) != steep.k.record {
             return Ok(None);
         }
@@ -117,20 +117,74 @@ impl Construction<'_, '_> {
         if !values.iter().all(|&value| self.record_value(value)) {
             return Ok(None);
         }
-        Ok(self.writes_known(ctx, instance, ivar)?.then_some(record))
+        let Some(writes) = self.writes_to(ctx, instance, ivar)? else {
+            return Ok(None);
+        };
+        let mut record = record;
+        if !followed {
+            let value = self.declared_value(instance, ivar);
+            for usage in &writes {
+                let Some(widened) = self.widened_by(record, usage, value) else {
+                    return Ok(None);
+                };
+                record = widened;
+            }
+        }
+        Ok(Some(match state {
+            Some(state) => {
+                let steep = &mut self.builder.factory.steep;
+                let back = steep.kids(state)[0];
+                let ivars = crate::types::state_ivars(steep, state);
+                crate::types::object_state(steep, back, Some(record), ivars)
+            }
+            None => record,
+        }))
     }
 
-    /// Whether `HashMutation.writes_to` (with `kept: false`) answers: no
-    /// method of `instance` but `initialize` assigns `ivar` or lets its
-    /// hash out, and every other use only reads it or writes it by key.
-    fn writes_known(&mut self, ctx: &Context, instance: &str, ivar: &str) -> Res<bool> {
+    /// `HashMutation.declared_value`: the value type the ivar's declared
+    /// hash holds, `untyped` for any other.
+    fn declared_value(&mut self, instance: &str, ivar: &str) -> TypeId {
+        let k = self.builder.factory.steep.k.name_instance;
+        let back = self.builder.factory.steep.intern(k, instance, &[]);
+        let declared = self.declared_on(back, ivar);
+        let steep = &self.builder.factory.steep;
+        if steep.kind(declared) == steep.k.name_instance
+            && steep.types.text(steep.atom(declared)) == "::Hash"
+            && steep.kids(declared).len() == 2
+        {
+            return steep.kids(declared)[1];
+        }
+        self.base_of(|k| k.any)
+    }
+
+    /// `HashMutation.built_only?`: a method that writes nothing on an object
+    /// once it is built, running only while it is (`RunsWhileBuilt.only?`)
+    /// or on no call the project makes (`UnreachedMethods.unreached?`).
+    pub(crate) fn built_only(&mut self, ctx: &Context, instance: &str, name: &str) -> Res<bool> {
+        Ok(
+            self.runs_while_built(ctx, instance, name, &BTreeSet::new())?
+                || self.method_unreached(ctx, instance, false, name, &BTreeSet::new())?,
+        )
+    }
+
+    /// `HashMutation.writes_to` with `kept: false`: the writes made to
+    /// `ivar`'s hash, where no method of `instance` but `initialize` assigns
+    /// `ivar` or lets its hash out, and every other use only reads it or
+    /// writes it by key.
+    pub(crate) fn writes_to(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        ivar: &str,
+    ) -> Res<Option<Vec<Use>>> {
         let Some(ancestors) = self.builder.factory.builder.ancestor_chain(instance, false) else {
-            return Ok(false);
+            return Ok(None);
         };
         let ancestors: Vec<String> = ancestors
             .into_iter()
             .map(|(name, _)| name.to_string())
             .collect();
+        let mut writes = Vec::new();
         for (index, ancestor) in ancestors.iter().enumerate() {
             let bodies = self.bindings.borrow().possible_bodies(ancestor);
             for (name, bodies) in bodies {
@@ -149,35 +203,35 @@ impl Construction<'_, '_> {
                     continue;
                 }
                 for body in &bodies {
-                    if !self.body_writes_known(ctx, instance, ivar, name.as_str(), body.as_ref())? {
-                        return Ok(false);
+                    match self.body_writes(ctx, instance, ivar, name.as_str(), body.as_ref())? {
+                        Some(made) => writes.extend(made),
+                        None => return Ok(None),
                     }
                 }
             }
         }
-        Ok(true)
+        Ok(Some(writes))
     }
 
-    /// Whether `HashMutation.body_writes` (with `kept: false`, `assigns:
-    /// false`) answers.
-    fn body_writes_known(
+    /// `HashMutation.body_writes` with `kept: false`, `assigns: false`.
+    fn body_writes(
         &mut self,
         ctx: &Context,
         instance: &str,
         ivar: &str,
         name: &str,
         body: Option<&Body>,
-    ) -> Res<bool> {
+    ) -> Res<Option<Vec<Use>>> {
         let Some(body) = body else {
-            return Ok(false);
+            return Ok(None);
         };
         let ivar = Sym::new(ivar);
         if body.returns.as_ref() == Some(&ivar) {
             let uses = self.uses_on(ctx, name, instance, false)?;
-            return Ok(self.reader_writes_known(&uses, name));
+            return Ok(self.reader_writes(&uses, name));
         }
         if body.handed.contains(&ivar) || body.writes.contains(&ivar) {
-            return Ok(false);
+            return Ok(None);
         }
         let own = body.ivar_uses.get(&ivar).cloned().unwrap_or_default();
         let allowed: Vec<&str> = READS.iter().chain(WRITES).copied().collect();
@@ -185,27 +239,32 @@ impl Construction<'_, '_> {
             .iter()
             .all(|usage| !kind_is(usage, "yielded") && self.use_within(usage, &allowed, false))
         {
-            return Ok(false);
+            return Ok(None);
         }
-        Ok(!body.exposes_self_besides_return
-            || own
+        if body.exposes_self_besides_return
+            && !own
                 .iter()
-                .all(|usage| self.reading_use(usage, &BTreeSet::new())))
+                .all(|usage| self.reading_use(usage, &BTreeSet::new()))
+        {
+            return Ok(None);
+        }
+        Ok(Some(
+            own.into_iter()
+                .filter(|usage| self.use_within(usage, WRITES, false))
+                .collect(),
+        ))
     }
 
-    /// Whether `HashMutation.reader_writes` answers: every use of the reader
-    /// but a direct write by key only reads the hash.
-    fn reader_writes_known(&self, uses: &[Use], name: &str) -> bool {
-        let rest: Vec<Use> = uses
-            .iter()
-            .filter(|usage| {
-                !(usage.at.is_some()
-                    && usage.direct == Some(true)
-                    && self.use_within(usage, WRITES, false))
-            })
-            .cloned()
-            .collect();
+    /// `HashMutation.reader_writes`: the direct writes by key made on what
+    /// the reader answers, where every other use of it only reads the hash.
+    fn reader_writes(&self, uses: &[Use], name: &str) -> Option<Vec<Use>> {
+        let (writes, rest): (Vec<Use>, Vec<Use>) = uses.iter().cloned().partition(|usage| {
+            usage.at.is_some()
+                && usage.direct == Some(true)
+                && self.use_within(usage, WRITES, false)
+        });
         self.reading_uses(&rest, name, &BTreeSet::new())
+            .then_some(writes)
     }
 
     /// `HashMutation.reading_uses?`.
@@ -494,6 +553,7 @@ impl Construction<'_, '_> {
         elsewhere(
             self.builder,
             self.typing,
+            self.postconditions,
             self.underscore_casts,
             ctx,
             usage,
@@ -505,9 +565,11 @@ impl Construction<'_, '_> {
 
 /// `Receivers.elsewhere?`: the use's receiver can be no value of `target`.
 /// Only an escaping use of a class's names a receiver.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn elsewhere(
     builder: &mut Builder<'_>,
     typing: &RefCell<Typing>,
+    postconditions: &crate::postconditions::Store,
     underscore_casts: bool,
     ctx: &Context,
     usage: &Use,
@@ -545,6 +607,7 @@ pub(crate) fn elsewhere(
         underscore_casts,
         self_type: Some(ctx.self_type()),
         logic_envs: &typing.logic_envs,
+        postconditions,
     };
     match interpreter.type_case_select0(ty, target) {
         Ok((truthy, _)) => Ok(truthy.is_empty()),

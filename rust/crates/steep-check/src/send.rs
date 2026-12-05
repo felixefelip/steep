@@ -817,7 +817,7 @@ impl Construction<'_, '_> {
                 call.return_type = if call.initializes {
                     self.built(&constr, node, call.return_type, arguments)?
                 } else {
-                    self.settled(call.return_type)?
+                    self.settled(ctx, call.return_type)?
                 };
                 call.return_type = self.state_read(
                     &constr,
@@ -880,9 +880,19 @@ impl Construction<'_, '_> {
                     }
                 }
             }
+            let (after, fact_narrowed) = self.call_postconditions(
+                constr,
+                node,
+                receiver,
+                method_name,
+                arguments,
+                &call.decl_names,
+                &mut call.return_type,
+            )?;
+            constr = after;
             let pure_entry = constr.env.pure_call(node).cloned();
             if let Some(pure) = pure_entry {
-                if let Some(ty) = pure.ty {
+                if let Some(ty) = pure.ty.filter(|_| !fact_narrowed) {
                     call.return_type = ty;
                     self.typing.borrow_mut().add_typing(node, ty);
                 }
@@ -1676,7 +1686,7 @@ impl Construction<'_, '_> {
             return Ok(ctx.clone());
         };
         Ok(self
-            .cache_attribute_read(ctx, receiver, attr, rhs_type)?
+            .cache_attribute_read(ctx, receiver, attr, rhs_type, false)?
             .unwrap_or_else(|| ctx.clone()))
     }
 
@@ -1688,6 +1698,7 @@ impl Construction<'_, '_> {
         receiver: &Tree,
         attr: &str,
         ty: TypeId,
+        fits_reader: bool,
     ) -> Res<Option<Context>> {
         let read = Tree {
             kind: "send",
@@ -1713,6 +1724,15 @@ impl Construction<'_, '_> {
         if !clean {
             return Ok(None);
         }
+        if fits_reader {
+            let [declared] = call.decls.as_slice() else {
+                return Ok(None);
+            };
+            let declared = self.builder.return_type(*declared);
+            if !self.check_relation(ctx, ty, declared)?.success() {
+                return Ok(None);
+            }
+        }
         let reach = self.pure_reach(true, &call.decl_names, call.receiver_type, &read);
         let env = ctx.env.add_pure_call_typed(
             &read,
@@ -1723,6 +1743,18 @@ impl Construction<'_, '_> {
             &mut self.builder.factory.steep,
         );
         Ok(Some(ctx.with_env(env)))
+    }
+
+    /// `cache_attribute_read(fits_reader: true)`: only where the value fits
+    /// what the reader declares.
+    pub(crate) fn cache_attribute_read_fitting(
+        &mut self,
+        ctx: &Context,
+        receiver: &Tree,
+        attr: &str,
+        ty: TypeId,
+    ) -> Res<Option<Context>> {
+        self.cache_attribute_read(ctx, receiver, attr, ty, true)
     }
 
     /// `type_method_call`: the first overload that types the call, or the

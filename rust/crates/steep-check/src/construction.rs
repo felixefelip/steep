@@ -485,6 +485,7 @@ impl crate::logic::LogicTyping for Typing {
             method_name: call.method_name.clone(),
             return_type: call.return_type,
             decls: call.decls.clone(),
+            decl_names: call.decl_names.clone(),
         })
     }
 

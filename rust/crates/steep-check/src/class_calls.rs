@@ -467,6 +467,7 @@ impl Construction<'_, '_> {
         let bindings = self.bindings;
         let typing = self.typing;
         let underscore_casts = self.underscore_casts;
+        let postconditions = self.postconditions;
         let builder = RefCell::new(&mut *self.builder);
         let failed: RefCell<Option<String>> = RefCell::new(None);
         let reaching = |usage: &Use, owners: &Owners| {
@@ -477,6 +478,7 @@ impl Construction<'_, '_> {
                     match elsewhere(
                         &mut builder,
                         typing,
+                        postconditions,
                         underscore_casts,
                         ctx,
                         usage,

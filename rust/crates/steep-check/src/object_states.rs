@@ -69,6 +69,47 @@ pub(crate) const READS: &[&str] = &[
     "::BasicObject#equal?",
     "::BasicObject#__id__",
 ];
+/// `ArrayMutation::ENTRIES`' keys: reads that answer no element.
+const ARRAY_READS: &[&str] = &[
+    "::Array#<=>",
+    "::Array#==",
+    "::Array#all?",
+    "::Array#any?",
+    "::Array#count",
+    "::Array#empty?",
+    "::Array#eql?",
+    "::Array#hash",
+    "::Array#include?",
+    "::Array#inspect",
+    "::Array#intersect?",
+    "::Array#join",
+    "::Array#length",
+    "::Array#none?",
+    "::Array#size",
+    "::Array#to_s",
+    "::Array#+",
+    "::Array#-",
+    "::Array#&",
+    "::Array#|",
+    "::Array#flatten",
+    "::Kernel#!~",
+    "::Kernel#class",
+    "::Kernel#clone",
+    "::Kernel#dup",
+    "::Kernel#frozen?",
+    "::Kernel#instance_of?",
+    "::Kernel#is_a?",
+    "::Kernel#itself",
+    "::Kernel#kind_of?",
+    "::Kernel#nil?",
+    "::Kernel#object_id",
+    "::Kernel#respond_to?",
+    "::BasicObject#!",
+    "::BasicObject#!=",
+    "::BasicObject#equal?",
+    "::BasicObject#__id__",
+];
+
 pub(crate) const WRITES: &[&str] = &[
     "::Hash#[]=",
     "::Hash#store",
@@ -260,7 +301,7 @@ impl Construction<'_, '_> {
             return Ok(ctx);
         }
         let current = ctx.env.name(&name);
-        let left = self.state_left(receiver_type, current)?;
+        let left = self.state_left(&ctx, receiver_type, current)?;
         if !ivar {
             return Ok(refine_local(
                 ctx,
@@ -292,19 +333,41 @@ impl Construction<'_, '_> {
     }
 
     /// `ObjectStates.settled`: each state reduced to the ivars that hold
-    /// under any name. No postconditions are recorded, so none is
-    /// `never_rewritten?`, and a state settles to its class.
-    pub(crate) fn settled(&mut self, ty: TypeId) -> Res<TypeId> {
+    /// under any name: a value nothing can change, or a hash or array the
+    /// project only reads, in an ivar nothing but `initialize` writes.
+    pub(crate) fn settled(&mut self, ctx: &Context, ty: TypeId) -> Res<TypeId> {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.object_state {
-            return Ok(steep.kids(ty)[0]);
+            let back = steep.kids(ty)[0];
+            if self.postconditions.is_empty() || steep.kind(back) != steep.k.name_instance {
+                return Ok(back);
+            }
+            let instance = steep.types.text(steep.atom(back)).to_string();
+            let mut kept = Vec::new();
+            for (ivar, value) in crate::types::state_ivars(steep, ty) {
+                if !self.never_rewritten(ctx, &instance, &ivar)? {
+                    continue;
+                }
+                let value = self.flatten(value);
+                if self.fixed(value) {
+                    kept.push((ivar, value));
+                } else if let Some(held) = self.held_unfollowed(ctx, &instance, &ivar, value)? {
+                    kept.push((ivar, held));
+                }
+            }
+            return Ok(crate::types::object_state(
+                &mut self.builder.factory.steep,
+                back,
+                None,
+                kept,
+            ));
         }
         if kind == steep.k.union || kind == steep.k.intersection {
             let members = steep.kids(ty).to_vec();
             let mut settled = Vec::new();
             for &member in &members {
-                settled.push(self.settled(member)?);
+                settled.push(self.settled(ctx, member)?);
             }
             if settled == members {
                 return Ok(ty);
@@ -317,6 +380,135 @@ impl Construction<'_, '_> {
             });
         }
         Ok(ty)
+    }
+
+    /// `HashMutation.held(followed: false) || ArrayMutation.held` of a value
+    /// that may change.
+    fn held_unfollowed(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        ivar: &str,
+        value: TypeId,
+    ) -> Res<Option<TypeId>> {
+        if let Some(held) = self.mutation_held(ctx, instance, ivar, value, false)? {
+            return Ok(Some(held));
+        }
+        if self.fold_tuple(value) && self.array_read_everywhere(ctx, instance, ivar)? {
+            return Ok(Some(value));
+        }
+        Ok(None)
+    }
+
+    /// `LiteralIntrinsics.fold_value?` of a tuple.
+    fn fold_tuple(&self, ty: TypeId) -> bool {
+        fn fold_value(steep: &crate::types::Steep, ty: TypeId) -> bool {
+            let kind = steep.kind(ty);
+            kind == steep.k.literal
+                || kind == steep.k.regexp_literal
+                || kind == steep.k.nil
+                || (kind == steep.k.tuple && steep.kids(ty).iter().all(|&e| fold_value(steep, e)))
+        }
+        let steep = &self.builder.factory.steep;
+        steep.kind(ty) == steep.k.tuple && fold_value(steep, ty)
+    }
+
+    /// `ArrayMutation.read_everywhere?`: every method an instance may run
+    /// once built only reads the ivar's array.
+    fn array_read_everywhere(&mut self, ctx: &Context, instance: &str, ivar: &str) -> Res<bool> {
+        let Some(ancestors) = self.builder.factory.builder.ancestor_chain(instance, false) else {
+            return Ok(false);
+        };
+        for (ancestor, _) in ancestors {
+            let bodies = self.bindings.borrow().possible_bodies(&ancestor);
+            for (name, bodies) in bodies {
+                if self.built_only(ctx, instance, name.as_str())? {
+                    continue;
+                }
+                for body in &bodies {
+                    if !self.array_body_reads(ctx, instance, ivar, name.as_str(), body.as_ref())? {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+        Ok(true)
+    }
+
+    /// `ArrayMutation.body_reads?`.
+    fn array_body_reads(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        ivar: &str,
+        name: &str,
+        body: Option<&crate::constructor_bindings::Body>,
+    ) -> Res<bool> {
+        let Some(body) = body else { return Ok(false) };
+        if body.returns.as_ref().is_some_and(|r| r.as_str() == ivar) {
+            if !self.bindings.borrow().used_name(name) {
+                return Ok(false);
+            }
+            let uses = self.uses_on(ctx, name, instance, false)?;
+            return Ok(uses.iter().all(|usage| self.array_reading_use(usage)));
+        }
+        if body.handed.iter().any(|h| h.as_str() == ivar)
+            || body.writes.iter().any(|w| w.as_str() == ivar)
+        {
+            return Ok(false);
+        }
+        let own = body
+            .ivar_uses
+            .iter()
+            .find(|(n, _)| n.as_str() == ivar)
+            .map(|(_, uses)| uses.clone());
+        Ok(own
+            .unwrap_or_default()
+            .iter()
+            .all(|usage| self.array_reading_use(usage)))
+    }
+
+    /// `ArrayMutation.reading_use?`.
+    fn array_reading_use(&self, usage: &crate::constructor_bindings::Use) -> bool {
+        let kind = usage.kind.as_ref().map_or("", |k| k.as_str());
+        if matches!(kind, "escape" | "yielded") || !usage.element_calls.is_empty() {
+            return false;
+        }
+        let called = usage.called.as_ref().map_or("", |c| c.as_str());
+        if called == "*" {
+            return true;
+        }
+        let suffix = format!("#{called}");
+        let keys: Vec<&&str> = ARRAY_READS
+            .iter()
+            .filter(|key| key.ends_with(&suffix))
+            .collect();
+        !keys.is_empty() && keys.iter().all(|key| !self.registry.blocked(key))
+    }
+
+    /// `ObjectStates.never_rewritten?`: no method of `instance` or of its
+    /// ancestors but one that runs only while it is built writes `ivar`, as
+    /// `may_write` says; an ivar the class does not declare is not known.
+    pub(crate) fn never_rewritten(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        ivar: &str,
+    ) -> Res<bool> {
+        if self.postconditions.is_empty() || !self.declared_ivar(instance, ivar) {
+            return Ok(false);
+        }
+        let Some(ancestors) = self.builder.factory.builder.ancestor_chain(instance, false) else {
+            return Ok(false);
+        };
+        for (ancestor, _) in ancestors {
+            for method in self.postconditions.may_write_methods(&ancestor, ivar) {
+                if !self.built_only(ctx, instance, &method)? {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
 
     /// `ObjectStates.holds_state?`.
@@ -332,20 +524,20 @@ impl Construction<'_, '_> {
 
     /// `ObjectStates.left` with no method effect: each state `settled`,
     /// with the markers the variable held kept beside it.
-    fn state_left(&mut self, ty: TypeId, current: Option<TypeId>) -> Res<TypeId> {
+    fn state_left(&mut self, ctx: &Context, ty: TypeId, current: Option<TypeId>) -> Res<TypeId> {
         let steep = &self.builder.factory.steep;
         if steep.kind(ty) == steep.k.union {
             let members = steep.kids(ty).to_vec();
             let mut left = Vec::new();
             for member in members {
-                left.push(self.state_left(member, None)?);
+                left.push(self.state_left(ctx, member, None)?);
             }
             return Ok(self.builder.factory.steep.union(&left));
         }
         let Some(state) = crate::types::state_in(steep, ty) else {
             return Ok(ty);
         };
-        let changed = self.settled(state)?;
+        let changed = self.settled(ctx, state)?;
         let steep = &self.builder.factory.steep;
         let markers: Vec<TypeId> = match current {
             Some(current) if steep.kind(current) == steep.k.intersection => steep
@@ -429,7 +621,7 @@ impl Construction<'_, '_> {
         }
         let mut moved = Vec::new();
         for (ivar, value) in held {
-            moved.push((ivar, self.settled(value)?));
+            moved.push((ivar, self.settled(&ctx, value)?));
         }
         let env = ctx.env.refine_types(&[], &moved, &[]);
         Ok(ctx.with_env(env))
@@ -896,7 +1088,7 @@ impl Construction<'_, '_> {
         }
         let mut ctx = ctx;
         for (name, ty) in holding {
-            let settled = self.settled(ty)?;
+            let settled = self.settled(&ctx, ty)?;
             ctx = refine_local(ctx, &name, settled, &mut self.builder.factory.steep);
         }
         Ok(ctx)

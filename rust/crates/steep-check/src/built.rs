@@ -57,17 +57,26 @@ impl Construction<'_, '_> {
         };
         let fresh = self.unshared(ctx, node)? && self.fresh_chain(ctx, &instance, &chain)?;
         let held = fresh && self.held_value(ctx, node)?;
+        let mut rewritten = BTreeSet::new();
+        for (_, body) in &chain {
+            if let Some(body) = body {
+                rewritten.extend(self.callee_writes(&instance, body, &["initialize".to_string()]));
+            }
+        }
         let mut bindings = BTreeMap::new();
-        if held {
-            for (ivar, position) in compose(&chain) {
-                if self.declared_ivar(&instance, ivar.as_str()) {
-                    bindings.insert(ivar, position);
-                }
+        for (ivar, position) in compose(&chain) {
+            let bound = if held {
+                self.declared_ivar(&instance, ivar.as_str()) && !rewritten.contains(ivar.as_str())
+            } else {
+                self.never_rewritten(ctx, &instance, ivar.as_str())?
+            };
+            if bound {
+                bindings.insert(ivar, position);
             }
         }
         let plain = arguments.iter().all(|argument| plain_argument(argument));
         let ivars = if plain {
-            self.bound_values(ctx, &instance, &bindings, arguments)?
+            self.bound_values(ctx, &instance, &bindings, arguments, held)?
         } else {
             Vec::new()
         };
@@ -181,7 +190,7 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         Ok(Some(if held.is_some() {
-            self.settled(value)?
+            self.settled(ctx, value)?
         } else {
             value
         }))
@@ -367,6 +376,18 @@ impl Construction<'_, '_> {
         singleton: bool,
         method_name: &str,
     ) -> Option<(String, Body)> {
+        let (owner, body) = self.resolved_body_or_owner(type_name, singleton, method_name)?;
+        Some((owner, body?))
+    }
+
+    /// `resolved_body` keeping the owner of a sole body the registry could
+    /// not read.
+    pub(crate) fn resolved_body_or_owner(
+        &mut self,
+        type_name: &str,
+        singleton: bool,
+        method_name: &str,
+    ) -> Option<(String, Option<Body>)> {
         let builder = &mut self.builder.factory.builder;
         let definition = if singleton {
             builder.build_singleton(&type_name.into())
@@ -396,13 +417,42 @@ impl Construction<'_, '_> {
             bindings.methods_of(source)
         }?;
         match methods.get(&Sym::new(method_name))?.as_slice() {
-            [Some(body)] => Some((source.to_string(), body.clone())),
+            [body] => Some((source.to_string(), body.clone())),
             _ => None,
         }
     }
 
+    /// `ObjectStates.callee_writes`: what the methods `body` calls on `self`
+    /// may write, each resolved on `instance`.
+    pub(crate) fn callee_writes(
+        &mut self,
+        instance: &str,
+        body: &Body,
+        visiting: &[String],
+    ) -> BTreeSet<String> {
+        let mut writes = BTreeSet::new();
+        for name in &body.self_sends {
+            if visiting.iter().any(|v| v == name.as_str()) {
+                continue;
+            }
+            let Some((owner, callee)) = self.resolved_body_or_owner(instance, false, name.as_str())
+            else {
+                continue;
+            };
+            if let Some(entry) = self.postconditions.lookup_instance(&owner, name.as_str()) {
+                writes.extend(entry.may_write_ivars.iter().cloned());
+            }
+            if let Some(callee) = callee {
+                let mut deeper = visiting.to_vec();
+                deeper.push(name.as_str().to_string());
+                writes.extend(self.callee_writes(instance, &callee, &deeper));
+            }
+        }
+        writes
+    }
+
     /// `declared?`: the class declares `ivar`.
-    fn declared_ivar(&mut self, instance: &str, ivar: &str) -> bool {
+    pub(crate) fn declared_ivar(&mut self, instance: &str, ivar: &str) -> bool {
         self.builder
             .factory
             .builder
@@ -423,6 +473,7 @@ impl Construction<'_, '_> {
         instance: &str,
         bindings: &BTreeMap<Sym, usize>,
         arguments: &[&Tree],
+        followed: bool,
     ) -> Res<Vec<(String, TypeId)>> {
         let mut ivars = Vec::new();
         for (ivar, &index) in bindings {
@@ -432,12 +483,14 @@ impl Construction<'_, '_> {
             let Some(argument_type) = self.typing.borrow().type_of(argument) else {
                 continue;
             };
-            if let Some(record) = self.held_record(ctx, instance, ivar.as_str(), argument)? {
+            if let Some(record) =
+                self.held_record(ctx, instance, ivar.as_str(), argument, followed)?
+            {
                 ivars.push((ivar.as_str().to_string(), record));
                 continue;
             }
             let operand = self.literal_operand_type(ctx, Some(argument), argument_type)?;
-            let ty = self.settled(operand)?;
+            let ty = self.settled(ctx, operand)?;
             if self.fixed(ty) || self.frozen_literal(argument, ty) {
                 ivars.push((ivar.as_str().to_string(), ty));
             }

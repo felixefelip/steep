@@ -203,10 +203,21 @@ impl Construction<'_, '_> {
             variable: &variable,
         };
 
+        let arg_facts = match subject.kind {
+            "lvar" => match crate::construction::sym(subject.children.first()) {
+                Some(param) => self.argument_partitions(ctx, &param),
+                None => Vec::new(),
+            },
+            _ => Vec::new(),
+        };
         let mut clause_results: Vec<(Outcome, Outcome)> = Vec::new();
         for clause in Self::when_clauses(node) {
             let (clause_ctx, unreachable) = case.latest(&clause_results);
             let (patterns, body) = Self::when_parts(clause);
+            let keys: Vec<String> = patterns
+                .iter()
+                .filter_map(|pattern| crate::postcondition_calls::literal_key(pattern))
+                .collect();
             let mut pattern_results: Vec<(Outcome, Outcome)> = Vec::new();
             for pattern in patterns {
                 let (latest_ctx, _) = match pattern_results.last() {
@@ -231,6 +242,11 @@ impl Construction<'_, '_> {
             let (ty, body_ctx) = match body {
                 Some(body) => {
                     let branch = self.for_branch(&body_ctx, body)?;
+                    let branch = if arg_facts.is_empty() {
+                        branch
+                    } else {
+                        self.apply_argument_facts(branch, &arg_facts, &keys)
+                    };
                     self.synthesize(&branch, body, hint, condition)?
                 }
                 None => (self.base_of(|k| k.nil), body_ctx),

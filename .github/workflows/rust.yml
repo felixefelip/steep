@@ -195,6 +195,18 @@ jobs:
     - name: Synthesized types match where the registry knows what an object is built with
       working-directory: rust/fixtures/object_states
       run: ../../target/release/construction_check ../../../tmp/differential/object_states_resolved.tsv ../../../tmp/differential/object_states_construction.txt 1
+    - name: Record the same project checked with the postconditions store its sidecar holds
+      working-directory: rust/fixtures/object_states
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        BINDINGS: "1"
+        POSTCONDITIONS: "1"
+      run: |
+        find lib -name '*.rb' | sort | grep -v -e example84.rb -e example86.rb > ../../../tmp/differential/object_states_p_files.txt
+        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/object_states_p_files.txt ../../../tmp/differential/object_states_p_construction.txt
+    - name: Synthesized types match under the postconditions store
+      working-directory: rust/fixtures/object_states
+      run: ../../target/release/construction_check ../../../tmp/differential/object_states_resolved.tsv ../../../tmp/differential/object_states_p_construction.txt 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |

@@ -1,0 +1,172 @@
+---
+postconditions:
+- class: Example102::FallbackChains
+  method: initialize
+  effects:
+    may_write:
+    - "@default"
+- class: Example102::Inflector
+  method: with_rules
+  when_true:
+    block_truthy: true
+- class: Example102::Locales
+  method: fallback_chains
+  effects:
+    may_write:
+    - "@fallback_chains"
+- class: Example102::Rules
+  method: initialize
+  effects:
+    may_write:
+    - "@singulars"
+- class: Example103::MriBackend
+  method: initialize
+  effects:
+    may_write:
+    - "@entries"
+- class: Example114
+  method: initialize
+  effects:
+    may_write:
+    - "@backend"
+    - "@default_proc"
+- class: Example114
+  method: set_backend
+  effects:
+    may_write:
+    - "@backend"
+- class: Example124::Admin
+  method: initialize
+  effects:
+    may_write:
+    - "@catalog"
+- class: Example124::Catalog
+  method: initialize
+  effects:
+    may_write:
+    - "@lookups"
+- class: Example124::Reader
+  method: initialize
+  effects:
+    may_write:
+    - "@catalog"
+- class: Example126::Reflection
+  method: initialize
+  effects:
+    may_write:
+    - "@owner"
+- class: Example84::Reflection
+  method: initialize
+  unconditional:
+    ivars:
+      "@name": "(:posts | :comments)"
+    self: "::Example84::Reflection & ::Example84::Reflection::AfterInitialize"
+  effects:
+    may_write:
+    - "@name"
+- class: Example84::Reflection
+  method: rename
+  unconditional:
+    ivars:
+      "@name": "(:articles | :replies)"
+    self: "::Example84::Reflection & ::Example84::Reflection::AfterRename"
+  effects:
+    may_write:
+    - "@name"
+- class: Example86
+  method: publish
+  unconditional:
+    params:
+      0:
+        value: ":published"
+- class: Example86::Box
+  method: initialize
+  effects:
+    may_write:
+    - "@value"
+- class: Example86::Box
+  method: value=
+  effects:
+    may_write:
+    - "@value"
+- class: Example92::Inflector
+  method: inflections
+  effects:
+    may_write:
+    - "@inflections"
+- class: Example92::Rules
+  method: initialize
+  effects:
+    may_write:
+    - "@singulars"
+- class: Example96::NormalizedReflection
+  method: initialize
+  unconditional:
+    ivars:
+      "@options": "({ :through => :taggings } | {  })"
+    self: "::Example96::NormalizedReflection & ::Example96::NormalizedReflection::AfterInitialize"
+  effects:
+    may_write:
+    - "@name"
+    - "@options"
+- class: Example96::Reflection
+  method: initialize
+  effects:
+    may_write:
+    - "@name"
+    - "@options"
+- class: Example97::Foo
+  method: initialize
+  effects:
+    may_write:
+    - "@my_hash"
+- class: Example97::Runner
+  method: run
+  unconditional:
+    ivars:
+      "@foo": "::Example97::Foo{@my_hash: {  }}"
+    self: "::Example97::Runner & ::Example97::Runner::AfterRun"
+  effects:
+    may_write:
+    - "@foo"
+- class: Example99::Foo
+  method: initialize
+  effects:
+    may_write:
+    - "@my_hash"
+- class: Example99::Runner
+  method: run
+  unconditional:
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+    self: "::Example99::Runner & ::Example99::Runner::AfterRun"
+  effects:
+    may_write:
+    - "@foo"
+method_entry_facts:
+- class: Example96::NormalizedReflection
+  method: without_counter_cache
+  ivars:
+    "@name": "(:posts | :taggings)"
+- class: Example97::Runner
+  method: run_bar
+  ivars:
+    "@foo": "::Example97::Foo{@my_hash: {  }}"
+- class: Example99::Runner
+  method: build_my_hash
+  ivars:
+    "@foo": "::Example99::Foo{@my_hash: {  }}"
+- class: Example99::Runner
+  method: call_num1
+  ivars:
+    "@foo": "::Example99::Foo{@my_hash: {  }}"
+- class: Example99::Runner
+  method: call_num2
+  ivars:
+    "@foo": "::Example99::Foo{@my_hash: {  }}"
+- class: Example99::Runner
+  method: change_num2
+  ivars:
+    "@foo": "::Example99::Foo{@my_hash: {  }}"
+unreached_definitions:
+- Example103::Store#[]

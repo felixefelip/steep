@@ -38,6 +38,7 @@ impl Construction<'_, '_> {
             underscore_casts: self.underscore_casts,
             self_type: Some(self_type),
             logic_envs: &typing.logic_envs,
+            postconditions: self.postconditions,
         };
         interpreter.eval(env, node)
     }
@@ -172,6 +173,7 @@ impl Construction<'_, '_> {
             Some(clause) => {
                 let branch = constr.with_env((*truthy.env).clone());
                 let branch = self.for_branch(&branch, clause)?;
+                let branch = self.argument_facts_for_condition(branch, cond);
                 Some(self.synthesize(&branch, clause, hint, false)?)
             }
             None => None,

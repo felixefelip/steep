@@ -551,6 +551,7 @@ impl Construction<'_, '_> {
             None => env,
         };
         let env = env.with_ivar_declarations(&annots.ivars, true);
+        let env = self.method_entry_facts(ctx, name, env);
 
         for &(class, error_node) in &params.errors {
             self.typing
