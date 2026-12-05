@@ -151,6 +151,16 @@ impl Construction<'_, '_> {
     }
 
     /// `Specializations.exit_key`: the key of the one body the call runs.
+    /// `Specializations.body_key`: the one body the call runs.
+    pub(crate) fn body_key(
+        &mut self,
+        ctx: &crate::construction::Context,
+        call: &CallRecord,
+        node: &Tree,
+    ) -> Res<Option<String>> {
+        self.exit_key(ctx, call, node)
+    }
+
     fn exit_key(
         &mut self,
         ctx: &crate::construction::Context,

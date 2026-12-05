@@ -10,7 +10,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context};
+use crate::construction::{CallRecord, Construction, Context};
 
 fn on_self(node: &Tree) -> bool {
     matches!(node.kind, "send" | "csend") && node.node(0).is_none_or(|r| r.kind == "self")
@@ -23,10 +23,13 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         node: &Tree,
-        method_name: &str,
-        receiver_type: TypeId,
-        return_type: TypeId,
+        call: &CallRecord,
     ) -> Res<Option<(TypeId, Option<Context>)>> {
+        let (method_name, receiver_type, return_type) = (
+            call.method_name.as_str(),
+            call.receiver_type,
+            call.return_type,
+        );
         let steep = &self.builder.factory.steep;
         let singleton = (steep.kind(ctx.self_type()) == steep.k.singleton)
             .then(|| steep.types.text(steep.atom(ctx.self_type())).to_string());
@@ -54,11 +57,11 @@ impl Construction<'_, '_> {
             {
                 let current = ctx.env.name(&ivar);
                 let steep = &self.builder.factory.steep;
+                let unset = current.is_some_and(|c| steep.kind(c) == steep.k.nil);
                 let state = match current.and_then(|c| crate::types::state_in(steep, c)) {
                     Some(state) => Some(state),
-                    None if !wrapped && current.is_some_and(|c| steep.kind(c) == steep.k.nil) => {
-                        self.fresh_object_state(ctx, instance)?
-                    }
+                    None if unset && !wrapped => self.fresh_object_state(ctx, instance)?,
+                    None if unset => self.wrapped_memo_built(ctx, node, call, &ivar)?,
                     None => None,
                 };
                 if let Some(state) = state {
@@ -70,6 +73,44 @@ impl Construction<'_, '_> {
         Ok(self
             .settled_memo(ctx, method_name, receiver_type, return_type)?
             .map(|ty| (ty, None)))
+    }
+
+    /// `ClassMemos.built` of a memo whose object is wrapped in calls first:
+    /// what the memo's own check, entered with the ivar `nil`, left it
+    /// holding.
+    fn wrapped_memo_built(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        call: &CallRecord,
+        ivar: &str,
+    ) -> Res<Option<TypeId>> {
+        let Some(key) = self.body_key(ctx, call, node)? else {
+            return Ok(None);
+        };
+        let Some(arguments) = self.call_site_arguments(ctx, node, call)? else {
+            return Ok(None);
+        };
+        let Some(exit) = self.recorded_exit(&key, &arguments)? else {
+            return Ok(None);
+        };
+        let Some(value) = exit
+            .ivars
+            .iter()
+            .find(|(name, _)| name == ivar)
+            .map(|(_, value)| *value)
+        else {
+            return Ok(None);
+        };
+        match value {
+            crate::specializations::Value::Type(ty) => {
+                Ok(crate::types::state_in(&self.builder.factory.steep, ty))
+            }
+            crate::specializations::Value::Unrepresentable => Err(format!(
+                "{} a closed block in an exit",
+                crate::construction::UNSUPPORTED
+            )),
+        }
     }
 
     /// `ClassMemos.fresh_state` as the object state it answers, its ivars
@@ -202,8 +243,7 @@ impl Construction<'_, '_> {
     /// `ClassMemos.tracked`: `[ivar, instance, wrapped]` for a memo whose
     /// object no code can reach but through a call on it. A memo whose
     /// object is wrapped in calls first builds what its own check left the
-    /// ivar holding (`built`, `recorded_exit`), which no specialization
-    /// records here.
+    /// ivar holding (`wrapped_memo_built`).
     pub(crate) fn tracked(
         &mut self,
         ctx: &Context,

@@ -905,7 +905,8 @@ impl Construction<'_, '_> {
                 }
             }
             let remembered = if plain {
-                self.remembered(&constr, node, method_name, receiver_type, call.return_type)?
+                let record = call_record(&call, method_name, receiver_type);
+                self.remembered(&constr, node, &record)?
             } else {
                 None
             };
