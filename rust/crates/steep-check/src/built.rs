@@ -13,7 +13,7 @@ use crate::constructor_bindings::{Body, SuperArgs};
 use crate::literal_method_registry::ITERATION;
 
 /// `BlockRun::RUNS_IN_PLACE`.
-const RUNS_IN_PLACE: &[&str] = &[
+pub(crate) const RUNS_IN_PLACE: &[&str] = &[
     "::String#sub",
     "::String#sub!",
     "::String#gsub",
