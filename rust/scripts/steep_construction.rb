@@ -11,12 +11,16 @@
 # the replay parses the file itself (`source::parse`, checked by
 # `sources_check` to build the same tree).
 #
-# usage: [BINDINGS=1] ruby steep_construction.rb <project dir> <listing> <out.txt>
+# usage: [BINDINGS=1] [POSTCONDITIONS=1] ruby steep_construction.rb <project dir> <listing> <out.txt>
 #   listing: one path per line, relative to the project dir
 #   BINDINGS=1: check with the project's `ConstructorBindingRegistry` built,
 #   with the postconditions store empty, instead of an empty one
+#   POSTCONDITIONS=1: check with the postconditions store the project's
+#   `sig/**/.steep_postconditions.yml` sidecars hold, and build the registry
+#   with it
 # out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then
 # `RF <path>` for each source the project's `LiteralMethodRegistry` read; with
+# `POSTCONDITIONS=1`, `P`; with
 # `BINDINGS=1`, `B`, then the lines `steep_binding_registry.rb` starts with
 # (`BE`/`BN`/`BR`/`BF` for its `E`/`N`/`R`/`F`) for its `ConstructorBindingRegistry`; then per
 # query (`Q ! <path>` and `.` for one that names a type the canonical text has
@@ -345,10 +349,11 @@ Steep::Project::LiteralMethodRegistry.prepend(Module.new do
 end)
 REGISTRY = Steep::Project::LiteralMethodRegistry.build(project)
 INGESTED.each { OUT.write("RF #{Pathname(_1).relative_path_from(Pathname.pwd)}\n") }
+POSTCONDITIONS = ENV["POSTCONDITIONS"] ? Steep::Postconditions.load(Pathname.pwd) : Steep::Postconditions::Store.empty
+OUT.write("P\n") if ENV["POSTCONDITIONS"]
 BINDINGS =
   if ENV["BINDINGS"]
-    empty = Steep::Postconditions::Store.empty
-    project.define_singleton_method(:postconditions) { empty }
+    project.define_singleton_method(:postconditions) { POSTCONDITIONS }
     bindings_read = []
     Steep::Project::ConstructorBindingRegistry.prepend(Module.new do
       define_method(:ingest) do |path|
@@ -409,7 +414,7 @@ paths.each do |path|
     constant_resolver: resolver,
     cursor: nil,
     contracts: Steep::Contracts::Store.empty,
-    postconditions: Steep::Postconditions::Store.empty,
+    postconditions: POSTCONDITIONS,
     callbacks: Steep::Callbacks::Store.empty,
     specializations: Steep::Specializations::Store.empty,
     literal_method_registry: REGISTRY,

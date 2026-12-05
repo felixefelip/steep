@@ -1,0 +1,13 @@
+postconditions:
+  - class: Order
+    method: save
+    when_true: { self: Order }
+  - class: Order
+    method: cancel
+    effects: { may_write: ["@errors", "@state"] }
+method_entry_facts:
+  - { class: Order, method: show, consts: { "Other": "::Integer" } }
+  - { class: Order, method: edit, consts: { "Other": "::Integer" } }
+argument_entry_facts:
+  - { class: Order, method: show, param: which, pattern: ":more", consts: { "A": "::B" } }
+unreached_definitions: ["Order#gone", "Order#late"]

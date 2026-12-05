@@ -1392,6 +1392,7 @@ impl Construction<'_, '_> {
             registry: self.registry,
             bindings: self.bindings,
             descendants: self.descendants,
+            postconditions: self.postconditions,
             source: &file,
             typing: &typing,
             underscore_casts: self.underscore_casts,

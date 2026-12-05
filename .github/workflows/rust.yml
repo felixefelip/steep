@@ -175,6 +175,14 @@ jobs:
     - name: Registry tables and answers match
       working-directory: rust/fixtures/constructor_bindings
       run: ../../target/release/binding_registry_check . ../../../tmp/differential/binding_registry.txt
+    - name: Record the postconditions store a project's sidecars hold
+      working-directory: rust/fixtures/postconditions
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: bundle exec ruby ../../scripts/steep_postconditions.rb . ../../../tmp/differential/postconditions.txt
+    - name: Postconditions stores match
+      working-directory: rust/fixtures/postconditions
+      run: ../../target/release/postconditions_check . ../../../tmp/differential/postconditions.txt
     - name: Record every TypeConstruction#synthesize call over a project whose objects are built with known ivars, with its ConstructorBindingRegistry built
       working-directory: rust/fixtures/object_states
       env:

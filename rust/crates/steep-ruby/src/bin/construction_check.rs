@@ -32,6 +32,7 @@ use steep_check::factory::Factory;
 use steep_check::literal::Folder;
 use steep_check::literal_method_registry::LiteralMethodRegistry;
 use steep_check::method_context::MethodContext;
+use steep_check::postconditions::Store;
 use steep_check::record::{fields, preorder, unescape, Records};
 use steep_check::reflection::DescendantIndex;
 use steep_check::source;
@@ -107,6 +108,8 @@ fn context_key(items: &[String]) -> ContextKey {
 #[derive(Default)]
 struct Bindings {
     built: bool,
+    /// Checked with the project's postconditions store (`P`).
+    postconditions: bool,
     folded: HashSet<String>,
     elements: ElementNames,
     paths: Vec<String>,
@@ -125,6 +128,7 @@ impl Bindings {
         let (tag, rest) = line.split_once(' ').unwrap_or((line, ""));
         match tag {
             "B" => self.built = true,
+            "P" => self.postconditions = true,
             "BE" => {
                 self.folded.insert(rest.to_string());
             }
@@ -323,6 +327,7 @@ fn replay<'a>(
     folder: &RefCell<dyn Folder + 'a>,
     registry: &LiteralMethodRegistry,
     bindings: &RefCell<ConstructorBindingRegistry>,
+    postconditions: &Store,
     descendants: &DescendantIndex,
     source: &FileSource,
     nodes: &[&Tree],
@@ -521,6 +526,7 @@ fn replay<'a>(
         registry,
         bindings,
         descendants,
+        postconditions,
         source,
         typing: &typing,
         underscore_casts,
@@ -638,10 +644,19 @@ fn main() {
     let print: Option<usize> = args.get(4).map(|n| n.parse().expect("query number"));
     let (underscore_casts, implicitly_returns_nil, registry_sources, bindings, queries) =
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
+    let with_postconditions = bindings.postconditions;
     let bindings = RefCell::new(bindings.registry());
 
     // SAFETY: the first and only Ruby started, from the main thread.
     let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
+    let postconditions = if with_postconditions {
+        let dir = std::env::current_dir().expect("the project dir");
+        ruby.postconditions(&dir)
+            .expect("the postconditions sidecars")
+            .1
+    } else {
+        Store::default()
+    };
     let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
     let mut registry = LiteralMethodRegistry::new(tables);
     for path in &registry_sources {
@@ -698,6 +713,7 @@ fn main() {
                     &folder,
                     &registry,
                     &bindings,
+                    &postconditions,
                     &descendants,
                     &file,
                     &nodes,
