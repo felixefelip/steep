@@ -2409,6 +2409,7 @@ impl<'a> Builder<'a> {
 
     fn validate_type_params(
         &mut self,
+        type_name: &Name,
         params: &[Param],
         one: &OneAncestors,
         methods: &Methods,
@@ -2448,10 +2449,13 @@ impl<'a> Builder<'a> {
                 }
             }
             Self::validate_params(self.types, params, &result)
-                .map_err(|e| format!("{e} ancestor {name}"))?;
+                .map_err(|e| format!("{e} ancestor {name} in {type_name}"))?;
         }
         let initialize = &self.env.initialize_name;
-        for mdef in methods.sorted()? {
+        let sorted = methods
+            .sorted()
+            .map_err(|e| format!("{e} in {type_name}"))?;
+        for mdef in sorted {
             if &mdef.name == initialize {
                 continue;
             }
@@ -2519,7 +2523,7 @@ impl<'a> Builder<'a> {
                     });
                 }
                 Self::validate_params(self.types, &merged, &result)
-                    .map_err(|e| format!("{e} method {} {index}", mdef.name))?;
+                    .map_err(|e| format!("{e} method {} {index} in {type_name}", mdef.name))?;
             }
         }
         Ok(())
@@ -3106,8 +3110,7 @@ impl<'a> Builder<'a> {
         let entry = &env.classes[&type_name];
         let one = self.one_instance_ancestors(&type_name);
         let methods = self.build_instance_methods(&type_name)?;
-        self.validate_type_params(&entry.params, &one, &methods)
-            .map_err(|e| format!("{e} in {type_name}"))?;
+        self.validate_type_params(&type_name, &entry.params, &one, &methods)?;
         let mut definition = Definition::default();
         if entry.is_class {
             if let Some(Ancestor::Instance(super_name, super_args)) = &one.super_class {
@@ -3428,8 +3431,7 @@ impl<'a> Builder<'a> {
         let one = self.one_interface_ancestors(type_name);
         let methods = self.build_interface_methods(type_name)?;
         let interface_params = env.interfaces[type_name].params.clone();
-        self.validate_type_params(&interface_params, &one, &methods)
-            .map_err(|e| format!("{e} in {type_name}"))?;
+        self.validate_type_params(type_name, &interface_params, &one, &methods)?;
         let mut definition = Definition::default();
         self.define_interface(&mut definition, type_name, &subst)?;
         let definition = Rc::new(definition);
@@ -3548,7 +3550,7 @@ mod tests {
 
         assert_eq!(
             error,
-            "RBS::NoTypeFoundError: -:2:15...2:22: Could not find Missing in ::A"
+            "RBS::NoTypeFoundError: -:2:15...2:22: Could not find Missing"
         );
     }
 }
