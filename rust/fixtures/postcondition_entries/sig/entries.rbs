@@ -1,0 +1,30 @@
+class Viewer
+  def self.find: (String?) -> Viewer?
+  def name: () -> String
+  def active?: () -> bool
+end
+
+class Registry
+  attr_accessor user: Viewer?
+  attr_accessor tenant: String?
+  def self.instance: () -> Registry
+  def self.user: () -> Viewer?
+  def self.user=: (Viewer?) -> Viewer?
+  def self.tenant: () -> String?
+end
+
+class Guarded
+  @name: String?
+  @halted: bool
+
+  def initialize: (name: String?) -> void
+  def current_user: () -> Viewer?
+  def halt: () -> void
+  def named?: () -> bool
+  def viewer?: () -> bool
+  def guard_user: () -> void
+  def guard_tenant: () -> void
+  def resume: (Viewer) -> void
+  def forward: () { (Symbol) -> void } -> void
+  def with_format: () ?{ (Symbol) -> void } -> void
+end

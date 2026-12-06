@@ -177,6 +177,14 @@ impl Construction<'_, '_> {
         let (cond_type, constr) = self.synthesize(ctx, cond, None, true)?;
         let self_type = constr.self_type();
         let (truthy, falsy) = self.logic_eval(ctx, &constr.env.clone(), cond, self_type)?;
+        self.typing.borrow_mut().add_branch_envs(
+            node,
+            crate::construction::BranchEnvs {
+                entry: constr.env.clone(),
+                truthy: truthy.env.clone(),
+                falsy: falsy.env.clone(),
+            },
+        );
         self.record_arm(node, cond_type, &truthy, &falsy);
 
         let true_pair = match true_clause {

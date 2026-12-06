@@ -97,6 +97,8 @@ pub struct CallRecord {
     pub decl_names: Vec<String>,
     /// `ObjectStates.initialize_call?`.
     pub initializes: bool,
+    /// Every decl is an attribute.
+    pub attrs: bool,
     /// `MethodCall::Typed#actual_method_type`, as the port records it.
     pub actual_method_type: Option<TypeId>,
 }
@@ -111,6 +113,7 @@ pub(crate) struct CallDecls {
     pub backing_ivar: Option<String>,
     pub names: Vec<String>,
     pub initializes: bool,
+    pub attrs: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -181,6 +184,7 @@ pub(crate) struct Layer {
     rebinding: std::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
     jump_envs: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
+    branch_envs: HashMap<Id, BranchEnvs>,
     /// `contract_call_sites`: each contracted call and whether it satisfied
     /// the contract.
     contract_call_sites: Vec<(String, bool)>,
@@ -190,6 +194,15 @@ pub(crate) struct Layer {
     /// `contract_receiver_types`: the receiver each contracted call passed,
     /// as `to_s` writes it.
     contract_receiver_types: Vec<(String, String)>,
+}
+
+/// `branch_envs`: the env an `if` was entered with, and the envs its
+/// condition left for each branch.
+#[derive(Clone)]
+pub struct BranchEnvs {
+    pub entry: crate::type_env::Env,
+    pub truthy: crate::type_env::Env,
+    pub falsy: crate::type_env::Env,
 }
 
 /// `Typing`: each node's type, call and the errors reported, by node
@@ -231,6 +244,8 @@ pub struct Typing {
     made: Vec<Box<Tree>>,
     /// How many `case` subjects `CaseWhen` named a local for.
     case_variables: usize,
+    /// `record_branch_envs?`.
+    pub record_branch_envs: bool,
 }
 
 impl Default for Typing {
@@ -250,6 +265,7 @@ impl Default for Typing {
             shared: RefCell::new(HashMap::new()),
             made: Vec::new(),
             case_variables: 0,
+            record_branch_envs: false,
         }
     }
 }
@@ -349,6 +365,7 @@ impl Typing {
         below.block_exits.extend(layer.block_exits);
         below.rebinding.extend(layer.rebinding);
         below.jump_envs.extend(layer.jump_envs);
+        below.branch_envs.extend(layer.branch_envs);
         below.contract_call_sites.extend(layer.contract_call_sites);
         below
             .precondition_obligations
@@ -409,6 +426,22 @@ impl Typing {
     pub(crate) fn add_jump_env(&mut self, node: &Tree, env: Rc<crate::type_env::TypeEnv>) {
         let id = self.original(node);
         self.top().jump_envs.insert(id, env);
+    }
+
+    /// `record_branch_envs`.
+    pub(crate) fn add_branch_envs(&mut self, node: &Tree, envs: BranchEnvs) {
+        if self.record_branch_envs {
+            let id = self.original(node);
+            self.top().branch_envs.insert(id, envs);
+        }
+    }
+
+    pub fn branch_envs_of(&self, node: &Tree) -> Option<&BranchEnvs> {
+        let id = self.resolved(node);
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.branch_envs.get(&id))
     }
 
     /// `jump_env_of`.
