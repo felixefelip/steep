@@ -8,7 +8,8 @@ use std::rc::Rc;
 use steep_types::{Symbol, TypeId, Types};
 
 use crate::ast::{
-    Decl, Ivar as AstIvar, Member as AstMember, MethodKind, Namespace, Signature, Visibility,
+    Decl, Ivar as AstIvar, Member as AstMember, MethodKind, Namespace, Signature, TypeLocations,
+    Visibility,
 };
 
 pub type Name = Rc<str>;
@@ -232,6 +233,7 @@ enum Member {
         overloads: Vec<TypeId>,
         annotations: Rc<[Name]>,
         overload_annotations: Vec<Rc<[Name]>>,
+        locations: Rc<TypeLocations>,
     },
     Attr {
         annotations: Rc<[Name]>,
@@ -242,6 +244,7 @@ enum Member {
         ivar: Ivar,
         visibility: Option<Acc>,
         ty: TypeId,
+        locations: Rc<TypeLocations>,
     },
     Alias {
         instance: bool,
@@ -479,12 +482,14 @@ impl Entries {
                 overloads,
                 annotations,
                 overload_annotations,
+                locations,
             } => Member::Def {
                 kind: *kind,
                 name: names.get(types.text(*name)),
                 visibility: acc(*visibility),
                 overloading: *overloading,
                 overloads: overloads.clone(),
+                locations: locations.clone(),
                 annotations: annotations.iter().map(|a| names.get(a)).collect(),
                 overload_annotations: overload_annotations
                     .iter()
@@ -499,7 +504,9 @@ impl Entries {
                 visibility,
                 ty,
                 annotations,
+                locations,
             } => Member::Attr {
+                locations: locations.clone(),
                 annotations: annotations.iter().map(|a| names.get(a)).collect(),
                 reader: !matches!(which, crate::ast::AttrWhich::Writer),
                 writer: !matches!(which, crate::ast::AttrWhich::Reader),
@@ -2228,11 +2235,15 @@ impl<'a> Builder<'a> {
 
     // ---- type parameter validation (`VarianceCalculator`)
 
+    /// `VarianceCalculator#type`. `path` leads to `ty` from the type the
+    /// walk started at; where a name is not found, it is left leading to
+    /// that name's type.
     fn variance_of(
         &self,
         ty: TypeId,
         context: Variance,
         result: &mut Vec<(Symbol, Option<Variance>)>,
+        path: &mut Vec<u32>,
     ) -> Res<()> {
         let types = &*self.types;
         let node = types.node(ty);
@@ -2263,19 +2274,38 @@ impl<'a> Builder<'a> {
                             Variance::Covariant => context,
                             Variance::Contravariant => negate(context),
                         };
-                        self.variance_of(arg, inner, result)?;
+                        self.variance_of_kid(index, arg, inner, result, path)?;
                     }
                 }
                 Ok(())
             }
-            "Proc" => self.variance_of_function(node.kids[0], context, result),
+            "Proc" => {
+                path.push(0);
+                self.variance_of_function(node.kids[0], context, result, path)?;
+                path.pop();
+                Ok(())
+            }
             _ => {
-                for &kid in node.kids.iter() {
-                    self.variance_of(kid, context, result)?;
+                for (index, &kid) in node.kids.iter().enumerate() {
+                    self.variance_of_kid(index, kid, context, result, path)?;
                 }
                 Ok(())
             }
         }
+    }
+
+    fn variance_of_kid(
+        &self,
+        index: usize,
+        ty: TypeId,
+        context: Variance,
+        result: &mut Vec<(Symbol, Option<Variance>)>,
+        path: &mut Vec<u32>,
+    ) -> Res<()> {
+        path.push(index as u32);
+        self.variance_of(ty, context, result, path)?;
+        path.pop();
+        Ok(())
     }
 
     fn variance_of_function(
@@ -2283,13 +2313,14 @@ impl<'a> Builder<'a> {
         function: TypeId,
         context: Variance,
         result: &mut Vec<(Symbol, Option<Variance>)>,
+        path: &mut Vec<u32>,
     ) -> Res<()> {
         let kids = self.types.node(function).kids.to_vec();
         let (ret, params) = kids.split_last().expect("a function returns");
-        for &param in params {
-            self.variance_of(param, negate(context), result)?;
+        for (index, &param) in params.iter().enumerate() {
+            self.variance_of_kid(index, param, negate(context), result, path)?;
         }
-        self.variance_of(*ret, context, result)
+        self.variance_of_kid(params.len(), *ret, context, result, path)
     }
 
     fn validate_params(
@@ -2355,7 +2386,7 @@ impl<'a> Builder<'a> {
             for (index, &arg) in args.iter().enumerate() {
                 if let Some(param) = params_of.get(index) {
                     let inner = param.variance;
-                    self.variance_of(arg, inner, &mut result)?;
+                    self.variance_of(arg, inner, &mut result, &mut Vec::new())?;
                 }
             }
             Self::validate_params(self.types, params, &result)?;
@@ -2365,20 +2396,25 @@ impl<'a> Builder<'a> {
             if &mdef.name == initialize {
                 continue;
             }
-            let method_types: Vec<TypeId> = match mdef.originals.first().map(|m| &**m) {
-                Some(Member::Def { overloads, .. }) => overloads.clone(),
-                Some(Member::Attr { ty, .. }) => {
+            let (method_types, locations, attr) = match mdef.originals.first().map(|m| &**m) {
+                Some(Member::Def {
+                    overloads,
+                    locations,
+                    ..
+                }) => (overloads.clone(), locations.clone(), false),
+                Some(Member::Attr { ty, locations, .. }) => {
                     let setter = mdef.name.ends_with('=');
                     let attr_name = if setter {
                         mdef.name[..mdef.name.len() - 1].to_string()
                     } else {
                         mdef.name.to_string()
                     };
-                    vec![self.attr_method_type(&attr_name, setter, *ty)]
+                    let method_type = self.attr_method_type(&attr_name, setter, *ty);
+                    (vec![method_type], locations.clone(), true)
                 }
                 _ => continue,
             };
-            for method_type in method_types {
+            for (index, method_type) in method_types.into_iter().enumerate() {
                 let bound = bound_names(self.types, method_type);
                 let count = bound.len();
                 let kids = self.types.node(method_type).kids.to_vec();
@@ -2391,14 +2427,37 @@ impl<'a> Builder<'a> {
                     merged.push(param_of(self.types, param));
                 }
                 let mut result = fresh();
-                self.variance_of_function(kids[count], Variance::Covariant, &mut result)?;
-                if let Some(&block) = kids.get(count + 1) {
-                    let block_function = self.types.node(block).kids[0];
-                    self.variance_of_function(
-                        block_function,
-                        Variance::Contravariant,
-                        &mut result,
-                    )?;
+                let mut path = vec![count as u32];
+                let walked = self
+                    .variance_of_function(kids[count], Variance::Covariant, &mut result, &mut path)
+                    .and_then(|()| match kids.get(count + 1) {
+                        Some(&block) => {
+                            path = vec![count as u32 + 1, 0];
+                            let block_function = self.types.node(block).kids[0];
+                            self.variance_of_function(
+                                block_function,
+                                Variance::Contravariant,
+                                &mut result,
+                                &mut path,
+                            )
+                        }
+                        None => Ok(()),
+                    });
+                if let Err(error) = walked {
+                    // An attribute's type is both the parameter and the
+                    // return type of the method it defines.
+                    let (index, at) = if attr {
+                        (0, path.get(2..))
+                    } else {
+                        (index, Some(&path[..]))
+                    };
+                    let location = at.and_then(|at| locations.text(index, at));
+                    return Err(match (error.strip_prefix("NoTypeFoundError "), location) {
+                        (Some(name), Some(location)) => {
+                            format!("RBS::NoTypeFoundError: {location}: Could not find {name}")
+                        }
+                        _ => error,
+                    });
                 }
                 Self::validate_params(self.types, &merged, &result)?;
             }
@@ -2433,6 +2492,7 @@ impl<'a> Builder<'a> {
                         overloads,
                         annotations,
                         overload_annotations,
+                        locations,
                     } => {
                         let member = match &align {
                             Some(subst) => Rc::new(Member::Def {
@@ -2443,6 +2503,7 @@ impl<'a> Builder<'a> {
                                 overloads: overloads.iter().map(|&o| self.sub(subst, o)).collect(),
                                 annotations: annotations.clone(),
                                 overload_annotations: overload_annotations.clone(),
+                                locations: locations.clone(),
                             }),
                             None => member.clone(),
                         };
@@ -2463,10 +2524,12 @@ impl<'a> Builder<'a> {
                         visibility,
                         ty,
                         annotations,
+                        locations,
                     } => {
                         let setter = self.setter(name);
                         let member = match &align {
                             Some(subst) => Rc::new(Member::Attr {
+                                locations: locations.clone(),
                                 annotations: annotations.clone(),
                                 reader: *reader,
                                 writer: *writer,
@@ -3406,6 +3469,9 @@ mod tests {
         let error =
             rendered("class A\n  def f: () -> Missing\nend\n", "instance", "::A").unwrap_err();
 
-        assert_eq!(error, "NoTypeFoundError Missing");
+        assert_eq!(
+            error,
+            "RBS::NoTypeFoundError: -:2:15...2:22: Could not find Missing"
+        );
     }
 }

@@ -962,10 +962,18 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         match self.synthesize_node(ctx, node, hint, condition) {
             Err(error) if !error.starts_with(UNSUPPORTED) => {
+                // An RBS error is spelled `RBS::<class>: <message>`; any
+                // other is a `RuntimeError`'s message.
+                let raised = match error.split_once(": ") {
+                    Some((class, message)) if class.starts_with("RBS::") => {
+                        format!("{message}({class})")
+                    }
+                    _ => format!("{error}(RuntimeError)"),
+                };
                 self.typing.borrow_mut().add_noted_error(
                     "Ruby::UnexpectedError",
                     node,
-                    Note::says(format!("UnexpectedError: {error}(RuntimeError)")),
+                    Note::says(format!("UnexpectedError: {raised}")),
                 );
                 self.type_any_rec(node);
                 let any = self.any();

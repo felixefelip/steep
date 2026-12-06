@@ -126,10 +126,12 @@ jobs:
     - name: Narrowing matches
       working-directory: .
       run: ./rust/target/release/logic_check tmp/differential/resolved.tsv tmp/differential/logic.txt 1
-    - name: Record every TypeConstruction#synthesize call over the node kinds the port covers while type checking lib/
+    - name: Record every TypeConstruction#synthesize call over the node kinds the port covers while type checking lib/, with each error's location and message
       working-directory: .
+      env:
+        MESSAGES: "1"
       run: bundle exec ruby rust/scripts/steep_construction.rb . tmp/differential/logic_files.txt tmp/differential/construction.txt
-    - name: Synthesized types, envs and errors match, each file's top level in the context the port builds
+    - name: Synthesized types, envs, errors and messages match, each file's top level in the context the port builds
       working-directory: .
       env:
         ROOT_CONTEXT: "1"
