@@ -460,12 +460,23 @@ impl Construction<'_, '_> {
             .as_ref()
             .and_then(|definition| self.definition_method_type(definition, name));
         if method_type.is_none() {
-            let class = if definition.is_some() {
-                "Ruby::UndeclaredMethodDefinition"
-            } else {
-                "Ruby::MethodDefinitionInUndeclaredModule"
-            };
-            self.typing.borrow_mut().add_error(class, node);
+            let mut typing = self.typing.borrow_mut();
+            match (&definition, &except_name) {
+                (Some(_), Some(type_name)) => {
+                    let separator = if node.kind == "defs" { "." } else { "#" };
+                    typing.add_noted_error(
+                        "Ruby::UndeclaredMethodDefinition",
+                        node,
+                        crate::construction::Note {
+                            header: Some(format!(
+                                "Method `{type_name}{separator}{name}` is not declared in RBS"
+                            )),
+                            range: None,
+                        },
+                    );
+                }
+                _ => typing.add_error("Ruby::MethodDefinitionInUndeclaredModule", node),
+            }
         }
 
         if let (Some(annotated), Some(method_type)) = (annots.return_type, &method_type) {
@@ -473,9 +484,16 @@ impl Construction<'_, '_> {
                 .check_relation(ctx, annotated, method_type.function.return_type)?
                 .failure()
             {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::MethodReturnTypeAnnotationMismatch", node);
+                let note = crate::construction::Note::says(format!(
+                    "Annotation `@type return` specifies type `{}` where declared as type `{}`",
+                    self.type_s(annotated),
+                    self.type_s(method_type.function.return_type)
+                ));
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::MethodReturnTypeAnnotationMismatch",
+                    node,
+                    note,
+                );
             }
         }
 
@@ -538,9 +556,16 @@ impl Construction<'_, '_> {
                         .check_relation(ctx, original, *annotated_type)?
                         .failure()
                     {
-                        self.typing
-                            .borrow_mut()
-                            .add_error("Ruby::IncompatibleAnnotation", unsafe { &*param.node });
+                        let header = format!(
+                            "Type annotation about `{name}` is incompatible since {} <: {} doesn't hold",
+                            self.type_s(original),
+                            self.type_s(*annotated_type)
+                        );
+                        self.typing.borrow_mut().add_noted_error(
+                            "Ruby::IncompatibleAnnotation",
+                            unsafe { &*param.node },
+                            crate::construction::Note::says(header),
+                        );
                     }
                 }
             }
@@ -559,10 +584,29 @@ impl Construction<'_, '_> {
         let env = self.method_entry_facts(ctx, name, env);
         let env = self.entered_loaded(env, self_type)?;
 
+        let declared = method_type
+            .as_ref()
+            .map(|method_type| {
+                crate::type_text::method_type(&mut self.builder.factory.steep, method_type)
+            })
+            .unwrap_or_default();
         for &(class, error_node) in &params.errors {
-            self.typing
-                .borrow_mut()
-                .add_error(class, unsafe { &*error_node });
+            let header = match class {
+                "Ruby::MethodParameterMismatch" => {
+                    format!(
+                        "The method parameter is incompatible with the declaration `{declared}`"
+                    )
+                }
+                "Ruby::DifferentMethodParameterKind" => format!(
+                    "The method parameter has different kind from the declaration `{declared}`"
+                ),
+                _ => format!("Method parameters are incompatible with declaration `{declared}`"),
+            };
+            self.typing.borrow_mut().add_noted_error(
+                class,
+                unsafe { &*error_node },
+                crate::construction::Note::says(header),
+            );
         }
 
         let self_type = match annots.self_type.or(self_type) {
@@ -814,7 +858,8 @@ impl Construction<'_, '_> {
                         } else {
                             "Ruby::MethodBodyTypeMismatch"
                         };
-                        self.typing.borrow_mut().add_error(class, node);
+                        let note = self.mismatch(class, node, return_type, nil, Some(&method.name));
+                        self.typing.borrow_mut().add_noted_error(class, node, note);
                     }
                 }
             }
@@ -943,7 +988,8 @@ impl Construction<'_, '_> {
                 } else {
                     "Ruby::MethodBodyTypeMismatch"
                 };
-                self.typing.borrow_mut().add_error(class, node);
+                let note = self.mismatch(class, node, return_type, answer, Some(&method.name));
+                self.typing.borrow_mut().add_noted_error(class, node, note);
             }
             self.typing.borrow_mut().add_typing(body, answer);
             return Ok((answer, after));
@@ -954,7 +1000,8 @@ impl Construction<'_, '_> {
             } else {
                 "Ruby::MethodBodyTypeMismatch"
             };
-            self.typing.borrow_mut().add_error(class, node);
+            let note = self.mismatch(class, node, return_type, actual, Some(&method.name));
+            self.typing.borrow_mut().add_noted_error(class, node, note);
             return Ok((return_type, after));
         }
         Ok((actual, after))
@@ -1005,9 +1052,18 @@ impl Construction<'_, '_> {
                     Some(var_type) => {
                         let (actual, after) = self.synthesize(ctx, rhs, Some(var_type), false)?;
                         if self.check_relation(ctx, actual, var_type)?.failure() {
-                            self.typing
-                                .borrow_mut()
-                                .add_error("Ruby::IncompatibleAssignment", node);
+                            let note = self.mismatch(
+                                "Ruby::IncompatibleAssignment",
+                                node,
+                                var_type,
+                                actual,
+                                None,
+                            );
+                            self.typing.borrow_mut().add_noted_error(
+                                "Ruby::IncompatibleAssignment",
+                                node,
+                                note,
+                            );
                             (var_type, after)
                         } else {
                             (actual, after)
@@ -1086,9 +1142,12 @@ impl Construction<'_, '_> {
         let mut ty = ty;
         if let Some(enforced) = enforced {
             if self.check_relation(ctx, ty, enforced)?.failure() {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::IncompatibleAssignment", node);
+                let note = self.mismatch("Ruby::IncompatibleAssignment", node, enforced, ty, None);
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::IncompatibleAssignment",
+                    node,
+                    note,
+                );
                 ty = enforced;
             }
         }

@@ -14,7 +14,7 @@ use crate::defs::ForwardArg;
 use crate::iface::{Params, Pos};
 use crate::subtyping::Constraints;
 
-type Errors = Vec<(&'static str, *const Tree)>;
+type Errors = Vec<crate::construction::Pending>;
 
 /// `SendArgs::PositionalArgs`: `params` is the list's head, `None` once it
 /// is `nil`.
@@ -135,7 +135,8 @@ enum KeywordArg<'t> {
     Pairs(Vec<(&'t Tree, TypeId)>),
     Splat(&'t Tree),
     Unexpected(&'t Tree),
-    Missing,
+    /// The required keywords no argument gave.
+    Missing(Vec<String>),
 }
 
 impl Construction<'_, '_> {
@@ -164,7 +165,7 @@ impl Construction<'_, '_> {
                 return None;
             }
             state.consumed.extend(left.iter().cloned());
-            return Some(KeywordArg::Missing);
+            return Some(KeywordArg::Missing(left));
         };
         match node.kind {
             "pair" => {
@@ -279,7 +280,16 @@ impl Construction<'_, '_> {
             .check_relation_with(ctx, arg_type, ty, constraints)?
             .failure()
         {
-            errors.push(("Ruby::ArgumentTypeMismatch", report));
+            let header = format!(
+                "Cannot pass a value of type `{}` as an argument of type `{}`",
+                self.type_s(arg_type),
+                self.type_s(ty)
+            );
+            errors.push((
+                "Ruby::ArgumentTypeMismatch",
+                report,
+                Some(crate::construction::Note::says(header)),
+            ));
             return Ok((ty, constr));
         }
         Ok((arg_type, constr))
@@ -313,10 +323,12 @@ impl Construction<'_, '_> {
     }
 
     /// `type_check_args` over `SendArgs#each`.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn type_check_send_args(
         &mut self,
         ctx: &Context,
         node: &Tree,
+        method_name: Option<&str>,
         params: &Params,
         arguments: &[&Tree],
         constraints: &Rc<RefCell<Constraints>>,
@@ -346,10 +358,14 @@ impl Construction<'_, '_> {
         let unexpected = |arity: &mut Errors, arg: &Tree| {
             if arg.kind == "kwargs" {
                 for pair in crate::local_assignments::nodes(arg).filter(|p| p.kind == "pair") {
-                    arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
+                    arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree, None));
                 }
             } else {
-                arity.push(("Ruby::UnexpectedPositionalArgument", arg as *const Tree));
+                arity.push((
+                    "Ruby::UnexpectedPositionalArgument",
+                    arg as *const Tree,
+                    None,
+                ));
             }
         };
         while let Some((value, next)) = state.next() {
@@ -367,7 +383,11 @@ impl Construction<'_, '_> {
                     unexpected(&mut arity, arg);
                 }
                 PositionalArg::Missing => {
-                    arity.push(("Ruby::InsufficientPositionalArguments", node as *const Tree));
+                    arity.push((
+                        "Ruby::InsufficientPositionalArguments",
+                        node as *const Tree,
+                        None,
+                    ));
                 }
                 PositionalArg::Splat(splat) => {
                     let value = splat.node(0).ok_or("a splat's value")?;
@@ -473,7 +493,14 @@ impl Construction<'_, '_> {
                     .unwrap_or_default(),
                 keywords: keyword_params.clone(),
             };
-            self.check_forwarded_args(&constr, forwarded, &forward_params, constraints, errors)?;
+            self.check_forwarded_args(
+                &constr,
+                forwarded,
+                method_name,
+                &forward_params,
+                constraints,
+                errors,
+            )?;
             return Ok(constr);
         }
 
@@ -492,12 +519,12 @@ impl Construction<'_, '_> {
             consumed: Vec::new(),
             params: keyword_params,
         };
-        let mut missing = false;
+        let mut missing: Vec<String> = Vec::new();
         while let Some(arg) = self.next_keyword(&mut keywords) {
             match arg {
-                KeywordArg::Missing => missing = true,
+                KeywordArg::Missing(left) => missing.extend(left),
                 KeywordArg::Unexpected(pair) => {
-                    arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree));
+                    arity.push(("Ruby::UnexpectedKeywordArgument", pair as *const Tree, None));
                     constr = self.type_unexpected_keyword(&constr, pair)?;
                 }
                 KeywordArg::Pairs(pairs) => {
@@ -552,7 +579,11 @@ impl Construction<'_, '_> {
                             ));
                         }
                         if unexpected_key {
-                            arity.push(("Ruby::UnexpectedKeywordArgument", splat as *const Tree));
+                            arity.push((
+                                "Ruby::UnexpectedKeywordArgument",
+                                splat as *const Tree,
+                                None,
+                            ));
                             constr = self.type_unexpected_keyword(&constr, splat)?;
                         } else {
                             let k = self.builder.factory.steep.k.record;
@@ -585,8 +616,16 @@ impl Construction<'_, '_> {
                 }
             }
         }
-        if missing {
-            arity.push(("Ruby::InsufficientKeywordArguments", node as *const Tree));
+        if !missing.is_empty() {
+            let note = crate::construction::Note::says(format!(
+                "More keyword arguments are required: {}",
+                missing.join(", ")
+            ));
+            arity.push((
+                "Ruby::InsufficientKeywordArguments",
+                node as *const Tree,
+                Some(note),
+            ));
         }
         errors.extend(arity);
         Ok(constr)
@@ -598,6 +637,7 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         forwarded: &Tree,
+        method_name: Option<&str>,
         params: &Params,
         constraints: &Rc<RefCell<Constraints>>,
         errors: &mut Errors,
@@ -623,9 +663,14 @@ impl Construction<'_, '_> {
                     b.check_method_params(0, "... (argument forwarding)", params, &forward_params)
                 })?;
         if result.failure() {
+            let note = crate::construction::Note::says(format!(
+                "Cannot forward arguments to `{}`:",
+                method_name.unwrap_or_default()
+            ));
             errors.push((
                 "Ruby::IncompatibleArgumentForwarding",
                 forwarded as *const Tree,
+                Some(note),
             ));
         }
         Ok(())
@@ -666,15 +711,15 @@ impl Construction<'_, '_> {
                         let constr = self.type_check_send_args(
                             ctx,
                             node,
+                            None,
                             params,
                             &arguments,
                             &constraints,
                             &mut errors,
                         )?;
                         let mut typing = self.typing.borrow_mut();
-                        for (class, at) in errors {
-                            // SAFETY: every error node is a node of the tree being checked.
-                            typing.add_error(class, unsafe { &*at });
+                        for pending in &errors {
+                            typing.add_pending(pending);
                         }
                         constr
                     }

@@ -234,10 +234,17 @@ impl Construction<'_, '_> {
                         value_type = hint;
                     }
                 }
-                None => self
-                    .typing
-                    .borrow_mut()
-                    .add_error("Ruby::UnknownRecordKey", key_node),
+                None => {
+                    let header = format!(
+                        "Unknown key `{}` is given to a record type",
+                        self.type_s(literal)
+                    );
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::UnknownRecordKey",
+                        key_node,
+                        crate::construction::Note::says(header),
+                    )
+                }
             }
             match elements.iter_mut().find(|(name, _)| *name == key) {
                 Some(slot) => slot.1 = value_type,

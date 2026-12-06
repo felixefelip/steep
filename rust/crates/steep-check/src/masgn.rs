@@ -68,9 +68,21 @@ impl Construction<'_, '_> {
         let constr = match self.type_masgn_type(&lhs_ctx, lhs, assigned_type, optional)? {
             Some(constr) => constr,
             None => {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::MultipleAssignmentConversionError", rhs);
+                let returned = if arrayish {
+                    self.base_of(|k| k.bot)
+                } else {
+                    assigned_type
+                };
+                let note = crate::construction::Note::says(format!(
+                    "Cannot convert `{}` to Array or tuple (`#to_ary` returns `{}`)",
+                    self.type_s(rhs_type),
+                    self.type_s(returned)
+                ));
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::MultipleAssignmentConversionError",
+                    rhs,
+                    note,
+                );
                 self.assign_untyped(&lhs_ctx, lhs)?
             }
         };
@@ -251,9 +263,12 @@ impl Construction<'_, '_> {
         let mut ty = ty;
         if let Some(enforced) = enforced {
             if self.check_relation(ctx, ty, enforced)?.failure() {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::IncompatibleAssignment", node);
+                let note = self.mismatch("Ruby::IncompatibleAssignment", node, enforced, ty, None);
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::IncompatibleAssignment",
+                    node,
+                    note,
+                );
                 ty = enforced;
             }
         }

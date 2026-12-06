@@ -142,9 +142,10 @@ impl Construction<'_, '_> {
         };
         let Some(overloads) = supers else {
             let constr = self.type_check_untyped_args(ctx, &arguments)?;
+            let note = unexpected_super(ctx);
             self.typing
                 .borrow_mut()
-                .add_error("Ruby::UnexpectedSuper", node);
+                .add_noted_error("Ruby::UnexpectedSuper", node, note);
             let any = self.base_of(|k| k.any);
             self.typing.borrow_mut().add_typing(node, any);
             return Ok((any, constr));
@@ -191,9 +192,10 @@ impl Construction<'_, '_> {
                 Ok((ty, constr))
             }
             None => {
+                let note = self.unresolved_overloading(&method_name, self_type);
                 self.typing
                     .borrow_mut()
-                    .add_error("Ruby::UnresolvedOverloading", node);
+                    .add_noted_error("Ruby::UnresolvedOverloading", node, note);
                 let constr = self.synthesize_children(ctx, node)?;
                 let any = self.base_of(|k| k.any);
                 self.typing.borrow_mut().add_typing(node, any);
@@ -216,9 +218,10 @@ impl Construction<'_, '_> {
             return Ok(self.fallback_to_any(node, ctx.clone()));
         };
         let Some(overloads) = supers else {
+            let note = unexpected_super(ctx);
             self.typing
                 .borrow_mut()
-                .add_error("Ruby::UnexpectedSuper", node);
+                .add_noted_error("Ruby::UnexpectedSuper", node, note);
             let any = self.base_of(|k| k.any);
             self.typing.borrow_mut().add_typing(node, any);
             return Ok((any, ctx.clone()));
@@ -304,4 +307,13 @@ fn explicit_super(zsuper: &Tree, def_node: &Tree) -> Option<Tree> {
     }
     children.extend(block);
     Some(made("super", children))
+}
+
+/// `Diagnostic::Ruby::UnexpectedSuper` of a `super` in the method `ctx` is
+/// checked in.
+fn unexpected_super(ctx: &Context) -> crate::construction::Note {
+    crate::construction::Note::says(match &ctx.method {
+        Some(method) => format!("No superclass method `{}` defined", method.name),
+        None => "`super` is not allowed from outside of method".to_string(),
+    })
 }

@@ -8,7 +8,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::builder::Config;
-use crate::construction::{Construction, Context, Pair};
+use crate::construction::{Construction, Context, Note, Pair};
 use crate::contents::Arm;
 use crate::logic::{Interpreter, Outcome};
 use crate::type_env::{Env, TypeEnv};
@@ -145,9 +145,16 @@ impl Construction<'_, '_> {
         for (name, annotation) in &annots.vars {
             if let Some(outer) = ctx.env.name(name) {
                 if self.check_relation(ctx, *annotation, outer)?.failure() {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::IncompatibleAnnotation", node);
+                    let note = Note::says(format!(
+                        "Type annotation about `{name}` is incompatible since {} <: {} doesn't hold",
+                        self.type_s(*annotation),
+                        self.type_s(outer)
+                    ));
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::IncompatibleAnnotation",
+                        node,
+                        note,
+                    );
                 }
             }
             annotated.push((name.clone(), (*annotation, Some(*annotation))));
@@ -218,18 +225,18 @@ impl Construction<'_, '_> {
             constr.with_env(joined)
         };
 
-        if truthy.unreachable {
-            if let Some(clause) = true_clause {
+        for (unreachable, clause, truthy_clause) in [
+            (truthy.unreachable, true_clause, true),
+            (falsy.unreachable, false_clause, false),
+        ] {
+            if let (true, Some(clause)) = (unreachable, clause) {
+                let note = Note {
+                    header: None,
+                    range: Some(self.unreachable_clause_range(node, clause, truthy_clause)),
+                };
                 self.typing
                     .borrow_mut()
-                    .add_error("Ruby::UnreachableBranch", clause);
-            }
-        }
-        if falsy.unreachable {
-            if let Some(clause) = false_clause {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::UnreachableBranch", clause);
+                    .add_noted_error("Ruby::UnreachableBranch", clause, note);
             }
         }
 
@@ -346,12 +353,51 @@ impl Construction<'_, '_> {
 impl Construction<'_, '_> {
     /// `check(node, type)`: the node synthesized under `type`, and whether
     /// it fits; a node that does not is typed as `type`.
-    fn check_node(&mut self, ctx: &Context, node: &Tree, ty: TypeId) -> Res<(Pair, bool)> {
+    /// Where `UnreachableBranch` points for a clause of the `if` `node`: the
+    /// `then` (or the keyword) of the clause the condition enters, the
+    /// `else` of the other one; the clause itself in a ternary.
+    fn unreachable_clause_range(
+        &self,
+        node: &Tree,
+        clause: &Tree,
+        truthy_clause: bool,
+    ) -> Option<(u32, u32)> {
+        let loc = node.loc.as_ref()?;
+        let range = match loc.get("keyword") {
+            Some(keyword) => {
+                let text = &self.source.code[keyword.begin as usize..keyword.end as usize];
+                let entered = (text == b"unless") != truthy_clause;
+                if entered {
+                    loc.get("begin").or(Some(keyword))
+                } else {
+                    loc.get("else")
+                }
+            }
+            None => clause.loc.as_ref()?.expression,
+        };
+        range.map(|r| (r.begin, r.end))
+    }
+
+    /// `check`: the pair, and the type synthesized where it does not fit.
+    fn check_node(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        ty: TypeId,
+    ) -> Res<(Pair, Option<TypeId>)> {
         let (actual, after) = self.synthesize(ctx, node, Some(ty), false)?;
         if self.check_relation(ctx, actual, ty)?.failure() {
-            return Ok(((ty, after), false));
+            return Ok(((ty, after), Some(actual)));
         }
-        Ok(((actual, after), true))
+        Ok(((actual, after), None))
+    }
+
+    fn break_mismatch(&self, expected: TypeId, actual: TypeId) -> Note {
+        Note::says(format!(
+            "Cannot break with a value of type `{}` because type `{}` is assumed",
+            self.type_s(actual),
+            self.type_s(expected)
+        ))
     }
 
     /// `when :return`.
@@ -381,12 +427,26 @@ impl Construction<'_, '_> {
                     .check_relation(&constr, value_type, expected)?
                     .failure()
             {
-                let class = if method.name.ends_with('=') {
-                    "Ruby::SetterReturnTypeMismatch"
+                let (actual, expected_s) = (self.type_s(value_type), self.type_s(expected));
+                let (class, header) = if method.name.ends_with('=') {
+                    (
+                        "Ruby::SetterReturnTypeMismatch",
+                        format!(
+                            "The setter method `{}` cannot return a value of type `{actual}` because declared as type `{expected_s}`",
+                            method.name
+                        ),
+                    )
                 } else {
-                    "Ruby::ReturnTypeMismatch"
+                    (
+                        "Ruby::ReturnTypeMismatch",
+                        format!(
+                            "The method cannot return a value of type `{actual}` because declared as type `{expected_s}`"
+                        ),
+                    )
                 };
-                self.typing.borrow_mut().add_error(class, node);
+                self.typing
+                    .borrow_mut()
+                    .add_noted_error(class, node, Note::says(header));
             }
         }
         self.typing
@@ -403,20 +463,28 @@ impl Construction<'_, '_> {
         match ctx.break_context {
             Some((break_type, _)) => match value {
                 Some(value) => {
-                    let (_, fits) = self.check_node(ctx, value, break_type)?;
-                    if !fits {
-                        self.typing
-                            .borrow_mut()
-                            .add_error("Ruby::BreakTypeMismatch", node);
+                    if let (_, Some(actual)) = self.check_node(ctx, value, break_type)? {
+                        let note = self.break_mismatch(break_type, actual);
+                        self.typing.borrow_mut().add_noted_error(
+                            "Ruby::BreakTypeMismatch",
+                            node,
+                            note,
+                        );
                     }
                 }
                 None => {
                     if !self.is_kind(break_type, |k| k.bot) {
                         let nil = self.base_of(|k| k.nil);
                         if self.check_relation(ctx, nil, break_type)?.failure() {
-                            self.typing
-                                .borrow_mut()
-                                .add_error("Ruby::ImplicitBreakValueMismatch", node);
+                            let header = format!(
+                                "Breaking without a value may result an error because a value of type `{}` is expected",
+                                self.type_s(break_type)
+                            );
+                            self.typing.borrow_mut().add_noted_error(
+                                "Ruby::ImplicitBreakValueMismatch",
+                                node,
+                                Note::says(header),
+                            );
                         }
                     }
                 }
@@ -446,17 +514,20 @@ impl Construction<'_, '_> {
                     .factory
                     .deep_expand_alias(next_type)?
                     .unwrap_or(next_type);
-                let fits = match value {
+                let misfit = match value {
                     Some(value) => self.check_node(ctx, value, next_type)?.1,
                     None => {
                         let nil = self.base_of(|k| k.nil);
-                        self.check_relation(ctx, nil, next_type)?.success()
+                        self.check_relation(ctx, nil, next_type)?
+                            .failure()
+                            .then_some(nil)
                     }
                 };
-                if !fits {
+                if let Some(actual) = misfit {
+                    let note = self.break_mismatch(next_type, actual);
                     self.typing
                         .borrow_mut()
-                        .add_error("Ruby::BreakTypeMismatch", node);
+                        .add_noted_error("Ruby::BreakTypeMismatch", node, note);
                 }
             }
             Some((_, None)) => {

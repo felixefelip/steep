@@ -360,9 +360,12 @@ impl Construction<'_, '_> {
                 }
                 let env = self.builder.factory.builder.env();
                 if !env.is_class(&implement.name) && env.is_module(&implement.name) {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::ClassModuleMismatch", node);
+                    let note = class_module_mismatch(node.kind, &implement.name);
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::ClassModuleMismatch",
+                        node,
+                        note,
+                    );
                 }
             }
             None => {
@@ -437,9 +440,12 @@ impl Construction<'_, '_> {
                     types.push(module.instance_type);
                     module.instance_type = self.builder.factory.steep.intersection(&types);
                 } else if self.builder.factory.builder.env().is_class(&implement.name) {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::ClassModuleMismatch", node);
+                    let note = class_module_mismatch(node.kind, &implement.name);
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::ClassModuleMismatch",
+                        node,
+                        note,
+                    );
                 }
             }
         }
@@ -468,7 +474,12 @@ impl Construction<'_, '_> {
     }
 
     /// The class or module name a `class`/`module` node declares, typed.
-    fn declared_name(&mut self, ctx: &Context, name_node: &Tree) -> Res<(Context, Option<String>)> {
+    fn declared_name(
+        &mut self,
+        ctx: &Context,
+        name_node: &Tree,
+        kind: &'static str,
+    ) -> Res<(Context, Option<String>)> {
         if name_node.kind != "const" {
             let (_, ctx) = self.synthesize(ctx, name_node, None, false)?;
             return Ok((ctx, None));
@@ -484,8 +495,13 @@ impl Construction<'_, '_> {
         }
         let (ctx, found) = match (parent, &ctx.nesting) {
             (Some(_), _) | (None, None) => {
-                let (_, ctx, found) =
-                    self.synthesize_constant(ctx, Some(name_node), parent, &name, Some(name_node))?;
+                let (_, ctx, found) = self.synthesize_constant(
+                    ctx,
+                    Some(name_node),
+                    parent,
+                    &name,
+                    Some((name_node, kind)),
+                )?;
                 (ctx, found)
             }
             (None, Some(nesting)) => {
@@ -500,9 +516,11 @@ impl Construction<'_, '_> {
                 match found {
                     Some(constant) => (ctx.clone(), Some(constant.name.to_string())),
                     None => {
-                        self.typing
-                            .borrow_mut()
-                            .add_error("Ruby::UnknownConstant", name_node);
+                        self.typing.borrow_mut().add_noted_error(
+                            "Ruby::UnknownConstant",
+                            name_node,
+                            crate::construction::unknown_constant(kind, &name),
+                        );
                         let any = self.any();
                         self.typing.borrow_mut().add_typing(name_node, any);
                         (ctx.clone(), None)
@@ -634,7 +652,7 @@ impl Construction<'_, '_> {
 
     pub(crate) fn synthesize_class(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
         let name_node = node.node(0).ok_or("class name")?;
-        let (constr, class_name) = self.declared_name(ctx, name_node)?;
+        let (constr, class_name) = self.declared_name(ctx, name_node, "class")?;
         let super_name = match node.node(1) {
             Some(super_node) if super_node.kind == "const" => {
                 let name = sym(super_node.children.get(1)).ok_or("superclass name")?;
@@ -643,7 +661,7 @@ impl Construction<'_, '_> {
                     Some(super_node),
                     super_node.node(0),
                     &name,
-                    Some(super_node),
+                    Some((super_node, "class")),
                 )?;
                 found
             }
@@ -680,7 +698,7 @@ impl Construction<'_, '_> {
 
     pub(crate) fn synthesize_module(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
         let name_node = node.node(0).ok_or("module name")?;
-        let (_, module_name) = self.declared_name(ctx, name_node)?;
+        let (_, module_name) = self.declared_name(ctx, name_node, "module")?;
         let (body, annots) = self.for_module(ctx, node, module_name.as_deref())?;
         let exit = self.with_bounds(&body, |this| {
             this.type_declared_name(&body, name_node);
@@ -707,9 +725,15 @@ impl Construction<'_, '_> {
         let (ty, constr) = self.synthesize(ctx, receiver, None, false)?;
         let nil = self.base_of(|k| k.nil);
         let Some(body) = self.for_sclass(ctx, node, ty)? else {
-            self.typing
-                .borrow_mut()
-                .add_error("Ruby::UnsupportedSyntax", node);
+            let header = format!(
+                "sclass receiver must be instance type or singleton type, but type given `{}`",
+                self.type_s(ty)
+            );
+            self.typing.borrow_mut().add_noted_error(
+                "Ruby::UnsupportedSyntax",
+                node,
+                crate::construction::Note::says(header),
+            );
             self.typing.borrow_mut().add_typing(node, nil);
             return Ok((nil, constr));
         };
@@ -852,22 +876,38 @@ impl Construction<'_, '_> {
                 && !annots.instance_dynamics.contains(method)
                 && own
             {
-                typing.add_error("Ruby::MethodDefinitionMissing", node);
+                typing.add_noted_error(
+                    "Ruby::MethodDefinitionMissing",
+                    node,
+                    definition_missing(&name, "#", method),
+                );
             }
         }
         for method in &expected_module {
             if !defined.module.contains(method) && !annots.module_dynamics.contains(method) && own {
-                typing.add_error("Ruby::MethodDefinitionMissing", node);
+                typing.add_noted_error(
+                    "Ruby::MethodDefinitionMissing",
+                    node,
+                    definition_missing(&name, ".", method),
+                );
             }
         }
         for method in &annots.instance_dynamics {
             if !expected_instance.contains(method) {
-                typing.add_error("Ruby::UnexpectedDynamicMethod", node);
+                typing.add_noted_error(
+                    "Ruby::UnexpectedDynamicMethod",
+                    node,
+                    unknown_dynamic(method),
+                );
             }
         }
         for method in &annots.module_dynamics {
             if !expected_module.contains(method) {
-                typing.add_error("Ruby::UnexpectedDynamicMethod", node);
+                typing.add_noted_error(
+                    "Ruby::UnexpectedDynamicMethod",
+                    node,
+                    unknown_dynamic(method),
+                );
             }
         }
         Ok(())
@@ -918,4 +958,34 @@ fn inherited_hook_call(super_node: &Tree) -> Tree {
             ],
         )),
     }
+}
+
+/// `Diagnostic::Ruby::MethodDefinitionMissing`.
+fn definition_missing(
+    module_name: &str,
+    separator: &str,
+    method: &str,
+) -> crate::construction::Note {
+    crate::construction::Note {
+        header: Some(format!(
+            "Cannot find implementation of method `{module_name}{separator}{method}`"
+        )),
+        range: None,
+    }
+}
+
+/// `Diagnostic::Ruby::UnexpectedDynamicMethod`.
+fn unknown_dynamic(method: &str) -> crate::construction::Note {
+    crate::construction::Note::says(format!(
+        "@dynamic annotation contains unknown method name `{method}`"
+    ))
+}
+
+/// `Diagnostic::Ruby::ClassModuleMismatch` of a `class` or `module` node.
+fn class_module_mismatch(kind: &str, name: &str) -> crate::construction::Note {
+    crate::construction::Note::says(if kind == "module" {
+        format!("{name} is declared as a class in RBS")
+    } else {
+        format!("{name} is declared as a module in RBS")
+    })
 }

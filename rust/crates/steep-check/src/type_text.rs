@@ -423,6 +423,49 @@ fn regexp_inspect(source: &[u8], options: u32) -> String {
     out
 }
 
+/// `Interface::MethodType#to_s`: `[T] (params) { block } -> R`.
+pub fn method_type(steep: &mut Steep, method_type: &crate::iface::MethodType) -> String {
+    let mut out = String::new();
+    if !method_type.type_params.is_empty() {
+        let params: Vec<String> = method_type
+            .type_params
+            .iter()
+            .map(|param| type_param(steep, param))
+            .collect();
+        out.push_str(&format!("[{}] ", params.join(", ")));
+    }
+    if let Some(params) = &method_type.function.params {
+        let params = steep.write_params(params);
+        write_params(steep, params, &mut out);
+    }
+    if let Some(block) = &method_type.block {
+        let block = steep.write_block(block);
+        out.push(' ');
+        write(steep, block, &mut out);
+    }
+    out.push_str(" -> ");
+    write(steep, method_type.function.return_type, &mut out);
+    out
+}
+
+/// `Interface::TypeParam#to_s`.
+fn type_param(steep: &Steep, param: &crate::iface::TypeParam) -> String {
+    let mut out = String::new();
+    if param.unchecked {
+        out.push_str("unchecked ");
+    }
+    match param.variance.as_str() {
+        "covariant" => out.push_str("out "),
+        "contravariant" => out.push_str("in "),
+        _ => {}
+    }
+    out.push_str(steep.types.text(param.name));
+    if let Some(bound) = param.upper_bound {
+        out.push_str(&format!(" < {}", to_s(steep, bound)));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
