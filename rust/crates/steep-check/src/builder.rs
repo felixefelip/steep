@@ -566,7 +566,7 @@ impl<'a> Builder<'a> {
         }
         let ty = self.singleton_of(name);
         let mut shape = Shape::new(ty, true);
-        let normalized = self.known_class(name)?;
+        let normalized = self.known_class(name, "build_singleton")?;
         let definition = self.factory.builder.build_singleton(&normalized)?;
         let class_instance = self.instance_of("::Class", &[]);
         for (method_name, method) in definition.methods() {
@@ -600,7 +600,7 @@ impl<'a> Builder<'a> {
             }
             self.factory.builder.build_interface(name)?
         } else {
-            let normalized = self.known_class(name)?;
+            let normalized = self.known_class(name, "build_instance")?;
             self.factory.builder.build_instance(&normalized)?
         };
         let singleton = self.singleton_of(name);
@@ -618,14 +618,15 @@ impl<'a> Builder<'a> {
         Ok(shape)
     }
 
-    /// `name` normalized, where it names a class or module.
-    fn known_class(&self, name: &Name) -> Res<Name> {
+    /// `name` normalized, where it names a class or module; else the
+    /// error `DefinitionBuilder#<operation>` raises.
+    fn known_class(&self, name: &Name, operation: &str) -> Res<Name> {
         self.factory
             .builder
             .env()
             .normalize_module_name(name)
             .map(Rc::from)
-            .ok_or_else(|| format!("NoTypeFoundError: {name}"))
+            .ok_or_else(|| format!("Unknown name for {operation}: {name}"))
     }
 
     fn method_entry(

@@ -419,9 +419,16 @@ impl Construction<'_, '_> {
             if let (Some(outer), Some(body)) = (env.name(name), block.body) {
                 let vars = self.is_kind(outer, |k| k.var) || self.is_kind(*inner, |k| k.var);
                 if !vars && self.check_relation(ctx, outer, *inner)?.failure() {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::IncompatibleAnnotation", body);
+                    let note = crate::construction::Note::says(format!(
+                        "Type annotation about `{name}` is incompatible since {} <: {} doesn't hold",
+                        self.type_s(outer),
+                        self.type_s(*inner)
+                    ));
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::IncompatibleAnnotation",
+                        body,
+                        note,
+                    );
                 }
             }
             annotated.push((name.clone(), (*inner, Some(*inner))));
@@ -527,9 +534,16 @@ impl Construction<'_, '_> {
             .add_block_exit(node, after.env.clone());
         if let Some(annotated) = ctx.block_body_type {
             if self.check_relation(ctx, body_type, annotated)?.failure() {
+                let note = self.mismatch(
+                    "Ruby::BlockBodyTypeMismatch",
+                    node,
+                    annotated,
+                    body_type,
+                    None,
+                );
                 self.typing
                     .borrow_mut()
-                    .add_error("Ruby::BlockBodyTypeMismatch", node);
+                    .add_noted_error("Ruby::BlockBodyTypeMismatch", node, note);
             }
             body_type = annotated;
         }
@@ -612,7 +626,7 @@ impl Construction<'_, '_> {
         overload: &crate::shape::Overload,
         method_name: &str,
         hint: Option<TypeId>,
-        errors: &mut Vec<(&'static str, *const Tree)>,
+        errors: &mut Vec<crate::construction::Pending>,
     ) -> Res<(TypeId, Context)> {
         let annots = self.annotations_of(ctx, block.node)?;
         let params = BlockParams::from_node(block.params, &annots)?;
@@ -620,7 +634,7 @@ impl Construction<'_, '_> {
         let Some(method_block) = method_type.block.clone() else {
             if method_type.function.params.is_some() {
                 self.type_block_without_hint(ctx, block)?;
-                errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree));
+                errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree, None));
                 *method_type = self.eliminate_vars(method_type, type_param_names);
             } else if block.body.is_some() {
                 self.type_block_without_hint(ctx, block)?;
@@ -766,7 +780,7 @@ impl Construction<'_, '_> {
         _receiver_type: TypeId,
         _overload: &crate::shape::Overload,
         _method_name: &str,
-        errors: &mut Vec<(&'static str, *const Tree)>,
+        errors: &mut Vec<crate::construction::Pending>,
     ) -> Res<(TypeId, bool)> {
         for (param, ty) in pairs {
             for single in param.singles() {
@@ -783,7 +797,15 @@ impl Construction<'_, '_> {
                         .check_relation_with(ctx, *ty, annotated, constraints)?
                         .failure()
                     {
-                        errors.push(("Ruby::IncompatibleAssignment", single.node));
+                        // SAFETY: a parameter's node is a node of the tree being checked.
+                        let note = self.mismatch(
+                            "Ruby::IncompatibleAssignment",
+                            unsafe { &*single.node },
+                            annotated,
+                            *ty,
+                            None,
+                        );
+                        errors.push(("Ruby::IncompatibleAssignment", single.node, Some(note)));
                     }
                 }
             }
@@ -882,7 +904,18 @@ impl Construction<'_, '_> {
                 *method_type = self.eliminate_vars(method_type, type_param_names);
             }
         } else {
-            errors.push(("Ruby::BlockBodyTypeMismatch", node as *const Tree));
+            let note = self.mismatch(
+                "Ruby::BlockBodyTypeMismatch",
+                node,
+                method_block.function.return_type,
+                body_type,
+                None,
+            );
+            errors.push((
+                "Ruby::BlockBodyTypeMismatch",
+                node as *const Tree,
+                Some(note),
+            ));
             *method_type = self.eliminate_vars(method_type, type_param_names);
         }
         Ok((method_type.function.return_type, true))
@@ -1705,9 +1738,15 @@ impl Construction<'_, '_> {
                     block_hint = proc_type.block.clone();
                     self_hint = proc_type.self_type;
                 } else {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::ProcHintIgnored", block.node);
+                    let note = crate::construction::Note::says(format!(
+                        "The type hint given to the block is ignored: `{}`",
+                        self.type_s(original)
+                    ));
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::ProcHintIgnored",
+                        block.node,
+                        note,
+                    );
                 }
             }
         }

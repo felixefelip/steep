@@ -9,6 +9,7 @@
 //! `steep` loaded through its own bundle.
 //!
 //! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
+//! `DUMP_OUTPUT=<file>` writes what the port answered for each query.
 //! With `ROOT_CONTEXT=1`, a query on a file's top level is checked in the
 //! context `Construction::file_context` builds, which has to equal the
 //! recorded one.
@@ -32,6 +33,7 @@ use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::contents::{Arm, PassFact, PassRecord};
 use steep_check::contracts::Store as ContractsStore;
+use steep_check::diagnostics;
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::literal::Folder;
@@ -127,6 +129,8 @@ struct Bindings {
     /// Checked with the callbacks the project's `sig/**/.steep_callbacks.yml`
     /// sidecars hold (`CB`).
     callbacks: bool,
+    /// Each error's location and header line follow it (`WM`).
+    messages: bool,
     /// Checked with the project's specializations store (`S`).
     specializations: bool,
     folded: HashSet<String>,
@@ -152,6 +156,7 @@ impl Bindings {
             "C" => self.contracts = true,
             "D" => self.registries = true,
             "CB" => self.callbacks = true,
+            "WM" => self.messages = true,
             "BE" => {
                 self.folded.insert(rest.to_string());
             }
@@ -361,6 +366,8 @@ fn replay<'a>(
     query: &Query,
     underscore_casts: bool,
     root_context: bool,
+    messages: bool,
+    code: &[u8],
     time: &mut f64,
 ) -> Result<String, String> {
     let mut r = Records {
@@ -605,11 +612,30 @@ fn replay<'a>(
             out.push('\n');
         }
     }
-    for (class, node) in &typing.errors() {
-        let at = node
+    for error in &typing.diagnostics() {
+        let at = error
+            .node
             .and_then(|n| index.get(&n))
             .map_or("-".to_string(), |i| i.to_string());
-        out.push_str(&format!("W {class} {at}\n"));
+        out.push_str(&format!("W {} {at}\n", error.class));
+        if messages {
+            // SAFETY: every error node is a node of the tree being checked
+            // or one the typing keeps.
+            let node = error.node.map(|n| unsafe { &*n });
+            let note = error.note.as_deref();
+            let range = match diagnostics::location(error.class, node, note) {
+                Some((begin, end)) => format!(
+                    "{} {}",
+                    diagnostics::char_offset(code, begin),
+                    diagnostics::char_offset(code, end)
+                ),
+                None => "- -".to_string(),
+            };
+            let header = diagnostics::header(error.class, node, note)
+                .replace('\\', "\\\\")
+                .replace('\n', "\\n");
+            out.push_str(&format!("WM {range} {header}\n"));
+        }
     }
     for line in typing.contract_observations() {
         out.push_str(&line);
@@ -702,6 +728,7 @@ fn main() {
     let with_specializations = bindings.specializations;
     let with_contracts = bindings.contracts;
     let with_callbacks = bindings.callbacks;
+    let messages = bindings.messages;
     let registry_paths = bindings.registries.then(|| bindings.paths.clone());
     let bindings = RefCell::new(bindings.registry());
     let registries = match registry_paths {
@@ -750,6 +777,9 @@ fn main() {
     let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let mut times = Vec::new();
     let root_context = std::env::var("ROOT_CONTEXT").is_ok();
+    let mut dump = std::env::var("DUMP_OUTPUT")
+        .ok()
+        .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the dump file")));
     let shown: usize = std::env::var("MISMATCHES_SHOWN")
         .map(|n| n.parse().expect("a count"))
         .unwrap_or(50);
@@ -816,10 +846,17 @@ fn main() {
                     query,
                     underscore_casts,
                     root_context,
+                    messages,
+                    &code,
                     &mut time,
                 );
                 if pass > 0 {
                     continue;
+                }
+                if let Some(dump) = dump.as_mut() {
+                    use std::io::Write;
+                    let text = got.as_deref().unwrap_or("error\n");
+                    write!(dump, "Q {}\n{text}.\n", query.number).expect("the dump");
                 }
                 if print == Some(query.number) {
                     println!("--- ruby\n{}--- rust", query.expected);
@@ -829,11 +866,21 @@ fn main() {
                     }
                 }
                 checked += 1;
-                if got.as_deref() != Ok(query.expected.as_str()) {
+                let got = if messages {
+                    got.map(|text| diagnostics_sorted(&text))
+                } else {
+                    got
+                };
+                let expected = if messages {
+                    diagnostics_sorted(&query.expected)
+                } else {
+                    query.expected.clone()
+                };
+                if got.as_deref() != Ok(expected.as_str()) {
                     mismatches += 1;
                     if mismatches <= shown {
                         let first = got.as_ref().ok().and_then(|text| {
-                            let ruby: Vec<&str> = query.expected.lines().collect();
+                            let ruby: Vec<&str> = expected.lines().collect();
                             let rust: Vec<&str> = text.lines().collect();
                             (0..ruby.len().max(rust.len()))
                                 .find(|&i| ruby.get(i) != rust.get(i))
@@ -870,4 +917,35 @@ fn main() {
     if mismatches > 0 {
         std::process::exit(1);
     }
+}
+
+/// A query's answer with its diagnostics, each a `W` line and its `WM`
+/// line, in sorted order: `steep check` sorts what it reports by
+/// position, code and message, so the order they were added in is not
+/// part of the answer.
+fn diagnostics_sorted(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < lines.len() {
+        if !lines[i].starts_with("W ") {
+            out.push_str(lines[i]);
+            out.push('\n');
+            i += 1;
+            continue;
+        }
+        let mut pairs = Vec::new();
+        while i < lines.len() && lines[i].starts_with("W ") {
+            let message = lines.get(i + 1).filter(|l| l.starts_with("WM "));
+            let step = if message.is_some() { 2 } else { 1 };
+            pairs.push(lines[i..i + step].join("\n"));
+            i += step;
+        }
+        pairs.sort();
+        for pair in pairs {
+            out.push_str(&pair);
+            out.push('\n');
+        }
+    }
+    out
 }

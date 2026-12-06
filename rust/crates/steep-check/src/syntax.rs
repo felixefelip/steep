@@ -21,33 +21,52 @@ impl Construction<'_, '_> {
     }
 
     /// `TypeConstruction#check_deprecation_global`.
-    fn check_deprecation_global(&mut self, name: &str, node: &Tree) {
-        let deprecated = self
-            .builder
-            .factory
-            .builder
-            .env()
-            .global(name)
-            .is_some_and(|(_, annotations)| annotations.iter().any(|a| a.contains("deprecated")));
-        if deprecated {
+    fn check_deprecation_global(
+        &mut self,
+        name: &str,
+        node: &Tree,
+        location: Option<steep_syntax::builder::Range>,
+    ) {
+        let deprecated =
+            self.builder
+                .factory
+                .builder
+                .env()
+                .global(name)
+                .and_then(|(_, annotations)| {
+                    crate::diagnostics::deprecated(annotations.iter().map(String::as_str))
+                });
+        if let Some(message) = deprecated {
+            let note = crate::construction::Note {
+                header: Some(crate::diagnostics::deprecated_header(
+                    node.kind,
+                    message.as_deref(),
+                )),
+                range: Some(location.map(|r| (r.begin, r.end))),
+            };
             self.typing
                 .borrow_mut()
-                .add_error("Ruby::DeprecatedReference", node);
+                .add_noted_error("Ruby::DeprecatedReference", node, note);
         }
     }
 
     pub(crate) fn synthesize_gvar(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
         let name = sym(node.children.first()).ok_or("global name")?;
-        self.check_deprecation_global(&name, node);
+        let location = node.loc.as_ref().and_then(|loc| loc.expression);
+        self.check_deprecation_global(&name, node, location);
         match self.global_type(&name) {
             Some(ty) => {
                 self.typing.borrow_mut().add_typing(node, ty);
                 Ok((ty, ctx.clone()))
             }
             None => {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::UnknownGlobalVariable", node);
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::UnknownGlobalVariable",
+                    node,
+                    crate::construction::Note::says(format!(
+                        "Cannot find the declaration of global variable: `{name}`"
+                    )),
+                );
                 let any = self.any();
                 self.typing.borrow_mut().add_typing(node, any);
                 Ok((any, ctx.clone()))
@@ -61,7 +80,8 @@ impl Construction<'_, '_> {
         let rhs = node.node(1).ok_or("assigned value")?;
         let lhs_type = self.global_type(&name);
         let (rhs_type, ctx) = self.synthesize(ctx, rhs, lhs_type, false)?;
-        self.check_deprecation_global(&name, node);
+        let location = node.loc.as_ref().and_then(|loc| loc.get("name"));
+        self.check_deprecation_global(&name, node, location);
         self.gvasgn(ctx, node, rhs_type)
     }
 
@@ -72,15 +92,27 @@ impl Construction<'_, '_> {
         match lhs_type {
             Some(lhs_type) => {
                 if self.check_relation(&ctx, rhs_type, lhs_type)?.failure() {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::IncompatibleAssignment", node);
+                    let note = self.mismatch(
+                        "Ruby::IncompatibleAssignment",
+                        node,
+                        lhs_type,
+                        rhs_type,
+                        None,
+                    );
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::IncompatibleAssignment",
+                        node,
+                        note,
+                    );
                 }
             }
-            None => self
-                .typing
-                .borrow_mut()
-                .add_error("Ruby::UnknownGlobalVariable", node),
+            None => self.typing.borrow_mut().add_noted_error(
+                "Ruby::UnknownGlobalVariable",
+                node,
+                crate::construction::Note::says(format!(
+                    "Cannot find the declaration of global variable: `{name}`"
+                )),
+            ),
         }
         self.typing.borrow_mut().add_typing(node, rhs_type);
         Ok((rhs_type, ctx))

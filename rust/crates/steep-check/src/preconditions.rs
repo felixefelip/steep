@@ -278,7 +278,10 @@ impl Construction<'_, '_> {
                         continue;
                     }
                     all_satisfied = false;
-                    self.typing.borrow_mut().add_error(UNSATISFIED, node);
+                    let note = unsatisfied(method_name, &format!("self: {ty}"));
+                    self.typing
+                        .borrow_mut()
+                        .add_noted_error(UNSATISFIED, node, note);
                     continue;
                 }
                 Predicate::NotNil(expr) => expr,
@@ -313,7 +316,10 @@ impl Construction<'_, '_> {
                     }
                 }
             }
-            self.typing.borrow_mut().add_error(UNSATISFIED, node);
+            let note = unsatisfied(method_name, &expr.source());
+            self.typing
+                .borrow_mut()
+                .add_noted_error(UNSATISFIED, node, note);
         }
         self.typing
             .borrow_mut()
@@ -617,4 +623,11 @@ fn translate_constructor_requirement(
         return Translated::Trivial;
     }
     Translated::Expr(Expr::self_path(chain))
+}
+
+/// `Diagnostic::Ruby::PreconditionUnsatisfied`.
+fn unsatisfied(method_name: &str, expression_source: &str) -> crate::construction::Note {
+    crate::construction::Note::says(format!(
+        "`{method_name}` requires `{expression_source}` to be non-nil here"
+    ))
 }

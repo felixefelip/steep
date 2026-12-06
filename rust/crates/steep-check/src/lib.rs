@@ -33,6 +33,7 @@ pub mod contracts;
 pub mod control;
 pub mod defs;
 mod delegations;
+pub mod diagnostics;
 pub mod differential;
 pub mod factory;
 pub mod fold;

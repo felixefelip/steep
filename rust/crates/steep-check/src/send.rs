@@ -68,14 +68,15 @@ pub(crate) struct Call {
     /// The method type of the overload the call took, for the
     /// `LogicTypeInterpreter` (`method_decls`).
     decl_types: Vec<TypeId>,
-    deprecated: bool,
+    /// `deprecated_send?`: the message of the first decl deprecated.
+    deprecated: Option<Option<String>>,
     /// `attr_method_backing_ivar(method_decls)`.
     backing_ivar: Option<String>,
     /// `ObjectStates.initialize_call?`: every decl is an `initialize`.
     initializes: bool,
     /// The method type the call was typed with, its solution applied.
     actual_method_type: Option<TypeId>,
-    errors: Vec<(&'static str, *const Tree)>,
+    errors: Vec<crate::construction::Pending>,
 }
 
 impl Construction<'_, '_> {
@@ -369,6 +370,32 @@ impl Construction<'_, '_> {
                 (None, _) => self.synthesize_children_skipping(&constr, node, receiver)?,
             };
             let any = self.base_of(|k| k.any);
+            let error = if let Some((name_node, _, reaches_private)) = &dispatch {
+                let spelling = sym(send_node.children.get(1)).ok_or("method name")?;
+                let private_method = !reaches_private
+                    && self.declares_private_method(&constr, receiver_type, &method_name)?;
+                let ty = shape.as_ref().map_or(receiver_type, |shape| shape.ty);
+                let ty = self.type_s(ty);
+                let header = if private_method {
+                    format!("`{spelling}` cannot call `{method_name}` on `{ty}`, which declares it private")
+                } else {
+                    format!("`{spelling}` names `{method_name}`, which type `{ty}` does not have")
+                };
+                let range = name_node.loc.as_ref().and_then(|loc| loc.expression);
+                let note = crate::construction::Note {
+                    header: Some(header),
+                    range: Some(range.map(|r| (r.begin, r.end))),
+                };
+                ("Ruby::UnresolvedSend", node as *const Tree, Some(note))
+            } else {
+                let ty = shape.as_ref().map_or(receiver_type, |shape| shape.ty);
+                let ty = crate::type_text::to_s(&self.builder.factory.steep, ty);
+                let note = crate::construction::Note {
+                    header: Some(format!("Type `{ty}` does not have method `{method_name}`")),
+                    range: None,
+                };
+                ("Ruby::NoMethod", node as *const Tree, Some(note))
+            };
             let (ty, ctx) = self.add_call(
                 node,
                 CallKind::NoMethod,
@@ -376,14 +403,7 @@ impl Construction<'_, '_> {
                 &method_name,
                 receiver_type,
                 any,
-                &[(
-                    if dispatched.is_some() {
-                        "Ruby::UnresolvedSend"
-                    } else {
-                        "Ruby::NoMethod"
-                    },
-                    node as *const Tree,
-                )],
+                &[error],
                 constr,
             );
             return Ok(Sent::Dispatched((
@@ -394,10 +414,12 @@ impl Construction<'_, '_> {
                 receiver_type,
             )));
         };
+        let interface_type = shape.as_ref().map_or(receiver_type, |shape| shape.ty);
         let (ty, ctx) = self.type_send_interface(
             &constr,
             node,
             &entry,
+            interface_type,
             receiver,
             receiver_type,
             &method_name,
@@ -412,6 +434,22 @@ impl Construction<'_, '_> {
             dispatched,
             receiver_type,
         )))
+    }
+
+    /// `declares_private_method?`.
+    fn declares_private_method(
+        &mut self,
+        ctx: &Context,
+        receiver_type: TypeId,
+        method_name: &str,
+    ) -> Res<bool> {
+        let Some(shape) = self.calculate_interface(ctx, receiver_type, true)? else {
+            return Ok(false);
+        };
+        Ok(self
+            .builder
+            .entry(&shape.methods, method_name)?
+            .is_some_and(|entry| entry.private))
     }
 
     /// `block_given?` narrowing: the method's block parameter is present
@@ -774,7 +812,7 @@ impl Construction<'_, '_> {
         method_name: &str,
         receiver_type: TypeId,
         return_type: TypeId,
-        errors: &[(&'static str, *const Tree)],
+        errors: &[crate::construction::Pending],
         ctx: Context,
     ) -> Pair {
         self.add_call_keyed(
@@ -801,14 +839,13 @@ impl Construction<'_, '_> {
         method_name: &str,
         receiver_type: TypeId,
         return_type: TypeId,
-        errors: &[(&'static str, *const Tree)],
+        errors: &[crate::construction::Pending],
         decls: CallDecls,
         ctx: Context,
     ) -> Pair {
         let mut typing = self.typing.borrow_mut();
-        for &(class, at) in errors {
-            // SAFETY: every error node is a node of the tree being checked.
-            typing.add_error(class, unsafe { &*at });
+        for pending in errors {
+            typing.add_pending(pending);
         }
         typing.add_typing(node, return_type);
         typing.add_call(
@@ -837,6 +874,7 @@ impl Construction<'_, '_> {
         ctx: &Context,
         node: &Tree,
         entry: &Entry,
+        interface_type: TypeId,
         receiver: Option<&Tree>,
         receiver_type: TypeId,
         method_name: &str,
@@ -874,7 +912,11 @@ impl Construction<'_, '_> {
                 method_name,
                 receiver_type,
                 any,
-                &[("Ruby::UnresolvedOverloading", node as *const Tree)],
+                &[(
+                    "Ruby::UnresolvedOverloading",
+                    node as *const Tree,
+                    Some(self.unresolved_overloading(method_name, interface_type)),
+                )],
                 constr,
             ));
         };
@@ -1108,9 +1150,18 @@ impl Construction<'_, '_> {
                 method_name,
                 arguments,
             )?;
-            if call.deprecated && block.is_none() {
+            let send_node = matches!(node.kind, "send" | "csend");
+            if let (Some(message), true) = (&call.deprecated, send_node) {
+                let selector = node.loc.as_ref().and_then(|loc| loc.get("selector"));
+                let note = crate::construction::Note {
+                    header: Some(crate::diagnostics::deprecated_header(
+                        node.kind,
+                        message.as_deref(),
+                    )),
+                    range: Some(selector.map(|r| (r.begin, r.end))),
+                };
                 call.errors
-                    .push(("Ruby::DeprecatedReference", node as *const Tree));
+                    .push(("Ruby::DeprecatedReference", node as *const Tree, Some(note)));
             }
         }
         let csend = node.kind == "csend"
@@ -2064,7 +2115,10 @@ impl Construction<'_, '_> {
             .enumerate()
             .filter(|(_, (call, _, _))| {
                 !(call.kind == CallKind::Error
-                    && call.errors.iter().any(|(class, _)| ARITY.contains(class)))
+                    && call
+                        .errors
+                        .iter()
+                        .any(|(class, _, _)| ARITY.contains(class)))
             })
             .map(|(i, _)| i)
             .collect();
@@ -2168,7 +2222,7 @@ impl Construction<'_, '_> {
                 pure,
                 decl_names: names,
                 decl_types: self.decl_types(overload),
-                deprecated: false,
+                deprecated: None,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
                 actual_method_type: None,
@@ -2229,7 +2283,7 @@ impl Construction<'_, '_> {
         let deprecated = overload
             .defs
             .iter()
-            .any(|def| def.annotations.iter().any(|a| a.contains("deprecated")));
+            .find_map(|def| crate::diagnostics::deprecated(def.annotations.iter().map(|a| &**a)));
         Ok(Some((
             Call {
                 kind: CallKind::Typed,
@@ -2328,11 +2382,17 @@ impl Construction<'_, '_> {
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<(Call, Context)> {
-        let mut errors: Vec<(&'static str, *const Tree)> = Vec::new();
+        let mut errors: Vec<crate::construction::Pending> = Vec::new();
         let mut constr = match method_type.function.params.clone() {
-            Some(params) => {
-                self.type_check_send_args(ctx, node, &params, arguments, constraints, &mut errors)?
-            }
+            Some(params) => self.type_check_send_args(
+                ctx,
+                node,
+                Some(method_name),
+                &params,
+                arguments,
+                constraints,
+                &mut errors,
+            )?,
             None => self.type_check_untyped_args(ctx, arguments)?,
         };
         let mut return_type = None;
@@ -2375,12 +2435,10 @@ impl Construction<'_, '_> {
             .defs
             .iter()
             .all(|def| !def.annotations.iter().any(|a| &**a == "impure"));
-        let deprecated = overload.defs.iter().any(|def| {
-            def.annotations
-                .iter()
-                .rev()
-                .any(|a| a.contains("deprecated"))
-        });
+        let deprecated = overload
+            .defs
+            .iter()
+            .find_map(|def| crate::diagnostics::deprecated(def.annotations.iter().map(|a| &**a)));
         let backing_ivar = backing_ivar(overload);
         let actual_method_type = Some(self.builder.factory.steep.write_method_type(method_type));
         let call = Call {
@@ -2406,7 +2464,7 @@ impl Construction<'_, '_> {
     pub(crate) fn apply_solution(
         &mut self,
         ctx: &Context,
-        errors: &mut Vec<(&'static str, *const Tree)>,
+        errors: &mut Vec<crate::construction::Pending>,
         node: &Tree,
         method_type: &MethodType,
         constraints: &Rc<RefCell<Constraints>>,
@@ -2435,7 +2493,7 @@ impl Construction<'_, '_> {
     pub(crate) fn solve(
         &mut self,
         ctx: &Context,
-        errors: &mut Vec<(&'static str, *const Tree)>,
+        errors: &mut Vec<crate::construction::Pending>,
         node: &Tree,
         method_type: &MethodType,
         constraints: &Rc<RefCell<Constraints>>,
@@ -2455,8 +2513,20 @@ impl Construction<'_, '_> {
                 let solved = self.subst_method_type(method_type, &s);
                 Ok((solved, Some(s)))
             }
-            Err(_) => {
-                errors.push(("Ruby::UnsatisfiableConstraint", node as *const Tree));
+            Err(unsatisfiable) => {
+                let declared =
+                    crate::type_text::method_type(&mut self.builder.factory.steep, method_type);
+                let note = crate::construction::Note::says(format!(
+                    "Unsatisfiable constraint `{} <: {} <: {}` is generated through {declared}",
+                    self.type_s(unsatisfiable.sub_type),
+                    self.builder.factory.steep.types.text(unsatisfiable.var),
+                    self.type_s(unsatisfiable.super_type)
+                ));
+                errors.push((
+                    "Ruby::UnsatisfiableConstraint",
+                    node as *const Tree,
+                    Some(note),
+                ));
                 Ok((method_type.clone(), None))
             }
         }

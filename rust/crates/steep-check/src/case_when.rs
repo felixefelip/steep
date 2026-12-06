@@ -110,14 +110,36 @@ impl Construction<'_, '_> {
         (tests, clause.node(last))
     }
 
-    fn unreachable_value(&mut self, ctx: &Context, ty: TypeId, at: &Tree) -> Res<()> {
+    fn unreachable_value(
+        &mut self,
+        ctx: &Context,
+        ty: TypeId,
+        at: &Tree,
+        location: Option<steep_syntax::builder::Range>,
+    ) -> Res<()> {
         let bot = self.base_of(|k| k.bot);
         if self.untyped(ty) || self.check_relation(ctx, ty, bot)?.failure() {
+            let note = self.unreachable_value_note(ty, location);
             self.typing
                 .borrow_mut()
-                .add_error("Ruby::UnreachableValueBranch", at);
+                .add_noted_error("Ruby::UnreachableValueBranch", at, note);
         }
         Ok(())
+    }
+
+    /// `Diagnostic::Ruby::UnreachableValueBranch`.
+    fn unreachable_value_note(
+        &self,
+        ty: TypeId,
+        location: Option<steep_syntax::builder::Range>,
+    ) -> crate::construction::Note {
+        crate::construction::Note {
+            header: Some(format!(
+                "The branch may evaluate to a value of `{}` but unreachable",
+                self.type_s(ty)
+            )),
+            range: Some(location.map(|r| (r.begin, r.end))),
+        }
     }
 
     /// `CaseWhen.type_check_conditions`: a `case` with no subject.
@@ -159,9 +181,13 @@ impl Construction<'_, '_> {
             } else {
                 self.typing.borrow_mut().add_dead_clause(clause);
                 if entered && !self.is_kind(result.0, |k| k.bot) {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::UnreachableValueBranch", clause);
+                    let keyword = clause.loc.as_ref().and_then(|loc| loc.get("keyword"));
+                    let note = self.unreachable_value_note(result.0, keyword);
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::UnreachableValueBranch",
+                        clause,
+                        note,
+                    );
                 }
             }
         }
@@ -264,7 +290,8 @@ impl Construction<'_, '_> {
             };
             if body_result.unreachable {
                 self.typing.borrow_mut().add_dead_clause(clause);
-                self.unreachable_value(&initial, ty, clause)?;
+                let keyword = clause.loc.as_ref().and_then(|loc| loc.get("keyword"));
+                self.unreachable_value(&initial, ty, clause, keyword)?;
             }
             clause_results.push((body_result, next));
         }
@@ -289,7 +316,8 @@ impl Construction<'_, '_> {
                 if let Some(els) = else_node {
                     self.typing.borrow_mut().add_dead_clause(els);
                 }
-                self.unreachable_value(&initial, result.0, else_node.unwrap_or(node))?;
+                let else_loc = node.loc.as_ref().and_then(|loc| loc.get("else"));
+                self.unreachable_value(&initial, result.0, else_node.unwrap_or(node), else_loc)?;
             }
             else_result = Some(result);
         }

@@ -233,6 +233,18 @@ jobs:
     - name: Construction with the contracts store and the source registries matches
       working-directory: rust/fixtures/contracts
       run: ../../target/release/construction_check ../../../tmp/differential/contracts_resolved.tsv ../../../tmp/differential/contracts_construction.txt 1
+    - name: Record every TypeConstruction#synthesize call over a file that reports the diagnostics, with each one's location and message
+      working-directory: rust/fixtures/diagnostics
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        MESSAGES: "1"
+      run: |
+        find lib -name '*.rb' | sort > ../../../tmp/differential/diagnostics_files.txt
+        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/diagnostics_resolved.tsv
+        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/diagnostics_files.txt ../../../tmp/differential/diagnostics_construction.txt
+    - name: Diagnostics, their locations and messages match
+      working-directory: rust/fixtures/diagnostics
+      run: ../../target/release/construction_check ../../../tmp/differential/diagnostics_resolved.tsv ../../../tmp/differential/diagnostics_construction.txt 1
     - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
       working-directory: rust/fixtures/top_level
       env:

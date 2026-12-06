@@ -152,10 +152,16 @@ impl Construction<'_, '_> {
         method_name: &str,
         arguments: &[&Tree],
         receiver_type: TypeId,
-        errors: &mut Vec<(&'static str, *const Tree)>,
+        errors: &mut Vec<crate::construction::Pending>,
     ) -> Res<(Context, TypeId)> {
         if let Some(forwarded) = arguments.iter().find(|a| a.kind == "forwarded_args") {
-            self.check_forwarded_block(ctx, forwarded, method_type.block.clone(), errors)?;
+            self.check_forwarded_block(
+                ctx,
+                forwarded,
+                method_name,
+                method_type.block.clone(),
+                errors,
+            )?;
             return Ok((ctx.clone(), method_type.function.return_type));
         }
         let block_pass = arguments.iter().copied().find(|a| a.kind == "block_pass");
@@ -164,7 +170,7 @@ impl Construction<'_, '_> {
         let mut iterated = None;
         let solve = |this: &mut Self,
                      constr: &Context,
-                     errors: &mut Vec<(&'static str, *const Tree)>,
+                     errors: &mut Vec<crate::construction::Pending>,
                      method_type: &mut MethodType|
          -> Res<()> {
             let (solved_type, solved) =
@@ -196,14 +202,19 @@ impl Construction<'_, '_> {
                 if nil_given {
                     solve(self, &constr, errors, method_type)?;
                     if !block.optional {
-                        errors.push(("Ruby::RequiredBlockMissing", node as *const Tree));
+                        errors.push(("Ruby::RequiredBlockMissing", node as *const Tree, None));
                     }
                 } else {
                     if self
                         .check_relation_with(&constr, given, expected, constraints)?
                         .failure()
                     {
-                        errors.push(("Ruby::BlockTypeMismatch", pass as *const Tree));
+                        let note = crate::construction::Note::says(format!(
+                            "Cannot pass a value of type `{}` as a block-pass-argument of type `{}`",
+                            self.type_s(given),
+                            self.type_s(expected)
+                        ));
+                        errors.push(("Ruby::BlockTypeMismatch", pass as *const Tree, Some(note)));
                     }
                     solve(self, &constr, errors, method_type)?;
                     if let Some(symbol) = pass.node(0).filter(|s| s.kind == "sym") {
@@ -229,7 +240,7 @@ impl Construction<'_, '_> {
             }
             (None, Some(block)) if !block.optional => {
                 solve(self, &constr, errors, method_type)?;
-                errors.push(("Ruby::RequiredBlockMissing", node as *const Tree));
+                errors.push(("Ruby::RequiredBlockMissing", node as *const Tree, None));
             }
             (None, _) => solve(self, &constr, errors, method_type)?,
             (Some(pass), None) => {
@@ -240,7 +251,7 @@ impl Construction<'_, '_> {
                     == node.loc.as_ref().map(|l| l.expression);
                 let nil = self.base_of(|k| k.nil);
                 if !same_range && self.check_relation(&constr, given, nil)?.failure() {
-                    errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree));
+                    errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree, None));
                 }
             }
         }
@@ -268,8 +279,9 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         forwarded: &Tree,
+        method_name: &str,
         method_block: Option<Block>,
-        errors: &mut Vec<(&'static str, *const Tree)>,
+        errors: &mut Vec<crate::construction::Pending>,
     ) -> Res<()> {
         let method = ctx.method.as_ref().ok_or("method_context!")?;
         match &method.forward_arg_type {
@@ -282,9 +294,13 @@ impl Construction<'_, '_> {
                 let expected = self.block_proc_type(method_block);
                 let given = self.block_proc_type(block);
                 if self.check_relation(ctx, given, expected)?.failure() {
+                    let note = crate::construction::Note::says(format!(
+                        "Cannot forward block to `{method_name}`:"
+                    ));
                     errors.push((
                         "Ruby::IncompatibleArgumentForwarding",
                         forwarded as *const Tree,
+                        Some(note),
                     ));
                 }
                 Ok(())

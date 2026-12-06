@@ -190,9 +190,9 @@ impl Intrinsic {
     }
 
     /// `IterationIntrinsics.rewritten?`.
-    pub(crate) fn rewritten(&self, node: &Tree, errors: &[(&'static str, *const Tree)]) -> bool {
+    pub(crate) fn rewritten(&self, node: &Tree, errors: &[crate::construction::Pending]) -> bool {
         self.writes_elements
-            && errors.iter().all(|(class, at)| {
+            && errors.iter().all(|(class, at, _)| {
                 *class == "Ruby::BlockBodyTypeMismatch" && std::ptr::eq(*at, node)
             })
     }

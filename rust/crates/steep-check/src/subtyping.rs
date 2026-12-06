@@ -1940,6 +1940,9 @@ fn params_types(params: &crate::iface::Params) -> Vec<TypeId> {
 /// `Constraints::UnsatisfiableConstraint`.
 pub struct UnsatisfiableConstraint {
     pub var: Symbol,
+    /// The relation that failed: the variable's lower bound, then its upper.
+    pub sub_type: TypeId,
+    pub super_type: TypeId,
 }
 
 impl<'a> Builder<'a> {
@@ -1985,7 +1988,11 @@ impl<'a> Builder<'a> {
             let result =
                 self.check(0, lower, upper, empty, self_type, instance_type, class_type)?;
             if !result.success() {
-                return Ok(Err(UnsatisfiableConstraint { var }));
+                return Ok(Err(UnsatisfiableConstraint {
+                    var,
+                    sub_type: lower,
+                    super_type: upper,
+                }));
             }
             vars.push(var);
             let (upper, lower) = {

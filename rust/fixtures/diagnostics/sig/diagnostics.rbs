@@ -1,0 +1,38 @@
+$counter: Integer
+
+class Box
+  attr_reader value: Integer
+
+  def value=: (Integer) -> Integer
+  def name=: (String) -> String
+  def each_value: () { (Integer) -> void } -> void
+  def need_block: () { () -> void } -> void
+  def no_block: () -> void
+  def keywords: (a: Integer, b: String) -> void
+  def positional: (Integer, Integer) -> void
+  %a{deprecated: use value instead}
+  def old_value: () -> Integer
+  %a{deprecated}
+  def older_value: () -> Integer
+  def pick: [T] (T, T) -> T
+  def returns_annotated: () -> Integer
+  def forward: (Integer) -> void
+  def forwarder: (String) -> void
+  def masgn_source: () -> Integer
+  def broken_break: () -> Integer
+  def record: () -> { a: Integer }
+  def mapped: () -> Array[Integer]
+
+  private
+
+  def secret: () -> void
+end
+
+module Mod
+end
+
+class Klass
+end
+
+%a{deprecated: gone}
+OLD: Integer

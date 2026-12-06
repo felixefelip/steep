@@ -58,6 +58,18 @@ impl Expr {
         }
     }
 
+    /// `contract_expression_source`: `self.a.b`.
+    pub fn source(&self) -> String {
+        match self {
+            Expr::SelfRef => "self".to_string(),
+            Expr::Send { method, chain, .. } => {
+                let mut parts = vec![method.as_str()];
+                parts.extend(chain.iter().map(String::as_str));
+                format!("self.{}", parts.join("."))
+            }
+        }
+    }
+
     /// How the construction oracle writes an expression.
     pub fn text(&self) -> String {
         match self {

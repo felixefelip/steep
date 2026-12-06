@@ -117,6 +117,34 @@ pub enum CallKind {
     Unreachable,
 }
 
+/// A diagnostic a check collects before it reports it: its class, its
+/// node and what it says beyond them.
+pub(crate) type Pending = (&'static str, *const Tree, Option<Note>);
+
+/// A diagnostic `typing.add_error` recorded.
+#[derive(Clone, Debug)]
+pub struct Error {
+    pub class: &'static str,
+    pub node: Option<Id>,
+    pub note: Option<Rc<Note>>,
+}
+
+impl Error {
+    pub fn key(&self) -> (&'static str, Option<Id>) {
+        (self.class, self.node)
+    }
+}
+
+/// What a diagnostic says beyond what its class and node give.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Note {
+    /// `header_line`, where the node alone does not spell it.
+    pub header: Option<String>,
+    /// `location`, as byte offsets, where it is not the node's own;
+    /// `Some(None)` for none at all.
+    pub range: Option<Option<(u32, u32)>>,
+}
+
 #[derive(Default)]
 pub(crate) struct Layer {
     arms: HashMap<Id, Option<crate::contents::Arm>>,
@@ -124,7 +152,7 @@ pub(crate) struct Layer {
     calls: HashMap<Id, CallRecord>,
     /// What `add_call` records of where each call was made.
     facts: HashMap<Id, crate::call_facts::CallFacts>,
-    errors: Vec<(&'static str, Option<Id>)>,
+    errors: Vec<Error>,
     dead_clauses: std::collections::HashSet<Id>,
     iterations: HashMap<Id, Option<Rc<Vec<crate::contents::PassRecord>>>>,
     vouched: HashMap<Id, TypeId>,
@@ -541,7 +569,7 @@ impl Typing {
     /// The errors a layer `take_child` removed reported, each by its class
     /// and node.
     pub(crate) fn layer_error_keys(layer: &Layer) -> Vec<(&'static str, Option<Id>)> {
-        layer.errors.clone()
+        layer.errors.iter().map(Error::key).collect()
     }
 
     /// How many errors the innermost layer holds.
@@ -557,7 +585,10 @@ impl Typing {
         keep: impl Fn(&(&'static str, Option<Id>)) -> bool,
     ) {
         let errors = &mut self.top().errors;
-        let tail: Vec<_> = errors.drain(from..).filter(|error| keep(error)).collect();
+        let tail: Vec<_> = errors
+            .drain(from..)
+            .filter(|error| keep(&error.key()))
+            .collect();
         errors.extend(tail);
     }
 
@@ -567,7 +598,34 @@ impl Typing {
 
     pub fn add_error(&mut self, class: &'static str, node: &Tree) {
         let id = self.original(node);
-        self.top().errors.push((class, Some(id)));
+        self.top().errors.push(Error {
+            class,
+            node: Some(id),
+            note: None,
+        });
+    }
+
+    /// `add_error` of a diagnostic a check collected.
+    pub(crate) fn add_pending(&mut self, pending: &Pending) {
+        let (class, at, note) = pending;
+        // SAFETY: every pending error's node is a node of the tree being
+        // checked or one the typing keeps.
+        let node = unsafe { &**at };
+        match note {
+            Some(note) => self.add_noted_error(class, node, note.clone()),
+            None => self.add_error(class, node),
+        }
+    }
+
+    /// `add_error` of a diagnostic whose message or location needs more
+    /// than its node.
+    pub fn add_noted_error(&mut self, class: &'static str, node: &Tree, note: Note) {
+        let id = self.original(node);
+        self.top().errors.push(Error {
+            class,
+            node: Some(id),
+            note: Some(Rc::new(note)),
+        });
     }
 
     /// `Flow#unreachable_ranges`' nodes: those reported unreachable, and
@@ -594,7 +652,15 @@ impl Typing {
     pub fn errors(&self) -> Vec<(&'static str, Option<Id>)> {
         self.layers
             .iter()
-            .flat_map(|l| l.errors.iter().copied())
+            .flat_map(|l| l.errors.iter().map(Error::key))
+            .collect()
+    }
+
+    /// Every diagnostic reported, outermost layer first.
+    pub fn diagnostics(&self) -> Vec<Error> {
+        self.layers
+            .iter()
+            .flat_map(|l| l.errors.iter().cloned())
             .collect()
     }
 
@@ -894,9 +960,11 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         match self.synthesize_node(ctx, node, hint, condition) {
             Err(error) if !error.starts_with(UNSUPPORTED) => {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::UnexpectedError", node);
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::UnexpectedError",
+                    node,
+                    Note::says(format!("UnexpectedError: {error}(RuntimeError)")),
+                );
                 self.type_any_rec(node);
                 let any = self.any();
                 Ok((any, ctx.clone()))
@@ -1087,9 +1155,11 @@ impl Construction<'_, '_> {
                 Ok(self.add_typing(node, any, ctx.clone()))
             }
             "splat" => {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::UnsupportedSyntax", node);
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::UnsupportedSyntax",
+                    node,
+                    Note::says("Unsupported splat node occurrence".to_string()),
+                );
                 for child in crate::local_assignments::nodes(node) {
                     self.synthesize(ctx, child, None, false)?;
                 }
@@ -1229,9 +1299,18 @@ impl Construction<'_, '_> {
         }
         if let Some(enforced) = enforced {
             if self.check_relation(ctx, rhs_type, enforced)?.failure() {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::IncompatibleAssignment", node);
+                let note = self.mismatch(
+                    "Ruby::IncompatibleAssignment",
+                    node,
+                    enforced,
+                    rhs_type,
+                    None,
+                );
+                self.typing.borrow_mut().add_noted_error(
+                    "Ruby::IncompatibleAssignment",
+                    node,
+                    note,
+                );
                 var_type = enforced;
             }
             if self.used_as_untyped(rhs_type) {
@@ -1284,7 +1363,7 @@ impl Construction<'_, '_> {
         node: Option<&Tree>,
         parent: Option<&Tree>,
         name: &str,
-        unknown: Option<&Tree>,
+        unknown: Option<(&Tree, &'static str)>,
     ) -> Res<(TypeId, Context, Option<String>)> {
         if let Some(annotated) = Self::module_name_from_node(parent, name)
             .and_then(|full| ctx.env.constant_types.get(&full).copied())
@@ -1339,10 +1418,12 @@ impl Construction<'_, '_> {
             }
             return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
         }
-        if let Some(at) = unknown.or(node) {
-            self.typing
-                .borrow_mut()
-                .add_error("Ruby::UnknownConstant", at);
+        if let Some((at, kind)) = unknown.or(node.map(|node| (node, "constant"))) {
+            self.typing.borrow_mut().add_noted_error(
+                "Ruby::UnknownConstant",
+                at,
+                unknown_constant(kind, name),
+            );
         }
         let any = self.any();
         if let Some(node) = node {
@@ -1379,9 +1460,16 @@ impl Construction<'_, '_> {
             .check_relation(ctx, value_type, constant_type)?
             .failure()
         {
+            let note = self.mismatch(
+                "Ruby::IncompatibleAssignment",
+                node,
+                constant_type,
+                value_type,
+                None,
+            );
             self.typing
                 .borrow_mut()
-                .add_error("Ruby::IncompatibleAssignment", node);
+                .add_noted_error("Ruby::IncompatibleAssignment", node, note);
             Ok(self.add_typing(node, constant_type, constr))
         } else {
             Ok(self.add_typing(node, value_type, constr))
@@ -1403,10 +1491,10 @@ impl Construction<'_, '_> {
             return Ok((annotated, ctx.clone(), None));
         }
         if parent.is_some() {
-            return self.synthesize_constant(ctx, None, parent, name, Some(casgn));
+            return self.synthesize_constant(ctx, None, parent, name, Some((casgn, "constant")));
         }
         let Some(nesting) = &ctx.nesting else {
-            return self.synthesize_constant(ctx, None, None, name, Some(casgn));
+            return self.synthesize_constant(ctx, None, None, name, Some((casgn, "constant")));
         };
         if let Some(Some(parent_nesting)) = nesting.last() {
             let found = self
@@ -1419,9 +1507,11 @@ impl Construction<'_, '_> {
                 return Ok((ty, ctx.clone(), Some(constant.name.to_string())));
             }
         }
-        self.typing
-            .borrow_mut()
-            .add_error("Ruby::UnknownConstant", casgn);
+        self.typing.borrow_mut().add_noted_error(
+            "Ruby::UnknownConstant",
+            casgn,
+            unknown_constant("constant", name),
+        );
         let any = self.any();
         Ok((any, ctx.clone(), None))
     }
@@ -1431,7 +1521,7 @@ impl Construction<'_, '_> {
         &mut self,
         name: &str,
         node: &Tree,
-        _location: Option<steep_syntax::builder::Range>,
+        location: Option<steep_syntax::builder::Range>,
     ) {
         let deprecated = self
             .builder
@@ -1439,11 +1529,20 @@ impl Construction<'_, '_> {
             .builder
             .env()
             .constant_annotations(name)
-            .is_some_and(|annotations| annotations.iter().any(|a| a.contains("deprecated")));
-        if deprecated {
+            .and_then(|annotations| {
+                crate::diagnostics::deprecated(annotations.iter().map(String::as_str))
+            });
+        if let Some(message) = deprecated {
+            let note = Note {
+                header: Some(crate::diagnostics::deprecated_header(
+                    node.kind,
+                    message.as_deref(),
+                )),
+                range: Some(location.map(|r| (r.begin, r.end))),
+            };
             self.typing
                 .borrow_mut()
-                .add_error("Ruby::DeprecatedReference", node);
+                .add_noted_error("Ruby::DeprecatedReference", node, note);
         }
     }
 
@@ -1475,20 +1574,38 @@ impl Construction<'_, '_> {
         match declared {
             Some(declared) => {
                 if self.check_relation(ctx, rhs_type, declared)?.failure() {
-                    self.typing
-                        .borrow_mut()
-                        .add_error("Ruby::IncompatibleAssignment", node);
+                    let note = self.mismatch(
+                        "Ruby::IncompatibleAssignment",
+                        node,
+                        declared,
+                        rhs_type,
+                        None,
+                    );
+                    self.typing.borrow_mut().add_noted_error(
+                        "Ruby::IncompatibleAssignment",
+                        node,
+                        note,
+                    );
                 } else {
                     passed = true;
                 }
             }
             None => {
-                let class = if node.kind == "cvasgn" {
-                    "Ruby::FallbackAny"
+                let mut typing = self.typing.borrow_mut();
+                if node.kind == "cvasgn" {
+                    typing.add_error("Ruby::FallbackAny", node);
                 } else {
-                    "Ruby::UnknownInstanceVariable"
-                };
-                self.typing.borrow_mut().add_error(class, node);
+                    typing.add_noted_error(
+                        "Ruby::UnknownInstanceVariable",
+                        node,
+                        Note {
+                            header: Some(format!(
+                                "Cannot find the declaration of instance variable: `{name}`"
+                            )),
+                            range: None,
+                        },
+                    );
+                }
             }
         }
         let narrowed = self.assigned_ivar(ctx.env.name(name), declared, rhs_type, passed);
@@ -1528,5 +1645,73 @@ impl Construction<'_, '_> {
     /// state.
     fn state_in(&self, ty: TypeId) -> bool {
         crate::types::state_in(&self.builder.factory.steep, ty).is_some()
+    }
+}
+
+/// `Diagnostic::Ruby::UnknownConstant`, `class!`ed or `module!`ed by `kind`.
+pub(crate) fn unknown_constant(kind: &str, name: &str) -> Note {
+    Note {
+        header: Some(format!("Cannot find the declaration of {kind}: `{name}`")),
+        range: None,
+    }
+}
+
+impl Note {
+    /// A note whose header the node alone does not spell.
+    pub fn says(header: String) -> Note {
+        Note {
+            header: Some(header),
+            range: None,
+        }
+    }
+}
+
+impl Construction<'_, '_> {
+    /// The note of a diagnostic saying `actual` does not fit `expected`:
+    /// `IncompatibleAssignment` on `node`, or a body that does not fit its
+    /// declared type (the setter's `method`, for a setter body).
+    pub(crate) fn mismatch(
+        &self,
+        class: &str,
+        node: &Tree,
+        expected: TypeId,
+        actual: TypeId,
+        method: Option<&str>,
+    ) -> Note {
+        let (expected, actual) = (self.type_s(expected), self.type_s(actual));
+        Note::says(match class {
+            "Ruby::IncompatibleAssignment" => {
+                let element = match node.kind {
+                    "ivasgn" | "lvasgn" | "gvasgn" | "cvasgn" => "a variable",
+                    "casgn" => "a constant",
+                    _ => "an expression",
+                };
+                format!("Cannot assign a value of type `{actual}` to {element} of type `{expected}`")
+            }
+            "Ruby::MethodBodyTypeMismatch" => format!(
+                "Cannot allow method body have type `{actual}` because declared as type `{expected}`"
+            ),
+            "Ruby::SetterBodyTypeMismatch" => format!(
+                "Setter method `{}` cannot have type `{actual}` because declared as type `{expected}`",
+                method.unwrap_or_default()
+            ),
+            "Ruby::BlockBodyTypeMismatch" => format!(
+                "Cannot allow block body have type `{actual}` because declared as type `{expected}`"
+            ),
+            _ => class.strip_prefix("Ruby::").unwrap_or(class).to_string(),
+        })
+    }
+
+    /// `Diagnostic::Ruby::UnresolvedOverloading`.
+    pub(crate) fn unresolved_overloading(&self, method_name: &str, receiver_type: TypeId) -> Note {
+        Note::says(format!(
+            "Cannot find compatible overloading of method `{method_name}` of type `{}`",
+            self.type_s(receiver_type)
+        ))
+    }
+
+    /// `type.to_s`.
+    pub(crate) fn type_s(&self, ty: TypeId) -> String {
+        crate::type_text::to_s(&self.builder.factory.steep, ty)
     }
 }
