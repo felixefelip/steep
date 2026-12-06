@@ -331,7 +331,7 @@ impl Construction<'_, '_> {
 }
 
 /// `Flow#dead?`: within a node reported unreachable or a dead clause.
-fn is_dead(dead: &[*const Tree], node: &Tree) -> bool {
+pub(crate) fn is_dead(dead: &[*const Tree], node: &Tree) -> bool {
     let Some(range) = node.loc.as_ref().and_then(|l| l.expression) else {
         return false;
     };

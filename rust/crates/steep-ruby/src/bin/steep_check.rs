@@ -29,6 +29,7 @@ use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::ignores::{IgnoreRanges, Located};
 use steep_check::literal_method_registry::LiteralMethodRegistry;
+use steep_check::method_entry_inference;
 use steep_check::module_self_types::{self, ModuleSelfTypes};
 use steep_check::postcondition_inference;
 use steep_check::record::preorder;
@@ -370,17 +371,23 @@ fn main() {
             if let Some(entry) = entry {
                 code = module_self_types::inject(&code, path, entry);
             }
-            let parsed = source::parse(&code, path, &mut builder.factory).and_then(|mut parsed| {
-                if let Some(entry) = entry {
-                    source::attach_scope_annotations(
-                        &mut parsed,
-                        &code,
-                        entry,
-                        &mut builder.factory,
-                    )?;
-                }
-                Ok(parsed)
-            });
+            // The postconditions Runner parses each file under its absolute path.
+            let parsed_path = match entries_out {
+                Some(_) => project_dir.join(path).to_string_lossy().into_owned(),
+                None => path.clone(),
+            };
+            let parsed =
+                source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
+                    if let Some(entry) = entry {
+                        source::attach_scope_annotations(
+                            &mut parsed,
+                            &code,
+                            entry,
+                            &mut builder.factory,
+                        )?;
+                    }
+                    Ok(parsed)
+                });
             let parsed = match parsed {
                 Ok(parsed) => parsed,
                 Err(error) => {
@@ -475,8 +482,21 @@ fn main() {
                     target.underscore_casts,
                 );
                 let entries = inferrer.infer(tree);
+                let flows = method_entry_inference::Reader {
+                    typing: &typing,
+                    steep: &builder.factory.steep,
+                    annotations: &file.annotations,
+                }
+                .read(tree);
+                let (before, after) = method_entry_inference::canon(&flows);
+                for line in &before {
+                    writeln!(out, "{line}").expect("the entries out");
+                }
                 for entry in &entries {
                     let line = postcondition_inference::canon(&builder.factory.steep, entry);
+                    writeln!(out, "{line}").expect("the entries out");
+                }
+                for line in &after {
                     writeln!(out, "{line}").expect("the entries out");
                 }
             }
