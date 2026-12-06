@@ -3,8 +3,9 @@
 
 use std::fs;
 
+use steep_rbs::ast::{self, Signature};
 use steep_rbs::definition::Entries;
-use steep_rbs::{ast, env::Environment};
+use steep_rbs::env::Environment;
 use steep_types::Types;
 
 /// The entries of the environment whose files are the first column of
@@ -21,6 +22,12 @@ pub fn entries(listing: &str, types: &mut Types) -> Entries {
 /// The entries of the environment the files at `paths` declare, read,
 /// resolved and built in that order.
 pub fn entries_of(paths: &[&str], types: &mut Types) -> Entries {
+    environment_of(paths, types).1
+}
+
+/// The signatures at `paths`, each with its type names resolved, and the
+/// entries they declare.
+pub fn environment_of(paths: &[&str], types: &mut Types) -> (Vec<Signature>, Entries) {
     let signatures: Vec<_> = paths
         .iter()
         .map(|&path| {
@@ -36,7 +43,8 @@ pub fn entries_of(paths: &[&str], types: &mut Types) -> Entries {
         .iter()
         .map(|s| environment.resolve(s, types).expect("resolve"))
         .collect();
-    Entries::build(&resolved, types)
+    let entries = Entries::build(&resolved, types);
+    (resolved, entries)
 }
 
 pub fn crc32(bytes: &[u8]) -> u32 {

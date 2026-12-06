@@ -1,0 +1,79 @@
+module Valid
+  class InMethods
+    def param: (Nope) -> void
+    def later: () -> Nope
+  end
+
+  class InBlock
+    def each_item: () { (Integer, Gone::Item) -> void } -> void
+  end
+
+  class InAttr
+    attr_accessor items: Array[Gone::Thing]
+  end
+
+  class Arity
+    def bare: () -> Array
+    def extra: () -> String[Integer]
+    def short: () -> Hash[Integer]
+  end
+
+  class InIvar
+    @count: Nope
+  end
+
+  class InClassIvar
+    self.@count: Nope
+  end
+
+  class InCvar
+    @@count: Nope
+  end
+
+  class InSingleton
+    def self.make: () -> singleton(Nope)
+  end
+
+  class InSuper < Array[Nope]
+  end
+
+  class InInclude
+    include Enumerable[Nope]
+  end
+
+  class InExtend
+    extend Comparable[Integer]
+  end
+
+  class Bounded[T < Nope]
+  end
+
+  class Defaulted[T = Nope]
+  end
+
+  interface _InInterface
+    def call: () -> Nope
+  end
+
+  class Interfaces
+    def unknown: () -> _Nope
+    def known: () -> _InInterface
+  end
+
+  class Aliases
+    def unknown: () -> nope
+    def arity: () -> pair
+  end
+
+  type pair[A] = [A, A]
+  type broken = Nope
+
+  NOPE_CONST: Nope
+
+  class Twice
+    def first: () -> Nope
+    def second: () -> Gone
+  end
+end
+
+$nope_global: Nope
