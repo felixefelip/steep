@@ -1,0 +1,12 @@
+---
+version: 1
+callbacks:
+- class: Page
+  applies_constants:
+    Current: "singleton(Current) & Current::UserPopulated"
+  toplevel: true
+- class: Object
+  applies_constants:
+    Current: "singleton(Current) & Current::UserPopulated"
+  toplevel: true
+  runs_before: []

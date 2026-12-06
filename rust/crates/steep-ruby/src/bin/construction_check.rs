@@ -9,6 +9,9 @@
 //! `steep` loaded through its own bundle.
 //!
 //! usage: construction_check <files.tsv> <construction.txt> [passes] [query number to print]
+//! With `ROOT_CONTEXT=1`, a query on a file's top level is checked in the
+//! context `Construction::file_context` builds, which has to equal the
+//! recorded one.
 //! A record made with `BINDINGS=1` is replayed with the project's
 //! `ConstructorBindingRegistry` built from the sources it names.
 //! `MISMATCHES_SHOWN` sets how many mismatches it names (50).
@@ -357,6 +360,7 @@ fn replay<'a>(
     nodes: &[&Tree],
     query: &Query,
     underscore_casts: bool,
+    root_context: bool,
     time: &mut f64,
 ) -> Result<String, String> {
     let mut r = Records {
@@ -543,7 +547,7 @@ fn replay<'a>(
     r.builder.push_bounds(0, checker_bounds);
     r.builder.factory.steep.set_fresh(query.fresh);
     let start = Instant::now();
-    let result = Construction {
+    let mut construction = Construction {
         builder: &mut *r.builder,
         resolver,
         folder,
@@ -558,8 +562,26 @@ fn replay<'a>(
         source,
         typing: &typing,
         underscore_casts,
-    }
-    .synthesize(&context, node, hint, query.condition);
+    };
+    let context = if root_context && query.node == 0 && query.method.is_none() {
+        let (built, _) = construction.file_context(node, &query.path)?;
+        let same = built.self_type == context.self_type
+            && built.instance_type == context.instance_type
+            && built.module_type == context.module_type
+            && built.class_name == context.class_name
+            && built.instance_definition == context.instance_definition
+            && built.constant_context == context.constant_context
+            && built.nesting == context.nesting
+            && built.annotated_methods == context.annotated_methods
+            && *built.env == *context.env;
+        if !same {
+            return Err("the file's context differs from the recorded one".to_string());
+        }
+        built
+    } else {
+        context
+    };
+    let result = construction.synthesize(&context, node, hint, query.condition);
     *time += start.elapsed().as_secs_f64();
     r.builder.pop_bounds(0);
     let (ty, after) = result?;
@@ -727,6 +749,7 @@ fn main() {
     }
     let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let mut times = Vec::new();
+    let root_context = std::env::var("ROOT_CONTEXT").is_ok();
     let shown: usize = std::env::var("MISMATCHES_SHOWN")
         .map(|n| n.parse().expect("a count"))
         .unwrap_or(50);
@@ -792,6 +815,7 @@ fn main() {
                     &nodes,
                     query,
                     underscore_casts,
+                    root_context,
                     &mut time,
                 );
                 if pass > 0 {

@@ -1,0 +1,7 @@
+---
+postconditions: []
+method_entry_facts:
+- class: "::Page"
+  method: show
+  self_methods:
+    title: "String"

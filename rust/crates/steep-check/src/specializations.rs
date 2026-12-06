@@ -711,6 +711,44 @@ impl<'s> Reader<'s> {
         Ok(answer)
     }
 
+    /// `Store#entering_class_states(path)`: the class states the sidecar
+    /// recorded for the top level of the file at `path`, spelled as the
+    /// sidecar spells it.
+    pub fn entering(
+        &self,
+        path: &str,
+        factory: &mut Factory,
+    ) -> Res<Vec<(String, crate::type_env::ClassState)>> {
+        let raw = self
+            .store
+            .entering
+            .as_ref()
+            .and_then(|entering| {
+                entering
+                    .pairs()
+                    .iter()
+                    .find(|(key, _)| key.str() == Some(path))
+            })
+            .map(|(_, classes)| classes.clone());
+        let classes = Parser { factory }.persisted_classes(raw.as_ref())?;
+        let mut entering = Vec::new();
+        for (name, ivars) in classes {
+            let mut state = Vec::new();
+            for (ivar, value) in ivars {
+                match value {
+                    Value::Type(ty) => state.push((ivar, ty)),
+                    Value::Unrepresentable => {
+                        return Err(format!(
+                            "{UNSUPPORTED} a closed block in the entering state of {name}"
+                        ))
+                    }
+                }
+            }
+            entering.push((name, state));
+        }
+        Ok(entering)
+    }
+
     /// `Store#loaded`, once `resolve_persisted` read it: the class states the
     /// program's load leaves, each class's ivars sorted by name.
     pub fn loaded(&self, factory: &mut Factory) -> Res<Vec<(String, crate::type_env::ClassState)>> {

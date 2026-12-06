@@ -1,0 +1,19 @@
+class User
+  def name: () -> String
+end
+
+class Current
+  def self.user: () -> User?
+end
+
+module Current::UserPopulated
+  def user: () -> User
+end
+
+class Page
+  @title: String?
+
+  def self.build: () -> Page
+  def title: () -> String?
+  def show: () -> void
+end
