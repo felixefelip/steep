@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use steep_rbs::ast::{
-    Applied, Decl, Ivar, Located, Location, Member, MethodKind, Signature, Site, Spans, TypeName,
-    TypeSpans,
+    Applied, Decl, Ivar, Located, Location, Member, MethodKind, Namespace, Signature, Site, Spans,
+    TypeName, TypeSpans,
 };
 use steep_rbs::definition::Entries;
 use steep_types::{Subst, Symbol, TypeId};
@@ -19,22 +19,10 @@ use steep_types::{Subst, Symbol, TypeId};
 use crate::builder::Builder;
 use crate::subtyping::{Constraints, R};
 
-/// One diagnostic of a signature file.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Problem {
-    pub buffer: Rc<str>,
-    pub location: Location,
-    pub severity: &'static str,
-    pub code: &'static str,
-    pub message: String,
-}
+pub use steep_rbs::loading::Problem;
+use steep_rbs::loading::NOWHERE;
 
 type Check = Result<(), Problem>;
-
-const NOWHERE: Location = Location {
-    start: (0, 0),
-    end: (0, 0),
-};
 
 /// A declaration, with where it and its members are written.
 #[derive(Clone, Copy)]
@@ -149,9 +137,16 @@ impl<'s> Indexer<'s, '_> {
         site: &'s [u32],
         paths: &'s Paths,
         module: Option<&str>,
+        namespace: &Namespace,
     ) {
         let at = At { decl, spans, site };
-        let name = |n: &TypeName| n.render(self.types);
+        let name = |n: &TypeName| n.with_prefix(namespace).render(self.types);
+        let inner_namespace = match decl {
+            Decl::Class { name: n, .. } | Decl::Module { name: n, .. } => {
+                n.with_prefix(namespace).to_namespace()
+            }
+            _ => namespace.clone(),
+        };
         let (kind, key) = match decl {
             Decl::Class { name: n, .. } | Decl::Module { name: n, .. } => {
                 let key = name(n);
@@ -193,7 +188,14 @@ impl<'s> Indexer<'s, '_> {
         for (index, member) in at.members().iter().enumerate() {
             if let Member::Decl(nested) = member {
                 let path = paths.get(site, index);
-                self.decl(nested, spans, path, paths, inner.as_deref().or(module));
+                self.decl(
+                    nested,
+                    spans,
+                    path,
+                    paths,
+                    inner.as_deref().or(module),
+                    &inner_namespace,
+                );
             }
         }
     }
@@ -224,7 +226,14 @@ pub fn validate(
     for (signature, paths) in signatures.iter().zip(&paths) {
         for index in 0..signature.decls.len() {
             let site = paths.get(&[], index);
-            indexer.decl(&signature.decls[index], &signature.spans, site, paths, None);
+            indexer.decl(
+                &signature.decls[index],
+                &signature.spans,
+                site,
+                paths,
+                None,
+                &Namespace::root(),
+            );
         }
         declared_by.push(std::mem::take(&mut indexer.declared));
     }
@@ -291,22 +300,11 @@ fn error(
     code: &'static str,
     message: String,
 ) -> Problem {
-    Problem {
-        buffer: buffer.cloned().unwrap_or_else(|| Rc::from("-")),
-        location,
-        severity: "ERROR",
-        code,
-        message,
-    }
+    Problem::error(buffer, location, code, message)
 }
 
 fn unknown(buffer: Option<&Rc<str>>, location: Location, name: &str) -> Problem {
-    error(
-        buffer,
-        location,
-        "RBS::UnknownTypeName",
-        format!("Cannot find type `{name}`"),
-    )
+    Problem::unknown(buffer, location, name)
 }
 
 fn located_at(located: Option<&Located>, path: &[u32]) -> Location {
@@ -794,7 +792,10 @@ impl<'s> Validator<'s, '_, '_> {
 
         self.namespace(name, primary)?;
         let (instance, extended) = ancestors(&decls, primary);
-        for ancestor in &instance {
+        for ancestor in instance
+            .iter()
+            .filter(|a| matches!(a.source, Source::Include | Source::Prepend))
+        {
             self.ancestor_arity(ancestor)?;
         }
         for ancestor in &instance {

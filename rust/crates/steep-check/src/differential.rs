@@ -35,8 +35,14 @@ pub fn environment_of(paths: &[&str], types: &mut Types) -> (Vec<Signature>, Ent
                 .unwrap_or_else(|e| panic!("{path}: {e}"))
         })
         .collect();
+    environment_from(&signatures, types)
+}
+
+/// The `signatures`, each with its type names resolved, and the entries
+/// they declare.
+pub fn environment_from(signatures: &[Signature], types: &mut Types) -> (Vec<Signature>, Entries) {
     let mut environment = Environment::new();
-    for signature in &signatures {
+    for signature in signatures {
         environment.insert(signature);
     }
     let resolved: Vec<_> = signatures

@@ -1,0 +1,3 @@
+class Checkedbuilder
+  def run: () -> void
+end

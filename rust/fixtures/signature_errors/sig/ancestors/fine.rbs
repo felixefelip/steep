@@ -1,0 +1,3 @@
+class Checkedancestors
+  def run: () -> void
+end
