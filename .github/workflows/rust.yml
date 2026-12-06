@@ -129,8 +129,10 @@ jobs:
     - name: Record every TypeConstruction#synthesize call over the node kinds the port covers while type checking lib/
       working-directory: .
       run: bundle exec ruby rust/scripts/steep_construction.rb . tmp/differential/logic_files.txt tmp/differential/construction.txt
-    - name: Synthesized types, envs and errors match
+    - name: Synthesized types, envs and errors match, each file's top level in the context the port builds
       working-directory: .
+      env:
+        ROOT_CONTEXT: "1"
       run: ./rust/target/release/construction_check tmp/differential/resolved.tsv tmp/differential/construction.txt 1
     - name: Record what LiteralMethodRegistry blocks, for each registry its tests build and for this repository
       working-directory: .
@@ -231,6 +233,21 @@ jobs:
     - name: Construction with the contracts store and the source registries matches
       working-directory: rust/fixtures/contracts
       run: ../../target/release/construction_check ../../../tmp/differential/contracts_resolved.tsv ../../../tmp/differential/contracts_construction.txt 1
+    - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
+      working-directory: rust/fixtures/top_level
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        POSTCONDITIONS: "1"
+        CALLBACKS: "1"
+      run: |
+        find lib -name '*.rb' | sort > ../../../tmp/differential/top_level_files.txt
+        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/top_level_resolved.tsv
+        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/top_level_files.txt ../../../tmp/differential/top_level_construction.txt
+    - name: Each file's top level checked in the context the port builds matches
+      working-directory: rust/fixtures/top_level
+      env:
+        ROOT_CONTEXT: "1"
+      run: ../../target/release/construction_check ../../../tmp/differential/top_level_resolved.tsv ../../../tmp/differential/top_level_construction.txt 1
     - name: Record every TypeConstruction#synthesize call over a project with callbacks sidecars, the store loaded
       working-directory: rust/fixtures/callbacks
       env:

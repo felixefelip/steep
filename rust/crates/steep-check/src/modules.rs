@@ -29,12 +29,14 @@ pub struct Defined {
 /// `AST::Annotation::Collection` of a class, module or `class << self`
 /// body.
 #[derive(Default)]
-struct ModuleAnnots {
-    vars: Vec<(String, TypeId)>,
-    ivars: Vec<(String, TypeId)>,
-    consts: Vec<(String, TypeId)>,
-    methods: Vec<String>,
-    self_type: Option<TypeId>,
+pub(crate) struct ModuleAnnots {
+    pub(crate) vars: Vec<(String, TypeId)>,
+    pub(crate) ivars: Vec<(String, TypeId)>,
+    pub(crate) consts: Vec<(String, TypeId)>,
+    pub(crate) methods: Vec<String>,
+    pub(crate) self_type: Option<TypeId>,
+    /// `self_method_name`.
+    pub(crate) self_method: Option<String>,
     instance_type: Option<TypeId>,
     module_type: Option<TypeId>,
     implements: Option<crate::annotation::ImplementsModule>,
@@ -68,7 +70,7 @@ struct Module {
 }
 
 impl Construction<'_, '_> {
-    fn module_annotations(&mut self, nesting: &[Name], node: &Tree) -> ModuleAnnots {
+    pub(crate) fn module_annotations(&mut self, nesting: &[Name], node: &Tree) -> ModuleAnnots {
         let list: Vec<Annotation> = match self.source.annotations.get(&(node as *const Tree)) {
             Some(list) => list.clone(),
             None => return ModuleAnnots::default(),
@@ -93,8 +95,12 @@ impl Construction<'_, '_> {
                         annots.methods.push(name);
                     }
                 }
-                Annotation::SelfType(ty) | Annotation::SelfMethod { ty, .. } => {
+                Annotation::SelfType(ty) => {
                     annots.self_type = Some(self.absolute_type_in(ty, nesting))
+                }
+                Annotation::SelfMethod { ty, method } => {
+                    annots.self_type = Some(self.absolute_type_in(ty, nesting));
+                    annots.self_method = Some(method);
                 }
                 Annotation::InstanceType(ty) => {
                     annots.instance_type = Some(self.absolute_type_in(ty, nesting))

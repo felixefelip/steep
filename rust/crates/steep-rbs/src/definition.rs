@@ -1142,6 +1142,11 @@ impl Entries {
         self.classes.get(target)
     }
 
+    /// `env.class_decls.key?(name)`: a class or a module, not an alias.
+    pub fn declares_class(&self, name: &str) -> bool {
+        self.classes.contains_key(name)
+    }
+
     /// `Environment#module_name?`: a class, a module, or an alias of one.
     pub fn is_module_name(&self, name: &str) -> bool {
         self.class_entry(name).is_some()

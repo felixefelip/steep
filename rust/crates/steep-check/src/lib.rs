@@ -18,6 +18,7 @@ mod call_arguments;
 mod call_facts;
 pub mod callbacks;
 mod case_when;
+pub mod check;
 mod class_calls;
 mod class_memos;
 mod class_moves;
