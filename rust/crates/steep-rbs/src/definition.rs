@@ -1400,6 +1400,8 @@ pub struct TypeDef {
     defined_in: Name,
     implemented_in: Option<Name>,
     member: Rc<Member>,
+    /// Which of the member's overloads this is.
+    overload: usize,
     overload_annotations: Rc<[Name]>,
 }
 
@@ -1439,6 +1441,17 @@ fn keeps_identity(subst: &Subst, ty: TypeId, types: &Types) -> bool {
 impl TypeDef {
     pub fn ty(&self) -> TypeId {
         self.ty
+    }
+
+    /// The buffer and the position `RBS::MethodType#location` gives this
+    /// type: where the overload's type is written, or the attribute.
+    pub fn type_location(&self) -> Option<(Rc<str>, (u32, u32))> {
+        let locations = match &*self.member {
+            Member::Def { locations, .. } | Member::Attr { locations, .. } => locations,
+            _ => return None,
+        };
+        let start = *locations.starts.get(self.overload)?;
+        Some((locations.buffer.clone()?, start))
     }
 
     /// Which `RBS::MethodType` object Ruby holds for this type: copies and
@@ -1550,6 +1563,7 @@ impl Method {
                     defined_in: d.defined_in.clone(),
                     implemented_in: d.implemented_in.clone(),
                     member: d.member.clone(),
+                    overload: d.overload,
                     overload_annotations: d.overload_annotations.clone(),
                 })
                 .collect(),
@@ -2752,6 +2766,7 @@ impl<'a> Builder<'a> {
                             defined_in: defined_in.clone(),
                             implemented_in: implemented_in.cloned(),
                             member: d.member.clone(),
+                            overload: d.overload,
                             overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect(),
@@ -2788,6 +2803,7 @@ impl<'a> Builder<'a> {
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
                         member: member.clone(),
+                        overload: index,
                         overload_annotations: annotations.clone(),
                     })
                     .collect();
@@ -2826,6 +2842,7 @@ impl<'a> Builder<'a> {
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
                         member: original_member.clone().expect("member"),
+                        overload: 0,
                         overload_annotations: Rc::from([]),
                     }],
                     accessibility: visibility
@@ -2853,6 +2870,7 @@ impl<'a> Builder<'a> {
                             defined_in: d.defined_in.clone(),
                             implemented_in: implemented_in.cloned(),
                             member: d.member.clone(),
+                            overload: d.overload,
                             overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect(),
@@ -2889,6 +2907,7 @@ impl<'a> Builder<'a> {
                         defined_in: defined_in.clone(),
                         implemented_in: implemented_in.cloned(),
                         member: overloading.clone(),
+                        overload: index,
                         overload_annotations: annotations.clone(),
                     },
                 );
@@ -3373,6 +3392,7 @@ impl<'a> Builder<'a> {
                             defined_in: d.defined_in.clone(),
                             implemented_in: d.implemented_in.clone(),
                             member: d.member.clone(),
+                            overload: d.overload,
                             overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect();
@@ -3399,6 +3419,7 @@ impl<'a> Builder<'a> {
                                     defined_in: d.defined_in.clone(),
                                     implemented_in: d.implemented_in.clone(),
                                     member: d.member.clone(),
+                                    overload: d.overload,
                                     overload_annotations: d.overload_annotations.clone(),
                                 })
                                 .collect(),

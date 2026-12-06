@@ -52,6 +52,15 @@ pub(crate) fn definition_keys(
     ordered.into_iter().map(|(key, node)| (node, key)).collect()
 }
 
+/// `Collector.each_definition`: each definition's key and node.
+pub(crate) fn each_definition(
+    tree: &Tree,
+    annotations: &HashMap<Id, Vec<Annotation>>,
+    found: &mut dyn FnMut(String, Id),
+) {
+    walk_defs(tree, &[], annotations, found);
+}
+
 fn walk_defs(
     node: &Tree,
     nesting: &[String],

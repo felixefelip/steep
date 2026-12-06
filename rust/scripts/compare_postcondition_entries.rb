@@ -1,12 +1,15 @@
 # Compares what `steep_postcondition_entries.rb` records with what
 # `steep_check` writes with `POSTCONDITION_ENTRIES`: the same files, in the
-# same order, each with the same entries. The entries of a file are compared
+# same order, each with the same lines. A file's entries (`E`) are compared
 # as a set, since the order `AttrWriterInferrer` adds its own follows each
-# definition's method table.
+# definition's method table; its other lines in order.
 #
 # usage: ruby compare_postcondition_entries.rb <ruby.txt> <rust.txt>
 def blocks(path)
-  File.readlines(path, chomp: true).slice_before { _1.start_with?("S ") }.map { |head, *entries| [head, entries.sort] }
+  File.readlines(path, chomp: true).slice_before { _1.start_with?("S ") }.map do |head, *lines|
+    entries, others = lines.partition { _1.start_with?("E ") }
+    [head, entries.sort + others]
+  end
 end
 
 ruby = blocks(ARGV[0])
@@ -26,6 +29,6 @@ mismatches = 0
   (ruby_entries - rust_entries).each { puts "  < #{_1}" }
   (rust_entries - ruby_entries).each { puts "  > #{_1}" }
 end
-entries = ruby.sum { _2.size }
-puts "files=#{ruby.size} entries=#{entries} mismatches=#{mismatches}"
+counts = ruby.flat_map { _2 }.map { _1[0] }.tally.sort.map { |kind, count| "#{kind}=#{count}" }.join(" ")
+puts "files=#{ruby.size} #{counts} mismatches=#{mismatches}"
 exit(mismatches.zero? ? 0 : 1)

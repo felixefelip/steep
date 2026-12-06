@@ -688,6 +688,7 @@ impl<'a> Builder<'a> {
                 singleton_member: def.member_signature().1,
                 annotations: def.annotations().cloned().collect(),
                 attr_ivar: def.attr_ivar(),
+                location: def.type_location(),
             }]),
         }
     }
