@@ -3535,7 +3535,10 @@ mod tests {
         )
         .unwrap_err();
 
-        assert_eq!(error, "InvalidVarianceAnnotationError T method set 0 in ::Box");
+        assert_eq!(
+            error,
+            "InvalidVarianceAnnotationError T method set 0 in ::Box"
+        );
     }
 
     #[test]
