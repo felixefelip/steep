@@ -343,6 +343,9 @@ pub type Located = Vec<(Vec<u32>, Location)>;
 pub struct TypeLocations {
     pub buffer: Option<Rc<str>>,
     pub types: Vec<Located>,
+    /// Where each overload's method type starts, or the attribute: the
+    /// `location` of the `RBS::MethodType` each defines.
+    pub starts: Vec<(u32, u32)>,
 }
 
 impl TypeLocations {
@@ -649,10 +652,11 @@ impl Reader<'_, '_> {
         Ok((result?, located))
     }
 
-    fn type_locations(&self, types: Vec<Located>) -> Rc<TypeLocations> {
+    fn type_locations(&self, types: Vec<Located>, starts: Vec<(u32, u32)>) -> Rc<TypeLocations> {
         Rc::new(TypeLocations {
             buffer: self.buffer.clone(),
             types,
+            starts,
         })
     }
 
@@ -1169,12 +1173,15 @@ impl Reader<'_, '_> {
                 let mut overload_annotations = Vec::new();
                 let mut located = Vec::new();
                 let mut spans = Vec::new();
+                let mut starts = Vec::new();
                 for overload in method.overloads().iter() {
                     let Node::MethodDefinitionOverload(overload) = overload else {
                         return Err("unexpected overload".to_string());
                     };
+                    let method_type = overload.method_type();
+                    starts.push(self.location(method_type.location()).start);
                     let ((ty, locations), spanned) =
-                        self.spanned(|reader| reader.located(&overload.method_type()))?;
+                        self.spanned(|reader| reader.located(&method_type))?;
                     overloads.push(ty);
                     located.push(locations);
                     spans.push(spanned);
@@ -1202,10 +1209,11 @@ impl Reader<'_, '_> {
                     overloads,
                     annotations: annotations(&method.annotations()),
                     overload_annotations,
-                    locations: self.type_locations(located),
+                    locations: self.type_locations(located, starts),
                 }
             }
             Node::AttrReader(a) => {
+                let start = self.location(a.location()).start;
                 let ((ty, located), spanned) = self.spanned(|reader| reader.located(&a.type_()))?;
                 self.site(
                     a.location(),
@@ -1221,10 +1229,11 @@ impl Reader<'_, '_> {
                     visibility: attr_visibility(a.visibility()),
                     ty,
                     annotations: annotations(&a.annotations()),
-                    locations: self.type_locations(vec![located]),
+                    locations: self.type_locations(vec![located], vec![start]),
                 }
             }
             Node::AttrWriter(a) => {
+                let start = self.location(a.location()).start;
                 let ((ty, located), spanned) = self.spanned(|reader| reader.located(&a.type_()))?;
                 self.site(
                     a.location(),
@@ -1240,10 +1249,11 @@ impl Reader<'_, '_> {
                     visibility: attr_visibility(a.visibility()),
                     ty,
                     annotations: annotations(&a.annotations()),
-                    locations: self.type_locations(vec![located]),
+                    locations: self.type_locations(vec![located], vec![start]),
                 }
             }
             Node::AttrAccessor(a) => {
+                let start = self.location(a.location()).start;
                 let ((ty, located), spanned) = self.spanned(|reader| reader.located(&a.type_()))?;
                 self.site(
                     a.location(),
@@ -1259,7 +1269,7 @@ impl Reader<'_, '_> {
                     visibility: attr_visibility(a.visibility()),
                     ty,
                     annotations: annotations(&a.annotations()),
-                    locations: self.type_locations(vec![located]),
+                    locations: self.type_locations(vec![located], vec![start]),
                 }
             }
             Node::Alias(alias) => {

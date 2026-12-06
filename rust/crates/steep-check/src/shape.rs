@@ -35,6 +35,8 @@ pub struct MethodDef {
     pub annotations: Rc<[Name]>,
     /// `TypeDef::attr_ivar`.
     pub attr_ivar: Option<Option<Name>>,
+    /// `defn.type.location`'s buffer and position.
+    pub location: Option<(Name, (u32, u32))>,
 }
 
 impl PartialEq for MethodDef {
@@ -53,8 +55,18 @@ pub struct Overload {
 }
 
 impl Overload {
-    /// `MethodOverload.new(type, defs)`: defs without repeats.
-    pub fn new(method_type: TypeId, defs: Vec<MethodDef>) -> Overload {
+    /// `MethodOverload.new(type, defs)`: defs in the order their types are
+    /// written, without repeats.
+    pub fn new(method_type: TypeId, mut defs: Vec<MethodDef>) -> Overload {
+        if defs.len() > 1 {
+            defs.sort_by(|a, b| {
+                let key = |def: &MethodDef| match &def.location {
+                    Some((buffer, start)) => (buffer.to_string(), Some(*start)),
+                    None => (String::new(), None),
+                };
+                key(a).cmp(&key(b))
+            });
+        }
         let mut unique: Vec<MethodDef> = Vec::new();
         for def in defs {
             if !unique
