@@ -271,6 +271,22 @@ jobs:
       run: |
         ../../target/release/steep_check ../../../tmp/differential/signature_errors_manifest.txt ../../../tmp/differential/signature_errors.tsv
         ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/signature_errors.yml ../../../tmp/differential/signature_errors.tsv
+    - name: Record what Postconditions::Inferrer proposes for each file the postconditions Runner checks, and write what steep_check reads of each project
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls; do
+          (cd rust/fixtures/$fixture &&
+            bundle exec ruby -I ../../../lib ../../scripts/steep_postcondition_entries.rb . ../../../tmp/differential/${fixture}_entries.txt &&
+            bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_entries_manifest.txt)
+        done
+    - name: steep_check proposes the postcondition entries the Inferrer does
+      run: |
+        for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls; do
+          (cd rust/fixtures/$fixture &&
+            POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt ../../target/release/steep_check ../../../tmp/differential/${fixture}_entries_manifest.txt /dev/null &&
+            ruby ../../scripts/compare_postcondition_entries.rb ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_entries_rust.txt)
+        done
     - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
       working-directory: rust/fixtures/top_level
       env:
