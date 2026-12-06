@@ -118,6 +118,7 @@ impl Environment {
             resolve_type_names: signature.resolve_type_names,
             uses: signature.uses.clone(),
             decls,
+            spans: signature.spans.clone(),
         })
     }
 }

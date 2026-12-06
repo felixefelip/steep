@@ -37,6 +37,7 @@ use steep_check::source::{self, Lines};
 use steep_check::specializations::Reader as SpecializationsReader;
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::Builder;
+use steep_rbs::validation;
 use steep_ruby::RubyFolder;
 use steep_syntax::Tree;
 use steep_types::Types;
@@ -47,6 +48,8 @@ struct Target {
     underscore_casts: bool,
     implicitly_returns_nil: bool,
     signatures: Vec<String>,
+    /// The signatures the target validates.
+    own: Vec<String>,
     sources: Vec<String>,
     /// `code_diagnostics_config`: `None` where a diagnostic is not reported.
     severities: HashMap<String, Option<String>>,
@@ -92,6 +95,7 @@ fn read_manifest(text: &str) -> Manifest {
                 });
             }
             "TS" => target.expect("a target").signatures.push(rest.to_string()),
+            "TG" => target.expect("a target").own.push(rest.to_string()),
             "TC" => target.expect("a target").sources.push(rest.to_string()),
             "TD" => {
                 let (code, severity) = rest.split_once(' ').expect("a severity");
@@ -230,10 +234,37 @@ fn main() {
 
     let mut reported: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
     let mut failures = 0;
-    for target in manifest.targets.iter().filter(|t| !t.sources.is_empty()) {
+    for target in manifest
+        .targets
+        .iter()
+        .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
+    {
         let mut types = Types::new();
         let signatures: Vec<&str> = target.signatures.iter().map(String::as_str).collect();
-        let entries = differential::entries_of(&signatures, &mut types);
+        let (resolved, entries) = differential::environment_of(&signatures, &mut types);
+        let own: Vec<usize> = target
+            .own
+            .iter()
+            .filter_map(|path| target.signatures.iter().position(|s| s == path))
+            .collect();
+        let resolved: Vec<_> = resolved.iter().collect();
+        let problems = validation::validate(&resolved, &own, &entries, &types);
+        for (&index, problems) in own.iter().zip(problems) {
+            let path = &target.signatures[index];
+            let relative = Path::new(path)
+                .strip_prefix(&project_dir)
+                .map_or_else(|_| path.clone(), |p| p.to_string_lossy().into_owned());
+            let list = reported.entry(relative).or_default();
+            for problem in problems {
+                list.push(Reported {
+                    start: (problem.location.start.0 - 1, problem.location.start.1),
+                    end: (problem.location.end.0 - 1, problem.location.end.1),
+                    severity: "ERROR".to_string(),
+                    code: problem.code.to_string(),
+                    message: problem.message,
+                });
+            }
+        }
         let resolver =
             RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
         let mut builder = InterfaceBuilder::new(
