@@ -400,6 +400,29 @@ impl Typing {
             .push((key.to_string(), ty));
     }
 
+    /// `contract_call_sites`, `precondition_obligations` and
+    /// `contract_receiver_types`, outermost layer first.
+    #[allow(clippy::type_complexity)]
+    pub fn contract_records(
+        &self,
+    ) -> (
+        Vec<(String, bool)>,
+        Vec<(String, crate::contracts::Expr)>,
+        Vec<(String, String)>,
+    ) {
+        let mut records = (Vec::new(), Vec::new(), Vec::new());
+        for layer in &self.layers {
+            records.0.extend(layer.contract_call_sites.iter().cloned());
+            records
+                .1
+                .extend(layer.precondition_obligations.iter().cloned());
+            records
+                .2
+                .extend(layer.contract_receiver_types.iter().cloned());
+        }
+        records
+    }
+
     /// Every contract observation, outermost layer first, as the
     /// construction oracle writes them.
     pub fn contract_observations(&self) -> Vec<String> {

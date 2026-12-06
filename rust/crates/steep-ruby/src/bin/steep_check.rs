@@ -9,6 +9,11 @@
 //! `<path> <start line> <start character> <end line> <end character>
 //! <SEVERITY> <code> <message>`, tab separated, lines 1-based, the message
 //! with `\` and newlines escaped.
+//!
+//! With `POSTCONDITION_ENTRIES=<path>`, also writes there what the
+//! postconditions Runner reads of each file; with
+//! `POSTCONDITIONS_SIDECAR=<path>` and `CONTRACTS_SIDECAR=<path>`, the
+//! sidecars its Runner and `Contracts::Runner` write.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -24,6 +29,8 @@ use steep_check::check::UNKNOWN_SELF_TYPE;
 use steep_check::construction::{Construction, FileSource, Note, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::constructor_bindings::uses::ElementNames;
+use steep_check::contracts;
+use steep_check::contracts_runner;
 use steep_check::diagnostics;
 use steep_check::differential;
 use steep_check::factory::Factory;
@@ -192,6 +199,289 @@ fn report(list: &mut Vec<Reported>, target: &Target, code: &[u8], diagnostic: Lo
     });
 }
 
+/// What `main` shares with each check of a target.
+struct Env<'e> {
+    manifest: &'e Manifest,
+    project_dir: &'e Path,
+    cwd: &'e str,
+    postconditions: &'e steep_check::postconditions::Store,
+    specializations: &'e steep_check::specializations::Store,
+    callbacks: &'e steep_check::callbacks::Store,
+    module_self_types: &'e ModuleSelfTypes,
+    bindings: &'e RefCell<ConstructorBindingRegistry>,
+    registries: &'e Registries,
+    registry: &'e LiteralMethodRegistry,
+    folder: &'e RefCell<RubyFolder>,
+    /// Parse under the absolute path, as the Runners do.
+    absolute_paths: bool,
+    /// `record_branch_envs`, for the postconditions Runner.
+    record_branch_envs: bool,
+    /// Only the `.rb` sources, as `Contracts::TargetContext` reads.
+    rb_only: bool,
+    started: Instant,
+    loaded: f64,
+}
+
+/// A file checked from its top level.
+struct Visit<'v, 'a> {
+    path: &'v str,
+    code: &'v [u8],
+    parsed: &'v source::Source,
+    builder: &'v mut InterfaceBuilder<'a>,
+    typing: &'v Typing,
+    tree: &'v Tree,
+    file: &'v FileSource<'v>,
+    error: Option<String>,
+}
+
+enum Event<'v, 'a> {
+    /// The target's signature problems.
+    Problems(Vec<Problem>),
+    Unparsed {
+        path: &'v str,
+        code: &'v [u8],
+        diagnostic: Option<Located<String>>,
+    },
+    Checked(Visit<'v, 'a>),
+}
+
+/// Loads `target`'s signatures and checks each of its sources against
+/// `contracts`, handing each outcome to `visit`.
+fn check_target(
+    env: &Env,
+    target: &Target,
+    contracts: &contracts::Store,
+    visit: &mut dyn FnMut(Event),
+) {
+    let Env {
+        manifest,
+        project_dir,
+        cwd,
+        postconditions,
+        specializations,
+        callbacks,
+        module_self_types,
+        bindings,
+        registries,
+        registry,
+        folder,
+        absolute_paths,
+        record_branch_envs,
+        rb_only,
+        started,
+        loaded,
+    } = *env;
+    let mut types = Types::new();
+    let relative = |path: &str| {
+        Path::new(path)
+            .strip_prefix(project_dir)
+            .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
+    };
+    let texts: Vec<String> = target
+        .signatures
+        .iter()
+        .map(|path| fs::read_to_string(path).expect("signature"))
+        .collect();
+    let syntax: Vec<Problem> = target
+        .signatures
+        .iter()
+        .zip(&texts)
+        .filter(|(path, _)| target.project.contains(*path))
+        .filter_map(|(path, text)| {
+            let (location, message) = loading::syntax_error(text, &relative(path))?;
+            let buffer: Rc<str> = Rc::from(path.as_str());
+            Some(Problem::error(
+                Some(&buffer),
+                location,
+                "RBS::SyntaxError",
+                message,
+            ))
+        })
+        .collect();
+    if !syntax.is_empty() {
+        visit(Event::Problems(syntax));
+        return;
+    }
+    let parsed: Vec<Signature> = target
+        .signatures
+        .iter()
+        .zip(&texts)
+        .map(|(path, text)| {
+            ast::read_buffer(text, Some(path), &mut types).unwrap_or_else(|e| panic!("{path}: {e}"))
+        })
+        .collect();
+    let flagged: Vec<(&Signature, bool)> = parsed
+        .iter()
+        .zip(&target.signatures)
+        .map(|(signature, path)| (signature, target.project.contains(path)))
+        .collect();
+    let environment_errors = loading::environment_errors(&flagged, &mut types);
+    if !environment_errors.is_empty() {
+        visit(Event::Problems(environment_errors));
+        return;
+    }
+    let (resolved, entries) = differential::environment_from(&parsed, &mut types);
+    let ancestor_errors = {
+        let resolved: Vec<&Signature> = resolved.iter().collect();
+        loading::ancestor_errors(&resolved, &entries, &types)
+    };
+    if !ancestor_errors.is_empty() {
+        visit(Event::Problems(ancestor_errors));
+        return;
+    }
+    let resolver =
+        RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
+    let mut builder = InterfaceBuilder::new(
+        Factory::new(Builder::new(&entries, &mut types)),
+        target.implicitly_returns_nil,
+    );
+    let own: Vec<usize> = target
+        .own
+        .iter()
+        .filter_map(|path| target.signatures.iter().position(|s| s == path))
+        .collect();
+    let resolved: Vec<_> = resolved.iter().collect();
+    let problems = builder
+        .with_fresh_caches(|builder| signature_validation::validate(&resolved, &own, builder));
+    visit(Event::Problems(problems.into_iter().flatten().collect()));
+    let descendants = DescendantIndex::new(&builder.factory);
+    let reader = SpecializationsReader::new(specializations);
+    eprintln!(
+        "target {}: environment in {:.2}s",
+        target.name,
+        started.elapsed().as_secs_f64() - loaded
+    );
+
+    for path in target
+        .sources
+        .iter()
+        .filter(|p| !rb_only || p.ends_with(".rb"))
+    {
+        let mut code = match manifest.erb.get(path) {
+            Some(ruby) => ruby.clone(),
+            None => fs::read(path).expect("source"),
+        };
+        if let Some(class) = module_self_types::erb_class(path).filter(|_| manifest.erb_convention)
+        {
+            code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
+        }
+        let entry = path
+            .ends_with(".rb")
+            .then(|| module_self_types.entry_for(path, cwd))
+            .flatten();
+        if let Some(entry) = entry {
+            code = module_self_types::inject(&code, path, entry);
+        }
+        // The postconditions Runner parses each file under its absolute path.
+        let parsed_path = if absolute_paths {
+            project_dir.join(path).to_string_lossy().into_owned()
+        } else {
+            path.clone()
+        };
+        let parsed =
+            source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
+                if let Some(entry) = entry {
+                    source::attach_scope_annotations(
+                        &mut parsed,
+                        &code,
+                        entry,
+                        &mut builder.factory,
+                    )?;
+                }
+                Ok(parsed)
+            });
+        let parsed = match parsed {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                let diagnostic = match error {
+                    source::ParseError::Annotation { message, range } => Some(Located {
+                        class: "Ruby::AnnotationSyntaxError",
+                        range: (range.begin, range.end),
+                        item: format!("Type annotation has a syntax error: {message}"),
+                    }),
+                    source::ParseError::Syntax(_) => {
+                        steep_syntax::syntax_error(&code, path).map(|(message, range)| Located {
+                            class: "Ruby::SyntaxError",
+                            range: (range.begin, range.end),
+                            item: format!("SyntaxError: {message}"),
+                        })
+                    }
+                };
+                visit(Event::Unparsed {
+                    path,
+                    code: &code,
+                    diagnostic,
+                });
+                continue;
+            }
+        };
+        let Some(tree) = parsed.node.as_ref() else {
+            continue;
+        };
+        let mut nodes = Vec::new();
+        preorder(tree, &mut nodes);
+        let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
+            .mapping
+            .iter()
+            .filter_map(|(index, located)| {
+                let list = located.iter().map(|l| l.annotation.clone()).collect();
+                index.map(|i| (nodes[i] as *const Tree, list))
+            })
+            .collect();
+        let mut file = FileSource::new(tree, annotations, &code);
+        file.path = project_dir.join(path).to_string_lossy().into_owned();
+        file.module_self_types = entry.cloned();
+
+        let mut typing = Typing::default();
+        typing.record_branch_envs = record_branch_envs;
+        let typing = RefCell::new(typing);
+        builder.reset_check_cache();
+        builder.push_bounds(0, Vec::new());
+        let mut construction = Construction {
+            builder: &mut builder,
+            resolver: &resolver,
+            folder,
+            registry,
+            bindings,
+            descendants: &descendants,
+            postconditions,
+            specializations: &reader,
+            contracts,
+            registries,
+            callbacks,
+            source: &file,
+            typing: &typing,
+            underscore_casts: target.underscore_casts,
+        };
+        let checked = construction
+                .file_context(tree, path)
+                .and_then(|(context, unknown)| {
+                    if let Some(name) = unknown {
+                        let header = format!("Cannot find the declaration of the annotated self type: `{name}` (checking with `untyped` self)");
+                        let note = Note {
+                            header: Some(header),
+                            ..Note::default()
+                        };
+                        typing
+                            .borrow_mut()
+                            .add_noted_error(UNKNOWN_SELF_TYPE, tree, note);
+                    }
+                    construction.synthesize(&context, tree, None, false)
+                });
+        visit(Event::Checked(Visit {
+            path,
+            code: &code,
+            parsed: &parsed,
+            builder: &mut builder,
+            typing: &typing.borrow(),
+            tree,
+            file: &file,
+            error: checked.err().map(|e| e.to_string()),
+        }));
+        builder.pop_bounds(0);
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let manifest = read_manifest(&fs::read_to_string(&args[1]).expect("the manifest"));
@@ -249,306 +539,206 @@ fn main() {
         .ok()
         .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
     let sidecar_out = std::env::var("POSTCONDITIONS_SIDECAR").ok();
+    let contracts_out = std::env::var("CONTRACTS_SIDECAR").ok();
     let runner_mode = entries_out.is_some() || sidecar_out.is_some();
     let mut runner = postconditions_runner::Runner::default();
+    let env = Env {
+        manifest: &manifest,
+        project_dir: &project_dir,
+        cwd: &cwd,
+        postconditions: &postconditions,
+        specializations: &specializations,
+        callbacks: &callbacks,
+        module_self_types: &module_self_types,
+        bindings: &bindings,
+        registries: &registries,
+        registry: &registry,
+        folder: &folder,
+        absolute_paths: runner_mode,
+        record_branch_envs: runner_mode,
+        rb_only: false,
+        started,
+        loaded,
+    };
+    let contracts_env = Env {
+        absolute_paths: true,
+        record_branch_envs: false,
+        rb_only: true,
+        ..env
+    };
     let mut failures = 0;
+    let mut contracts_inferred: Vec<contracts_runner::Contract> = Vec::new();
     for target in manifest
         .targets
         .iter()
         .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
     {
-        let mut types = Types::new();
+        let own_paths: HashSet<&str> = target.own.iter().map(String::as_str).collect();
         let relative = |path: &str| {
             Path::new(path)
                 .strip_prefix(&project_dir)
                 .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
         };
-        let own_paths: HashSet<&str> = target.own.iter().map(String::as_str).collect();
-        let report_problems = |reported: &mut BTreeMap<String, Vec<Reported>>,
-                               problems: Vec<Problem>| {
-            for problem in problems {
-                if !own_paths.contains(&*problem.buffer) {
-                    continue;
-                }
-                reported
-                    .entry(relative(&problem.buffer))
-                    .or_default()
-                    .push(Reported {
-                        start: (problem.location.start.0 - 1, problem.location.start.1),
-                        end: (problem.location.end.0 - 1, problem.location.end.1),
-                        severity: problem.severity.to_string(),
-                        code: problem.code.to_string(),
-                        message: problem.message,
-                    });
-            }
-        };
-        let texts: Vec<String> = target
-            .signatures
-            .iter()
-            .map(|path| fs::read_to_string(path).expect("signature"))
-            .collect();
-        let syntax: Vec<Problem> = target
-            .signatures
-            .iter()
-            .zip(&texts)
-            .filter(|(path, _)| target.project.contains(*path))
-            .filter_map(|(path, text)| {
-                let (location, message) = loading::syntax_error(text, &relative(path))?;
-                let buffer: Rc<str> = Rc::from(path.as_str());
-                Some(Problem::error(
-                    Some(&buffer),
-                    location,
-                    "RBS::SyntaxError",
-                    message,
-                ))
-            })
-            .collect();
-        if !syntax.is_empty() {
-            report_problems(&mut reported, syntax);
-            continue;
-        }
-        let parsed: Vec<Signature> = target
-            .signatures
-            .iter()
-            .zip(&texts)
-            .map(|(path, text)| {
-                ast::read_buffer(text, Some(path), &mut types)
-                    .unwrap_or_else(|e| panic!("{path}: {e}"))
-            })
-            .collect();
-        let flagged: Vec<(&Signature, bool)> = parsed
-            .iter()
-            .zip(&target.signatures)
-            .map(|(signature, path)| (signature, target.project.contains(path)))
-            .collect();
-        let environment_errors = loading::environment_errors(&flagged, &mut types);
-        if !environment_errors.is_empty() {
-            report_problems(&mut reported, environment_errors);
-            continue;
-        }
-        let (resolved, entries) = differential::environment_from(&parsed, &mut types);
-        let ancestor_errors = {
-            let resolved: Vec<&Signature> = resolved.iter().collect();
-            loading::ancestor_errors(&resolved, &entries, &types)
-        };
-        if !ancestor_errors.is_empty() {
-            report_problems(&mut reported, ancestor_errors);
-            continue;
-        }
-        let resolver =
-            RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
-        let mut builder = InterfaceBuilder::new(
-            Factory::new(Builder::new(&entries, &mut types)),
-            target.implicitly_returns_nil,
-        );
-        let own: Vec<usize> = target
-            .own
-            .iter()
-            .filter_map(|path| target.signatures.iter().position(|s| s == path))
-            .collect();
-        let resolved: Vec<_> = resolved.iter().collect();
-        let problems = builder
-            .with_fresh_caches(|builder| signature_validation::validate(&resolved, &own, builder));
-        report_problems(&mut reported, problems.into_iter().flatten().collect());
-        let descendants = DescendantIndex::new(&builder.factory);
-        let reader = SpecializationsReader::new(&specializations);
-        eprintln!(
-            "target {}: environment in {:.2}s",
-            target.name,
-            started.elapsed().as_secs_f64() - loaded
-        );
-
-        for path in &target.sources {
-            let mut code = match manifest.erb.get(path) {
-                Some(ruby) => ruby.clone(),
-                None => fs::read(path).expect("source"),
-            };
-            if let Some(class) =
-                module_self_types::erb_class(path).filter(|_| manifest.erb_convention)
-            {
-                code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
-            }
-            let entry = path
-                .ends_with(".rb")
-                .then(|| module_self_types.entry_for(path, &cwd))
-                .flatten();
-            if let Some(entry) = entry {
-                code = module_self_types::inject(&code, path, entry);
-            }
-            // The postconditions Runner parses each file under its absolute path.
-            let parsed_path = if runner_mode {
-                project_dir.join(path).to_string_lossy().into_owned()
-            } else {
-                path.clone()
-            };
-            let parsed =
-                source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
-                    if let Some(entry) = entry {
-                        source::attach_scope_annotations(
-                            &mut parsed,
-                            &code,
-                            entry,
-                            &mut builder.factory,
-                        )?;
+        let empty = contracts::Store::default();
+        let inferring = contracts_out.is_some();
+        check_target(&env, target, &contracts, &mut |event| match event {
+            Event::Problems(problems) => {
+                for problem in problems {
+                    if !own_paths.contains(&*problem.buffer) {
+                        continue;
                     }
-                    Ok(parsed)
-                });
-            let parsed = match parsed {
-                Ok(parsed) => parsed,
-                Err(error) => {
-                    let diagnostic = match error {
-                        source::ParseError::Annotation { message, range } => Some(Located {
-                            class: "Ruby::AnnotationSyntaxError",
-                            range: (range.begin, range.end),
-                            item: format!("Type annotation has a syntax error: {message}"),
-                        }),
-                        source::ParseError::Syntax(_) => steep_syntax::syntax_error(&code, path)
-                            .map(|(message, range)| Located {
-                                class: "Ruby::SyntaxError",
-                                range: (range.begin, range.end),
-                                item: format!("SyntaxError: {message}"),
-                            }),
-                    };
-                    match diagnostic {
-                        Some(diagnostic) => {
-                            let list = reported.entry(path.clone()).or_default();
-                            report(list, target, &code, diagnostic);
+                    reported
+                        .entry(relative(&problem.buffer))
+                        .or_default()
+                        .push(Reported {
+                            start: (problem.location.start.0 - 1, problem.location.start.1),
+                            end: (problem.location.end.0 - 1, problem.location.end.1),
+                            severity: problem.severity.to_string(),
+                            code: problem.code.to_string(),
+                            message: problem.message,
+                        });
+                }
+            }
+            Event::Unparsed {
+                path,
+                code,
+                diagnostic,
+            } => match diagnostic {
+                Some(diagnostic) => {
+                    let list = reported.entry(path.to_string()).or_default();
+                    report(list, target, code, diagnostic);
+                }
+                None => {
+                    eprintln!("{path}: unparsed");
+                    failures += 1;
+                }
+            },
+            Event::Checked(visit) => {
+                let Visit {
+                    path,
+                    code,
+                    parsed,
+                    builder,
+                    typing,
+                    tree,
+                    file,
+                    error,
+                } = visit;
+                if let Some(out) = entries_out.as_mut() {
+                    writeln!(out, "S {path}").expect("the entries out");
+                }
+                if runner_mode && error.is_none() {
+                    let mut inferrer = postcondition_inference::Inferrer::new(
+                        builder,
+                        typing,
+                        tree,
+                        target.underscore_casts,
+                    );
+                    let entries = inferrer.infer(tree);
+                    let flows = method_entry_inference::Reader {
+                        typing,
+                        steep: &builder.factory.steep,
+                        annotations: &file.annotations,
+                    }
+                    .read(tree);
+                    if let Some(out) = entries_out.as_mut() {
+                        let (before, after) = method_entry_inference::canon(&flows);
+                        for line in &before {
+                            writeln!(out, "{line}").expect("the entries out");
                         }
+                        for entry in &entries {
+                            let line =
+                                postcondition_inference::canon(&builder.factory.steep, entry);
+                            writeln!(out, "{line}").expect("the entries out");
+                        }
+                        for line in &after {
+                            writeln!(out, "{line}").expect("the entries out");
+                        }
+                    }
+                    let entries = entries
+                        .iter()
+                        .map(|e| {
+                            postconditions_runner::Entry::from_inferred(&builder.factory.steep, e)
+                        })
+                        .collect();
+                    runner.add_file(entries, flows);
+                }
+                if let Some(error) = error {
+                    eprintln!("{path}: {error}");
+                    failures += 1;
+                    return;
+                }
+                let errors = typing.diagnostics();
+                let mut located = Vec::new();
+                for error in &errors {
+                    // SAFETY: every error node is a node of the tree being
+                    // checked or one the typing keeps.
+                    let node = error.node.map(|n| unsafe { &*n });
+                    let note = error.note.as_deref();
+                    match diagnostics::location(error.class, node, note) {
+                        Some(range) => located.push(Located {
+                            class: error.class,
+                            range,
+                            item: diagnostics::message(error.class, node, note),
+                        }),
                         None => {
-                            eprintln!("{path}: unparsed");
+                            eprintln!("{path}: {} has no location", error.class);
                             failures += 1;
                         }
                     }
-                    continue;
                 }
-            };
-            if let Some(out) = entries_out.as_mut() {
-                writeln!(out, "S {path}").expect("the entries out");
-            }
-            let Some(tree) = parsed.node.as_ref() else {
-                continue;
-            };
-            let mut nodes = Vec::new();
-            preorder(tree, &mut nodes);
-            let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
-                .mapping
-                .iter()
-                .filter_map(|(index, located)| {
-                    let list = located.iter().map(|l| l.annotation.clone()).collect();
-                    index.map(|i| (nodes[i] as *const Tree, list))
-                })
-                .collect();
-            let mut file = FileSource::new(tree, annotations, &code);
-            file.path = project_dir.join(path).to_string_lossy().into_owned();
-            file.module_self_types = entry.cloned();
-
-            let mut typing = Typing::default();
-            typing.record_branch_envs = runner_mode;
-            let typing = RefCell::new(typing);
-            builder.reset_check_cache();
-            builder.push_bounds(0, Vec::new());
-            let mut construction = Construction {
-                builder: &mut builder,
-                resolver: &resolver,
-                folder: &folder,
-                registry: &registry,
-                bindings: &bindings,
-                descendants: &descendants,
-                postconditions: &postconditions,
-                specializations: &reader,
-                contracts: &contracts,
-                registries: &registries,
-                callbacks: &callbacks,
-                source: &file,
-                typing: &typing,
-                underscore_casts: target.underscore_casts,
-            };
-            let checked = construction
-                .file_context(tree, path)
-                .and_then(|(context, unknown)| {
-                    if let Some(name) = unknown {
-                        let header = format!("Cannot find the declaration of the annotated self type: `{name}` (checking with `untyped` self)");
-                        let note = Note {
-                            header: Some(header),
-                            ..Note::default()
-                        };
-                        typing
-                            .borrow_mut()
-                            .add_noted_error(UNKNOWN_SELF_TYPE, tree, note);
-                    }
-                    construction.synthesize(&context, tree, None, false)
+                let lines = Lines::new(code);
+                let (kept, made) =
+                    IgnoreRanges::new(&parsed.ignores, &lines).filter(code, &lines, located);
+                let made = made.into_iter().map(|d| Located {
+                    class: d.class,
+                    range: d.range,
+                    item: diagnostics::message(d.class, None, None),
                 });
-            if let (true, Ok(_)) = (runner_mode, &checked) {
-                let typing = typing.borrow();
-                let mut inferrer = postcondition_inference::Inferrer::new(
-                    &mut builder,
-                    &typing,
-                    tree,
-                    target.underscore_casts,
-                );
-                let entries = inferrer.infer(tree);
-                let flows = method_entry_inference::Reader {
-                    typing: &typing,
-                    steep: &builder.factory.steep,
-                    annotations: &file.annotations,
-                }
-                .read(tree);
-                if let Some(out) = entries_out.as_mut() {
-                    let (before, after) = method_entry_inference::canon(&flows);
-                    for line in &before {
-                        writeln!(out, "{line}").expect("the entries out");
-                    }
-                    for entry in &entries {
-                        let line = postcondition_inference::canon(&builder.factory.steep, entry);
-                        writeln!(out, "{line}").expect("the entries out");
-                    }
-                    for line in &after {
-                        writeln!(out, "{line}").expect("the entries out");
-                    }
-                }
-                let entries = entries
-                    .iter()
-                    .map(|e| postconditions_runner::Entry::from_inferred(&builder.factory.steep, e))
-                    .collect();
-                runner.add_file(entries, flows);
-            }
-            builder.pop_bounds(0);
-            if let Err(error) = checked {
-                eprintln!("{path}: {error}");
-                failures += 1;
-                continue;
-            }
-
-            let errors = typing.borrow().diagnostics();
-            let mut located = Vec::new();
-            for error in &errors {
-                // SAFETY: every error node is a node of the tree being
-                // checked or one the typing keeps.
-                let node = error.node.map(|n| unsafe { &*n });
-                let note = error.note.as_deref();
-                match diagnostics::location(error.class, node, note) {
-                    Some(range) => located.push(Located {
-                        class: error.class,
-                        range,
-                        item: diagnostics::message(error.class, node, note),
-                    }),
-                    None => {
-                        eprintln!("{path}: {} has no location", error.class);
-                        failures += 1;
-                    }
+                let list = reported.entry(path.to_string()).or_default();
+                for diagnostic in kept.into_iter().chain(made) {
+                    report(list, target, code, diagnostic);
                 }
             }
-            let lines = Lines::new(&code);
-            let (kept, made) =
-                IgnoreRanges::new(&parsed.ignores, &lines).filter(&code, &lines, located);
-            let made = made.into_iter().map(|d| Located {
-                class: d.class,
-                range: d.range,
-                item: diagnostics::message(d.class, None, None),
+        });
+        if inferring {
+            check_target(&contracts_env, target, &empty, &mut |event| {
+                if let Event::Checked(visit) = event {
+                    if visit.error.is_none() {
+                        contracts_inferred.extend(contracts_runner::infer(
+                            visit.tree,
+                            visit.typing,
+                            &registries.return_aliases,
+                        ));
+                    }
+                }
             });
-            let list = reported.entry(path.clone()).or_default();
-            for diagnostic in kept.into_iter().chain(made) {
-                report(list, target, &code, diagnostic);
+        }
+    }
+    if let Some(path) = contracts_out {
+        let analyzable: Vec<&Target> = manifest
+            .targets
+            .iter()
+            .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
+            .collect();
+        let merged = contracts_runner::merge(contracts_inferred);
+        let contracts = contracts_runner::close_and_enforce(merged, |store| {
+            let mut observations = contracts_runner::Observations::default();
+            for target in &analyzable {
+                check_target(&contracts_env, target, store, &mut |event| {
+                    if let Event::Checked(visit) = event {
+                        if visit.error.is_none() {
+                            observations.add(visit.typing);
+                        }
+                    }
+                });
+            }
+            observations
+        });
+        match contracts_runner::dump(&contracts) {
+            Some(yaml) => fs::write(&path, yaml).expect("the contracts sidecar"),
+            None => {
+                let _ = fs::remove_file(&path);
             }
         }
     }

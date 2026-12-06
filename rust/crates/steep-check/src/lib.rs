@@ -31,6 +31,7 @@ pub mod construction;
 pub mod constructor_bindings;
 pub mod contents;
 pub mod contracts;
+pub mod contracts_runner;
 pub mod control;
 mod correlated;
 pub mod defs;
