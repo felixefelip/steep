@@ -15,6 +15,7 @@ class Post
   def user=: (User?) -> User?
   def greet: () -> String
   def assignments: () -> Proxy
+  def author_name: () -> String
 end
 
 class Post::Validated
@@ -29,6 +30,8 @@ class Proxy
   def initialize: (Post owner) -> void
   def owner: () -> Post
   def probe: () -> String
+  def owner_greeting: () -> String
+  def show: () -> String
 end
 
 class Card
@@ -75,4 +78,6 @@ class Client
   def unchecked: (Post) -> void
   def written: (Post, User) -> void
   def notify: () -> String
+  def author: (Post) -> String?
+  def probe_assignments: (Post) -> String?
 end

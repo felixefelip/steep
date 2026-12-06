@@ -136,7 +136,11 @@ impl Construction<'_, '_> {
         let body = crate::contracts::method_body(self.source.tree, bare(class_name), &method.name);
         match body {
             Some(body) => (
-                crate::contracts::local_attr_aliases(Some(body)),
+                crate::contracts::local_attr_aliases(
+                    Some(body),
+                    bare(class_name),
+                    &self.registries.return_aliases,
+                ),
                 crate::contracts::local_aliases(Some(body)),
             ),
             None => Default::default(),
@@ -232,7 +236,7 @@ impl Construction<'_, '_> {
             None => true,
             Some(r) => match r.kind {
                 "lvar" | "ivar" => true,
-                "send" => ctx.env.pure_call(r).is_some(),
+                "send" => ctx.env.pure_call(r).is_some() || self.return_forwarding_receiver(ctx, r),
                 _ => false,
             },
         };
@@ -424,7 +428,13 @@ impl Construction<'_, '_> {
         base_receiver: Option<&Tree>,
         at: &Tree,
     ) -> Res<bool> {
-        for built in contract_send_variants(expr, base_receiver, &at.loc) {
+        let mut variants = contract_send_variants(expr, base_receiver, &at.loc);
+        if let Some(forwarded) =
+            base_receiver.and_then(|base| self.return_forwarded_send(ctx, expr, base, &at.loc))
+        {
+            variants.push(forwarded);
+        }
+        for built in variants {
             if let Some(entry) = ctx.env.pure_call(&built) {
                 if entry.ty.is_some_and(|ty| !self.contract_nullable(ty)) {
                     return Ok(true);
@@ -435,6 +445,65 @@ impl Construction<'_, '_> {
             }
         }
         Ok(false)
+    }
+
+    /// `return_forwarded_send`: `X.m.<head>.<chain>` as `X.<chain>`, where
+    /// the proxy `m` returns hands `X` back through its reader `<head>`.
+    fn return_forwarded_send(
+        &self,
+        ctx: &Context,
+        expr: &Expr,
+        base_receiver: &Tree,
+        loc: &Option<Map>,
+    ) -> Option<Tree> {
+        if self.registries.return_forwarding.is_empty() {
+            return None;
+        }
+        let Expr::Send { method, chain, .. } = expr else {
+            return None;
+        };
+        let (inner, forwarding) = self.forwarding_call(base_receiver)?;
+        self.typing.borrow().type_of(inner)?;
+        let readers = self.forwarding_readers(ctx, inner, &forwarding)?;
+        if !readers.contains(method) {
+            return None;
+        }
+        Some(chained(inner.clone(), chain, loc))
+    }
+
+    /// `X.m` without arguments: `X` and `m`.
+    fn forwarding_call<'t>(&self, node: &'t Tree) -> Option<(&'t Tree, String)> {
+        if node.kind != "send" || node.children.len() != 2 {
+            return None;
+        }
+        Some((
+            node.node(0)?,
+            crate::construction::sym(node.children.get(1))?,
+        ))
+    }
+
+    /// `forwarding_readers_for`: the readers registered for
+    /// `receiver.method`, by the receiver's type.
+    fn forwarding_readers(
+        &self,
+        ctx: &Context,
+        receiver: &Tree,
+        method: &str,
+    ) -> Option<std::collections::BTreeSet<String>> {
+        let ty = self.typing.borrow().type_of(receiver)?;
+        self.precondition_target_type_names(ctx, ty)
+            .iter()
+            .find_map(|name| self.registries.forwarded_readers(bare(name), method))
+            .cloned()
+    }
+
+    /// `return_forwarding_receiver?`.
+    fn return_forwarding_receiver(&self, ctx: &Context, node: &Tree) -> bool {
+        if self.registries.return_forwarding.is_empty() {
+            return false;
+        }
+        self.forwarding_call(node)
+            .is_some_and(|(inner, method)| self.forwarding_readers(ctx, inner, &method).is_some())
     }
 
     /// `contract_send_type_non_nil?`: the read typed aside, a read already

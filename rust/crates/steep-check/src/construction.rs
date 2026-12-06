@@ -712,6 +712,7 @@ pub struct Construction<'c, 'a> {
     pub specializations: &'c crate::specializations::Reader<'c>,
     /// The project's `Contracts::Store`.
     pub contracts: &'c crate::contracts::Store,
+    pub registries: &'c crate::registries::Registries,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,

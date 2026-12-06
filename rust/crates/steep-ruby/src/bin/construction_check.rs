@@ -36,6 +36,7 @@ use steep_check::method_context::MethodContext;
 use steep_check::postconditions::Store;
 use steep_check::record::{fields, preorder, unescape, Records};
 use steep_check::reflection::DescendantIndex;
+use steep_check::registries::Registries;
 use steep_check::source;
 use steep_check::specializations::{
     Reader as SpecializationsReader, Store as SpecializationsStore,
@@ -116,6 +117,9 @@ struct Bindings {
     postconditions: bool,
     /// Checked with the project's contracts store (`C`).
     contracts: bool,
+    /// Checked with the project's delegation, return forwarding and return
+    /// alias registries, built from `paths` (`D`).
+    registries: bool,
     /// Checked with the project's specializations store (`S`).
     specializations: bool,
     folded: HashSet<String>,
@@ -139,6 +143,7 @@ impl Bindings {
             "P" => self.postconditions = true,
             "S" => self.specializations = true,
             "C" => self.contracts = true,
+            "D" => self.registries = true,
             "BE" => {
                 self.folded.insert(rest.to_string());
             }
@@ -339,6 +344,7 @@ fn replay<'a>(
     bindings: &RefCell<ConstructorBindingRegistry>,
     postconditions: &Store,
     contracts: &ContractsStore,
+    registries: &Registries,
     specializations: &SpecializationsReader,
     descendants: &DescendantIndex,
     source: &FileSource,
@@ -541,6 +547,7 @@ fn replay<'a>(
         postconditions,
         specializations,
         contracts,
+        registries,
         source,
         typing: &typing,
         underscore_casts,
@@ -665,7 +672,12 @@ fn main() {
     let with_postconditions = bindings.postconditions;
     let with_specializations = bindings.specializations;
     let with_contracts = bindings.contracts;
+    let registry_paths = bindings.registries.then(|| bindings.paths.clone());
     let bindings = RefCell::new(bindings.registry());
+    let registries = match registry_paths {
+        Some(paths) => Registries::build(&paths, &bindings.borrow()),
+        None => Registries::default(),
+    };
 
     // SAFETY: the first and only Ruby started, from the main thread.
     let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
@@ -758,6 +770,7 @@ fn main() {
                     &bindings,
                     &postconditions,
                     &contracts,
+                    &registries,
                     &reader,
                     &descendants,
                     &file,

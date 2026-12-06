@@ -40,8 +40,15 @@ methods:
         receiver:
           kind: self
         method: user
-    - kind: self_type
-      type: "(::Post & ::Post::Validated)"
+  Post#author_name:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: user
+    enforced: false
   Post#greet:
     requires:
     - kind: not_nil

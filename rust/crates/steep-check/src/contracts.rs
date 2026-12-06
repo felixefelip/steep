@@ -294,11 +294,37 @@ fn walk<'t>(node: Option<&'t Tree>, f: &mut impl FnMut(&'t Tree)) {
     }
 }
 
-/// `AliasResolver.local_attr_aliases` with no return aliases: the
-/// `local.attr = <self path>` writes of a body.
-pub(crate) fn local_attr_aliases(body: Option<&Tree>) -> AttrAliases {
+/// `AliasResolver.local_attr_aliases`: the `local.attr = <self path>`
+/// writes of a body, and the readers of what `local = <self call>` returns
+/// that `return_aliases` knows as self paths.
+pub(crate) fn local_attr_aliases(
+    body: Option<&Tree>,
+    class_name: &str,
+    return_aliases: &crate::registries::ReturnAliases,
+) -> AttrAliases {
     let mut aliases: AttrAliases = Vec::new();
+    let set = |aliases: &mut AttrAliases, key: (String, String), path: Vec<String>| match aliases
+        .iter_mut()
+        .find(|(known, _)| *known == key)
+    {
+        Some(slot) => slot.1 = path,
+        None => aliases.push((key, path)),
+    };
     walk(body, &mut |node| {
+        if node.kind == "lvasgn" {
+            let (Some(local), Some(method)) =
+                (sym_at(node, 0), node_at(node, 1).and_then(self_call_method))
+            else {
+                return;
+            };
+            let Some(readers) = return_aliases.get(&format!("{class_name}#{method}")) else {
+                return;
+            };
+            for (reader, path) in readers {
+                set(&mut aliases, (local.clone(), reader.clone()), path.clone());
+            }
+            return;
+        }
         if node.kind != "send" {
             return;
         }
@@ -320,13 +346,15 @@ pub(crate) fn local_attr_aliases(body: Option<&Tree>) -> AttrAliases {
         let Some(path) = self_path(node_at(node, 2)) else {
             return;
         };
-        let key = (local, attr.to_string());
-        match aliases.iter_mut().find(|(known, _)| *known == key) {
-            Some(slot) => slot.1 = path,
-            None => aliases.push((key, path)),
-        }
+        set(&mut aliases, (local, attr.to_string()), path);
     });
     aliases
+}
+
+/// `AliasResolver.self_call_method`: `m` or `self.m`, without arguments.
+fn self_call_method(node: &Tree) -> Option<String> {
+    let (receiver, method, plain) = send_parts(node)?;
+    (plain && receiver.is_none_or(|r| r.kind == "self")).then_some(method)
 }
 
 /// `AliasResolver.local_aliases`.
