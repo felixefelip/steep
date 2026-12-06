@@ -247,6 +247,18 @@ jobs:
     - name: Diagnostics, their locations and messages match
       working-directory: rust/fixtures/diagnostics
       run: ../../target/release/construction_check ../../../tmp/differential/diagnostics_resolved.tsv ../../../tmp/differential/diagnostics_construction.txt 1
+    - name: Check a project with steep check, saving its diagnostics, and write what steep_check reads of it
+      working-directory: rust/fixtures/steep_check
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/steep_check.yml
+        bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/steep_check_manifest.txt
+    - name: steep_check reports the diagnostics steep check does
+      working-directory: rust/fixtures/steep_check
+      run: |
+        ../../target/release/steep_check ../../../tmp/differential/steep_check_manifest.txt ../../../tmp/differential/steep_check.tsv
+        ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/steep_check.yml ../../../tmp/differential/steep_check.tsv
     - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
       working-directory: rust/fixtures/top_level
       env:
