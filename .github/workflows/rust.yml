@@ -276,14 +276,14 @@ jobs:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls; do
-          (cd rust/fixtures/$fixture &&
+          (cd fixtures/$fixture &&
             bundle exec ruby -I ../../../lib ../../scripts/steep_postcondition_entries.rb . ../../../tmp/differential/${fixture}_entries.txt &&
             bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_entries_manifest.txt)
         done
     - name: steep_check proposes the postcondition entries the Inferrer does
       run: |
         for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls; do
-          (cd rust/fixtures/$fixture &&
+          (cd fixtures/$fixture &&
             POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt ../../target/release/steep_check ../../../tmp/differential/${fixture}_entries_manifest.txt /dev/null &&
             ruby ../../scripts/compare_postcondition_entries.rb ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_entries_rust.txt)
         done
