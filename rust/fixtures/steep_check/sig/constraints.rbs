@@ -1,0 +1,65 @@
+module Constraints
+  class Bounded[T < Numeric]
+  end
+
+  class UsesBounded
+    def numbers: () -> Bounded[Integer]
+    def strings: () -> Bounded[String]
+  end
+
+  class InheritsBounded < Bounded[String]
+  end
+
+  module Mixed[T < Numeric]
+  end
+
+  class IncludesMixed
+    include Mixed[String]
+  end
+
+  class UsesOld
+    def old: () -> OldBox
+  end
+
+  class InheritsOld < OldBox
+  end
+
+  class Parent
+    @value: Integer
+  end
+
+  class Child < Parent
+    @value: String
+  end
+
+  module NeedsNumeric : Numeric
+  end
+
+  class IncludesNeedsNumeric
+    include NeedsNumeric
+  end
+
+  class ClassVarParent
+    @@count: Integer
+  end
+
+  class ClassVarChild < ClassVarParent
+    @@count: Integer
+  end
+
+  class OptionalDefaults[A = Integer, B = A]
+  end
+
+  class BadDefault[T < Numeric = String]
+  end
+
+  interface _Numbered[T < Numeric]
+  end
+
+  interface _UsesNumbered
+    include _Numbered[String]
+  end
+end
+
+class OldBox
+end

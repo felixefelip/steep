@@ -379,6 +379,15 @@ impl<'a> Builder<'a> {
         self.st(c).bounds.pop();
     }
 
+    /// How many bound frames context `c` holds, to `truncate_bounds` back to.
+    pub fn bounds_depth(&mut self, c: usize) -> usize {
+        self.st(c).bounds.len()
+    }
+
+    pub fn truncate_bounds(&mut self, c: usize, depth: usize) {
+        self.st(c).bounds.truncate(depth);
+    }
+
     pub fn push_variable_bounds<T>(
         &mut self,
         c: usize,
