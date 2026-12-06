@@ -8,6 +8,7 @@ pub mod definition;
 pub mod env;
 pub mod fragment;
 pub mod render;
+pub mod validation;
 
 use std::collections::BTreeMap;
 

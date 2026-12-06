@@ -1018,6 +1018,18 @@ impl Entries {
         }
     }
 
+    /// `Environment#normalize_type_name?`: `name` absolute, with its path
+    /// through class aliases, where it names a type.
+    pub fn normalized_type_name(&self, name: &str) -> Option<String> {
+        let absolute = if name.starts_with("::") {
+            name.to_string()
+        } else {
+            format!("::{name}")
+        };
+        let normalized = self.normalize_type_name(&absolute);
+        self.is_type_name(&normalized).then_some(normalized)
+    }
+
     /// The type parameters `Factory#normalize_args` reads for a name: the
     /// class's (through a class alias), or the interface's or type alias's
     /// as written.

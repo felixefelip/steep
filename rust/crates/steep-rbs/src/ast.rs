@@ -7,6 +7,7 @@ use ruby_rbs::node::{
     MethodDefinitionKind, MethodDefinitionVisibility, Node, NodeList, TypeNameNode,
     TypeParamVariance,
 };
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use steep_types::{Symbol, TypeId, Types};
@@ -359,11 +360,36 @@ impl TypeLocations {
     }
 }
 
+/// Where a declaration or member is written, and every node of each type
+/// it holds, as `RBS::Location`s keep them.
+#[derive(Clone, Debug)]
+pub struct Site {
+    pub location: Location,
+    pub name: Option<Location>,
+    /// A class's super class, a module's self types, an alias's old name.
+    pub parts: Vec<Location>,
+    /// Each type held, in the order the declaration lists them: a class's
+    /// parameters then its super class's arguments, a module's parameters
+    /// then its self types' arguments, an interface's or type alias's
+    /// parameters then the alias's body, each overload of a method, a
+    /// mixin's arguments.
+    pub types: Vec<Located>,
+}
+
+/// Each declaration's and member's `Site`, by the indices that lead to it
+/// from the signature's declarations through each declaration's members.
+#[derive(Clone, Debug, Default)]
+pub struct Spans {
+    pub buffer: Option<Rc<str>>,
+    pub sites: HashMap<Vec<u32>, Site>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Signature {
     pub resolve_type_names: Option<bool>,
     pub uses: Vec<Vec<UseClause>>,
     pub decls: Vec<Decl>,
+    pub spans: Rc<Spans>,
 }
 
 pub fn read(source: &str, types: &mut Types) -> Result<Signature, String> {
@@ -386,9 +412,15 @@ pub fn read_buffer(
     for directive in parsed.directives().iter() {
         signature.uses.push(reader.directive(&directive)?);
     }
-    for declaration in parsed.declarations().iter() {
+    for (index, declaration) in parsed.declarations().iter().enumerate() {
+        reader.site.push(index as u32);
         signature.decls.push(reader.declaration(&declaration)?);
+        reader.site.pop();
     }
+    signature.spans = Rc::new(Spans {
+        buffer: reader.buffer.clone(),
+        sites: std::mem::take(&mut reader.sites),
+    });
     Ok(signature)
 }
 
@@ -483,6 +515,11 @@ struct Reader<'s, 't> {
     /// The child indices from the type being located down to the one read.
     path: Vec<u32>,
     located: Option<Located>,
+    /// Every type node read while a `spanned` read is under way.
+    spanned: Option<Located>,
+    /// The indices from the signature's declarations to the one being read.
+    site: Vec<u32>,
+    sites: HashMap<Vec<u32>, Site>,
 }
 
 impl<'s, 't> Reader<'s, 't> {
@@ -498,6 +535,9 @@ impl<'s, 't> Reader<'s, 't> {
             line_starts,
             path: Vec::new(),
             located: None,
+            spanned: None,
+            site: Vec::new(),
+            sites: HashMap::new(),
         }
     }
 }
@@ -513,11 +553,15 @@ impl Reader<'_, '_> {
         (line as u32 + 1, column as u32)
     }
 
-    fn locate(&mut self, range: ruby_rbs::node::RBSLocationRange) {
-        let location = Location {
+    fn location(&self, range: ruby_rbs::node::RBSLocationRange) -> Location {
+        Location {
             start: self.position(range.start() as usize),
             end: self.position(range.end() as usize),
-        };
+        }
+    }
+
+    fn locate(&mut self, range: ruby_rbs::node::RBSLocationRange) {
+        let location = self.location(range);
         if let Some(located) = &mut self.located {
             located.push((self.path.clone(), location));
         }
@@ -529,6 +573,61 @@ impl Reader<'_, '_> {
         let result = self.ty(node);
         self.path.pop();
         result
+    }
+
+    /// What `read` reads, with where each type node it reads is written,
+    /// by the child indices that lead to it.
+    fn spanned<T>(
+        &mut self,
+        read: impl FnOnce(&mut Self) -> Result<T, String>,
+    ) -> Result<(T, Located), String> {
+        let outer = self.spanned.replace(Vec::new());
+        let path = std::mem::take(&mut self.path);
+        let result = read(self);
+        self.path = path;
+        let spanned = std::mem::replace(&mut self.spanned, outer).unwrap_or_default();
+        Ok((result?, spanned))
+    }
+
+    fn spanned_list(&mut self, list: &NodeList<'_>) -> Result<(Vec<TypeId>, Vec<Located>), String> {
+        let mut ids = Vec::new();
+        let mut spans = Vec::new();
+        for node in list.iter() {
+            let (id, spanned) = self.spanned(|reader| reader.ty(&node))?;
+            ids.push(id);
+            spans.push(spanned);
+        }
+        Ok((ids, spans))
+    }
+
+    fn spanned_applied(
+        &mut self,
+        name: &TypeNameNode<'_>,
+        args: &NodeList<'_>,
+        types: &mut Vec<Located>,
+    ) -> Result<Applied, String> {
+        let (args, spans) = self.spanned_list(args)?;
+        types.extend(spans);
+        Ok(Applied {
+            name: self.type_name(name),
+            args,
+        })
+    }
+
+    fn site(
+        &mut self,
+        location: ruby_rbs::node::RBSLocationRange,
+        name: Option<ruby_rbs::node::RBSLocationRange>,
+        parts: Vec<Location>,
+        types: Vec<Located>,
+    ) {
+        let site = Site {
+            location: self.location(location),
+            name: name.map(|name| self.location(name)),
+            parts,
+            types,
+        };
+        self.sites.insert(self.site.clone(), site);
     }
 
     /// A member's type, with where its references are written.
@@ -588,13 +687,6 @@ impl Reader<'_, '_> {
         Ok(self.intern(kind, &rendered, &args))
     }
 
-    fn applied(&mut self, name: &TypeNameNode<'_>, args: &NodeList<'_>) -> Result<Applied, String> {
-        Ok(Applied {
-            name: self.type_name(name),
-            args: self.list(args)?,
-        })
-    }
-
     fn value(&self, node: &Node<'_>) -> Result<String, String> {
         Ok(match node {
             Node::Integer(integer_node) => format!(
@@ -629,6 +721,13 @@ impl Reader<'_, '_> {
     }
 
     fn ty(&mut self, node: &Node<'_>) -> Result<TypeId, String> {
+        if self.spanned.is_some() {
+            let location = self.location(node.location());
+            let path = self.path.clone();
+            if let Some(spanned) = &mut self.spanned {
+                spanned.push((path, location));
+            }
+        }
         match node {
             Node::ClassInstanceType(t) => {
                 let name = t.name();
@@ -862,75 +961,156 @@ impl Reader<'_, '_> {
     }
 
     fn members(&mut self, members: &NodeList<'_>) -> Result<Vec<Member>, String> {
-        members.iter().map(|member| self.member(&member)).collect()
+        let mut read = Vec::new();
+        for (index, member) in members.iter().enumerate() {
+            self.site.push(index as u32);
+            let member = self.member(&member);
+            self.site.pop();
+            read.push(member?);
+        }
+        Ok(read)
     }
 
     fn declaration(&mut self, node: &Node<'_>) -> Result<Decl, String> {
         match node {
             Node::Class(class) => self.with_params(&class.type_params(), |reader| {
+                let (params, mut types) = reader.spanned_list(&class.type_params())?;
+                let mut parts = Vec::new();
+                let super_class = match class.super_class() {
+                    Some(super_class) => {
+                        parts.push(reader.location(super_class.location()));
+                        Some(reader.spanned_applied(
+                            &super_class.name(),
+                            &super_class.args(),
+                            &mut types,
+                        )?)
+                    }
+                    None => None,
+                };
+                reader.site(class.location(), Some(class.name_location()), parts, types);
                 Ok(Decl::Class {
                     name: reader.type_name(&class.name()),
-                    params: reader.list(&class.type_params())?,
-                    super_class: match class.super_class() {
-                        Some(super_class) => {
-                            Some(reader.applied(&super_class.name(), &super_class.args())?)
-                        }
-                        None => None,
-                    },
+                    params,
+                    super_class,
                     members: reader.members(&class.members())?,
                     annotations: annotations(&class.annotations()),
                 })
             }),
             Node::Module(module) => self.with_params(&module.type_params(), |reader| {
+                let (params, mut types) = reader.spanned_list(&module.type_params())?;
                 let mut self_types = Vec::new();
+                let mut parts = Vec::new();
                 for self_type in module.self_types().iter() {
                     let Node::ModuleSelf(self_type) = self_type else {
                         return Err("unexpected self type".to_string());
                     };
-                    self_types.push(reader.applied(&self_type.name(), &self_type.args())?);
+                    parts.push(reader.location(self_type.location()));
+                    self_types.push(reader.spanned_applied(
+                        &self_type.name(),
+                        &self_type.args(),
+                        &mut types,
+                    )?);
                 }
+                reader.site(
+                    module.location(),
+                    Some(module.name_location()),
+                    parts,
+                    types,
+                );
                 Ok(Decl::Module {
                     name: reader.type_name(&module.name()),
-                    params: reader.list(&module.type_params())?,
+                    params,
                     self_types,
                     members: reader.members(&module.members())?,
                     annotations: annotations(&module.annotations()),
                 })
             }),
             Node::Interface(interface) => self.with_params(&interface.type_params(), |reader| {
+                let (params, types) = reader.spanned_list(&interface.type_params())?;
+                reader.site(
+                    interface.location(),
+                    Some(interface.name_location()),
+                    Vec::new(),
+                    types,
+                );
                 Ok(Decl::Interface {
                     name: reader.type_name(&interface.name()),
-                    params: reader.list(&interface.type_params())?,
+                    params,
                     members: reader.members(&interface.members())?,
                 })
             }),
             Node::TypeAlias(alias) => self.with_params(&alias.type_params(), |reader| {
+                let (params, mut types) = reader.spanned_list(&alias.type_params())?;
+                let (ty, body) = reader.spanned(|reader| reader.ty(&alias.type_()))?;
+                types.push(body);
+                reader.site(
+                    alias.location(),
+                    Some(alias.name_location()),
+                    Vec::new(),
+                    types,
+                );
                 Ok(Decl::TypeAlias {
                     name: reader.type_name(&alias.name()),
-                    params: reader.list(&alias.type_params())?,
-                    ty: reader.ty(&alias.type_())?,
+                    params,
+                    ty,
                 })
             }),
-            Node::Constant(constant) => Ok(Decl::Constant {
-                name: self.type_name(&constant.name()),
-                ty: self.ty(&constant.type_())?,
-                annotations: annotations(&constant.annotations()),
-            }),
-            Node::Global(global) => Ok(Decl::Global {
-                name: self.types.symbol(global.name().as_str()),
-                ty: self.ty(&global.type_())?,
-                annotations: annotations(&global.annotations()),
-            }),
-            Node::ClassAlias(alias) => Ok(Decl::ClassAlias {
-                new_name: self.type_name(&alias.new_name()),
-                old_name: self.type_name(&alias.old_name()),
-                annotations: annotations(&alias.annotations()),
-            }),
-            Node::ModuleAlias(alias) => Ok(Decl::ModuleAlias {
-                new_name: self.type_name(&alias.new_name()),
-                old_name: self.type_name(&alias.old_name()),
-                annotations: annotations(&alias.annotations()),
-            }),
+            Node::Constant(constant) => {
+                let (ty, spanned) = self.spanned(|reader| reader.ty(&constant.type_()))?;
+                self.site(
+                    constant.location(),
+                    Some(constant.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
+                Ok(Decl::Constant {
+                    name: self.type_name(&constant.name()),
+                    ty,
+                    annotations: annotations(&constant.annotations()),
+                })
+            }
+            Node::Global(global) => {
+                let (ty, spanned) = self.spanned(|reader| reader.ty(&global.type_()))?;
+                self.site(
+                    global.location(),
+                    Some(global.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
+                Ok(Decl::Global {
+                    name: self.types.symbol(global.name().as_str()),
+                    ty,
+                    annotations: annotations(&global.annotations()),
+                })
+            }
+            Node::ClassAlias(alias) => {
+                let old_name = self.location(alias.old_name_location());
+                self.site(
+                    alias.location(),
+                    Some(alias.new_name_location()),
+                    vec![old_name],
+                    Vec::new(),
+                );
+                Ok(Decl::ClassAlias {
+                    new_name: self.type_name(&alias.new_name()),
+                    old_name: self.type_name(&alias.old_name()),
+                    annotations: annotations(&alias.annotations()),
+                })
+            }
+            Node::ModuleAlias(alias) => {
+                let old_name = self.location(alias.old_name_location());
+                self.site(
+                    alias.location(),
+                    Some(alias.new_name_location()),
+                    vec![old_name],
+                    Vec::new(),
+                );
+                Ok(Decl::ModuleAlias {
+                    new_name: self.type_name(&alias.new_name()),
+                    old_name: self.type_name(&alias.old_name()),
+                    annotations: annotations(&alias.annotations()),
+                })
+            }
             _ => Err("unexpected declaration".to_string()),
         }
     }
@@ -966,15 +1146,24 @@ impl Reader<'_, '_> {
                 let mut overloads = Vec::new();
                 let mut overload_annotations = Vec::new();
                 let mut located = Vec::new();
+                let mut spans = Vec::new();
                 for overload in method.overloads().iter() {
                     let Node::MethodDefinitionOverload(overload) = overload else {
                         return Err("unexpected overload".to_string());
                     };
-                    let (ty, locations) = self.located(&overload.method_type())?;
+                    let ((ty, locations), spanned) =
+                        self.spanned(|reader| reader.located(&overload.method_type()))?;
                     overloads.push(ty);
                     located.push(locations);
+                    spans.push(spanned);
                     overload_annotations.push(annotations(&overload.annotations()));
                 }
+                self.site(
+                    method.location(),
+                    Some(method.name_location()),
+                    Vec::new(),
+                    spans,
+                );
                 Member::Def {
                     kind: match method.kind() {
                         MethodDefinitionKind::Singleton => MethodKind::Singleton,
@@ -995,7 +1184,13 @@ impl Reader<'_, '_> {
                 }
             }
             Node::AttrReader(a) => {
-                let (ty, located) = self.located(&a.type_())?;
+                let ((ty, located), spanned) = self.spanned(|reader| reader.located(&a.type_()))?;
+                self.site(
+                    a.location(),
+                    Some(a.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
                 Member::Attr {
                     which: AttrWhich::Reader,
                     singleton: matches!(a.kind(), AttributeKind::Singleton),
@@ -1008,7 +1203,13 @@ impl Reader<'_, '_> {
                 }
             }
             Node::AttrWriter(a) => {
-                let (ty, located) = self.located(&a.type_())?;
+                let ((ty, located), spanned) = self.spanned(|reader| reader.located(&a.type_()))?;
+                self.site(
+                    a.location(),
+                    Some(a.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
                 Member::Attr {
                     which: AttrWhich::Writer,
                     singleton: matches!(a.kind(), AttributeKind::Singleton),
@@ -1021,7 +1222,13 @@ impl Reader<'_, '_> {
                 }
             }
             Node::AttrAccessor(a) => {
-                let (ty, located) = self.located(&a.type_())?;
+                let ((ty, located), spanned) = self.spanned(|reader| reader.located(&a.type_()))?;
+                self.site(
+                    a.location(),
+                    Some(a.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
                 Member::Attr {
                     which: AttrWhich::Accessor,
                     singleton: matches!(a.kind(), AttributeKind::Singleton),
@@ -1038,21 +1245,63 @@ impl Reader<'_, '_> {
                 new_name: self.types.symbol(alias.new_name().as_str()),
                 old_name: self.types.symbol(alias.old_name().as_str()),
             },
-            Node::Include(m) => Member::Include(self.applied(&m.name(), &m.args())?),
-            Node::Extend(m) => Member::Extend(self.applied(&m.name(), &m.args())?),
-            Node::Prepend(m) => Member::Prepend(self.applied(&m.name(), &m.args())?),
-            Node::InstanceVariable(v) => Member::InstanceVariable {
-                name: self.types.symbol(v.name().as_str()),
-                ty: self.ty(&v.type_())?,
-            },
-            Node::ClassInstanceVariable(v) => Member::ClassInstanceVariable {
-                name: self.types.symbol(v.name().as_str()),
-                ty: self.ty(&v.type_())?,
-            },
-            Node::ClassVariable(v) => Member::ClassVariable {
-                name: self.types.symbol(v.name().as_str()),
-                ty: self.ty(&v.type_())?,
-            },
+            Node::Include(m) => {
+                let mut types = Vec::new();
+                let applied = self.spanned_applied(&m.name(), &m.args(), &mut types)?;
+                self.site(m.location(), Some(m.name_location()), Vec::new(), types);
+                Member::Include(applied)
+            }
+            Node::Extend(m) => {
+                let mut types = Vec::new();
+                let applied = self.spanned_applied(&m.name(), &m.args(), &mut types)?;
+                self.site(m.location(), Some(m.name_location()), Vec::new(), types);
+                Member::Extend(applied)
+            }
+            Node::Prepend(m) => {
+                let mut types = Vec::new();
+                let applied = self.spanned_applied(&m.name(), &m.args(), &mut types)?;
+                self.site(m.location(), Some(m.name_location()), Vec::new(), types);
+                Member::Prepend(applied)
+            }
+            Node::InstanceVariable(v) => {
+                let (ty, spanned) = self.spanned(|reader| reader.ty(&v.type_()))?;
+                self.site(
+                    v.location(),
+                    Some(v.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
+                Member::InstanceVariable {
+                    name: self.types.symbol(v.name().as_str()),
+                    ty,
+                }
+            }
+            Node::ClassInstanceVariable(v) => {
+                let (ty, spanned) = self.spanned(|reader| reader.ty(&v.type_()))?;
+                self.site(
+                    v.location(),
+                    Some(v.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
+                Member::ClassInstanceVariable {
+                    name: self.types.symbol(v.name().as_str()),
+                    ty,
+                }
+            }
+            Node::ClassVariable(v) => {
+                let (ty, spanned) = self.spanned(|reader| reader.ty(&v.type_()))?;
+                self.site(
+                    v.location(),
+                    Some(v.name_location()),
+                    Vec::new(),
+                    vec![spanned],
+                );
+                Member::ClassVariable {
+                    name: self.types.symbol(v.name().as_str()),
+                    ty,
+                }
+            }
             Node::Public(_) => Member::Public,
             Node::Private(_) => Member::Private,
             _ => return Err("unexpected member".to_string()),
