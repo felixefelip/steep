@@ -271,22 +271,26 @@ jobs:
       run: |
         ../../target/release/steep_check ../../../tmp/differential/signature_errors_manifest.txt ../../../tmp/differential/signature_errors.tsv
         ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/signature_errors.yml ../../../tmp/differential/signature_errors.tsv
-    - name: Record what the postconditions Runner reads of each file it checks (definitions reached, Inferrer entries, MethodEntryInferrer sequences, keys and params) and the sidecar it writes, and write what steep_check reads of each project
+    - name: Record what the postconditions Runner reads of each file it checks (definitions reached, Inferrer entries, MethodEntryInferrer sequences, keys and params) and the sidecar it writes, the contracts sidecar Contracts::Runner writes, and what steep_check reads of each project
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls; do
           (cd fixtures/$fixture &&
             bundle exec ruby -I ../../../lib ../../scripts/steep_postcondition_entries.rb . ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_postconditions.yml &&
+            bundle exec ruby -I ../../../lib ../../scripts/steep_contracts.rb . ../../../tmp/differential/${fixture}_contracts.yml &&
             bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_entries_manifest.txt)
         done
-    - name: steep_check reads each file as the postconditions Runner does, and writes the same sidecar
+    - name: steep_check reads each file as the postconditions Runner does, and writes the same postconditions and contracts sidecars
       run: |
         for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls; do
           (cd fixtures/$fixture &&
-            POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt POSTCONDITIONS_SIDECAR=../../../tmp/differential/${fixture}_postconditions_rust.yml ../../target/release/steep_check ../../../tmp/differential/${fixture}_entries_manifest.txt /dev/null &&
+            POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt POSTCONDITIONS_SIDECAR=../../../tmp/differential/${fixture}_postconditions_rust.yml CONTRACTS_SIDECAR=../../../tmp/differential/${fixture}_contracts_rust.yml ../../target/release/steep_check ../../../tmp/differential/${fixture}_entries_manifest.txt /dev/null &&
             ruby ../../scripts/compare_postcondition_entries.rb ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_entries_rust.txt &&
-            cmp ../../../tmp/differential/${fixture}_postconditions.yml ../../../tmp/differential/${fixture}_postconditions_rust.yml)
+            cmp ../../../tmp/differential/${fixture}_postconditions.yml ../../../tmp/differential/${fixture}_postconditions_rust.yml &&
+            if [ -e ../../../tmp/differential/${fixture}_contracts.yml ] || [ -e ../../../tmp/differential/${fixture}_contracts_rust.yml ]; then
+              cmp ../../../tmp/differential/${fixture}_contracts.yml ../../../tmp/differential/${fixture}_contracts_rust.yml
+            fi)
         done
     - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
       working-directory: rust/fixtures/top_level

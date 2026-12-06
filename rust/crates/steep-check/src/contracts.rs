@@ -193,6 +193,15 @@ impl Store {
         Store { methods, source }
     }
 
+    /// `Store.new(methods:, source: nil)`: every contract kept, a candidate
+    /// with no requirement too.
+    pub fn new(methods: Vec<MethodContract>) -> Store {
+        Store {
+            methods: methods.into_iter().map(|m| (m.key.clone(), m)).collect(),
+            source: None,
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.methods.is_empty()
     }
@@ -294,7 +303,7 @@ pub(crate) fn resolve_self_path(
     is_self(current).then_some(methods)
 }
 
-fn local_path<'l>(node: &Tree, locals: &'l LocalAliases) -> Option<&'l [String]> {
+pub(crate) fn local_path<'l>(node: &Tree, locals: &'l LocalAliases) -> Option<&'l [String]> {
     if node.kind != "lvar" {
         return None;
     }
