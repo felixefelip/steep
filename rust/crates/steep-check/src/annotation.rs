@@ -125,30 +125,61 @@ pub fn strip(text: &str) -> &str {
     text.trim_matches(is_strip_space)
 }
 
-/// `AnnotationParser#parse_type`: the whole of `text`, stripped, has to be
-/// one type.
-fn parse_type(text: &str, factory: &mut Factory) -> Result<TypeId, String> {
-    let parsed = fragment::parse_type(text, false, factory.builder.types_mut())?
-        .ok_or_else(|| "Failed to parse a type in annotation".to_string())?;
-    if &text[parsed.begin..parsed.end] != strip(text) {
-        return Err("Failed to parse a type in annotation".to_string());
+/// `AnnotationParser::SyntaxError`: its message, and the byte range of the
+/// annotation it is about.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AnnotationError {
+    pub message: String,
+    pub range: (usize, usize),
+}
+
+impl std::fmt::Display for AnnotationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl From<AnnotationError> for String {
+    fn from(error: AnnotationError) -> String {
+        error.message
+    }
+}
+
+/// `AnnotationParser#parse_type`: the whole of the captured `text`,
+/// stripped, has to be one type.
+fn parse_type(text: regex::Match<'_>, factory: &mut Factory) -> Result<TypeId, AnnotationError> {
+    let fail = |message: String| AnnotationError {
+        message,
+        range: (text.start(), text.end()),
+    };
+    let source = text.as_str();
+    let parsed = fragment::parse_type(source, false, factory.builder.types_mut())
+        .map_err(fail)?
+        .ok_or_else(|| fail("Failed to parse a type in annotation".to_string()))?;
+    if &source[parsed.begin..parsed.end] != strip(source) {
+        return Err(fail("Failed to parse a type in annotation".to_string()));
     }
     Ok(factory.ty(parsed.ty))
 }
 
 /// `AnnotationParser#parse`: `Ok(None)` for a comment that holds no
 /// annotation, `Err` where Steep raises.
-pub fn parse(src: &str, factory: &mut Factory) -> Result<Option<Annotation>, String> {
+pub fn parse(src: &str, factory: &mut Factory) -> Result<Option<Annotation>, AnnotationError> {
     let p = patterns();
     if let Some(m) = p.var.captures(src) {
         return Ok(Some(Annotation::VarType {
             name: m["name"].to_string(),
-            ty: parse_type(&m["type"], factory)?,
+            ty: parse_type(m.name("type").expect("a type"), factory)?,
         }));
     }
     if let Some(m) = p.method.captures(src) {
-        let parsed = fragment::parse_method_type(&m["type"], false, factory.builder.types_mut())?
-            .ok_or_else(|| "unhandled exception".to_string())?;
+        let whole = |message: String| AnnotationError {
+            message,
+            range: (0, src.len()),
+        };
+        let parsed = fragment::parse_method_type(&m["type"], false, factory.builder.types_mut())
+            .map_err(whole)?
+            .ok_or_else(|| whole("unhandled exception".to_string()))?;
         return Ok(Some(Annotation::MethodType {
             name: m["name"].to_string(),
             ty: factory.method_type(parsed.ty),
@@ -157,18 +188,18 @@ pub fn parse(src: &str, factory: &mut Factory) -> Result<Option<Annotation>, Str
     if let Some(m) = p.constant.captures(src) {
         return Ok(Some(Annotation::ConstType {
             name: m["name"].to_string(),
-            ty: parse_type(&m["type"], factory)?,
+            ty: parse_type(m.name("type").expect("a type"), factory)?,
         }));
     }
     if let Some(m) = p.ivar.captures(src) {
         return Ok(Some(Annotation::IvarType {
             name: m["name"].to_string(),
-            ty: parse_type(&m["type"], factory)?,
+            ty: parse_type(m.name("type").expect("a type"), factory)?,
         }));
     }
     for (keyword, regex) in &p.typed_before {
         if let Some(m) = regex.captures(src) {
-            let ty = parse_type(&m["type"], factory)?;
+            let ty = parse_type(m.name("type").expect("a type"), factory)?;
             return Ok(Some(match *keyword {
                 "return" => Annotation::ReturnType(ty),
                 _ => Annotation::BlockType(ty),
@@ -177,13 +208,13 @@ pub fn parse(src: &str, factory: &mut Factory) -> Result<Option<Annotation>, Str
     }
     if let Some(m) = p.self_method.captures(src) {
         return Ok(Some(Annotation::SelfMethod {
-            ty: parse_type(&m["type"], factory)?,
+            ty: parse_type(m.name("type").expect("a type"), factory)?,
             method: m["method"].to_string(),
         }));
     }
     for (keyword, regex) in &p.typed_after {
         if let Some(m) = regex.captures(src) {
-            let ty = parse_type(&m["type"], factory)?;
+            let ty = parse_type(m.name("type").expect("a type"), factory)?;
             return Ok(Some(match *keyword {
                 "self" => Annotation::SelfType(ty),
                 "instance" => Annotation::InstanceType(ty),

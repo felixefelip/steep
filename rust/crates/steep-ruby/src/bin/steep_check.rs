@@ -230,7 +230,7 @@ fn main() {
 
     let mut reported: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
     let mut failures = 0;
-    for target in &manifest.targets {
+    for target in manifest.targets.iter().filter(|t| !t.sources.is_empty()) {
         let mut types = Types::new();
         let signatures: Vec<&str> = target.signatures.iter().map(String::as_str).collect();
         let entries = differential::entries_of(&signatures, &mut types);
@@ -279,18 +279,26 @@ fn main() {
             let parsed = match parsed {
                 Ok(parsed) => parsed,
                 Err(error) => {
-                    match steep_syntax::syntax_error(&code, path) {
-                        Some((message, range)) => {
-                            let list = reported.entry(path.clone()).or_default();
-                            let diagnostic = Located {
+                    let diagnostic = match error {
+                        source::ParseError::Annotation { message, range } => Some(Located {
+                            class: "Ruby::AnnotationSyntaxError",
+                            range: (range.begin, range.end),
+                            item: format!("Type annotation has a syntax error: {message}"),
+                        }),
+                        source::ParseError::Syntax(_) => steep_syntax::syntax_error(&code, path)
+                            .map(|(message, range)| Located {
                                 class: "Ruby::SyntaxError",
                                 range: (range.begin, range.end),
                                 item: format!("SyntaxError: {message}"),
-                            };
+                            }),
+                    };
+                    match diagnostic {
+                        Some(diagnostic) => {
+                            let list = reported.entry(path.clone()).or_default();
                             report(list, target, &code, diagnostic);
                         }
                         None => {
-                            eprintln!("{path}: {error}");
+                            eprintln!("{path}: unparsed");
                             failures += 1;
                         }
                     }
