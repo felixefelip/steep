@@ -64,6 +64,7 @@ pub mod object_states;
 pub mod op_assignments;
 mod overrides;
 mod postcondition_calls;
+pub mod postcondition_inference;
 pub mod postconditions;
 mod preconditions;
 pub mod record;

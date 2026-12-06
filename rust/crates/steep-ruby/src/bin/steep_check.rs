@@ -30,6 +30,7 @@ use steep_check::factory::Factory;
 use steep_check::ignores::{IgnoreRanges, Located};
 use steep_check::literal_method_registry::LiteralMethodRegistry;
 use steep_check::module_self_types::{self, ModuleSelfTypes};
+use steep_check::postcondition_inference;
 use steep_check::record::preorder;
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
@@ -242,6 +243,9 @@ fn main() {
     let loaded = started.elapsed().as_secs_f64();
 
     let mut reported: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
+    let mut entries_out = std::env::var("POSTCONDITION_ENTRIES")
+        .ok()
+        .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
     let mut failures = 0;
     for target in manifest
         .targets
@@ -406,6 +410,9 @@ fn main() {
                     continue;
                 }
             };
+            if let Some(out) = entries_out.as_mut() {
+                writeln!(out, "S {path}").expect("the entries out");
+            }
             let Some(tree) = parsed.node.as_ref() else {
                 continue;
             };
@@ -423,7 +430,9 @@ fn main() {
             file.path = project_dir.join(path).to_string_lossy().into_owned();
             file.module_self_types = entry.cloned();
 
-            let typing = RefCell::new(Typing::default());
+            let mut typing = Typing::default();
+            typing.record_branch_envs = entries_out.is_some();
+            let typing = RefCell::new(typing);
             builder.reset_check_cache();
             builder.push_bounds(0, Vec::new());
             let mut construction = Construction {
@@ -457,6 +466,20 @@ fn main() {
                     }
                     construction.synthesize(&context, tree, None, false)
                 });
+            if let (Some(out), Ok(_)) = (entries_out.as_mut(), &checked) {
+                let typing = typing.borrow();
+                let mut inferrer = postcondition_inference::Inferrer::new(
+                    &mut builder,
+                    &typing,
+                    tree,
+                    target.underscore_casts,
+                );
+                let entries = inferrer.infer(tree);
+                for entry in &entries {
+                    let line = postcondition_inference::canon(&builder.factory.steep, entry);
+                    writeln!(out, "{line}").expect("the entries out");
+                }
+            }
             builder.pop_bounds(0);
             if let Err(error) = checked {
                 eprintln!("{path}: {error}");

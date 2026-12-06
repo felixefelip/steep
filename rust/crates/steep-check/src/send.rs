@@ -37,6 +37,11 @@ pub(crate) fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> 
         .collect()
 }
 
+/// Whether every decl of an overload is an attribute.
+fn attrs(overload: &Overload) -> bool {
+    !overload.defs.is_empty() && overload.defs.iter().all(|def| def.attr_ivar.is_some())
+}
+
 /// `ObjectStates.initialize_call?` of an overload's decls.
 fn initializes(overload: &Overload) -> bool {
     !overload.defs.is_empty()
@@ -75,6 +80,8 @@ pub(crate) struct Call {
     backing_ivar: Option<String>,
     /// `ObjectStates.initialize_call?`: every decl is an `initialize`.
     initializes: bool,
+    /// Every decl is an attribute.
+    attrs: bool,
     /// The method type the call was typed with, its solution applied.
     actual_method_type: Option<TypeId>,
     errors: Vec<crate::construction::Pending>,
@@ -146,6 +153,7 @@ fn call_record(call: &Call, method_name: &str, receiver_type: TypeId) -> CallRec
         backing_ivar: call.backing_ivar.clone(),
         decl_names: call.decl_names.clone(),
         initializes: call.initializes,
+        attrs: call.attrs,
         actual_method_type: call.actual_method_type,
     }
 }
@@ -884,6 +892,7 @@ impl Construction<'_, '_> {
                 backing_ivar: decls.backing_ivar,
                 decl_names: decls.names,
                 initializes: decls.initializes,
+                attrs: decls.attrs,
                 actual_method_type: decls.actual_method_type,
             },
         );
@@ -1221,6 +1230,7 @@ impl Construction<'_, '_> {
                 backing_ivar: call.backing_ivar.clone(),
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
+                attrs: call.attrs,
             },
             constr,
         );
@@ -1347,6 +1357,7 @@ impl Construction<'_, '_> {
                 backing_ivar: call.backing_ivar.clone(),
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
+                attrs: call.attrs,
             },
             ctx,
         )
@@ -2251,6 +2262,7 @@ impl Construction<'_, '_> {
                 deprecated: None,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
+                attrs: attrs(overload),
                 actual_method_type: None,
                 errors: Vec::new(),
             },
@@ -2320,6 +2332,7 @@ impl Construction<'_, '_> {
                 deprecated,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
+                attrs: attrs(overload),
                 actual_method_type: None,
                 errors: Vec::new(),
             },
@@ -2491,6 +2504,7 @@ impl Construction<'_, '_> {
             actual_method_type,
             backing_ivar,
             initializes: initializes(overload),
+            attrs: attrs(overload),
             kind: if errors.is_empty() {
                 CallKind::Typed
             } else {
