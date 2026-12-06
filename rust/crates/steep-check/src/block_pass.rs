@@ -205,15 +205,14 @@ impl Construction<'_, '_> {
                         errors.push(("Ruby::RequiredBlockMissing", node as *const Tree, None));
                     }
                 } else {
-                    if self
-                        .check_relation_with(&constr, given, expected, constraints)?
-                        .failure()
-                    {
-                        let note = crate::construction::Note::says(format!(
+                    let result = self.check_relation_with(&constr, given, expected, constraints)?;
+                    if result.failure() {
+                        let header = format!(
                             "Cannot pass a value of type `{}` as a block-pass-argument of type `{}`",
                             self.type_s(given),
                             self.type_s(expected)
-                        ));
+                        );
+                        let note = self.says_failing(header, &result);
                         errors.push(("Ruby::BlockTypeMismatch", pass as *const Tree, Some(note)));
                     }
                     solve(self, &constr, errors, method_type)?;
@@ -293,10 +292,10 @@ impl Construction<'_, '_> {
                 let block = block.clone();
                 let expected = self.block_proc_type(method_block);
                 let given = self.block_proc_type(block);
-                if self.check_relation(ctx, given, expected)?.failure() {
-                    let note = crate::construction::Note::says(format!(
-                        "Cannot forward block to `{method_name}`:"
-                    ));
+                let result = self.check_relation(ctx, given, expected)?;
+                if result.failure() {
+                    let header = format!("Cannot forward block to `{method_name}`:");
+                    let note = self.says_forwarding_failed(header, &result);
                     errors.push((
                         "Ruby::IncompatibleArgumentForwarding",
                         forwarded as *const Tree,

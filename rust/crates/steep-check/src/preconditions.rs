@@ -278,7 +278,7 @@ impl Construction<'_, '_> {
                         continue;
                     }
                     all_satisfied = false;
-                    let note = unsatisfied(method_name, &format!("self: {ty}"));
+                    let note = self.unsatisfied(method_name, &format!("self: {ty}"));
                     self.typing
                         .borrow_mut()
                         .add_noted_error(UNSATISFIED, node, note);
@@ -316,7 +316,7 @@ impl Construction<'_, '_> {
                     }
                 }
             }
-            let note = unsatisfied(method_name, &expr.source());
+            let note = self.unsatisfied(method_name, &expr.source());
             self.typing
                 .borrow_mut()
                 .add_noted_error(UNSATISFIED, node, note);
@@ -625,9 +625,19 @@ fn translate_constructor_requirement(
     Translated::Expr(Expr::self_path(chain))
 }
 
-/// `Diagnostic::Ruby::PreconditionUnsatisfied`.
-fn unsatisfied(method_name: &str, expression_source: &str) -> crate::construction::Note {
-    crate::construction::Note::says(format!(
-        "`{method_name}` requires `{expression_source}` to be non-nil here"
-    ))
+impl Construction<'_, '_> {
+    /// `Diagnostic::Ruby::PreconditionUnsatisfied`.
+    fn unsatisfied(&self, method_name: &str, expression_source: &str) -> crate::construction::Note {
+        crate::construction::Note {
+            header: Some(format!(
+                "`{method_name}` requires `{expression_source}` to be non-nil here"
+            )),
+            detail: self
+                .contracts
+                .source
+                .as_ref()
+                .map(|source| format!("Contract source: {source}")),
+            ..Default::default()
+        }
+    }
 }

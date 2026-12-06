@@ -129,7 +129,7 @@ struct Bindings {
     /// Checked with the callbacks the project's `sig/**/.steep_callbacks.yml`
     /// sidecars hold (`CB`).
     callbacks: bool,
-    /// Each error's location and header line follow it (`WM`).
+    /// Each error's location and message follow it (`WM`).
     messages: bool,
     /// Checked with the project's specializations store (`S`).
     specializations: bool,
@@ -631,10 +631,10 @@ fn replay<'a>(
                 ),
                 None => "- -".to_string(),
             };
-            let header = diagnostics::header(error.class, node, note)
+            let message = diagnostics::message(error.class, node, note)
                 .replace('\\', "\\\\")
                 .replace('\n', "\\n");
-            out.push_str(&format!("WM {range} {header}\n"));
+            out.push_str(&format!("WM {range} {message}\n"));
         }
     }
     for line in typing.contract_observations() {

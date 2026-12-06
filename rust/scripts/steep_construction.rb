@@ -22,7 +22,7 @@
 #   `sig/generated/.steep_contracts.yml` sidecar holds
 #   SPECIALIZATIONS=1: check with the specializations store the project's
 #   `sig/generated/.steep_specializations.yml` sidecar holds
-#   MESSAGES=1: write each error's location and header line after it
+#   MESSAGES=1: write each error's location and message after it
 #   CALLBACKS=1: check with the callbacks the project's
 #   `sig/**/.steep_callbacks.yml` sidecars hold
 #   REGISTRIES=1 (with BINDINGS=1): check with the project's
@@ -53,7 +53,7 @@
 #   O                                               the env coming out, then env lines
 #   T <node> <type>                                 `typing` after the call, for the subtree
 #   W <diagnostic class> <node|->                   each error the call added
-#   WM <begin> <end> <header line>                  with `MESSAGES=1`, its location and message
+#   WM <begin> <end> <message>                      with `MESSAGES=1`, its location and `full_message`
 #   V <id> truthy|falsy, then env lines             the envs of each `Logic::Env` named above
 #   .
 # env lines as `env_canon.rb` writes them.
@@ -188,7 +188,7 @@ class ConstructionWriter < EnvCanon::Writer
     end
     typing.errors.drop(errors_before).each do |error|
       lines << "W #{error.class.name.delete_prefix("Steep::Diagnostic::")} #{index(error.node) || "-"}"
-      lines << "WM #{error_range(error)} #{error.header_line.gsub("\\", "\\\\\\\\").gsub("\n", "\\n")}" if MESSAGES
+      lines << "WM #{error_range(error)} #{message(error).gsub("\\", "\\\\\\\\").gsub("\n", "\\n")}" if MESSAGES
     end
     sites, obligations, receivers = OBSERVED[0]
     typing.contract_call_sites.drop(sites).each { lines << "KS #{_1[:key]} #{_1[:satisfied] ? 1 : 0}" }
@@ -198,6 +198,12 @@ class ConstructionWriter < EnvCanon::Writer
     out = +"Q #{path}\n"
     lines.each { out << _1 << "\n" }
     out << ".\n"
+  end
+
+  # `full_message`, but an `UnexpectedError`'s detail is the backtrace of
+  # the Ruby that raised it.
+  def message(error)
+    error.is_a?(Steep::Diagnostic::Ruby::UnexpectedError) ? error.header_line : error.full_message
   end
 
   def error_range(error)

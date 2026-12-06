@@ -383,6 +383,7 @@ impl Construction<'_, '_> {
                 };
                 let range = name_node.loc.as_ref().and_then(|loc| loc.expression);
                 let note = crate::construction::Note {
+                    detail: None,
                     header: Some(header),
                     range: Some(range.map(|r| (r.begin, r.end))),
                 };
@@ -391,6 +392,7 @@ impl Construction<'_, '_> {
                 let ty = shape.as_ref().map_or(receiver_type, |shape| shape.ty);
                 let ty = crate::type_text::to_s(&self.builder.factory.steep, ty);
                 let note = crate::construction::Note {
+                    detail: None,
                     header: Some(format!("Type `{ty}` does not have method `{method_name}`")),
                     range: None,
                 };
@@ -905,6 +907,7 @@ impl Construction<'_, '_> {
                 None => self.synthesize_children_skipping(ctx, node, receiver)?,
             };
             let any = self.base_of(|k| k.any);
+            let note = self.unresolved_overloading(method_name, interface_type, entry);
             return Ok(self.add_call(
                 node,
                 CallKind::Error,
@@ -915,7 +918,7 @@ impl Construction<'_, '_> {
                 &[(
                     "Ruby::UnresolvedOverloading",
                     node as *const Tree,
-                    Some(self.unresolved_overloading(method_name, interface_type)),
+                    Some(note),
                 )],
                 constr,
             ));
@@ -1154,6 +1157,7 @@ impl Construction<'_, '_> {
             if let (Some(message), true) = (&call.deprecated, send_node) {
                 let selector = node.loc.as_ref().and_then(|loc| loc.get("selector"));
                 let note = crate::construction::Note {
+                    detail: None,
                     header: Some(crate::diagnostics::deprecated_header(
                         node.kind,
                         message.as_deref(),
@@ -2516,12 +2520,13 @@ impl Construction<'_, '_> {
             Err(unsatisfiable) => {
                 let declared =
                     crate::type_text::method_type(&mut self.builder.factory.steep, method_type);
-                let note = crate::construction::Note::says(format!(
+                let header = format!(
                     "Unsatisfiable constraint `{} <: {} <: {}` is generated through {declared}",
                     self.type_s(unsatisfiable.sub_type),
                     self.builder.factory.steep.types.text(unsatisfiable.var),
                     self.type_s(unsatisfiable.super_type)
-                ));
+                );
+                let note = self.says_failing(header, &unsatisfiable.result);
                 errors.push((
                     "Ruby::UnsatisfiableConstraint",
                     node as *const Tree,

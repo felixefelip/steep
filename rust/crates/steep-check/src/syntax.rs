@@ -38,6 +38,7 @@ impl Construction<'_, '_> {
                 });
         if let Some(message) = deprecated {
             let note = crate::construction::Note {
+                detail: None,
                 header: Some(crate::diagnostics::deprecated_header(
                     node.kind,
                     message.as_deref(),
@@ -91,13 +92,15 @@ impl Construction<'_, '_> {
         let lhs_type = self.global_type(&name);
         match lhs_type {
             Some(lhs_type) => {
-                if self.check_relation(&ctx, rhs_type, lhs_type)?.failure() {
+                let result = self.check_relation(&ctx, rhs_type, lhs_type)?;
+                if result.failure() {
                     let note = self.mismatch(
                         "Ruby::IncompatibleAssignment",
                         node,
                         lhs_type,
                         rhs_type,
                         None,
+                        &result,
                     );
                     self.typing.borrow_mut().add_noted_error(
                         "Ruby::IncompatibleAssignment",

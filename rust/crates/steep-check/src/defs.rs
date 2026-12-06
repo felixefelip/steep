@@ -468,6 +468,7 @@ impl Construction<'_, '_> {
                         "Ruby::UndeclaredMethodDefinition",
                         node,
                         crate::construction::Note {
+                            detail: None,
                             header: Some(format!(
                                 "Method `{type_name}{separator}{name}` is not declared in RBS"
                             )),
@@ -480,15 +481,14 @@ impl Construction<'_, '_> {
         }
 
         if let (Some(annotated), Some(method_type)) = (annots.return_type, &method_type) {
-            if self
-                .check_relation(ctx, annotated, method_type.function.return_type)?
-                .failure()
-            {
-                let note = crate::construction::Note::says(format!(
+            let result = self.check_relation(ctx, annotated, method_type.function.return_type)?;
+            if result.failure() {
+                let header = format!(
                     "Annotation `@type return` specifies type `{}` where declared as type `{}`",
                     self.type_s(annotated),
                     self.type_s(method_type.function.return_type)
-                ));
+                );
+                let note = self.says_failing(header, &result);
                 self.typing.borrow_mut().add_noted_error(
                     "Ruby::MethodReturnTypeAnnotationMismatch",
                     node,
@@ -552,19 +552,18 @@ impl Construction<'_, '_> {
             if let Some(original) = env.name(name) {
                 let param = params.params.iter().find(|(n, _)| n == name);
                 if let Some((_, param)) = param {
-                    if self
-                        .check_relation(ctx, original, *annotated_type)?
-                        .failure()
-                    {
+                    let result = self.check_relation(ctx, original, *annotated_type)?;
+                    if result.failure() {
                         let header = format!(
                             "Type annotation about `{name}` is incompatible since {} <: {} doesn't hold",
                             self.type_s(original),
                             self.type_s(*annotated_type)
                         );
+                        let note = self.says_failing(header, &result);
                         self.typing.borrow_mut().add_noted_error(
                             "Ruby::IncompatibleAnnotation",
                             unsafe { &*param.node },
-                            crate::construction::Note::says(header),
+                            note,
                         );
                     }
                 }
@@ -852,13 +851,21 @@ impl Construction<'_, '_> {
                 let return_type = self.builder.factory.expand_alias(method.return_type)?;
                 if !self.is_kind(return_type, |k| k.void) {
                     let nil = self.base_of(|k| k.nil);
-                    if self.check_relation(&new, nil, return_type)?.failure() {
+                    let result = self.check_relation(&new, nil, return_type)?;
+                    if result.failure() {
                         let class = if method.name.ends_with('=') {
                             "Ruby::SetterBodyTypeMismatch"
                         } else {
                             "Ruby::MethodBodyTypeMismatch"
                         };
-                        let note = self.mismatch(class, node, return_type, nil, Some(&method.name));
+                        let note = self.mismatch(
+                            class,
+                            node,
+                            return_type,
+                            nil,
+                            Some(&method.name),
+                            &result,
+                        );
                         self.typing.borrow_mut().add_noted_error(class, node, note);
                     }
                 }
@@ -982,25 +989,41 @@ impl Construction<'_, '_> {
         }
         let (actual, after) = self.synthesize(ctx, body, Some(return_type), false)?;
         if let Some(answer) = self.body_answer(method.node)? {
-            if self.check_relation(ctx, answer, return_type)?.failure() {
+            let result = self.check_relation(ctx, answer, return_type)?;
+            if result.failure() {
                 let class = if setters && method.name.ends_with('=') {
                     "Ruby::SetterBodyTypeMismatch"
                 } else {
                     "Ruby::MethodBodyTypeMismatch"
                 };
-                let note = self.mismatch(class, node, return_type, answer, Some(&method.name));
+                let note = self.mismatch(
+                    class,
+                    node,
+                    return_type,
+                    answer,
+                    Some(&method.name),
+                    &result,
+                );
                 self.typing.borrow_mut().add_noted_error(class, node, note);
             }
             self.typing.borrow_mut().add_typing(body, answer);
             return Ok((answer, after));
         }
-        if self.check_relation(ctx, actual, return_type)?.failure() {
+        let result = self.check_relation(ctx, actual, return_type)?;
+        if result.failure() {
             let class = if setters && method.name.ends_with('=') {
                 "Ruby::SetterBodyTypeMismatch"
             } else {
                 "Ruby::MethodBodyTypeMismatch"
             };
-            let note = self.mismatch(class, node, return_type, actual, Some(&method.name));
+            let note = self.mismatch(
+                class,
+                node,
+                return_type,
+                actual,
+                Some(&method.name),
+                &result,
+            );
             self.typing.borrow_mut().add_noted_error(class, node, note);
             return Ok((return_type, after));
         }
@@ -1051,13 +1074,15 @@ impl Construction<'_, '_> {
                 let (ty, constr) = match ctx.env.name(&name) {
                     Some(var_type) => {
                         let (actual, after) = self.synthesize(ctx, rhs, Some(var_type), false)?;
-                        if self.check_relation(ctx, actual, var_type)?.failure() {
+                        let result = self.check_relation(ctx, actual, var_type)?;
+                        if result.failure() {
                             let note = self.mismatch(
                                 "Ruby::IncompatibleAssignment",
                                 node,
                                 var_type,
                                 actual,
                                 None,
+                                &result,
                             );
                             self.typing.borrow_mut().add_noted_error(
                                 "Ruby::IncompatibleAssignment",
@@ -1141,8 +1166,16 @@ impl Construction<'_, '_> {
         let enforced = ctx.env.locals.get(name).and_then(|entry| entry.1);
         let mut ty = ty;
         if let Some(enforced) = enforced {
-            if self.check_relation(ctx, ty, enforced)?.failure() {
-                let note = self.mismatch("Ruby::IncompatibleAssignment", node, enforced, ty, None);
+            let result = self.check_relation(ctx, ty, enforced)?;
+            if result.failure() {
+                let note = self.mismatch(
+                    "Ruby::IncompatibleAssignment",
+                    node,
+                    enforced,
+                    ty,
+                    None,
+                    &result,
+                );
                 self.typing.borrow_mut().add_noted_error(
                     "Ruby::IncompatibleAssignment",
                     node,

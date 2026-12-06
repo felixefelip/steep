@@ -164,14 +164,22 @@ fn valid_key(key: &str) -> bool {
 #[derive(Clone, Debug, Default)]
 pub struct Store {
     methods: HashMap<String, MethodContract>,
+    /// The sidecar's absolute path.
+    pub source: Option<String>,
 }
 
 impl Store {
-    /// `Store.from_hash` of what `YAML.safe_load` read.
-    pub fn from_raw(raw: &Raw) -> Store {
+    /// `Store.from_hash` of what `YAML.safe_load` read from `source`.
+    pub fn from_raw(raw: &Raw, source: &str) -> Store {
+        let source = Some(source.to_string());
         match raw.get("version") {
             Raw::Nil | Raw::Bool(false) | Raw::Int(SCHEMA_VERSION) => {}
-            _ => return Store::default(),
+            _ => {
+                return Store {
+                    methods: HashMap::new(),
+                    source,
+                }
+            }
         }
         let methods = raw
             .get("methods")
@@ -182,7 +190,7 @@ impl Store {
                 Some((key.clone(), MethodContract::parse(&key, payload)?))
             })
             .collect();
-        Store { methods }
+        Store { methods, source }
     }
 
     pub fn is_empty(&self) -> bool {

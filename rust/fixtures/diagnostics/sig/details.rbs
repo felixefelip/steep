@@ -1,0 +1,53 @@
+interface _Sized
+  def size: () -> Integer
+end
+
+interface _Yielder
+  def each: () { (Integer) -> void } -> void
+end
+
+interface _Taker
+  def take: (Integer) -> void
+end
+
+interface _Mapper
+  def map: [U] () { (Integer) -> U } -> Array[U]
+end
+
+type number = Integer | Float
+
+class WrongSize
+  def size: () -> String
+end
+
+class NoSize
+end
+
+class BlocklessEach
+  def each: () -> void
+end
+
+class EmptyTake
+  def take: () -> void
+end
+
+class FixedMap
+  def map: () { (Integer) -> String } -> Array[String]
+end
+
+class Details
+  def takes_sized: (_Sized) -> void
+  def takes_yielder: (_Yielder) -> void
+  def takes_taker: (_Taker) -> void
+  def takes_mapper: (_Mapper) -> void
+  def takes_proc: (^(Integer) -> String) -> void
+  def takes_number: (number) -> void
+  def takes_symbol: (:b) -> void
+  def bounded: [T < Numeric] (T) -> T
+  def tuple: () -> [Integer, String]
+  def blocked: () { (Integer) -> void } -> void
+  def block_forwarder: () { (String) -> void } -> void
+  def annotated_param: (Integer) -> void
+  def calls: () -> void
+  def unsolvable: [A, B] (A) { (A) -> void } -> B
+end
