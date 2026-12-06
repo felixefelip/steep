@@ -136,6 +136,15 @@ pub(crate) struct Layer {
     rebinding: std::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
     jump_envs: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
+    /// `contract_call_sites`: each contracted call and whether it satisfied
+    /// the contract.
+    contract_call_sites: Vec<(String, bool)>,
+    /// `precondition_obligations`: what a method inherits of the contracts
+    /// its body calls.
+    precondition_obligations: Vec<(String, crate::contracts::Expr)>,
+    /// `contract_receiver_types`: the receiver each contracted call passed,
+    /// as `to_s` writes it.
+    contract_receiver_types: Vec<(String, String)>,
 }
 
 /// `Typing`: each node's type, call and the errors reported, by node
@@ -227,6 +236,60 @@ impl Typing {
         below.block_exits.extend(layer.block_exits);
         below.rebinding.extend(layer.rebinding);
         below.jump_envs.extend(layer.jump_envs);
+        below.contract_call_sites.extend(layer.contract_call_sites);
+        below
+            .precondition_obligations
+            .extend(layer.precondition_obligations);
+        below
+            .contract_receiver_types
+            .extend(layer.contract_receiver_types);
+    }
+
+    /// `observe_contract_call_site`.
+    pub(crate) fn observe_contract_call_site(&mut self, key: &str, satisfied: bool) {
+        self.top()
+            .contract_call_sites
+            .push((key.to_string(), satisfied));
+    }
+
+    /// `observe_precondition_obligation`.
+    pub(crate) fn observe_precondition_obligation(
+        &mut self,
+        key: &str,
+        expr: crate::contracts::Expr,
+    ) {
+        self.top()
+            .precondition_obligations
+            .push((key.to_string(), expr));
+    }
+
+    /// `observe_contract_receiver_type`.
+    pub(crate) fn observe_contract_receiver_type(&mut self, key: &str, ty: String) {
+        self.top()
+            .contract_receiver_types
+            .push((key.to_string(), ty));
+    }
+
+    /// Every contract observation, outermost layer first, as the
+    /// construction oracle writes them.
+    pub fn contract_observations(&self) -> Vec<String> {
+        let mut lines = Vec::new();
+        for layer in &self.layers {
+            for (key, satisfied) in &layer.contract_call_sites {
+                lines.push(format!("KS {key} {}", u8::from(*satisfied)));
+            }
+        }
+        for layer in &self.layers {
+            for (key, expr) in &layer.precondition_obligations {
+                lines.push(format!("KO {key} {}", expr.text()));
+            }
+        }
+        for layer in &self.layers {
+            for (key, ty) in &layer.contract_receiver_types {
+                lines.push(format!("KR {key} {ty}"));
+            }
+        }
+        lines
     }
 
     /// `add_jump_env`.
@@ -647,6 +710,8 @@ pub struct Construction<'c, 'a> {
     pub postconditions: &'c crate::postconditions::Store,
     /// The project's `Specializations::Store`.
     pub specializations: &'c crate::specializations::Reader<'c>,
+    /// The project's `Contracts::Store`.
+    pub contracts: &'c crate::contracts::Store,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,
@@ -1172,7 +1237,7 @@ impl Construction<'_, '_> {
             }
         }
         let env = rhs_ctx.env.assign_local_variable(&name, var_type, enforced);
-        let ctx = rhs_ctx.with_env(env);
+        let ctx = self.return_establishments(rhs_ctx.with_env(env), &name, rhs)?;
         Ok(self.add_typing(node, rhs_type, ctx))
     }
 

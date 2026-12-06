@@ -1,0 +1,100 @@
+---
+version: 1
+methods:
+  Builder#create:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: owner
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: owner
+        chain:
+        - user
+    enforced: false
+  Card::Exportable#export:
+    requires:
+    - kind: self_type
+      type: "(::Card & ::Card::Validated)"
+  Notification#user_full_name:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: user
+    - kind: self_type
+      type: "(::Notification & ::Notification::Validated)"
+  Post#assignments:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: user
+    - kind: self_type
+      type: "(::Post & ::Post::Validated)"
+  Post#greet:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: user
+    enforced: false
+  Post::Exportable#export_name:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: user
+    - kind: self_type
+      type: "(::Post & ::Post::Validated)"
+  Proxy#initialize:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: owner
+        chain:
+        - user
+  Proxy#probe:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: owner
+        chain:
+        - user
+  Record#save:
+    requires:
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: post
+    - kind: not_nil
+      expr:
+        kind: send
+        receiver:
+          kind: self
+        method: post
+        chain:
+        - user
+    enforced: false

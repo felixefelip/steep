@@ -27,6 +27,7 @@ use steep_check::construction::{Construction, Context, FileSource, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::contents::{Arm, PassFact, PassRecord};
+use steep_check::contracts::Store as ContractsStore;
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::literal::Folder;
@@ -113,6 +114,8 @@ struct Bindings {
     built: bool,
     /// Checked with the project's postconditions store (`P`).
     postconditions: bool,
+    /// Checked with the project's contracts store (`C`).
+    contracts: bool,
     /// Checked with the project's specializations store (`S`).
     specializations: bool,
     folded: HashSet<String>,
@@ -135,6 +138,7 @@ impl Bindings {
             "B" => self.built = true,
             "P" => self.postconditions = true,
             "S" => self.specializations = true,
+            "C" => self.contracts = true,
             "BE" => {
                 self.folded.insert(rest.to_string());
             }
@@ -334,6 +338,7 @@ fn replay<'a>(
     registry: &LiteralMethodRegistry,
     bindings: &RefCell<ConstructorBindingRegistry>,
     postconditions: &Store,
+    contracts: &ContractsStore,
     specializations: &SpecializationsReader,
     descendants: &DescendantIndex,
     source: &FileSource,
@@ -535,6 +540,7 @@ fn replay<'a>(
         descendants,
         postconditions,
         specializations,
+        contracts,
         source,
         typing: &typing,
         underscore_casts,
@@ -568,6 +574,10 @@ fn replay<'a>(
             .and_then(|n| index.get(&n))
             .map_or("-".to_string(), |i| i.to_string());
         out.push_str(&format!("W {class} {at}\n"));
+    }
+    for line in typing.contract_observations() {
+        out.push_str(&line);
+        out.push('\n');
     }
     let mut written = 0;
     loop {
@@ -654,6 +664,7 @@ fn main() {
         read_queries(&fs::read_to_string(&args[2]).expect("construction oracle"));
     let with_postconditions = bindings.postconditions;
     let with_specializations = bindings.specializations;
+    let with_contracts = bindings.contracts;
     let bindings = RefCell::new(bindings.registry());
 
     // SAFETY: the first and only Ruby started, from the main thread.
@@ -672,6 +683,12 @@ fn main() {
             .expect("the specializations sidecar")
     } else {
         SpecializationsStore::default()
+    };
+    let contracts = if with_contracts {
+        let dir = std::env::current_dir().expect("the project dir");
+        ruby.contracts(&dir).expect("the contracts sidecar")
+    } else {
+        ContractsStore::default()
     };
     bindings.borrow_mut().set_definitions(
         postconditions.unreached_definitions.clone(),
@@ -740,6 +757,7 @@ fn main() {
                     &registry,
                     &bindings,
                     &postconditions,
+                    &contracts,
                     &reader,
                     &descendants,
                     &file,

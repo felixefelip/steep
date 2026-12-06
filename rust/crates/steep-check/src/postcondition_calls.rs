@@ -826,4 +826,134 @@ impl Construction<'_, '_> {
         }
         self.apply_argument_facts(ctx, &partitions, &[key])
     }
+
+    /// `ReturnEstablishmentApplier#apply`: after `name = <call>`, each
+    /// attribute the call's method always establishes on what it returns is
+    /// a non-nil read of `name`.
+    pub(crate) fn return_establishments(
+        &mut self,
+        ctx: Context,
+        name: &str,
+        rhs: &Tree,
+    ) -> Res<Context> {
+        if self.postconditions.is_empty() || !matches!(rhs.kind, "send" | "csend") {
+            return Ok(ctx);
+        }
+        let call = self.typing.borrow().call_of(rhs).cloned();
+        let Some(call) = call.filter(|call| call.kind == crate::construction::CallKind::Typed)
+        else {
+            return Ok(ctx);
+        };
+        let Some(entry) = self.return_entry(&ctx, &call, rhs) else {
+            return Ok(ctx);
+        };
+        let Some(branch) = &entry.unconditional else {
+            return Ok(ctx);
+        };
+        let mut ctx = ctx;
+        for attr in branch.returns_establishes.clone() {
+            ctx = self.establish_attribute_non_nil(ctx, name, &attr)?;
+        }
+        Ok(ctx)
+    }
+
+    /// `establish_attribute_non_nil`: the read typed aside, cached as a
+    /// pure call that gives its return without `nil`.
+    fn establish_attribute_non_nil(
+        &mut self,
+        ctx: Context,
+        name: &str,
+        attr: &str,
+    ) -> Res<Context> {
+        let receiver = Tree {
+            kind: "lvar",
+            children: vec![Child::Sym(name.as_bytes().to_vec())],
+            loc: None,
+        };
+        let read = Tree {
+            kind: "send",
+            children: vec![
+                Child::Node(receiver.clone()),
+                Child::Sym(attr.as_bytes().to_vec()),
+            ],
+            loc: None,
+        };
+        self.typing.borrow_mut().new_child();
+        let result = self.synthesize(&ctx, &read, None, false);
+        let layer = self.typing.borrow_mut().take_child();
+        if let Err(error) = result {
+            if error.starts_with(crate::construction::UNSUPPORTED) {
+                return Err(error);
+            }
+            return Ok(ctx);
+        }
+        let Some(call) = crate::construction::Typing::layer_call(&layer, &read).cloned() else {
+            return Ok(ctx);
+        };
+        let pure = call.kind == crate::construction::CallKind::Typed
+            && crate::construction::Typing::layer_errors(&layer) == 0
+            && call.pure
+            && !crate::aliases::labeled(&self.builder.factory.steep, call.return_type)
+            && crate::send::pure_arguments(Some(&receiver), &[], &ctx);
+        if !pure {
+            return Ok(ctx);
+        }
+        let non_nil = self
+            .builder
+            .factory
+            .unwrap_optional(call.return_type)?
+            .unwrap_or(call.return_type);
+        let reach = self.pure_reach(
+            true,
+            &call.decl_names,
+            call.receiver_type,
+            &read,
+            Some(&receiver),
+        );
+        let env = ctx.env.add_pure_call_typed(
+            &read,
+            call.return_type,
+            call.receiver_type,
+            non_nil,
+            Some(reach),
+            &mut self.builder.factory.steep,
+        );
+        Ok(ctx.with_env(env))
+    }
+
+    /// `lookup_entry`: under the receiver's class, then under each class
+    /// that declares the method.
+    fn return_entry(
+        &self,
+        ctx: &Context,
+        call: &crate::construction::CallRecord,
+        rhs: &Tree,
+    ) -> Option<Entry> {
+        let receiver_type = match rhs.node(0) {
+            Some(receiver) => self.typing.borrow().type_of(receiver),
+            None => Some(ctx.self_type()),
+        };
+        let steep = &self.builder.factory.steep;
+        let receiver_type = receiver_type.map(|ty| {
+            if steep.kind(ty) == steep.k.self_type {
+                ctx.self_type()
+            } else {
+                ty
+            }
+        });
+        if let Some(ty) = receiver_type {
+            if steep.kind(ty) == steep.k.name_instance || steep.kind(ty) == steep.k.singleton {
+                let name = steep.types.text(steep.atom(ty));
+                if let Some(entry) = self.postconditions.lookup_instance(name, &call.method_name) {
+                    return Some(entry.clone());
+                }
+            }
+        }
+        call.decl_names.iter().find_map(|decl| {
+            let at = decl.rfind(['#', '.'])?;
+            self.postconditions
+                .lookup_instance(&decl[..at], &decl[at + 1..])
+                .cloned()
+        })
+    }
 }
