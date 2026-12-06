@@ -276,20 +276,15 @@ impl Construction<'_, '_> {
         errors: &mut Errors,
     ) -> Res<Pair> {
         let (arg_type, constr) = self.synthesize(ctx, node, Some(ty), false)?;
-        if self
-            .check_relation_with(ctx, arg_type, ty, constraints)?
-            .failure()
-        {
+        let result = self.check_relation_with(ctx, arg_type, ty, constraints)?;
+        if result.failure() {
             let header = format!(
                 "Cannot pass a value of type `{}` as an argument of type `{}`",
                 self.type_s(arg_type),
                 self.type_s(ty)
             );
-            errors.push((
-                "Ruby::ArgumentTypeMismatch",
-                report,
-                Some(crate::construction::Note::says(header)),
-            ));
+            let note = self.says_failing(header, &result);
+            errors.push(("Ruby::ArgumentTypeMismatch", report, Some(note)));
             return Ok((ty, constr));
         }
         Ok((arg_type, constr))
@@ -663,10 +658,11 @@ impl Construction<'_, '_> {
                     b.check_method_params(0, "... (argument forwarding)", params, &forward_params)
                 })?;
         if result.failure() {
-            let note = crate::construction::Note::says(format!(
+            let header = format!(
                 "Cannot forward arguments to `{}`:",
                 method_name.unwrap_or_default()
-            ));
+            );
+            let note = self.says_forwarding_failed(header, &result);
             errors.push((
                 "Ruby::IncompatibleArgumentForwarding",
                 forwarded as *const Tree,

@@ -262,8 +262,16 @@ impl Construction<'_, '_> {
         let enforced = ctx.env.locals.get(&name).and_then(|entry| entry.1);
         let mut ty = ty;
         if let Some(enforced) = enforced {
-            if self.check_relation(ctx, ty, enforced)?.failure() {
-                let note = self.mismatch("Ruby::IncompatibleAssignment", node, enforced, ty, None);
+            let result = self.check_relation(ctx, ty, enforced)?;
+            if result.failure() {
+                let note = self.mismatch(
+                    "Ruby::IncompatibleAssignment",
+                    node,
+                    enforced,
+                    ty,
+                    None,
+                    &result,
+                );
                 self.typing.borrow_mut().add_noted_error(
                     "Ruby::IncompatibleAssignment",
                     node,

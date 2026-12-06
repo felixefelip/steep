@@ -418,12 +418,18 @@ impl Construction<'_, '_> {
         for (name, inner) in &annots.vars {
             if let (Some(outer), Some(body)) = (env.name(name), block.body) {
                 let vars = self.is_kind(outer, |k| k.var) || self.is_kind(*inner, |k| k.var);
-                if !vars && self.check_relation(ctx, outer, *inner)?.failure() {
-                    let note = crate::construction::Note::says(format!(
+                let result = if vars {
+                    crate::subtyping::R::Success
+                } else {
+                    self.check_relation(ctx, outer, *inner)?
+                };
+                if result.failure() {
+                    let header = format!(
                         "Type annotation about `{name}` is incompatible since {} <: {} doesn't hold",
                         self.type_s(outer),
                         self.type_s(*inner)
-                    ));
+                    );
+                    let note = self.says_failing(header, &result);
                     self.typing.borrow_mut().add_noted_error(
                         "Ruby::IncompatibleAnnotation",
                         body,
@@ -533,13 +539,15 @@ impl Construction<'_, '_> {
             .borrow_mut()
             .add_block_exit(node, after.env.clone());
         if let Some(annotated) = ctx.block_body_type {
-            if self.check_relation(ctx, body_type, annotated)?.failure() {
+            let result = self.check_relation(ctx, body_type, annotated)?;
+            if result.failure() {
                 let note = self.mismatch(
                     "Ruby::BlockBodyTypeMismatch",
                     node,
                     annotated,
                     body_type,
                     None,
+                    &result,
                 );
                 self.typing
                     .borrow_mut()
@@ -793,10 +801,8 @@ impl Construction<'_, '_> {
                     )?
                     .1;
                 if let Some(annotated) = single.ty {
-                    if self
-                        .check_relation_with(ctx, *ty, annotated, constraints)?
-                        .failure()
-                    {
+                    let result = self.check_relation_with(ctx, *ty, annotated, constraints)?;
+                    if result.failure() {
                         // SAFETY: a parameter's node is a node of the tree being checked.
                         let note = self.mismatch(
                             "Ruby::IncompatibleAssignment",
@@ -804,6 +810,7 @@ impl Construction<'_, '_> {
                             annotated,
                             *ty,
                             None,
+                            &result,
                         );
                         errors.push(("Ruby::IncompatibleAssignment", single.node, Some(note)));
                     }
@@ -910,6 +917,7 @@ impl Construction<'_, '_> {
                 method_block.function.return_type,
                 body_type,
                 None,
+                &result,
             );
             errors.push((
                 "Ruby::BlockBodyTypeMismatch",

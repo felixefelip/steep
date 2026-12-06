@@ -11,6 +11,7 @@ use crate::builder::Config;
 use crate::construction::{Construction, Context, Note, Pair};
 use crate::contents::Arm;
 use crate::logic::{Interpreter, Outcome};
+use crate::subtyping::R;
 use crate::type_env::{Env, TypeEnv};
 
 type Id = *const Tree;
@@ -144,12 +145,14 @@ impl Construction<'_, '_> {
         let mut annotated = Vec::new();
         for (name, annotation) in &annots.vars {
             if let Some(outer) = ctx.env.name(name) {
-                if self.check_relation(ctx, *annotation, outer)?.failure() {
-                    let note = Note::says(format!(
+                let result = self.check_relation(ctx, *annotation, outer)?;
+                if result.failure() {
+                    let header = format!(
                         "Type annotation about `{name}` is incompatible since {} <: {} doesn't hold",
                         self.type_s(*annotation),
                         self.type_s(outer)
-                    ));
+                    );
+                    let note = self.says_failing(header, &result);
                     self.typing.borrow_mut().add_noted_error(
                         "Ruby::IncompatibleAnnotation",
                         node,
@@ -231,6 +234,7 @@ impl Construction<'_, '_> {
         ] {
             if let (true, Some(clause)) = (unreachable, clause) {
                 let note = Note {
+                    detail: None,
                     header: None,
                     range: Some(self.unreachable_clause_range(node, clause, truthy_clause)),
                 };
@@ -384,20 +388,22 @@ impl Construction<'_, '_> {
         ctx: &Context,
         node: &Tree,
         ty: TypeId,
-    ) -> Res<(Pair, Option<TypeId>)> {
+    ) -> Res<(Pair, Option<(TypeId, R)>)> {
         let (actual, after) = self.synthesize(ctx, node, Some(ty), false)?;
-        if self.check_relation(ctx, actual, ty)?.failure() {
-            return Ok(((ty, after), Some(actual)));
+        let result = self.check_relation(ctx, actual, ty)?;
+        if result.failure() {
+            return Ok(((ty, after), Some((actual, result))));
         }
         Ok(((actual, after), None))
     }
 
-    fn break_mismatch(&self, expected: TypeId, actual: TypeId) -> Note {
-        Note::says(format!(
+    fn break_mismatch(&mut self, expected: TypeId, actual: TypeId, result: &R) -> Note {
+        let header = format!(
             "Cannot break with a value of type `{}` because type `{}` is assumed",
             self.type_s(actual),
             self.type_s(expected)
-        ))
+        );
+        self.says_failing(header, result)
     }
 
     /// `when :return`.
@@ -422,11 +428,12 @@ impl Construction<'_, '_> {
             None => false,
         };
         if let (Some(expected), Some(method), false) = (method_return, &ctx.method, answered) {
-            if !self.is_kind(expected, |k| k.void)
-                && self
-                    .check_relation(&constr, value_type, expected)?
-                    .failure()
-            {
+            let result = if self.is_kind(expected, |k| k.void) {
+                R::Success
+            } else {
+                self.check_relation(&constr, value_type, expected)?
+            };
+            if result.failure() {
                 let (actual, expected_s) = (self.type_s(value_type), self.type_s(expected));
                 let (class, header) = if method.name.ends_with('=') {
                     (
@@ -444,9 +451,8 @@ impl Construction<'_, '_> {
                         ),
                     )
                 };
-                self.typing
-                    .borrow_mut()
-                    .add_noted_error(class, node, Note::says(header));
+                let note = self.says_failing(header, &result);
+                self.typing.borrow_mut().add_noted_error(class, node, note);
             }
         }
         self.typing
@@ -463,8 +469,8 @@ impl Construction<'_, '_> {
         match ctx.break_context {
             Some((break_type, _)) => match value {
                 Some(value) => {
-                    if let (_, Some(actual)) = self.check_node(ctx, value, break_type)? {
-                        let note = self.break_mismatch(break_type, actual);
+                    if let (_, Some((actual, result))) = self.check_node(ctx, value, break_type)? {
+                        let note = self.break_mismatch(break_type, actual, &result);
                         self.typing.borrow_mut().add_noted_error(
                             "Ruby::BreakTypeMismatch",
                             node,
@@ -475,15 +481,17 @@ impl Construction<'_, '_> {
                 None => {
                     if !self.is_kind(break_type, |k| k.bot) {
                         let nil = self.base_of(|k| k.nil);
-                        if self.check_relation(ctx, nil, break_type)?.failure() {
+                        let result = self.check_relation(ctx, nil, break_type)?;
+                        if result.failure() {
                             let header = format!(
                                 "Breaking without a value may result an error because a value of type `{}` is expected",
                                 self.type_s(break_type)
                             );
+                            let note = self.says_failing(header, &result);
                             self.typing.borrow_mut().add_noted_error(
                                 "Ruby::ImplicitBreakValueMismatch",
                                 node,
-                                Note::says(header),
+                                note,
                             );
                         }
                     }
@@ -518,13 +526,12 @@ impl Construction<'_, '_> {
                     Some(value) => self.check_node(ctx, value, next_type)?.1,
                     None => {
                         let nil = self.base_of(|k| k.nil);
-                        self.check_relation(ctx, nil, next_type)?
-                            .failure()
-                            .then_some(nil)
+                        let result = self.check_relation(ctx, nil, next_type)?;
+                        result.failure().then_some((nil, result))
                     }
                 };
-                if let Some(actual) = misfit {
-                    let note = self.break_mismatch(next_type, actual);
+                if let Some((actual, result)) = misfit {
+                    let note = self.break_mismatch(next_type, actual, &result);
                     self.typing
                         .borrow_mut()
                         .add_noted_error("Ruby::BreakTypeMismatch", node, note);

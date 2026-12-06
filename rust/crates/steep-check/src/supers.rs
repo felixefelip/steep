@@ -192,7 +192,7 @@ impl Construction<'_, '_> {
                 Ok((ty, constr))
             }
             None => {
-                let note = self.unresolved_overloading(&method_name, self_type);
+                let note = self.unresolved_overloading(&method_name, self_type, &entry);
                 self.typing
                     .borrow_mut()
                     .add_noted_error("Ruby::UnresolvedOverloading", node, note);

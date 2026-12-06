@@ -1,11 +1,16 @@
 //! `Steep::Diagnostic::Ruby`: where each diagnostic points and its
 //! `header_line`, for the classes whose node says it all; the others carry
-//! a `Note` made where they are reported.
+//! a `Note` made where they are reported. `ResultPrinter` and
+//! `ResultPrinter2` print a subtyping failure path as `detail_lines`.
 
 use steep_syntax::builder::Range;
 use steep_syntax::Tree;
 
+use steep_types::TypeId;
+
 use crate::construction::Note;
+use crate::subtyping::{Rel, Step, Why, R};
+use crate::types::Steep;
 
 /// `Diagnostic::Ruby::<class>#location`, as byte offsets.
 pub fn location(class: &str, node: Option<&Tree>, note: Option<&Note>) -> Option<(u32, u32)> {
@@ -106,6 +111,132 @@ pub fn header(class: &str, node: Option<&Tree>, note: Option<&Note>) -> String {
         }
         _ => name.to_string(),
     }
+}
+
+/// `full_message`.
+pub fn message(class: &str, node: Option<&Tree>, note: Option<&Note>) -> String {
+    let header = header(class, node, note);
+    match note.and_then(|note| note.detail.as_deref()) {
+        Some(detail) => format!("{header}\n{detail}"),
+        None => header,
+    }
+}
+
+/// What `Relation#type?`, `#method?` and the others say of a relation.
+#[derive(PartialEq)]
+enum Sort {
+    Type,
+    Method,
+    Entry,
+    Interface,
+    Function,
+    Params,
+    Block,
+}
+
+fn sort(steep: &Steep, relation: &Rel) -> Sort {
+    let (sub, sup) = match *relation {
+        Rel::Interface => return Sort::Interface,
+        Rel::Entry => return Sort::Entry,
+        Rel::Pair(sub, sup) => (sub, sup),
+    };
+    let k = &steep.k;
+    let is = |side: Option<TypeId>, kind| side.is_some_and(|t| steep.kind(t) == kind);
+    let both = |kind| is(sub, kind) && is(sup, kind);
+    if both(k.method_type) {
+        Sort::Method
+    } else if both(k.function) {
+        Sort::Function
+    } else if both(k.params) {
+        Sort::Params
+    } else if (sub.is_none() || is(sub, k.block)) && (sup.is_none() || is(sup, k.block)) {
+        Sort::Block
+    } else {
+        Sort::Type
+    }
+}
+
+/// `Relation#to_s`.
+fn relation_text(steep: &mut Steep, relation: &Rel) -> String {
+    let Rel::Pair(sub, sup) = *relation else {
+        return "#<shape> <: #<shape>".to_string();
+    };
+    let mut side = |side: Option<TypeId>| match side {
+        None => String::new(),
+        Some(t) if steep.kind(t) == steep.k.method_type => {
+            let method_type = steep.read_method_type(t);
+            crate::type_text::method_type(steep, &method_type)
+        }
+        Some(t) => crate::type_text::to_s(steep, t),
+    };
+    let sub = side(sub);
+    let sup = side(sup);
+    format!("{sub} <: {sup}")
+}
+
+/// `ResultPrinter#relation_message`.
+fn relation_message(steep: &mut Steep, step: &Step) -> Option<String> {
+    match sort(steep, &step.relation) {
+        Sort::Type | Sort::Method => Some(relation_text(steep, &step.relation)),
+        Sort::Block => Some("(Blocks are incompatible)".to_string()),
+        Sort::Params => Some("(Params are incompatible)".to_string()),
+        Sort::Entry | Sort::Interface | Sort::Function => None,
+    }
+}
+
+/// `ResultPrinter2#result_line`.
+fn result_line(steep: &mut Steep, step: &Step) -> Option<String> {
+    let Some(error) = &step.error else {
+        return Some(relation_text(steep, &step.relation));
+    };
+    let relation = relation_text(steep, &step.relation);
+    match error {
+        Why::UnknownPair | Why::LoopAbort => None,
+        Why::UnsatisfiedConstraints => Some(format!("Unsatisfied constraints: {relation}")),
+        Why::MethodMissing(name) => Some(format!("Method `{name}` is missing")),
+        Why::BlockMismatch => Some(format!("Incomaptible block: {relation}")),
+        Why::ParameterMismatch => Some(match (sort(steep, &step.relation), step.relation) {
+            (Sort::Params, Rel::Pair(sub, sup)) => {
+                let sup = sup.map_or(String::new(), |t| crate::type_text::to_s(steep, t));
+                let sub = sub.map_or(String::new(), |t| crate::type_text::to_s(steep, t));
+                format!("Incompatible arity: {sup} and {sub}")
+            }
+            _ => format!("Incompatible arity: {relation}"),
+        }),
+        Why::PolyMethodSubtyping => Some(format!(
+            "Unsupported polymorphic method comparison: {relation}"
+        )),
+        Why::SelfBindingMismatch => Some(format!("Incompatible block self type: {relation}")),
+    }
+}
+
+fn indented(messages: Vec<String>) -> Option<String> {
+    let lines: Vec<String> = messages
+        .into_iter()
+        .enumerate()
+        .map(|(index, message)| format!("{}{message}", "  ".repeat(index + 1)))
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+/// `ResultPrinter#detail_lines`.
+pub fn detail_lines(steep: &mut Steep, result: &R) -> Option<String> {
+    let messages = result
+        .failure_path()
+        .into_iter()
+        .filter_map(|step| relation_message(steep, step))
+        .collect();
+    indented(messages)
+}
+
+/// `ResultPrinter2#detail_lines`.
+pub fn forwarding_detail_lines(steep: &mut Steep, result: &R) -> Option<String> {
+    let messages = result
+        .failure_path()
+        .into_iter()
+        .filter_map(|step| result_line(steep, step))
+        .collect();
+    indented(messages)
 }
 
 fn expression(node: &Tree) -> Option<Range> {

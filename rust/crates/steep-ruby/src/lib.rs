@@ -344,10 +344,12 @@ impl RubyFolder {
 
     /// `Contracts.load(base_dir)`.
     pub fn contracts(&self, base_dir: &Path) -> Result<steep_check::contracts::Store, String> {
-        let sidecar = self.yaml_file(&base_dir.join(steep_check::contracts::SIDECAR_PATH))?;
+        let path = std::path::absolute(base_dir.join(steep_check::contracts::SIDECAR_PATH))
+            .map_err(|e| e.to_string())?;
+        let sidecar = self.yaml_file(&path)?;
         Ok(sidecar
             .as_ref()
-            .map(steep_check::contracts::Store::from_raw)
+            .map(|raw| steep_check::contracts::Store::from_raw(raw, &path.to_string_lossy()))
             .unwrap_or_default())
     }
 

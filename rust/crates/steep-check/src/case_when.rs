@@ -134,6 +134,7 @@ impl Construction<'_, '_> {
         location: Option<steep_syntax::builder::Range>,
     ) -> crate::construction::Note {
         crate::construction::Note {
+            detail: None,
             header: Some(format!(
                 "The branch may evaluate to a value of `{}` but unreachable",
                 self.type_s(ty)

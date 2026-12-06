@@ -967,6 +967,7 @@ fn definition_missing(
     method: &str,
 ) -> crate::construction::Note {
     crate::construction::Note {
+        detail: None,
         header: Some(format!(
             "Cannot find implementation of method `{module_name}{separator}{method}`"
         )),

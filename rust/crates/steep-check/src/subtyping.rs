@@ -20,51 +20,130 @@ use crate::types::Substitution;
 const ABORT_LIMIT: usize = 50;
 
 /// What `Result::Base#success?` and `#failure?` say: a skipped branch is
-/// neither.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// neither. A failure keeps its `failure_path`.
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum R {
     Success,
-    Failure,
+    Failure(Rc<Step>),
     Skip,
 }
 
+/// One result on a `failure_path`, outermost first.
+#[derive(PartialEq, Eq, Debug)]
+pub struct Step {
+    pub relation: Rel,
+    /// `Result::Failure#error`, on the result that failed by itself.
+    pub error: Option<Why>,
+    pub next: Option<Rc<Step>>,
+}
+
+/// The `Relation` a result was made for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Rel {
+    /// Two types, method types, functions, params, or blocks (`None` where
+    /// a method takes none).
+    Pair(Option<TypeId>, Option<TypeId>),
+    /// Two shapes.
+    Interface,
+    /// Two shape entries.
+    Entry,
+}
+
+impl Rel {
+    fn types(sub: TypeId, sup: TypeId) -> Rel {
+        Rel::Pair(Some(sub), Some(sup))
+    }
+}
+
+/// `Result::Failure`'s errors.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Why {
+    UnknownPair,
+    MethodMissing(String),
+    BlockMismatch,
+    ParameterMismatch,
+    PolyMethodSubtyping,
+    UnsatisfiedConstraints,
+    SelfBindingMismatch,
+    LoopAbort,
+}
+
 impl R {
-    pub fn success(self) -> bool {
-        self == R::Success
+    pub fn success(&self) -> bool {
+        matches!(self, R::Success)
     }
 
-    pub fn failure(self) -> bool {
-        self == R::Failure
+    pub fn failure(&self) -> bool {
+        matches!(self, R::Failure(_))
     }
 
-    fn from(success: bool) -> R {
-        if success {
-            R::Success
-        } else {
-            R::Failure
+    /// `Result#failure_path`, outermost first.
+    pub fn failure_path(&self) -> Vec<&Step> {
+        let mut path = Vec::new();
+        let mut step = match self {
+            R::Failure(step) => Some(step),
+            _ => None,
+        };
+        while let Some(current) = step {
+            path.push(current.as_ref());
+            step = current.next.as_ref();
         }
+        path
+    }
+
+    /// `Failure(relation, error)`.
+    fn fail(relation: Rel, why: Why) -> R {
+        R::Failure(Rc::new(Step {
+            relation,
+            error: Some(why),
+            next: None,
+        }))
+    }
+
+    /// `Expand(relation) { child }`.
+    fn expand(relation: Rel, child: R) -> R {
+        match child {
+            R::Failure(next) => R::Failure(Rc::new(Step {
+                relation,
+                error: None,
+                next: Some(next),
+            })),
+            other => other,
+        }
+    }
+
+    fn wrap(relation: Rel, next: Option<Rc<Step>>) -> R {
+        R::Failure(Rc::new(Step {
+            relation,
+            error: None,
+            next,
+        }))
     }
 }
 
 /// `Result::All`: branches run while none has failed.
 #[derive(Default)]
 struct All {
-    failed: bool,
+    failed: Option<Rc<Step>>,
 }
 
 impl All {
     fn running(&self) -> bool {
-        !self.failed
+        self.failed.is_none()
     }
 
     fn take(&mut self, result: R) {
-        if result.failure() {
-            self.failed = true;
+        if let (true, R::Failure(step)) = (self.running(), result) {
+            self.failed = Some(step);
         }
     }
 
-    fn result(&self) -> R {
-        R::from(!self.failed)
+    /// The result for `relation`, which is only made where it failed.
+    fn result(self, relation: impl FnOnce() -> Rel) -> R {
+        match self.failed {
+            None => R::Success,
+            Some(step) => R::wrap(relation(), Some(step)),
+        }
     }
 }
 
@@ -72,6 +151,7 @@ impl All {
 #[derive(Default)]
 struct Any {
     succeeded: bool,
+    first_failure: Option<Rc<Step>>,
 }
 
 impl Any {
@@ -80,13 +160,19 @@ impl Any {
     }
 
     fn take(&mut self, result: R) {
-        if result.success() {
-            self.succeeded = true;
+        match result {
+            R::Success => self.succeeded = true,
+            R::Failure(step) if self.first_failure.is_none() => self.first_failure = Some(step),
+            _ => {}
         }
     }
 
-    fn result(&self) -> R {
-        R::from(self.succeeded)
+    fn result(self, relation: impl FnOnce() -> Rel) -> R {
+        if self.succeeded {
+            R::Success
+        } else {
+            R::wrap(relation(), self.first_failure)
+        }
     }
 }
 
@@ -461,7 +547,7 @@ impl<'a> Builder<'a> {
             .ok_or("no assumptions")?
             .len();
         if assumptions > ABORT_LIMIT {
-            return Ok(R::Failure);
+            return Ok(R::fail(Rel::types(sub, sup), Why::LoopAbort));
         }
         let k = self.factory.steep.k;
         let (sub_kind, sup_kind) = (self.factory.steep.kind(sub), self.factory.steep.kind(sup));
@@ -481,14 +567,14 @@ impl<'a> Builder<'a> {
         let ground = !self.factory.steep.has_free_variables(sub)
             && !self.factory.steep.has_free_variables(sup);
         if ground {
-            if let Some(&cached) = self.checks[c].ground.get(&key) {
-                return Ok(cached);
+            if let Some(cached) = self.checks[c].ground.get(&key) {
+                return Ok(cached.clone());
             }
             if self.assumed(c, key) {
                 return Ok(R::Success);
             }
             let result = self.assuming(c, key, |b| b.check_type0(c, sub, sup))?;
-            self.st(c).ground.insert(key, cache_value(result));
+            self.st(c).ground.insert(key, cache_value(result.clone()));
             return Ok(result);
         }
         let mut fvs = Vec::new();
@@ -512,7 +598,7 @@ impl<'a> Builder<'a> {
             context.2.map(|t| self.factory.steep.equality_key(t)),
         );
         let cache_key: CacheKey = (key.0, key.1, context.0, context.1, context.2, bounds);
-        let cached = self.checks[c].cache.get(&cache_key).copied();
+        let cached = self.checks[c].cache.get(&cache_key).cloned();
         let constraints = self.constraints(c)?;
         let unknown_free = fvs.iter().any(|&v| constraints.borrow().is_unknown(v));
         if let Some(cached) = cached {
@@ -524,7 +610,9 @@ impl<'a> Builder<'a> {
             return Ok(R::Success);
         }
         let result = self.assuming(c, key, |b| b.check_type0(c, sub, sup))?;
-        self.st(c).cache.insert(cache_key, cache_value(result));
+        self.st(c)
+            .cache
+            .insert(cache_key, cache_value(result.clone()));
         Ok(result)
     }
 
@@ -651,6 +739,8 @@ impl<'a> Builder<'a> {
         let k = self.factory.steep.k;
         let kind = |b: &Self, t: TypeId| b.factory.steep.kind(t);
         let (sk, pk) = (kind(self, sub), kind(self, sup));
+        let relation = Rel::types(sub, sup);
+        let unknown_pair = || R::fail(relation, Why::UnknownPair);
         if self.same_type(c, sub, sup)? {
             return Ok(R::Success);
         }
@@ -659,44 +749,36 @@ impl<'a> Builder<'a> {
         }
         if pk == k.boolean {
             let tf = self.true_false();
-            return self.check_type(c, sub, tf);
+            return Ok(R::expand(relation, self.check_type(c, sub, tf)?));
         }
         if sk == k.boolean || self.is_logic(sk) {
             let tf = self.true_false();
-            return self.check_type(c, tf, sup);
+            return Ok(R::expand(relation, self.check_type(c, tf, sup)?));
         }
         let instance_type = self.check_instance_type(c);
         let instance_is_instance = kind(self, instance_type) == k.instance;
         if sk == k.instance && !instance_is_instance {
-            return self.check_type(c, instance_type, sup);
+            return Ok(R::expand(relation, self.check_type(c, instance_type, sup)?));
         }
         if pk == k.instance && !instance_is_instance {
-            let first = self.check_type(c, sub, instance_type)?;
-            if first.failure() {
-                return Ok(R::Failure);
-            }
-            return Ok(R::from(!self.check_type(c, instance_type, sub)?.failure()));
+            return self.both_ways(c, relation, sub, instance_type);
         }
         let instance_is_class = kind(self, instance_type) == k.class;
         if sk == k.class && !instance_is_class {
             let class_type = self.check_class_type(c);
-            return self.check_type(c, class_type, sup);
+            return Ok(R::expand(relation, self.check_type(c, class_type, sup)?));
         }
         if pk == k.class && !instance_is_class {
             let class_type = self.check_class_type(c);
-            let first = self.check_type(c, sub, class_type)?;
-            if first.failure() {
-                return Ok(R::Failure);
-            }
-            return Ok(R::from(!self.check_type(c, class_type, sub)?.failure()));
+            return self.both_ways(c, relation, sub, class_type);
         }
         if sk == k.alias {
             let expanded = self.factory.expand_alias(sub)?;
-            return self.check_type(c, expanded, sup);
+            return Ok(R::expand(relation, self.check_type(c, expanded, sup)?));
         }
         if pk == k.alias {
             let expanded = self.factory.expand_alias(sup)?;
-            return self.check_type(c, sub, expanded);
+            return Ok(R::expand(relation, self.check_type(c, sub, expanded)?));
         }
         let constraints = self.constraints(c)?;
         if pk == k.var
@@ -706,7 +788,7 @@ impl<'a> Builder<'a> {
         {
             let name = self.factory.steep.atom(sup);
             if let Some(ub) = self.variable_upper_bound(c, name) {
-                let result = self.check_type(c, sub, ub)?;
+                let result = R::expand(relation, self.check_type(c, sub, ub)?);
                 if result.success() {
                     self.add_constraint(c, name, Some(sub), None)?;
                 }
@@ -726,13 +808,17 @@ impl<'a> Builder<'a> {
         }
         if sk == k.var {
             if let Some(ub) = self.variable_upper_bound(c, self.factory.steep.atom(sub)) {
-                return self.check_type(c, ub, sup);
+                return Ok(R::expand(relation, self.check_type(c, ub, sup)?));
             }
         }
         let sub_members = self.factory.steep.kids(sub).to_vec();
         let sup_members = self.factory.steep.kids(sup).to_vec();
         if sk == k.intersection && pk == k.union {
+            let mut base = Any::default();
             for (expanding_super, members) in [(true, &sup_members), (false, &sub_members)] {
+                if !base.running() {
+                    break;
+                }
                 let mut any = Any::default();
                 for member in self.by_hole_path(c, members) {
                     if !any.running() {
@@ -745,11 +831,9 @@ impl<'a> Builder<'a> {
                     };
                     any.take(r);
                 }
-                if any.result().success() {
-                    return Ok(R::Success);
-                }
+                base.take(any.result(|| relation));
             }
-            return Ok(R::Failure);
+            return Ok(base.result(|| relation));
         }
         if pk == k.intersection {
             let mut all = All::default();
@@ -760,7 +844,7 @@ impl<'a> Builder<'a> {
                 let r = self.check_type(c, sub, member)?;
                 all.take(r);
             }
-            return Ok(all.result());
+            return Ok(all.result(|| relation));
         }
         if sk == k.union {
             let mut all = All::default();
@@ -771,7 +855,7 @@ impl<'a> Builder<'a> {
                 let r = self.check_type(c, member, sup)?;
                 all.take(r);
             }
-            return Ok(all.result());
+            return Ok(all.result(|| relation));
         }
         if sk == k.intersection {
             let mut any = Any::default();
@@ -782,7 +866,7 @@ impl<'a> Builder<'a> {
                 let r = self.check_type(c, member, sup)?;
                 any.take(r);
             }
-            return Ok(any.result());
+            return Ok(any.result(|| relation));
         }
         if pk == k.union {
             if sk == k.literal
@@ -808,19 +892,20 @@ impl<'a> Builder<'a> {
                     any.take(r);
                 }
             }
-            return Ok(any.result());
+            return Ok(any.result(|| relation));
         }
         if sk == k.self_type {
             let self_type = self.check_self_type(c)?;
             if kind(self, self_type) != k.self_type {
-                return self.check_type(c, self_type, sup);
+                return Ok(R::expand(relation, self.check_type(c, self_type, sup)?));
             }
         }
         if pk == k.interface {
             let Some((sub_shape, sup_shape)) = self.relation_shapes(c, sub, sup)? else {
-                return Ok(R::Failure);
+                return Ok(unknown_pair());
             };
-            return self.check_interface(c, &sub_shape, &sup_shape);
+            let result = self.check_interface(c, &sub_shape, &sup_shape)?;
+            return Ok(R::expand(relation, result));
         }
         let names = [k.name_instance, k.interface, k.singleton, k.alias];
         if names.contains(&sk) && names.contains(&pk) {
@@ -839,7 +924,7 @@ impl<'a> Builder<'a> {
                 Vec::new()
             };
             if possible.is_empty() {
-                return Ok(R::Failure);
+                return Ok(unknown_pair());
             }
             let mut any = Any::default();
             for candidate in possible {
@@ -849,14 +934,14 @@ impl<'a> Builder<'a> {
                 let r = self.check_type(c, candidate, sup)?;
                 any.take(r);
             }
-            return Ok(any.result());
+            return Ok(any.result(|| relation));
         }
         if (sk == k.proc || sk == k.closed_proc) && (pk == k.proc || pk == k.closed_proc) {
             return self.check_proc(c, sub, sup);
         }
         if sk == k.tuple && pk == k.tuple {
             if sub_members.len() != sup_members.len() {
-                return Ok(R::Failure);
+                return Ok(unknown_pair());
             }
             let mut all = All::default();
             for (&a, &b) in sub_members.iter().zip(&sup_members) {
@@ -866,26 +951,17 @@ impl<'a> Builder<'a> {
                 let r = self.check_type(c, a, b)?;
                 all.take(r);
             }
-            return Ok(all.result());
+            return Ok(all.result(|| relation));
         }
         if sk == k.tuple && pk == k.name_instance && self.names(sup, "::Array") {
             let element = self.factory.steep.union(&sub_members);
             let arg = *sup_members.first().ok_or("Array without an argument")?;
-            return self.check_type(c, element, arg);
+            return Ok(R::expand(relation, self.check_type(c, element, arg)?));
         }
         if sk == k.tuple {
             let element = self.factory.steep.union(&sub_members);
             let array = self.instance_of("::Array", &[element]);
-            let mut any = Any::default();
-            let r = self.check_type(c, array, sup)?;
-            any.take(r);
-            if let Some((sub_shape, sup_shape)) = self.relation_shapes(c, sub, sup)? {
-                if any.running() {
-                    let r = self.check_interface(c, &sub_shape, &sup_shape)?;
-                    any.take(r);
-                }
-            }
-            return Ok(any.result());
+            return self.check_as_collection(c, relation, array, sub, sup);
         }
         if sk == k.record && pk == k.record {
             return self.check_records(c, sub, sup);
@@ -911,16 +987,7 @@ impl<'a> Builder<'a> {
             let key_type = self.factory.steep.union(&keys);
             let value_type = self.factory.steep.union(&values);
             let hash = self.instance_of("::Hash", &[key_type, value_type]);
-            let mut any = Any::default();
-            let r = self.check_type(c, hash, sup)?;
-            any.take(r);
-            if let Some((sub_shape, sup_shape)) = self.relation_shapes(c, sub, sup)? {
-                if any.running() {
-                    let r = self.check_interface(c, &sub_shape, &sup_shape)?;
-                    any.take(r);
-                }
-            }
-            return Ok(any.result());
+            return self.check_as_collection(c, relation, hash, sub, sup);
         }
         if (sk == k.proc || sk == k.closed_proc)
             && pk == k.name_instance
@@ -939,31 +1006,64 @@ impl<'a> Builder<'a> {
                 && sk == k.name_instance
                 && self.names(sub, "::TrueClass"))
                 || (value == "b:false" && sk == k.name_instance && self.names(sub, "::FalseClass"));
-            return Ok(R::from(holds));
+            return Ok(if holds { R::Success } else { unknown_pair() });
         }
         if pk == k.nil && sk == k.name_instance && self.names(sub, "::NilClass") {
             return Ok(R::Success);
         }
-        if sk == k.object_state {
-            let back = self.factory.steep.kids(sub)[0];
-            return self.check_type(c, back, sup);
+        let back = if sk == k.object_state {
+            Some(self.factory.steep.kids(sub)[0])
+        } else if sk == k.anonymous_class {
+            Some(
+                self.factory
+                    .steep
+                    .intern(k.singleton, &self.names_text(sub), &[]),
+            )
+        } else if sk == k.finite_set {
+            Some(self.finite_set_back_type(sub))
+        } else if sk == k.literal || crate::types::not_in_rbs_leaf(&k, sk) {
+            Some(self.literal_back_type(sub))
+        } else {
+            None
+        };
+        match back {
+            Some(back) => Ok(R::expand(relation, self.check_type(c, back, sup)?)),
+            None => Ok(unknown_pair()),
         }
-        if sk == k.anonymous_class {
-            let back = self
-                .factory
-                .steep
-                .intern(k.singleton, &self.names_text(sub), &[]);
-            return self.check_type(c, back, sup);
+    }
+
+    /// `T <: instance` and `T <: class`, tested both ways.
+    fn both_ways(&mut self, c: usize, relation: Rel, sub: TypeId, other: TypeId) -> Res<R> {
+        let mut all = All::default();
+        let r = self.check_type(c, sub, other)?;
+        all.take(r);
+        if all.running() {
+            let r = self.check_type(c, other, sub)?;
+            all.take(r);
         }
-        if sk == k.finite_set {
-            let back = self.finite_set_back_type(sub);
-            return self.check_type(c, back, sup);
+        Ok(all.result(|| relation))
+    }
+
+    /// A tuple or record checked as the array or hash it builds, then by
+    /// the shapes.
+    fn check_as_collection(
+        &mut self,
+        c: usize,
+        relation: Rel,
+        collection: TypeId,
+        sub: TypeId,
+        sup: TypeId,
+    ) -> Res<R> {
+        let mut any = Any::default();
+        let r = self.check_type(c, collection, sup)?;
+        any.take(r);
+        if let Some((sub_shape, sup_shape)) = self.relation_shapes(c, sub, sup)? {
+            if any.running() {
+                let r = self.check_interface(c, &sub_shape, &sup_shape)?;
+                any.take(r);
+            }
         }
-        if sk == k.literal || crate::types::not_in_rbs_leaf(&k, sk) {
-            let back = self.literal_back_type(sub);
-            return self.check_type(c, back, sup);
-        }
-        Ok(R::Failure)
+        Ok(any.result(|| relation))
     }
 
     fn names_text(&self, ty: TypeId) -> String {
@@ -1112,7 +1212,7 @@ impl<'a> Builder<'a> {
                 all.take(r);
             }
         }
-        Ok(all.result())
+        Ok(all.result(|| Rel::types(sub, sup)))
     }
 
     fn same_type(&mut self, c: usize, sub: TypeId, sup: TypeId) -> Res<bool> {
@@ -1176,9 +1276,9 @@ impl<'a> Builder<'a> {
             unchecked.retain(|&k| k != key);
         }
         if !unchecked.is_empty() {
-            return Ok(R::Failure);
+            return Ok(R::fail(Rel::types(sub, sup), Why::UnknownPair));
         }
-        Ok(all.result())
+        Ok(all.result(|| Rel::types(sub, sup)))
     }
 
     fn check_proc(&mut self, c: usize, sub: TypeId, sup: TypeId) -> Res<R> {
@@ -1190,49 +1290,66 @@ impl<'a> Builder<'a> {
                 .map_or(text, |(flags, _)| flags)
                 .to_string();
             let kids = steep.kids(p).to_vec();
-            let function = steep.read_function(kids[0]);
             let mut rest = kids[1..].iter();
-            let block = atom
-                .starts_with('1')
-                .then(|| steep.read_block(*rest.next().unwrap()));
+            let block = atom.starts_with('1').then(|| *rest.next().unwrap());
             let self_type = atom.ends_with('1').then(|| *rest.next().unwrap());
-            (function, block, self_type)
+            (kids[0], block, self_type)
         };
         let (sub_fn, sub_block, sub_self) = parts(self, sub);
         let (sup_fn, sup_block, sup_self) = parts(self, sup);
+        let relation = Rel::types(sub, sup);
         let name = "__proc__";
         let mut all = All::default();
-        let r = self.check_function(c, name, &sub_fn, &sup_fn)?;
+        let (sub_function, sup_function) = (
+            self.factory.steep.read_function(sub_fn),
+            self.factory.steep.read_function(sup_fn),
+        );
+        let r = self.check_function(c, name, &sub_function, &sup_function)?;
         all.take(r);
-        if let Some(r) = self.check_self_type_binding(c, sub_self, sup_self)? {
-            if all.running() {
-                all.take(r);
-            }
+        if let Some(r) = self.check_self_type_binding(c, relation, sub_self, sup_self)? {
+            all.take(r);
         }
         if all.running() {
-            match expand_block_given(&sub_block, &sup_block) {
+            let blocks = (
+                sub_block.map(|b| self.factory.steep.read_block(b)),
+                sup_block.map(|b| self.factory.steep.read_block(b)),
+            );
+            let block_relation = Rel::Pair(sub_block, sup_block);
+            match expand_block_given(&blocks.0, &blocks.1) {
                 BlockGiven::Neither => {}
-                BlockGiven::Failure => all.take(R::Failure),
+                BlockGiven::Failure => all.take(R::fail(block_relation, Why::BlockMismatch)),
                 BlockGiven::Both(pair) => {
-                    let (sub_b, sup_b) = *pair;
-                    let mut inner = All::default();
-                    if let Some(r) =
-                        self.check_self_type_binding(c, sup_b.self_type, sub_b.self_type)?
-                    {
-                        inner.take(r);
-                    }
-                    if inner.running() {
-                        let r = self.check_function(c, name, &sup_b.function, &sub_b.function)?;
-                        inner.take(r);
-                    }
-                    all.take(inner.result());
+                    let r = self.check_block_pair(c, name, block_relation, &pair)?;
+                    all.take(r);
                 }
             }
         }
-        Ok(all.result())
+        Ok(all.result(|| relation))
     }
 
-    /// `Check#check_interface`.
+    /// The `All` over two given blocks: the self binding, then the
+    /// functions the other way round.
+    fn check_block_pair(
+        &mut self,
+        c: usize,
+        name: &str,
+        relation: Rel,
+        pair: &(Block, Block),
+    ) -> Res<R> {
+        let (sub_b, sup_b) = pair;
+        let mut inner = All::default();
+        if let Some(r) =
+            self.check_self_type_binding(c, relation, sup_b.self_type, sub_b.self_type)?
+        {
+            inner.take(r);
+        }
+        if inner.running() {
+            let r = self.check_function(c, name, &sup_b.function, &sub_b.function)?;
+            inner.take(r);
+        }
+        Ok(inner.result(|| relation))
+    }
+
     fn check_interface(&mut self, c: usize, sub: &Shape, sup: &Shape) -> Res<R> {
         let mut pairs = Vec::new();
         for name in self.method_names(&sup.methods)? {
@@ -1241,7 +1358,10 @@ impl<'a> Builder<'a> {
             };
             match self.entry(&sub.methods, &name)? {
                 Some(sub_entry) => pairs.push((name, sub_entry, sup_entry)),
-                None => return Ok(R::Failure),
+                None => {
+                    let name = name.to_string();
+                    return Ok(R::fail(Rel::Interface, Why::MethodMissing(name)));
+                }
             }
         }
         let mut all = All::default();
@@ -1267,11 +1387,11 @@ impl<'a> Builder<'a> {
                     )?;
                     any.take(r);
                 }
-                methods.take(any.result());
+                methods.take(any.result(|| Rel::Entry));
             }
-            all.take(methods.result());
+            all.take(methods.result(|| Rel::Entry));
         }
-        Ok(all.result())
+        Ok(all.result(|| Rel::Interface))
     }
 
     fn fresh_vars(&mut self, params: &[crate::iface::TypeParam]) -> Vec<TypeId> {
@@ -1290,11 +1410,12 @@ impl<'a> Builder<'a> {
         &mut self,
         c: usize,
         name: &str,
-        sub: TypeId,
-        sup: TypeId,
+        sub_id: TypeId,
+        sup_id: TypeId,
     ) -> Res<R> {
-        let sub = self.factory.steep.read_method_type(sub);
-        let sup = self.factory.steep.read_method_type(sup);
+        let relation = Rel::types(sub_id, sup_id);
+        let sub = self.factory.steep.read_method_type(sub_id);
+        let sup = self.factory.steep.read_method_type(sup_id);
         let names =
             |mt: &MethodType| -> Vec<Symbol> { mt.type_params.iter().map(|p| p.name).collect() };
         let constraints = self.constraints(c)?;
@@ -1322,18 +1443,19 @@ impl<'a> Builder<'a> {
                     Some(failure) => failure,
                     None => self.check_method_type(c, name, &sub_, &sup)?,
                 };
-                if all.running() {
-                    all.take(result);
-                } else if result.failure() {
-                    all.take(R::Skip);
-                }
+                all.take(result);
                 if all.running() {
                     let variables: Vec<Symbol> =
                         args.iter().map(|&a| self.factory.steep.atom(a)).collect();
-                    let r = self.check_constraints(c, &variables, &sub_)?;
-                    all.take(r);
+                    if !self.constraints_satisfiable(c, &variables)? {
+                        let instantiated = self.method_types_relation(&sub_, &sup);
+                        all.take(R::fail(instantiated, Why::UnsatisfiedConstraints));
+                    }
                 }
-                Ok(all.result())
+                Ok(R::expand(
+                    relation,
+                    all.result(|| self.method_types_relation(&sub_, &sup)),
+                ))
             }
             (true, false) => {
                 let args = self.fresh_vars(&sup.type_params);
@@ -1362,11 +1484,12 @@ impl<'a> Builder<'a> {
                         all.take(if ret.success() && !constrained {
                             ret
                         } else {
-                            R::Failure
+                            let instantiated = self.method_types_relation(&sub, &sup_);
+                            R::fail(instantiated, Why::PolyMethodSubtyping)
                         });
                     }
                 }
-                Ok(all.result())
+                Ok(all.result(|| relation))
             }
             (false, false) if sub.type_params.len() == sup.type_params.len() => {
                 let args = self.fresh_vars(&sub.type_params);
@@ -1388,7 +1511,14 @@ impl<'a> Builder<'a> {
                             relations.push((sub_ub, sup_ub));
                         }
                         (Some(sub_ub), None) => upper_bounds.push((var, Some(sub_ub))),
-                        (None, Some(_)) => all.take(R::Failure),
+                        (None, Some(_)) => {
+                            let k = self.factory.steep.k.var;
+                            let param = self.factory.steep.types.intern(k, sub_param.name, &[]);
+                            all.take(R::fail(
+                                Rel::Pair(Some(param), None),
+                                Why::PolyMethodSubtyping,
+                            ));
+                        }
                         (None, None) => {}
                     }
                 }
@@ -1408,25 +1538,28 @@ impl<'a> Builder<'a> {
                         let r = b.check_method_type(c, name, &sub_, &sup_)?;
                         all.take(r);
                     }
-                    Ok(all.result())
+                    Ok(all.result(|| relation))
                 })
             }
-            _ => Ok(R::Failure),
+            _ => Ok(R::fail(relation, Why::PolyMethodSubtyping)),
         }
     }
 
-    /// `Check#check_constraints`: the constraints solved on a fresh check.
-    fn check_constraints(
-        &mut self,
-        c: usize,
-        variables: &[Symbol],
-        method_type: &MethodType,
-    ) -> Res<R> {
+    /// A relation between two method types the check made.
+    fn method_types_relation(&mut self, sub: &MethodType, sup: &MethodType) -> Rel {
+        Rel::Pair(
+            Some(self.factory.steep.write_method_type(sub)),
+            Some(self.factory.steep.write_method_type(sup)),
+        )
+    }
+
+    /// `Check#check_constraints`: whether the constraints solve on a fresh
+    /// check.
+    fn constraints_satisfiable(&mut self, c: usize, variables: &[Symbol]) -> Res<bool> {
         let self_type = self.check_self_type(c)?;
         let instance_type = self.check_instance_type(c);
         let class_type = self.check_class_type(c);
         let constraints = self.constraints(c)?;
-        let _ = method_type;
         self.checks.push(CheckState::default());
         let checker = self.checks.len() - 1;
         let result = self.solve(
@@ -1438,10 +1571,7 @@ impl<'a> Builder<'a> {
             class_type,
         );
         self.checks.pop();
-        match result? {
-            Ok(()) => Ok(R::Success),
-            Err(Unsatisfiable) => Ok(R::Failure),
-        }
+        Ok(result?.is_ok())
     }
 
     /// `Constraints#solution`, for whether it is satisfiable: which type it
@@ -1513,26 +1643,27 @@ impl<'a> Builder<'a> {
                 all.take(r);
             }
             BlockGiven::Both(pair) => {
-                let (sub_b, sup_b) = *pair;
                 let r = self.check_function(c, name, &sub.function, &sup.function)?;
                 all.take(r);
                 if all.running() {
-                    let mut inner = All::default();
-                    if let Some(r) =
-                        self.check_self_type_binding(c, sup_b.self_type, sub_b.self_type)?
-                    {
-                        inner.take(r);
-                    }
-                    if inner.running() {
-                        let r = self.check_function(c, name, &sup_b.function, &sub_b.function)?;
-                        inner.take(r);
-                    }
-                    all.take(inner.result());
+                    let relation = self.blocks_relation(&sub.block, &sup.block);
+                    let r = self.check_block_pair(c, name, relation, &pair)?;
+                    all.take(r);
                 }
             }
-            BlockGiven::Failure => all.take(R::Failure),
+            BlockGiven::Failure => {
+                let relation = self.blocks_relation(&sub.block, &sup.block);
+                all.take(R::fail(relation, Why::BlockMismatch));
+            }
         }
-        Ok(all.result())
+        Ok(all.result(|| self.method_types_relation(sub, sup)))
+    }
+
+    fn blocks_relation(&mut self, sub: &Option<Block>, sup: &Option<Block>) -> Rel {
+        Rel::Pair(
+            sub.as_ref().map(|b| self.factory.steep.write_block(b)),
+            sup.as_ref().map(|b| self.factory.steep.write_block(b)),
+        )
     }
 
     fn check_function(&mut self, c: usize, name: &str, sub: &Function, sup: &Function) -> Res<R> {
@@ -1545,12 +1676,18 @@ impl<'a> Builder<'a> {
             let r = self.check_type(c, sub.return_type, sup.return_type)?;
             all.take(r);
         }
-        Ok(all.result())
+        Ok(all.result(|| {
+            Rel::Pair(
+                Some(self.factory.steep.write_function(sub)),
+                Some(self.factory.steep.write_function(sup)),
+            )
+        }))
     }
 
     fn check_self_type_binding(
         &mut self,
         c: usize,
+        relation: Rel,
         sub_self: Option<TypeId>,
         super_self: Option<TypeId>,
     ) -> Res<Option<R>> {
@@ -1562,7 +1699,7 @@ impl<'a> Builder<'a> {
             {
                 None
             }
-            _ => Some(R::Failure),
+            _ => Some(R::fail(relation, Why::SelfBindingMismatch)),
         })
     }
 
@@ -1574,7 +1711,10 @@ impl<'a> Builder<'a> {
         sup: &Params,
     ) -> Res<R> {
         let Some(pairs) = match_params(sub, sup) else {
-            return Ok(R::Failure);
+            return Ok(R::fail(
+                self.params_relation(sub, sup),
+                Why::ParameterMismatch,
+            ));
         };
         let mut all = All::default();
         for (sub_type, super_type) in pairs {
@@ -1584,7 +1724,14 @@ impl<'a> Builder<'a> {
             let r = self.check_type(c, super_type, sub_type)?;
             all.take(r);
         }
-        Ok(all.result())
+        Ok(all.result(|| self.params_relation(sub, sup)))
+    }
+
+    fn params_relation(&mut self, sub: &Params, sup: &Params) -> Rel {
+        Rel::Pair(
+            Some(self.factory.steep.write_params(sub)),
+            Some(self.factory.steep.write_params(sup)),
+        )
     }
 
     fn match_method_type_fails(
@@ -1595,16 +1742,21 @@ impl<'a> Builder<'a> {
     ) -> Res<Option<R>> {
         if let (Some(p1), Some(p2)) = (&t1.function.params, &t2.function.params) {
             if match_params(p1, p2).is_none() {
-                return Ok(Some(R::Failure));
+                let relation = self.params_relation(p1, p2);
+                return Ok(Some(R::fail(relation, Why::ParameterMismatch)));
             }
         }
         match expand_block_given(&t1.block, &t2.block) {
-            BlockGiven::Failure => return Ok(Some(R::Failure)),
+            BlockGiven::Failure => {
+                let relation = self.blocks_relation(&t1.block, &t2.block);
+                return Ok(Some(R::fail(relation, Why::BlockMismatch)));
+            }
             BlockGiven::Both(pair) => {
                 let (b1, b2) = *pair;
                 if let (Some(p1), Some(p2)) = (&b1.function.params, &b2.function.params) {
                     if match_params(p1, p2).is_none() {
-                        return Ok(Some(R::Failure));
+                        let relation = self.params_relation(p1, p2);
+                        return Ok(Some(R::fail(relation, Why::ParameterMismatch)));
                     }
                 }
             }
@@ -1943,6 +2095,7 @@ pub struct UnsatisfiableConstraint {
     /// The relation that failed: the variable's lower bound, then its upper.
     pub sub_type: TypeId,
     pub super_type: TypeId,
+    pub result: R,
 }
 
 impl<'a> Builder<'a> {
@@ -1992,6 +2145,7 @@ impl<'a> Builder<'a> {
                     var,
                     sub_type: lower,
                     super_type: upper,
+                    result,
                 }));
             }
             vars.push(var);

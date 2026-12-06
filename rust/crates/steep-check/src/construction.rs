@@ -143,6 +143,8 @@ pub struct Note {
     /// `location`, as byte offsets, where it is not the node's own;
     /// `Some(None)` for none at all.
     pub range: Option<Option<(u32, u32)>>,
+    /// `detail_lines`.
+    pub detail: Option<String>,
 }
 
 #[derive(Default)]
@@ -1298,13 +1300,15 @@ impl Construction<'_, '_> {
             });
         }
         if let Some(enforced) = enforced {
-            if self.check_relation(ctx, rhs_type, enforced)?.failure() {
+            let result = self.check_relation(ctx, rhs_type, enforced)?;
+            if result.failure() {
                 let note = self.mismatch(
                     "Ruby::IncompatibleAssignment",
                     node,
                     enforced,
                     rhs_type,
                     None,
+                    &result,
                 );
                 self.typing.borrow_mut().add_noted_error(
                     "Ruby::IncompatibleAssignment",
@@ -1456,16 +1460,15 @@ impl Construction<'_, '_> {
             _ => return Err("casgn value".to_string()),
         };
         let (value_type, constr) = self.synthesize(&constr, value, Some(constant_type), false)?;
-        if self
-            .check_relation(ctx, value_type, constant_type)?
-            .failure()
-        {
+        let result = self.check_relation(ctx, value_type, constant_type)?;
+        if result.failure() {
             let note = self.mismatch(
                 "Ruby::IncompatibleAssignment",
                 node,
                 constant_type,
                 value_type,
                 None,
+                &result,
             );
             self.typing
                 .borrow_mut()
@@ -1534,6 +1537,7 @@ impl Construction<'_, '_> {
             });
         if let Some(message) = deprecated {
             let note = Note {
+                detail: None,
                 header: Some(crate::diagnostics::deprecated_header(
                     node.kind,
                     message.as_deref(),
@@ -1573,13 +1577,15 @@ impl Construction<'_, '_> {
         let mut passed = false;
         match declared {
             Some(declared) => {
-                if self.check_relation(ctx, rhs_type, declared)?.failure() {
+                let result = self.check_relation(ctx, rhs_type, declared)?;
+                if result.failure() {
                     let note = self.mismatch(
                         "Ruby::IncompatibleAssignment",
                         node,
                         declared,
                         rhs_type,
                         None,
+                        &result,
                     );
                     self.typing.borrow_mut().add_noted_error(
                         "Ruby::IncompatibleAssignment",
@@ -1599,6 +1605,7 @@ impl Construction<'_, '_> {
                         "Ruby::UnknownInstanceVariable",
                         node,
                         Note {
+                            detail: None,
                             header: Some(format!(
                                 "Cannot find the declaration of instance variable: `{name}`"
                             )),
@@ -1651,6 +1658,7 @@ impl Construction<'_, '_> {
 /// `Diagnostic::Ruby::UnknownConstant`, `class!`ed or `module!`ed by `kind`.
 pub(crate) fn unknown_constant(kind: &str, name: &str) -> Note {
     Note {
+        detail: None,
         header: Some(format!("Cannot find the declaration of {kind}: `{name}`")),
         range: None,
     }
@@ -1661,7 +1669,7 @@ impl Note {
     pub fn says(header: String) -> Note {
         Note {
             header: Some(header),
-            range: None,
+            ..Note::default()
         }
     }
 }
@@ -1671,15 +1679,16 @@ impl Construction<'_, '_> {
     /// `IncompatibleAssignment` on `node`, or a body that does not fit its
     /// declared type (the setter's `method`, for a setter body).
     pub(crate) fn mismatch(
-        &self,
+        &mut self,
         class: &str,
         node: &Tree,
         expected: TypeId,
         actual: TypeId,
         method: Option<&str>,
+        result: &R,
     ) -> Note {
         let (expected, actual) = (self.type_s(expected), self.type_s(actual));
-        Note::says(match class {
+        let header = match class {
             "Ruby::IncompatibleAssignment" => {
                 let element = match node.kind {
                     "ivasgn" | "lvasgn" | "gvasgn" | "cvasgn" => "a variable",
@@ -1699,15 +1708,69 @@ impl Construction<'_, '_> {
                 "Cannot allow block body have type `{actual}` because declared as type `{expected}`"
             ),
             _ => class.strip_prefix("Ruby::").unwrap_or(class).to_string(),
-        })
+        };
+        Note {
+            header: Some(header),
+            detail: self.detail_lines(result),
+            ..Note::default()
+        }
+    }
+
+    /// A diagnostic that says `header` above the failure path of `result`.
+    pub(crate) fn says_failing(&mut self, header: String, result: &R) -> Note {
+        Note {
+            header: Some(header),
+            detail: self.detail_lines(result),
+            ..Note::default()
+        }
+    }
+
+    /// `IncompatibleArgumentForwarding`: `header` above the failure path
+    /// `ResultPrinter2` prints.
+    pub(crate) fn says_forwarding_failed(&mut self, header: String, result: &R) -> Note {
+        Note {
+            header: Some(header),
+            detail: crate::diagnostics::forwarding_detail_lines(
+                &mut self.builder.factory.steep,
+                result,
+            ),
+            ..Note::default()
+        }
+    }
+
+    /// `ResultPrinter#detail_lines`.
+    pub(crate) fn detail_lines(&mut self, result: &R) -> Option<String> {
+        crate::diagnostics::detail_lines(&mut self.builder.factory.steep, result)
     }
 
     /// `Diagnostic::Ruby::UnresolvedOverloading`.
-    pub(crate) fn unresolved_overloading(&self, method_name: &str, receiver_type: TypeId) -> Note {
-        Note::says(format!(
+    pub(crate) fn unresolved_overloading(
+        &mut self,
+        method_name: &str,
+        receiver_type: TypeId,
+        entry: &crate::shape::Entry,
+    ) -> Note {
+        let header = format!(
             "Cannot find compatible overloading of method `{method_name}` of type `{}`",
             self.type_s(receiver_type)
-        ))
+        );
+        let steep = &mut self.builder.factory.steep;
+        let mut detail = String::from("Method types:");
+        let definition = format!("  def {method_name}");
+        for (index, overload) in entry.overloads.iter().enumerate() {
+            let method_type = steep.read_method_type(overload.method_type);
+            let text = crate::type_text::method_type(steep, &method_type);
+            if index == 0 {
+                detail.push_str(&format!("\n{definition}: {text}"));
+            } else {
+                detail.push_str(&format!("\n{}| {text}", " ".repeat(definition.len())));
+            }
+        }
+        Note {
+            header: Some(header),
+            detail: Some(detail),
+            ..Note::default()
+        }
     }
 
     /// `type.to_s`.
