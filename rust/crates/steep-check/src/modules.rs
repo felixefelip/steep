@@ -329,6 +329,7 @@ impl Construction<'_, '_> {
             instance_definition: module.instance_definition,
             annotated_methods: Rc::from(annots.methods.clone()),
             block_body_type: None,
+            reopened_modules: Default::default(),
             break_context: None,
             module_definition: module.module_definition,
             implement_name: module.implement_name,

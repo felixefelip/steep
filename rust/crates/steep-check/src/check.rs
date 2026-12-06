@@ -99,6 +99,7 @@ impl Construction<'_, '_> {
             instance_definition: Some((module_name.clone(), false)),
             annotated_methods: Rc::from(annots.methods.clone()),
             block_body_type: None,
+            reopened_modules: Default::default(),
             break_context: None,
             module_definition: Some(module_name),
             implement_name: None,

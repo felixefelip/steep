@@ -1,0 +1,405 @@
+//! `steep check` of the project in the current directory, from the
+//! manifest `scripts/steep_project.rb` wrote for it: every source file
+//! checked from its top level against the sidecars as they are on disk, and
+//! the diagnostics its target reports at the default severity level
+//! (`warning`), as `--save-expectations` records them.
+//!
+//! usage: steep_check <manifest> <out.tsv>
+//! out.tsv lines, one per diagnostic, in `Expectations#to_yaml` order:
+//! `<path> <start line> <start character> <end line> <end character>
+//! <SEVERITY> <code> <message>`, tab separated, lines 1-based, the message
+//! with `\` and newlines escaped.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs;
+use std::io::Write;
+use std::path::Path;
+use std::rc::Rc;
+use std::time::Instant;
+
+use steep_check::annotation::Annotation;
+use steep_check::builder::Builder as InterfaceBuilder;
+use steep_check::check::UNKNOWN_SELF_TYPE;
+use steep_check::construction::{Construction, FileSource, Note, Typing};
+use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
+use steep_check::constructor_bindings::uses::ElementNames;
+use steep_check::diagnostics;
+use steep_check::differential;
+use steep_check::factory::Factory;
+use steep_check::ignores::{IgnoreRanges, Located};
+use steep_check::literal_method_registry::LiteralMethodRegistry;
+use steep_check::module_self_types::{self, ModuleSelfTypes};
+use steep_check::record::preorder;
+use steep_check::reflection::DescendantIndex;
+use steep_check::registries::Registries;
+use steep_check::source::{self, Lines};
+use steep_check::specializations::Reader as SpecializationsReader;
+use steep_rbs::constant_resolver::ConstantResolver;
+use steep_rbs::definition::Builder;
+use steep_ruby::RubyFolder;
+use steep_syntax::Tree;
+use steep_types::Types;
+
+#[derive(Default)]
+struct Target {
+    name: String,
+    underscore_casts: bool,
+    implicitly_returns_nil: bool,
+    signatures: Vec<String>,
+    sources: Vec<String>,
+    /// `code_diagnostics_config`: `None` where a diagnostic is not reported.
+    severities: HashMap<String, Option<String>>,
+}
+
+#[derive(Default)]
+struct Manifest {
+    targets: Vec<Target>,
+    registry_sources: Vec<String>,
+    literal_sources: Vec<String>,
+    folded: HashSet<String>,
+    elements: ElementNames,
+    /// Each ERB template's Ruby, as Herb extracts it.
+    erb: HashMap<String, Vec<u8>>,
+    /// `STEEP_ERB_CONVENTION` and `STEEP_MODULE_CONVENTION`.
+    erb_convention: bool,
+    module_convention: bool,
+}
+
+fn unhex(text: &str) -> Vec<u8> {
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).expect("hex"))
+        .collect()
+}
+
+fn read_manifest(text: &str) -> Manifest {
+    let mut manifest = Manifest::default();
+    for line in text.lines() {
+        let (tag, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let target = manifest.targets.last_mut();
+        match tag {
+            "X" if rest == "STEEP_ERB_CONVENTION" => manifest.erb_convention = true,
+            "X" if rest == "STEEP_MODULE_CONVENTION" => manifest.module_convention = true,
+            "X" => {}
+            "T" => {
+                let fields: Vec<&str> = rest.split(' ').collect();
+                manifest.targets.push(Target {
+                    name: fields[0].to_string(),
+                    underscore_casts: fields[1] == "1",
+                    implicitly_returns_nil: fields[2] == "1",
+                    ..Target::default()
+                });
+            }
+            "TS" => target.expect("a target").signatures.push(rest.to_string()),
+            "TC" => target.expect("a target").sources.push(rest.to_string()),
+            "TD" => {
+                let (code, severity) = rest.split_once(' ').expect("a severity");
+                let severity = (severity != "-").then(|| severity.to_string());
+                target
+                    .expect("a target")
+                    .severities
+                    .insert(code.to_string(), severity);
+            }
+            "F" => manifest.registry_sources.push(rest.to_string()),
+            "RF" => manifest.literal_sources.push(rest.to_string()),
+            "BE" => {
+                manifest.folded.insert(rest.to_string());
+            }
+            "BN" => {
+                manifest.elements.names.insert(rest.to_string());
+            }
+            "BR" => {
+                manifest.elements.receiver_names.insert(rest.to_string());
+            }
+            "E" => {
+                let (path, hex) = rest.split_once(' ').unwrap_or((rest, ""));
+                manifest.erb.insert(path.to_string(), unhex(hex));
+            }
+            _ => panic!("unknown manifest line: {line}"),
+        }
+    }
+    manifest
+}
+
+/// A diagnostic as `Expectations::Diagnostic` holds it.
+struct Reported {
+    start: (u32, u32),
+    end: (u32, u32),
+    severity: String,
+    code: String,
+    message: String,
+}
+
+/// `Parser::Source::Range#as_lsp_range` of the character offsets `begin`
+/// and `end`, lines 0-based.
+fn lsp_range(code: &[u8], begin: u32, end: u32) -> ((u32, u32), (u32, u32)) {
+    let text = String::from_utf8_lossy(code);
+    let position = |offset: u32| {
+        let (mut line, mut column) = (0, 0);
+        for c in text.chars().take(offset as usize) {
+            if c == '\n' {
+                line += 1;
+                column = 0;
+            } else {
+                column += 1;
+            }
+        }
+        (line, column)
+    };
+    (position(begin), position(end))
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let manifest = read_manifest(&fs::read_to_string(&args[1]).expect("the manifest"));
+    let project_dir = std::env::current_dir().expect("the project dir");
+    let started = Instant::now();
+
+    // SAFETY: the first and only Ruby started, from the main thread.
+    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
+    let postconditions = ruby
+        .postconditions(&project_dir)
+        .expect("the postconditions sidecars")
+        .1;
+    let specializations = ruby
+        .specializations(&project_dir)
+        .expect("the specializations sidecar");
+    let contracts = ruby.contracts(&project_dir).expect("the contracts sidecar");
+    let callbacks = ruby
+        .callbacks(&project_dir)
+        .expect("the callbacks sidecars");
+    let module_self_types = if manifest.module_convention {
+        let raw = ruby
+            .yaml_file(&project_dir.join(module_self_types::SIDECAR_PATH))
+            .expect("the module self types sidecar");
+        ModuleSelfTypes::from_raw(raw.as_ref())
+    } else {
+        ModuleSelfTypes::default()
+    };
+    let cwd = project_dir.to_string_lossy().into_owned();
+
+    let mut bindings =
+        ConstructorBindingRegistry::new(manifest.folded.clone(), manifest.elements.clone());
+    bindings.build(&manifest.registry_sources);
+    let registries = Registries::build(&manifest.registry_sources, &bindings);
+    bindings.set_definitions(
+        postconditions.unreached_definitions.clone(),
+        postconditions.conditional_definitions.clone(),
+    );
+    let bindings = RefCell::new(bindings);
+
+    let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
+    let mut registry = LiteralMethodRegistry::new(tables);
+    for path in &manifest.literal_sources {
+        registry.ingest(Path::new(path));
+    }
+    for target in &manifest.targets {
+        for path in target.sources.iter().filter(|p| !p.ends_with(".erb")) {
+            registry.ingest(Path::new(path));
+        }
+    }
+    let folder: RefCell<RubyFolder> = RefCell::new(ruby);
+    let loaded = started.elapsed().as_secs_f64();
+
+    let mut reported: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
+    let mut failures = 0;
+    for target in &manifest.targets {
+        let mut types = Types::new();
+        let signatures: Vec<&str> = target.signatures.iter().map(String::as_str).collect();
+        let entries = differential::entries_of(&signatures, &mut types);
+        let resolver =
+            RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
+        let mut builder = InterfaceBuilder::new(
+            Factory::new(Builder::new(&entries, &mut types)),
+            target.implicitly_returns_nil,
+        );
+        let descendants = DescendantIndex::new(&builder.factory);
+        let reader = SpecializationsReader::new(&specializations);
+        eprintln!(
+            "target {}: environment in {:.2}s",
+            target.name,
+            started.elapsed().as_secs_f64() - loaded
+        );
+
+        for path in &target.sources {
+            let mut code = match manifest.erb.get(path) {
+                Some(ruby) => ruby.clone(),
+                None => fs::read(path).expect("source"),
+            };
+            if let Some(class) =
+                module_self_types::erb_class(path).filter(|_| manifest.erb_convention)
+            {
+                code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
+            }
+            let entry = path
+                .ends_with(".rb")
+                .then(|| module_self_types.entry_for(path, &cwd))
+                .flatten();
+            if let Some(entry) = entry {
+                code = module_self_types::inject(&code, path, entry);
+            }
+            let parsed = source::parse(&code, path, &mut builder.factory).and_then(|mut parsed| {
+                if let Some(entry) = entry {
+                    source::attach_scope_annotations(
+                        &mut parsed,
+                        &code,
+                        entry,
+                        &mut builder.factory,
+                    )?;
+                }
+                Ok(parsed)
+            });
+            let parsed = match parsed {
+                Ok(parsed) => parsed,
+                Err(error) => {
+                    eprintln!("{path}: {error}");
+                    failures += 1;
+                    continue;
+                }
+            };
+            let Some(tree) = parsed.node.as_ref() else {
+                continue;
+            };
+            let mut nodes = Vec::new();
+            preorder(tree, &mut nodes);
+            let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
+                .mapping
+                .iter()
+                .filter_map(|(index, located)| {
+                    let list = located.iter().map(|l| l.annotation.clone()).collect();
+                    index.map(|i| (nodes[i] as *const Tree, list))
+                })
+                .collect();
+            let mut file = FileSource::new(tree, annotations, &code);
+            file.path = project_dir.join(path).to_string_lossy().into_owned();
+            file.module_self_types = entry.cloned();
+
+            let typing = RefCell::new(Typing::default());
+            builder.reset_check_cache();
+            builder.push_bounds(0, Vec::new());
+            let mut construction = Construction {
+                builder: &mut builder,
+                resolver: &resolver,
+                folder: &folder,
+                registry: &registry,
+                bindings: &bindings,
+                descendants: &descendants,
+                postconditions: &postconditions,
+                specializations: &reader,
+                contracts: &contracts,
+                registries: &registries,
+                callbacks: &callbacks,
+                source: &file,
+                typing: &typing,
+                underscore_casts: target.underscore_casts,
+            };
+            let checked = construction
+                .file_context(tree, path)
+                .and_then(|(context, unknown)| {
+                    if let Some(name) = unknown {
+                        let header = format!("Cannot find the declaration of the annotated self type: `{name}` (checking with `untyped` self)");
+                        let note = Note {
+                            header: Some(header),
+                            ..Note::default()
+                        };
+                        typing
+                            .borrow_mut()
+                            .add_noted_error(UNKNOWN_SELF_TYPE, tree, note);
+                    }
+                    construction.synthesize(&context, tree, None, false)
+                });
+            builder.pop_bounds(0);
+            if let Err(error) = checked {
+                eprintln!("{path}: {error}");
+                failures += 1;
+                continue;
+            }
+
+            let errors = typing.borrow().diagnostics();
+            let mut located = Vec::new();
+            for error in &errors {
+                // SAFETY: every error node is a node of the tree being
+                // checked or one the typing keeps.
+                let node = error.node.map(|n| unsafe { &*n });
+                let note = error.note.as_deref();
+                match diagnostics::location(error.class, node, note) {
+                    Some(range) => located.push(Located {
+                        class: error.class,
+                        range,
+                        item: diagnostics::message(error.class, node, note),
+                    }),
+                    None => {
+                        eprintln!("{path}: {} has no location", error.class);
+                        failures += 1;
+                    }
+                }
+            }
+            let lines = Lines::new(&code);
+            let (kept, made) =
+                IgnoreRanges::new(&parsed.ignores, &lines).filter(&code, &lines, located);
+            let made = made.into_iter().map(|d| Located {
+                class: d.class,
+                range: d.range,
+                item: diagnostics::message(d.class, None, None),
+            });
+            let list = reported.entry(path.clone()).or_default();
+            for diagnostic in kept.into_iter().chain(made) {
+                let severity = match target.severities.get(diagnostic.class) {
+                    Some(Some(severity)) => severity.clone(),
+                    Some(None) => continue,
+                    None => "error".to_string(),
+                };
+                if !matches!(severity.as_str(), "error" | "warning") {
+                    continue;
+                }
+                let (begin, end) = diagnostic.range;
+                let (start, end) = lsp_range(
+                    &code,
+                    diagnostics::char_offset(&code, begin),
+                    diagnostics::char_offset(&code, end),
+                );
+                list.push(Reported {
+                    start,
+                    end,
+                    severity: severity.to_uppercase(),
+                    code: diagnostic.class.to_string(),
+                    message: diagnostic.item,
+                });
+            }
+        }
+    }
+
+    let mut out = std::io::BufWriter::new(fs::File::create(&args[2]).expect("the output"));
+    let mut total = 0;
+    for (path, list) in &mut reported {
+        list.sort_by(|a, b| {
+            (a.start, a.end, &a.code, &a.severity, &a.message).cmp(&(
+                b.start,
+                b.end,
+                &b.code,
+                &b.severity,
+                &b.message,
+            ))
+        });
+        for d in list.iter() {
+            let message = d.message.replace('\\', "\\\\").replace('\n', "\\n");
+            writeln!(
+                out,
+                "{path}\t{}\t{}\t{}\t{}\t{}\t{}\t{message}",
+                d.start.0 + 1,
+                d.start.1,
+                d.end.0 + 1,
+                d.end.1,
+                d.severity,
+                d.code
+            )
+            .expect("write");
+            total += 1;
+        }
+    }
+    eprintln!(
+        "diagnostics={total} failures={failures} total={:.2}s",
+        started.elapsed().as_secs_f64()
+    );
+}

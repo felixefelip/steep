@@ -11,10 +11,19 @@ use steep_types::Types;
 /// `listing`, read, resolved and built in that order.
 pub fn entries(listing: &str, types: &mut Types) -> Entries {
     let listing = fs::read_to_string(listing).expect("files listing");
-    let signatures: Vec<_> = listing
+    let paths: Vec<&str> = listing
         .lines()
         .map(|line| line.split('\t').next().unwrap())
-        .map(|path| {
+        .collect();
+    entries_of(&paths, types)
+}
+
+/// The entries of the environment the files at `paths` declare, read,
+/// resolved and built in that order.
+pub fn entries_of(paths: &[&str], types: &mut Types) -> Entries {
+    let signatures: Vec<_> = paths
+        .iter()
+        .map(|&path| {
             ast::read_buffer(&fs::read_to_string(path).expect("file"), Some(path), types)
                 .unwrap_or_else(|e| panic!("{path}: {e}"))
         })

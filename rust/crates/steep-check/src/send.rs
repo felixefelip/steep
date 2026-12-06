@@ -51,11 +51,12 @@ fn initializes(overload: &Overload) -> bool {
 /// dispatched to.
 type Dispatched = (TypeId, Context, Option<TypeId>, Option<String>, TypeId);
 
-/// A send `dispatch_send` typed, or one it typed as the delegation it
-/// forwards to.
+/// A send `dispatch_send` typed, one it typed as the delegation it
+/// forwards to, or one it typed a branch of the receiver at a time.
 enum Sent {
     Dispatched(Dispatched),
     Inlined(Pair),
+    Correlated(Pair, TypeId),
 }
 
 /// A call as `try_method_type` answers it.
@@ -216,6 +217,12 @@ impl Construction<'_, '_> {
             match self.dispatch_send(ctx, node, send_node, block, hint)? {
                 Sent::Dispatched(dispatched) => dispatched,
                 Sent::Inlined(pair) => return Ok(pair),
+                Sent::Correlated((ty, ctx), receiver_type) => {
+                    let arguments = arguments(send_node);
+                    let ctx =
+                        self.after_call(ctx, node, send_node.node(0), receiver_type, &arguments)?;
+                    return Ok((ty, ctx));
+                }
             };
         let all_arguments = arguments(send_node);
         let (method_name, arguments) = match &dispatched {
@@ -327,6 +334,20 @@ impl Construction<'_, '_> {
                     return Err(format!("{UNSUPPORTED} a delegation inlined with a block"));
                 }
                 return Ok(Sent::Inlined(pair));
+            }
+            let correlated = self.try_correlated_paths(
+                &constr,
+                node,
+                receiver,
+                receiver_type,
+                &method_name,
+                &arguments,
+                block,
+                hint,
+                private,
+            )?;
+            if let Some(pair) = correlated {
+                return Ok(Sent::Correlated(pair, receiver_type));
             }
         }
 
@@ -871,7 +892,7 @@ impl Construction<'_, '_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn type_send_interface(
+    pub(crate) fn type_send_interface(
         &mut self,
         ctx: &Context,
         node: &Tree,
@@ -1726,6 +1747,7 @@ impl Construction<'_, '_> {
             instance_definition: Some((Rc::from("::Object"), false)),
             annotated_methods: Rc::from(Vec::new()),
             block_body_type: None,
+            reopened_modules: Default::default(),
             break_context: None,
             module_definition: None,
             implement_name: None,

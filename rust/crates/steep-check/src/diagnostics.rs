@@ -96,6 +96,8 @@ pub fn header(class: &str, node: Option<&Tree>, note: Option<&Note>) -> String {
         "UnexpectedYield" => "No block given for `yield`".to_string(),
         "FallbackAny" => "Cannot detect the type of the expression".to_string(),
         "UnreachableBranch" => "The branch is unreachable".to_string(),
+        "RedundantIgnoreComment" => "Redundant ignore comment".to_string(),
+        "InvalidIgnoreComment" => "Invalid ignore comment".to_string(),
         "UnannotatedEmptyCollection" => format!("Empty {kind} doesn't have type annotation"),
         "UnsupportedSyntax" => format!("Syntax `{kind}` is not supported in Steep"),
         "MethodDefinitionInUndeclaredModule" => {
