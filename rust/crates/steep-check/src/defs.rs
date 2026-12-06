@@ -554,6 +554,7 @@ impl Construction<'_, '_> {
             None => env,
         };
         let env = env.with_ivar_declarations(&annots.ivars, true);
+        let env = self.apply_callbacks(ctx, name, env);
         let env = self.contract_self_type(ctx, node.kind, name, env);
         let env = self.method_entry_facts(ctx, name, env);
         let env = self.entered_loaded(env, self_type)?;

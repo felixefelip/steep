@@ -23,6 +23,7 @@ use std::time::Instant;
 use std::rc::Rc;
 use steep_check::annotation::Annotation;
 use steep_check::builder::Builder as InterfaceBuilder;
+use steep_check::callbacks::Store as CallbacksStore;
 use steep_check::construction::{Construction, Context, FileSource, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::constructor_bindings::uses::ElementNames;
@@ -120,6 +121,9 @@ struct Bindings {
     /// Checked with the project's delegation, return forwarding and return
     /// alias registries, built from `paths` (`D`).
     registries: bool,
+    /// Checked with the callbacks the project's `sig/**/.steep_callbacks.yml`
+    /// sidecars hold (`CB`).
+    callbacks: bool,
     /// Checked with the project's specializations store (`S`).
     specializations: bool,
     folded: HashSet<String>,
@@ -144,6 +148,7 @@ impl Bindings {
             "S" => self.specializations = true,
             "C" => self.contracts = true,
             "D" => self.registries = true,
+            "CB" => self.callbacks = true,
             "BE" => {
                 self.folded.insert(rest.to_string());
             }
@@ -345,6 +350,7 @@ fn replay<'a>(
     postconditions: &Store,
     contracts: &ContractsStore,
     registries: &Registries,
+    callbacks: &CallbacksStore,
     specializations: &SpecializationsReader,
     descendants: &DescendantIndex,
     source: &FileSource,
@@ -548,6 +554,7 @@ fn replay<'a>(
         specializations,
         contracts,
         registries,
+        callbacks,
         source,
         typing: &typing,
         underscore_casts,
@@ -672,6 +679,7 @@ fn main() {
     let with_postconditions = bindings.postconditions;
     let with_specializations = bindings.specializations;
     let with_contracts = bindings.contracts;
+    let with_callbacks = bindings.callbacks;
     let registry_paths = bindings.registries.then(|| bindings.paths.clone());
     let bindings = RefCell::new(bindings.registry());
     let registries = match registry_paths {
@@ -701,6 +709,12 @@ fn main() {
         ruby.contracts(&dir).expect("the contracts sidecar")
     } else {
         ContractsStore::default()
+    };
+    let callbacks = if with_callbacks {
+        let dir = std::env::current_dir().expect("the project dir");
+        ruby.callbacks(&dir).expect("the callbacks sidecars")
+    } else {
+        CallbacksStore::default()
     };
     bindings.borrow_mut().set_definitions(
         postconditions.unreached_definitions.clone(),
@@ -771,6 +785,7 @@ fn main() {
                     &postconditions,
                     &contracts,
                     &registries,
+                    &callbacks,
                     &reader,
                     &descendants,
                     &file,

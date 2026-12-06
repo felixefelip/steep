@@ -351,6 +351,26 @@ impl RubyFolder {
             .unwrap_or_default())
     }
 
+    /// `Callbacks.load(base_dir)`: every `sig/**/.steep_callbacks.yml`, in
+    /// path order.
+    pub fn callbacks(&self, base_dir: &Path) -> Result<steep_check::callbacks::Store, String> {
+        let ruby = Ruby::get().map_err(|e| e.to_string())?;
+        let pattern = base_dir
+            .join("sig/**")
+            .join(steep_check::callbacks::SIDECAR_NAME);
+        let paths: Vec<String> = ruby
+            .eval::<magnus::RArray>(&format!("Dir.glob({:?}).sort", pattern.to_string_lossy()))
+            .and_then(|paths| paths.to_vec())
+            .map_err(|e| e.to_string())?;
+        let mut raws = Vec::new();
+        for path in paths {
+            if let Some(raw) = self.yaml_file(Path::new(&path))? {
+                raws.push(raw);
+            }
+        }
+        Ok(steep_check::callbacks::Store::from_raws(&raws))
+    }
+
     /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.
     pub fn repository_lib() -> String {
         format!("{}/../../../lib", env!("CARGO_MANIFEST_DIR"))

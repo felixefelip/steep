@@ -713,6 +713,7 @@ pub struct Construction<'c, 'a> {
     /// The project's `Contracts::Store`.
     pub contracts: &'c crate::contracts::Store,
     pub registries: &'c crate::registries::Registries,
+    pub callbacks: &'c crate::callbacks::Store,
     pub source: &'c FileSource<'c>,
     pub typing: &'c RefCell<Typing>,
     pub underscore_casts: bool,
