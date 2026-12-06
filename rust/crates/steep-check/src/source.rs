@@ -100,10 +100,35 @@ fn child_nodes(node: &Tree) -> impl Iterator<Item = &Tree> {
     })
 }
 
+/// Why `Source.parse` raises: a syntax error, or an annotation it cannot
+/// read, with the byte range of the annotation's text.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ParseError {
+    Syntax(String),
+    Annotation { message: String, range: Range },
+}
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ParseError::Syntax(message) | ParseError::Annotation { message, .. } => {
+                f.write_str(message)
+            }
+        }
+    }
+}
+
+impl From<ParseError> for String {
+    fn from(error: ParseError) -> String {
+        error.to_string()
+    }
+}
+
 /// `Source.parse`: `Err` where Steep raises, for a syntax error or an
 /// annotation it cannot read.
-pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source, String> {
-    let (node, comments) = steep_syntax::parse_with_comments(source, path)?;
+pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source, ParseError> {
+    let (node, comments) =
+        steep_syntax::parse_with_comments(source, path).map_err(ParseError::Syntax)?;
     let ctx = Ctx {
         source,
         lines: Lines::new(source),
@@ -112,7 +137,8 @@ pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source,
     let mut annotations = Vec::new();
     let mut type_comments = Comments::new();
     for comment in comments.iter().filter(|c| c.inline) {
-        let text = std::str::from_utf8(ctx.text(comment.range)).map_err(|e| e.to_string())?;
+        let text = std::str::from_utf8(ctx.text(comment.range))
+            .map_err(|e| ParseError::Syntax(e.to_string()))?;
         let content = text.strip_prefix('#').unwrap_or(text);
         let content = content.trim_start_matches(annotation::is_strip_space);
         let prefix = text.len() - content.len();
@@ -124,7 +150,14 @@ pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source,
         );
         let line = ctx.first_line(range);
 
-        if let Some(annotation) = annotation::parse(content, factory)? {
+        let parsed = annotation::parse(content, factory).map_err(|error| {
+            let at = range.begin as usize;
+            ParseError::Annotation {
+                message: error.message,
+                range: Range::new((at + error.range.0) as u32, (at + error.range.1) as u32),
+            }
+        })?;
+        if let Some(annotation) = parsed {
             annotations.push(Located {
                 annotation,
                 range,
@@ -206,7 +239,7 @@ pub fn attach_scope_annotations(
     code: &[u8],
     entry: &crate::postconditions::Raw,
     factory: &mut Factory,
-) -> Result<(), String> {
+) -> Result<(), ParseError> {
     let Some(node) = &source.node else {
         return Ok(());
     };
@@ -230,7 +263,13 @@ pub fn attach_scope_annotations(
             for text in &texts {
                 let content = text.strip_prefix('#').unwrap_or(text);
                 let content = content.trim_matches(annotation::is_strip_space);
-                let Some(annotation) = annotation::parse(content, factory)? else {
+                let parsed = annotation::parse(content, factory).map_err(|error| {
+                    ParseError::Annotation {
+                        message: error.message,
+                        range: Range::new(begin, begin),
+                    }
+                })?;
+                let Some(annotation) = parsed else {
                     continue;
                 };
                 let kind = std::mem::discriminant(&annotation);

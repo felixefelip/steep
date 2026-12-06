@@ -150,6 +150,32 @@ fn lsp_range(code: &[u8], begin: u32, end: u32) -> ((u32, u32), (u32, u32)) {
     (position(begin), position(end))
 }
 
+/// `LSPFormatter#format` of a diagnostic, kept where the target reports it
+/// at the default severity level.
+fn report(list: &mut Vec<Reported>, target: &Target, code: &[u8], diagnostic: Located<String>) {
+    let severity = match target.severities.get(diagnostic.class) {
+        Some(Some(severity)) => severity.clone(),
+        Some(None) => return,
+        None => "error".to_string(),
+    };
+    if !matches!(severity.as_str(), "error" | "warning") {
+        return;
+    }
+    let (begin, end) = diagnostic.range;
+    let (start, end) = lsp_range(
+        code,
+        diagnostics::char_offset(code, begin),
+        diagnostics::char_offset(code, end),
+    );
+    list.push(Reported {
+        start,
+        end,
+        severity: severity.to_uppercase(),
+        code: diagnostic.class.to_string(),
+        message: diagnostic.item,
+    });
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let manifest = read_manifest(&fs::read_to_string(&args[1]).expect("the manifest"));
@@ -204,7 +230,7 @@ fn main() {
 
     let mut reported: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
     let mut failures = 0;
-    for target in &manifest.targets {
+    for target in manifest.targets.iter().filter(|t| !t.sources.is_empty()) {
         let mut types = Types::new();
         let signatures: Vec<&str> = target.signatures.iter().map(String::as_str).collect();
         let entries = differential::entries_of(&signatures, &mut types);
@@ -253,8 +279,29 @@ fn main() {
             let parsed = match parsed {
                 Ok(parsed) => parsed,
                 Err(error) => {
-                    eprintln!("{path}: {error}");
-                    failures += 1;
+                    let diagnostic = match error {
+                        source::ParseError::Annotation { message, range } => Some(Located {
+                            class: "Ruby::AnnotationSyntaxError",
+                            range: (range.begin, range.end),
+                            item: format!("Type annotation has a syntax error: {message}"),
+                        }),
+                        source::ParseError::Syntax(_) => steep_syntax::syntax_error(&code, path)
+                            .map(|(message, range)| Located {
+                                class: "Ruby::SyntaxError",
+                                range: (range.begin, range.end),
+                                item: format!("SyntaxError: {message}"),
+                            }),
+                    };
+                    match diagnostic {
+                        Some(diagnostic) => {
+                            let list = reported.entry(path.clone()).or_default();
+                            report(list, target, &code, diagnostic);
+                        }
+                        None => {
+                            eprintln!("{path}: unparsed");
+                            failures += 1;
+                        }
+                    }
                     continue;
                 }
             };
@@ -345,27 +392,7 @@ fn main() {
             });
             let list = reported.entry(path.clone()).or_default();
             for diagnostic in kept.into_iter().chain(made) {
-                let severity = match target.severities.get(diagnostic.class) {
-                    Some(Some(severity)) => severity.clone(),
-                    Some(None) => continue,
-                    None => "error".to_string(),
-                };
-                if !matches!(severity.as_str(), "error" | "warning") {
-                    continue;
-                }
-                let (begin, end) = diagnostic.range;
-                let (start, end) = lsp_range(
-                    &code,
-                    diagnostics::char_offset(&code, begin),
-                    diagnostics::char_offset(&code, end),
-                );
-                list.push(Reported {
-                    start,
-                    end,
-                    severity: severity.to_uppercase(),
-                    code: diagnostic.class.to_string(),
-                    message: diagnostic.item,
-                });
+                report(list, target, &code, diagnostic);
             }
         }
     }

@@ -140,6 +140,16 @@ impl Error {
     }
 }
 
+/// A type a `#$` comment applies, and where the comment writes it.
+pub type Applied = (TypeId, (u32, u32));
+
+/// `AST::Node::TypeApplication`: the `tapp` node, and its types where
+/// they validate.
+pub struct TypeApplication {
+    pub node: Id,
+    pub types: Option<Vec<Applied>>,
+}
+
 /// What a diagnostic says beyond what its class and node give.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Note {
@@ -200,6 +210,10 @@ pub struct Typing {
     /// `source_index`'s constant references: the name each `const` node
     /// resolved to.
     pub references: HashMap<Id, Rc<str>>,
+    /// `TypeApplication#types?` of each call written with `#$ T, …`, by the
+    /// call's node: each type and where the comment writes it; `None` where
+    /// a type does not validate.
+    pub type_applications: HashMap<Id, Rc<TypeApplication>>,
     /// Nodes whose recorded type names a type the port does not have.
     pub outer_unrepresentable: std::collections::HashSet<Id>,
     /// The truthy and falsy envs of every `Logic::Env` type, those a record
@@ -229,6 +243,7 @@ impl Default for Typing {
             outer_iterations: HashMap::new(),
             outer_vouched: HashMap::new(),
             references: HashMap::new(),
+            type_applications: HashMap::new(),
             outer_unrepresentable: std::collections::HashSet::new(),
             logic_envs: HashMap::new(),
             logic_made: Vec::new(),
@@ -942,7 +957,7 @@ impl Construction<'_, '_> {
         self.steep().intern(k, atom, &[])
     }
 
-    fn add_typing(&mut self, node: &Tree, ty: TypeId, ctx: Context) -> Pair {
+    pub(crate) fn add_typing(&mut self, node: &Tree, ty: TypeId, ctx: Context) -> Pair {
         self.typing.borrow_mut().add_typing(node, ty);
         (ty, ctx)
     }
@@ -1258,6 +1273,8 @@ impl Construction<'_, '_> {
                 self.typing.borrow_mut().add_typing(node, any);
                 Ok((any, ctx.clone()))
             }
+            "assertion" => self.synthesize_assertion(ctx, node, hint),
+            "tapp" => self.synthesize_type_application(ctx, node, hint),
             "undef" => {
                 self.typing
                     .borrow_mut()

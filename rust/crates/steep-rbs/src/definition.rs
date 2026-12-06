@@ -174,6 +174,7 @@ enum Variance {
 pub struct Param {
     name: Symbol,
     default: Option<TypeId>,
+    upper: Option<TypeId>,
     variance: Variance,
     unchecked: bool,
 }
@@ -181,6 +182,15 @@ pub struct Param {
 impl Param {
     pub fn name(&self) -> Symbol {
         self.name
+    }
+
+    pub fn has_default(&self) -> bool {
+        self.default.is_some()
+    }
+
+    /// `upper_bound_type`.
+    pub fn upper_bound(&self) -> Option<TypeId> {
+        self.upper
     }
 
     /// `:covariant`, `:contravariant` or `:invariant`.
@@ -368,9 +378,15 @@ fn param_of(types: &mut Types, node: TypeId) -> Param {
     } else {
         None
     };
+    let upper = if bounds.first().copied().unwrap_or(false) {
+        n.kids.first().copied()
+    } else {
+        None
+    };
     Param {
         name: types.symbol(name),
         default,
+        upper,
         variance,
         unchecked,
     }
@@ -1147,6 +1163,26 @@ impl Entries {
     fn class_entry(&self, name: &str) -> Option<&ClassEntry> {
         let target = self.aliases.get(name).map_or(name, |target| &**target);
         self.classes.get(target)
+    }
+
+    /// `Environment#type_name?`: a class, a module, an alias of one, an
+    /// interface or a type alias.
+    pub fn is_type_name(&self, name: &str) -> bool {
+        self.class_entry(name).is_some()
+            || self.interfaces.contains_key(name)
+            || self.type_aliases.contains_key(name)
+    }
+
+    /// The type parameters of the class (through a class alias), interface
+    /// or type alias `name`.
+    pub fn type_params(&self, name: &str) -> Option<&[Param]> {
+        if let Some(entry) = self.class_entry(name) {
+            return Some(&entry.params);
+        }
+        if let Some(entry) = self.interfaces.get(name) {
+            return Some(&entry.params);
+        }
+        self.type_aliases.get(name).map(|entry| &entry.params[..])
     }
 
     /// `env.class_decls.key?(name)`: a class or a module, not an alias.

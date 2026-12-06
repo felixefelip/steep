@@ -26,6 +26,7 @@ extern "C" {
         classish_allowed: bool,
     ) -> bool;
     fn rbs_parser_advance(parser: *mut rbs_parser_t);
+    fn rbs_token_type_str(kind: RBSTokenType) -> *const std::ffi::c_char;
     fn rbs_parser_push_typevar_table(parser: *mut rbs_parser_t, reset: bool);
     fn rbs_parser_insert_typevar(parser: *mut rbs_parser_t, id: rbs_constant_id_t) -> bool;
     fn rbs_constant_pool_insert_constant(
@@ -69,17 +70,27 @@ impl Parser {
         unsafe { (*self.raw()).next_token.type_ == RBSTokenType_pEOF }
     }
 
-    fn error(&self) -> Option<String> {
+    /// `Diagnostic::Signature::SyntaxError.parser_syntax_error_message` of
+    /// the `RBS::ParsingError` the Ruby extension raises: the token's type,
+    /// and its text where it has one.
+    fn error(&self, source: &str) -> Option<String> {
         unsafe {
             let error = (*self.raw()).error;
             if error.is_null() {
                 return None;
             }
-            let message = (*error).message;
-            Some(if message.is_null() {
-                "syntax error".to_string()
+            let token = (*error).token;
+            let kind = CStr::from_ptr(rbs_token_type_str(token.type_)).to_string_lossy();
+            let (begin, end) = (token.range.start.byte_pos, token.range.end.byte_pos);
+            let text = usize::try_from(begin)
+                .ok()
+                .zip(usize::try_from(end).ok())
+                .and_then(|(begin, end)| source.get(begin..end))
+                .unwrap_or("");
+            Some(if text.is_empty() {
+                format!("Syntax error caused by token `{kind}`")
             } else {
-                CStr::from_ptr(message).to_string_lossy().into_owned()
+                format!("Syntax error caused by token `{kind}` ({text})")
             })
         }
     }
@@ -145,7 +156,7 @@ pub fn parse_type(
     }
     let mut node = ptr::null_mut();
     let ok = unsafe { rbs_parse_type(parser.raw(), &mut node, true, true, true) };
-    if let Some(error) = parser.error() {
+    if let Some(error) = parser.error(source) {
         return Err(error);
     }
     if !ok || node.is_null() {
@@ -184,7 +195,7 @@ pub fn parse_type_with_variables(
     }
     let mut node = ptr::null_mut();
     let ok = unsafe { rbs_parse_type(parser.raw(), &mut node, true, true, true) };
-    if let Some(error) = parser.error() {
+    if let Some(error) = parser.error(source) {
         return Err(error);
     }
     if !ok || node.is_null() {
@@ -206,7 +217,7 @@ pub fn parse_method_type(
     }
     let mut node = ptr::null_mut();
     let ok = unsafe { rbs_parse_method_type(parser.raw(), &mut node, require_eof, true) };
-    if let Some(error) = parser.error() {
+    if let Some(error) = parser.error(source) {
         return Err(error);
     }
     if !ok || node.is_null() {

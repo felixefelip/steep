@@ -449,7 +449,7 @@ pub fn method_type(steep: &mut Steep, method_type: &crate::iface::MethodType) ->
 }
 
 /// `Interface::TypeParam#to_s`.
-fn type_param(steep: &Steep, param: &crate::iface::TypeParam) -> String {
+pub(crate) fn type_param(steep: &Steep, param: &crate::iface::TypeParam) -> String {
     let mut out = String::new();
     if param.unchecked {
         out.push_str("unchecked ");

@@ -26,6 +26,23 @@ pub struct Comment {
     pub inline: bool,
 }
 
+/// The first error Prism reports for `source`, and where, as
+/// `Prism::Translation::Parser` raises it: `None` where it parses.
+pub fn syntax_error(source: &[u8], path: &str) -> Option<(String, builder::Range)> {
+    let options = Options::default()
+        .filepath(path)
+        .version(Version::CRuby3_4)
+        .partial_script(true)
+        .build();
+    let result = parse_with_options(source, &options);
+    let error = result.errors().next()?;
+    let location = error.location();
+    Some((
+        String::from_utf8_lossy(error.message()).into_owned(),
+        builder::Range::new(location.start(), location.end()),
+    ))
+}
+
 /// `parse_with_comments`: the tree and every comment, in source order.
 pub fn parse_with_comments(
     source: &[u8],
