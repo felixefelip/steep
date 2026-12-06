@@ -7,6 +7,8 @@ use ruby_rbs::node::{
     MethodDefinitionKind, MethodDefinitionVisibility, Node, NodeList, TypeNameNode,
     TypeParamVariance,
 };
+use std::rc::Rc;
+
 use steep_types::{Symbol, TypeId, Types};
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -228,6 +230,7 @@ pub enum Member {
         overloads: Vec<TypeId>,
         annotations: Vec<String>,
         overload_annotations: Vec<Vec<String>>,
+        locations: Rc<TypeLocations>,
     },
     Attr {
         which: AttrWhich,
@@ -237,6 +240,7 @@ pub enum Member {
         visibility: Visibility,
         ty: TypeId,
         annotations: Vec<String>,
+        locations: Rc<TypeLocations>,
     },
     Alias {
         singleton: bool,
@@ -321,6 +325,40 @@ pub enum UseClause {
     },
 }
 
+/// `RBS::Location`: lines from 1, columns in characters from 0.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Location {
+    pub start: (u32, u32),
+    pub end: (u32, u32),
+}
+
+/// Each reference a type holds, by the child indices that lead to it.
+pub type Located = Vec<(Vec<u32>, Location)>;
+
+/// Where a member's class, interface and alias types are written. Each is
+/// found by the child indices that lead to it from its overload's method
+/// type, or from the attribute's type.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct TypeLocations {
+    pub buffer: Option<Rc<str>>,
+    pub types: Vec<Located>,
+}
+
+impl TypeLocations {
+    /// `Location#to_s` of the type at `path` in type `index`.
+    pub fn text(&self, index: usize, path: &[u32]) -> Option<String> {
+        let (_, location) = self.types.get(index)?.iter().find(|(at, _)| at == path)?;
+        Some(format!(
+            "{}:{}:{}...{}:{}",
+            self.buffer.as_deref().unwrap_or("-"),
+            location.start.0,
+            location.start.1,
+            location.end.0,
+            location.end.1
+        ))
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Signature {
     pub resolve_type_names: Option<bool>,
@@ -329,12 +367,18 @@ pub struct Signature {
 }
 
 pub fn read(source: &str, types: &mut Types) -> Result<Signature, String> {
+    read_buffer(source, None, types)
+}
+
+/// `read` of the file `buffer` names, which the locations it keeps name.
+pub fn read_buffer(
+    source: &str,
+    buffer: Option<&str>,
+    types: &mut Types,
+) -> Result<Signature, String> {
     let parsed = parse(source)?;
-    let mut reader = Reader {
-        source,
-        types,
-        scope: Vec::new(),
-    };
+    let mut reader = Reader::new(source, types);
+    reader.buffer = buffer.map(Rc::from);
     let mut signature = Signature {
         resolve_type_names: crate::resolve_type_names(source),
         ..Signature::default()
@@ -350,12 +394,7 @@ pub fn read(source: &str, types: &mut Types) -> Result<Signature, String> {
 
 /// One type node, as `read` reads the types of a signature.
 pub fn read_type(node: &Node<'_>, source: &str, types: &mut Types) -> Result<TypeId, String> {
-    Reader {
-        source,
-        types,
-        scope: Vec::new(),
-    }
-    .ty(node)
+    Reader::new(source, types).ty(node)
 }
 
 fn flag(value: bool) -> char {
@@ -438,9 +477,75 @@ struct Reader<'s, 't> {
     // bare name that a later parameter of the same list declares as a class;
     // RBS 4.2 reads it as that variable.
     scope: Vec<Vec<String>>,
+    buffer: Option<Rc<str>>,
+    /// Where each line starts, by byte offset.
+    line_starts: Vec<usize>,
+    /// The child indices from the type being located down to the one read.
+    path: Vec<u32>,
+    located: Option<Located>,
+}
+
+impl<'s, 't> Reader<'s, 't> {
+    fn new(source: &'s str, types: &'t mut Types) -> Reader<'s, 't> {
+        let line_starts = std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(at, _)| at + 1))
+            .collect();
+        Reader {
+            source,
+            types,
+            scope: Vec::new(),
+            buffer: None,
+            line_starts,
+            path: Vec::new(),
+            located: None,
+        }
+    }
 }
 
 impl Reader<'_, '_> {
+    fn position(&self, offset: usize) -> (u32, u32) {
+        let line = self.line_starts.partition_point(|&start| start <= offset) - 1;
+        let start = self.line_starts[line];
+        let column = self
+            .source
+            .get(start..offset)
+            .map_or(0, |text| text.chars().count());
+        (line as u32 + 1, column as u32)
+    }
+
+    fn locate(&mut self, range: ruby_rbs::node::RBSLocationRange) {
+        let location = Location {
+            start: self.position(range.start() as usize),
+            end: self.position(range.end() as usize),
+        };
+        if let Some(located) = &mut self.located {
+            located.push((self.path.clone(), location));
+        }
+    }
+
+    /// The type read at child `index` of the one being read.
+    fn kid(&mut self, index: usize, node: &Node<'_>) -> Result<TypeId, String> {
+        self.path.push(index as u32);
+        let result = self.ty(node);
+        self.path.pop();
+        result
+    }
+
+    /// A member's type, with where its references are written.
+    fn located(&mut self, node: &Node<'_>) -> Result<(TypeId, Located), String> {
+        self.located = Some(Vec::new());
+        let result = self.ty(node);
+        let located = self.located.take().unwrap_or_default();
+        Ok((result?, located))
+    }
+
+    fn type_locations(&self, types: Vec<Located>) -> Rc<TypeLocations> {
+        Rc::new(TypeLocations {
+            buffer: self.buffer.clone(),
+            types,
+        })
+    }
+
     fn type_name(&mut self, name: &TypeNameNode<'_>) -> TypeName {
         let namespace = name.namespace();
         let path = namespace
@@ -466,7 +571,10 @@ impl Reader<'_, '_> {
     }
 
     fn list(&mut self, list: &NodeList<'_>) -> Result<Vec<TypeId>, String> {
-        list.iter().map(|node| self.ty(&node)).collect()
+        list.iter()
+            .enumerate()
+            .map(|(index, node)| self.kid(index, &node))
+            .collect()
     }
 
     fn applied_type(
@@ -503,9 +611,9 @@ impl Reader<'_, '_> {
     fn block(&mut self, block: &BlockTypeNode<'_>) -> Result<TypeId, String> {
         let self_type = block.self_type();
         let atom = format!("{}{}", flag(block.required()), flag(self_type.is_some()));
-        let mut kids = vec![self.ty(&block.type_())?];
+        let mut kids = vec![self.kid(0, &block.type_())?];
         if let Some(self_type) = &self_type {
-            kids.push(self.ty(self_type)?);
+            kids.push(self.kid(1, self_type)?);
         }
         Ok(self.intern("Block", &atom, &kids))
     }
@@ -532,16 +640,23 @@ impl Reader<'_, '_> {
                 if bare && self.scope.iter().any(|names| names.contains(&simple)) {
                     return Ok(self.intern("Variable", &simple, &[]));
                 }
+                self.locate(t.location());
                 self.applied_type("ClassInstance", &name, &t.args())
             }
-            Node::InterfaceType(t) => self.applied_type("Interface", &t.name(), &t.args()),
-            Node::AliasType(t) => self.applied_type("Alias", &t.name(), &t.args()),
+            Node::InterfaceType(t) => {
+                self.locate(t.location());
+                self.applied_type("Interface", &t.name(), &t.args())
+            }
+            Node::AliasType(t) => {
+                self.locate(t.location());
+                self.applied_type("Alias", &t.name(), &t.args())
+            }
             Node::ClassSingletonType(t) => {
                 self.applied_type("ClassSingleton", &t.name(), &t.args())
             }
             Node::VariableType(t) => Ok(self.intern("Variable", t.name().as_str(), &[])),
             Node::OptionalType(t) => {
-                let kid = self.ty(&t.type_())?;
+                let kid = self.kid(0, &t.type_())?;
                 Ok(self.intern("Optional", "", &[kid]))
             }
             Node::UnionType(t) => {
@@ -559,7 +674,7 @@ impl Reader<'_, '_> {
             Node::RecordType(t) => {
                 let mut atom = Vec::new();
                 let mut kids = Vec::new();
-                for (key, field) in t.all_fields().iter() {
+                for (index, (key, field)) in t.all_fields().iter().enumerate() {
                     let Node::RecordFieldType(field) = field else {
                         return Err("unexpected record field".to_string());
                     };
@@ -568,7 +683,7 @@ impl Reader<'_, '_> {
                         self.value(&key)?,
                         if field.required() { "" } else { "?" }
                     ));
-                    kids.push(self.ty(&field.type_())?);
+                    kids.push(self.kid(index, &field.type_())?);
                 }
                 Ok(self.intern("Record", &atom.join(","), &kids))
             }
@@ -580,18 +695,21 @@ impl Reader<'_, '_> {
                 let block = t.block();
                 let self_type = t.self_type();
                 let atom = format!("{}{}", flag(block.is_some()), flag(self_type.is_some()));
-                let mut kids = vec![self.ty(&t.type_())?];
+                let mut kids = vec![self.kid(0, &t.type_())?];
                 if let Some(block) = &block {
-                    kids.push(self.block(block)?);
+                    self.path.push(kids.len() as u32);
+                    let block = self.block(block);
+                    self.path.pop();
+                    kids.push(block?);
                 }
                 if let Some(self_type) = &self_type {
-                    kids.push(self.ty(self_type)?);
+                    kids.push(self.kid(kids.len(), self_type)?);
                 }
                 Ok(self.intern("Proc", &atom, &kids))
             }
             Node::FunctionType(f) => self.function(f),
             Node::UntypedFunctionType(f) => {
-                let kid = self.ty(&f.return_type())?;
+                let kid = self.kid(0, &f.return_type())?;
                 Ok(self.intern("UntypedFunction", "", &[kid]))
             }
             Node::MethodType(m) => {
@@ -601,9 +719,12 @@ impl Reader<'_, '_> {
                 self.scope.push(names);
                 let result = (|| -> Result<Vec<TypeId>, String> {
                     let mut kids = self.list(&m.type_params())?;
-                    kids.push(self.ty(&m.type_())?);
+                    kids.push(self.kid(kids.len(), &m.type_())?);
                     if let Some(block) = &block {
-                        kids.push(self.block(block)?);
+                        self.path.push(kids.len() as u32);
+                        let block = self.block(block);
+                        self.path.pop();
+                        kids.push(block?);
                     }
                     Ok(kids)
                 })();
@@ -627,7 +748,7 @@ impl Reader<'_, '_> {
                 );
                 let mut kids = Vec::new();
                 for bound in bounds.iter().flatten() {
-                    kids.push(self.ty(bound)?);
+                    kids.push(self.kid(kids.len(), bound)?);
                 }
                 Ok(self.intern("TypeParam", &atom, &kids))
             }
@@ -676,9 +797,9 @@ impl Reader<'_, '_> {
                     .name()
                     .map_or_else(|| "~".to_string(), |name| name.as_str().to_string()),
             );
-            kids.push(self.ty(&param.type_())?);
+            kids.push(self.kid(kids.len(), &param.type_())?);
         }
-        kids.push(self.ty(&f.return_type())?);
+        kids.push(self.kid(kids.len(), &f.return_type())?);
         let shape = format!(
             "{}|{}|{}|{}|{}|{}|{}|{}",
             f.required_positionals().iter().count(),
@@ -844,11 +965,14 @@ impl Reader<'_, '_> {
             Node::MethodDefinition(method) => {
                 let mut overloads = Vec::new();
                 let mut overload_annotations = Vec::new();
+                let mut located = Vec::new();
                 for overload in method.overloads().iter() {
                     let Node::MethodDefinitionOverload(overload) = overload else {
                         return Err("unexpected overload".to_string());
                     };
-                    overloads.push(self.ty(&overload.method_type())?);
+                    let (ty, locations) = self.located(&overload.method_type())?;
+                    overloads.push(ty);
+                    located.push(locations);
                     overload_annotations.push(annotations(&overload.annotations()));
                 }
                 Member::Def {
@@ -867,35 +991,48 @@ impl Reader<'_, '_> {
                     overloads,
                     annotations: annotations(&method.annotations()),
                     overload_annotations,
+                    locations: self.type_locations(located),
                 }
             }
-            Node::AttrReader(a) => Member::Attr {
-                which: AttrWhich::Reader,
-                singleton: matches!(a.kind(), AttributeKind::Singleton),
-                name: self.types.symbol(a.name().as_str()),
-                ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
-                visibility: attr_visibility(a.visibility()),
-                ty: self.ty(&a.type_())?,
-                annotations: annotations(&a.annotations()),
-            },
-            Node::AttrWriter(a) => Member::Attr {
-                which: AttrWhich::Writer,
-                singleton: matches!(a.kind(), AttributeKind::Singleton),
-                name: self.types.symbol(a.name().as_str()),
-                ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
-                visibility: attr_visibility(a.visibility()),
-                ty: self.ty(&a.type_())?,
-                annotations: annotations(&a.annotations()),
-            },
-            Node::AttrAccessor(a) => Member::Attr {
-                which: AttrWhich::Accessor,
-                singleton: matches!(a.kind(), AttributeKind::Singleton),
-                name: self.types.symbol(a.name().as_str()),
-                ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
-                visibility: attr_visibility(a.visibility()),
-                ty: self.ty(&a.type_())?,
-                annotations: annotations(&a.annotations()),
-            },
+            Node::AttrReader(a) => {
+                let (ty, located) = self.located(&a.type_())?;
+                Member::Attr {
+                    which: AttrWhich::Reader,
+                    singleton: matches!(a.kind(), AttributeKind::Singleton),
+                    name: self.types.symbol(a.name().as_str()),
+                    ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
+                    visibility: attr_visibility(a.visibility()),
+                    ty,
+                    annotations: annotations(&a.annotations()),
+                    locations: self.type_locations(vec![located]),
+                }
+            }
+            Node::AttrWriter(a) => {
+                let (ty, located) = self.located(&a.type_())?;
+                Member::Attr {
+                    which: AttrWhich::Writer,
+                    singleton: matches!(a.kind(), AttributeKind::Singleton),
+                    name: self.types.symbol(a.name().as_str()),
+                    ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
+                    visibility: attr_visibility(a.visibility()),
+                    ty,
+                    annotations: annotations(&a.annotations()),
+                    locations: self.type_locations(vec![located]),
+                }
+            }
+            Node::AttrAccessor(a) => {
+                let (ty, located) = self.located(&a.type_())?;
+                Member::Attr {
+                    which: AttrWhich::Accessor,
+                    singleton: matches!(a.kind(), AttributeKind::Singleton),
+                    name: self.types.symbol(a.name().as_str()),
+                    ivar: self.ivar(a.ivar_name(), a.ivar_name_location())?,
+                    visibility: attr_visibility(a.visibility()),
+                    ty,
+                    annotations: annotations(&a.annotations()),
+                    locations: self.type_locations(vec![located]),
+                }
+            }
             Node::Alias(alias) => Member::Alias {
                 singleton: matches!(alias.kind(), AliasKind::Singleton),
                 new_name: self.types.symbol(alias.new_name().as_str()),

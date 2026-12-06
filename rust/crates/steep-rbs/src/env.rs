@@ -454,6 +454,7 @@ impl Resolver<'_, '_> {
                 overloads,
                 annotations,
                 overload_annotations,
+                locations,
             } => Member::Def {
                 kind: *kind,
                 name: *name,
@@ -462,6 +463,7 @@ impl Resolver<'_, '_> {
                 overloads: self.types(overloads, context),
                 annotations: annotations.clone(),
                 overload_annotations: overload_annotations.clone(),
+                locations: locations.clone(),
             },
             Member::Attr {
                 which,
@@ -471,6 +473,7 @@ impl Resolver<'_, '_> {
                 visibility,
                 ty,
                 annotations,
+                locations,
             } => Member::Attr {
                 which: *which,
                 singleton: *singleton,
@@ -479,6 +482,7 @@ impl Resolver<'_, '_> {
                 visibility: *visibility,
                 ty: self.ty(*ty, context),
                 annotations: annotations.clone(),
+                locations: locations.clone(),
             },
             Member::InstanceVariable { name, ty } => Member::InstanceVariable {
                 name: *name,

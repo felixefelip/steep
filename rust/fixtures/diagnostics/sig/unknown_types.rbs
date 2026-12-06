@@ -1,0 +1,11 @@
+class LostInBlock
+  def each_lost: () { (Integer, Lost::Item) -> void } -> void
+end
+
+class LostAttr
+  attr_accessor lost: Array[Lost::Thing]
+end
+
+class LostTwice
+  def twice: (Missing) { () -> Missing } -> Missing
+end

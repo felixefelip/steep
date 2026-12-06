@@ -15,7 +15,7 @@ pub fn entries(listing: &str, types: &mut Types) -> Entries {
         .lines()
         .map(|line| line.split('\t').next().unwrap())
         .map(|path| {
-            ast::read(&fs::read_to_string(path).expect("file"), types)
+            ast::read_buffer(&fs::read_to_string(path).expect("file"), Some(path), types)
                 .unwrap_or_else(|e| panic!("{path}: {e}"))
         })
         .collect();
