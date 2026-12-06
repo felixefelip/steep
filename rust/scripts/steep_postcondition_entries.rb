@@ -5,7 +5,9 @@
 # method keys and positional parameter names. Runs the Runner itself, so
 # the files, their order and the stores they are checked with are its own.
 #
-# usage: ruby steep_postcondition_entries.rb <project dir> <out.txt>
+# usage: ruby steep_postcondition_entries.rb <project dir> <out.txt> [<sidecar.yml>]
+# With <sidecar.yml>, also writes there what `Runner#write` would (nothing
+# where it would delete the sidecar).
 # Run with the project's own bundle and this repository's `lib` first on
 # the load path, as `steep check` would run there.
 #
@@ -103,5 +105,10 @@ Steep::Postconditions::Inferrer.singleton_class.prepend(Module.new do
   end
 end)
 
-Steep::Postconditions::Runner.new(project).run
+runner = Steep::Postconditions::Runner.new(project)
+entries = runner.run
 OUT.close
+if ARGV[2]
+  runner.define_singleton_method(:output_path) { Pathname(ARGV[2]).expand_path(base) }
+  runner.write(entries)
+end

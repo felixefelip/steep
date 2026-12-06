@@ -32,6 +32,7 @@ use steep_check::literal_method_registry::LiteralMethodRegistry;
 use steep_check::method_entry_inference;
 use steep_check::module_self_types::{self, ModuleSelfTypes};
 use steep_check::postcondition_inference;
+use steep_check::postconditions_runner;
 use steep_check::record::preorder;
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
@@ -247,6 +248,9 @@ fn main() {
     let mut entries_out = std::env::var("POSTCONDITION_ENTRIES")
         .ok()
         .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
+    let sidecar_out = std::env::var("POSTCONDITIONS_SIDECAR").ok();
+    let runner_mode = entries_out.is_some() || sidecar_out.is_some();
+    let mut runner = postconditions_runner::Runner::default();
     let mut failures = 0;
     for target in manifest
         .targets
@@ -372,9 +376,10 @@ fn main() {
                 code = module_self_types::inject(&code, path, entry);
             }
             // The postconditions Runner parses each file under its absolute path.
-            let parsed_path = match entries_out {
-                Some(_) => project_dir.join(path).to_string_lossy().into_owned(),
-                None => path.clone(),
+            let parsed_path = if runner_mode {
+                project_dir.join(path).to_string_lossy().into_owned()
+            } else {
+                path.clone()
             };
             let parsed =
                 source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
@@ -438,7 +443,7 @@ fn main() {
             file.module_self_types = entry.cloned();
 
             let mut typing = Typing::default();
-            typing.record_branch_envs = entries_out.is_some();
+            typing.record_branch_envs = runner_mode;
             let typing = RefCell::new(typing);
             builder.reset_check_cache();
             builder.push_bounds(0, Vec::new());
@@ -473,7 +478,7 @@ fn main() {
                     }
                     construction.synthesize(&context, tree, None, false)
                 });
-            if let (Some(out), Ok(_)) = (entries_out.as_mut(), &checked) {
+            if let (true, Ok(_)) = (runner_mode, &checked) {
                 let typing = typing.borrow();
                 let mut inferrer = postcondition_inference::Inferrer::new(
                     &mut builder,
@@ -488,17 +493,24 @@ fn main() {
                     annotations: &file.annotations,
                 }
                 .read(tree);
-                let (before, after) = method_entry_inference::canon(&flows);
-                for line in &before {
-                    writeln!(out, "{line}").expect("the entries out");
+                if let Some(out) = entries_out.as_mut() {
+                    let (before, after) = method_entry_inference::canon(&flows);
+                    for line in &before {
+                        writeln!(out, "{line}").expect("the entries out");
+                    }
+                    for entry in &entries {
+                        let line = postcondition_inference::canon(&builder.factory.steep, entry);
+                        writeln!(out, "{line}").expect("the entries out");
+                    }
+                    for line in &after {
+                        writeln!(out, "{line}").expect("the entries out");
+                    }
                 }
-                for entry in &entries {
-                    let line = postcondition_inference::canon(&builder.factory.steep, entry);
-                    writeln!(out, "{line}").expect("the entries out");
-                }
-                for line in &after {
-                    writeln!(out, "{line}").expect("the entries out");
-                }
+                let entries = entries
+                    .iter()
+                    .map(|e| postconditions_runner::Entry::from_inferred(&builder.factory.steep, e))
+                    .collect();
+                runner.add_file(entries, flows);
             }
             builder.pop_bounds(0);
             if let Err(error) = checked {
@@ -537,6 +549,15 @@ fn main() {
             let list = reported.entry(path.clone()).or_default();
             for diagnostic in kept.into_iter().chain(made) {
                 report(list, target, &code, diagnostic);
+            }
+        }
+    }
+
+    if let Some(path) = sidecar_out {
+        match runner.run().dump() {
+            Some(yaml) => fs::write(&path, yaml).expect("the postconditions sidecar"),
+            None => {
+                let _ = fs::remove_file(&path);
             }
         }
     }
