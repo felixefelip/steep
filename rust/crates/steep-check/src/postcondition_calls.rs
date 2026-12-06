@@ -691,15 +691,28 @@ pub(crate) fn literal_key(node: &Tree) -> Option<String> {
     }
 }
 
-/// `String#inspect` of printable ASCII; none for any other string.
+/// `String#inspect` of a UTF-8 string; none where it is not one or holds a
+/// character whose escape is not one of these.
 fn inspect(text: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(text).ok()?;
     let mut out = String::from("\"");
-    for (index, &byte) in text.iter().enumerate() {
-        match byte {
-            b'"' => out.push_str("\\\""),
-            b'\\' => out.push_str("\\\\"),
-            b'#' if matches!(text.get(index + 1), Some(b'{' | b'$' | b'@')) => out.push_str("\\#"),
-            0x20..=0x7e => out.push(byte as char),
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '#' if matches!(chars.peek(), Some('{' | '$' | '@')) => out.push_str("\\#"),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            '\x0c' => out.push_str("\\f"),
+            '\x0b' => out.push_str("\\v"),
+            '\x08' => out.push_str("\\b"),
+            '\x07' => out.push_str("\\a"),
+            '\x1b' => out.push_str("\\e"),
+            '\0'..='\x1f' => out.push_str(&format!("\\u{:04X}", c as u32)),
+            ' '..='~' => out.push(c),
+            _ if (c as u32) > 0xa0 && !c.is_control() => out.push(c),
             _ => return None,
         }
     }
