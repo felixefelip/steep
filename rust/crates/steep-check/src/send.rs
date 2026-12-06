@@ -973,6 +973,14 @@ impl Construction<'_, '_> {
                 typing.add_vouched(node, call.return_type);
                 typing.add_nominal(node, declared);
             }
+            self.check_precondition_at_call_site(
+                &constr,
+                node,
+                receiver,
+                receiver_type,
+                method_name,
+                &call.decl_names,
+            )?;
             constr = self.with_accumulated_finals(&constr, node)?;
             constr = self.subtract_written_attribute(
                 &constr,
@@ -1032,13 +1040,18 @@ impl Construction<'_, '_> {
                     node,
                     receiver,
                 );
-                let env = constr.env.add_pure_call(
+                let narrowed = self.contract_narrowed_type(&constr, node, call.return_type)?;
+                let mut env = constr.env.add_pure_call(
                     node,
                     call.return_type,
                     receiver_type,
                     Some(reach),
                     &mut self.builder.factory.steep,
                 );
+                if let Some(narrowed) = narrowed {
+                    env = env.refine_types(&[], &[], &[(std::rc::Rc::new(node.clone()), narrowed)]);
+                    call.return_type = narrowed;
+                }
                 constr = constr.with_env(env);
             } else if let Some(receiver) = receiver {
                 let env = constr.env.invalidate_pure_node(receiver);
@@ -1571,6 +1584,7 @@ impl Construction<'_, '_> {
             descendants: self.descendants,
             postconditions: self.postconditions,
             specializations: self.specializations,
+            contracts: self.contracts,
             source: &file,
             typing: &typing,
             underscore_casts: self.underscore_casts,
@@ -2522,7 +2536,7 @@ fn known_pure(decl_names: &[String]) -> bool {
 
 /// Whether every argument and the receiver are values or pure reads
 /// already known: the argument half of `pure_send?`.
-fn pure_arguments(receiver: Option<&Tree>, arguments: &[&Tree], ctx: &Context) -> bool {
+pub(crate) fn pure_arguments(receiver: Option<&Tree>, arguments: &[&Tree], ctx: &Context) -> bool {
     arguments
         .iter()
         .copied()

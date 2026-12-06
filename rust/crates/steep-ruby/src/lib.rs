@@ -342,6 +342,15 @@ impl RubyFolder {
         ))
     }
 
+    /// `Contracts.load(base_dir)`.
+    pub fn contracts(&self, base_dir: &Path) -> Result<steep_check::contracts::Store, String> {
+        let sidecar = self.yaml_file(&base_dir.join(steep_check::contracts::SIDECAR_PATH))?;
+        Ok(sidecar
+            .as_ref()
+            .map(steep_check::contracts::Store::from_raw)
+            .unwrap_or_default())
+    }
+
     /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.
     pub fn repository_lib() -> String {
         format!("{}/../../../lib", env!("CARGO_MANIFEST_DIR"))

@@ -1,0 +1,78 @@
+class User
+  def name: () -> String
+  def full_name: () -> String
+  def id: () -> ::Integer?
+end
+
+class User::Validated
+  def id: () -> ::Integer
+end
+
+class Post
+  include Post::Exportable
+
+  def user: () -> User?
+  def user=: (User?) -> User?
+  def greet: () -> String
+  def assignments: () -> Proxy
+end
+
+class Post::Validated
+  def user: () -> User
+end
+
+module Post::Exportable
+  def export_name: () -> String
+end
+
+class Proxy
+  def initialize: (Post owner) -> void
+  def owner: () -> Post
+  def probe: () -> String
+end
+
+class Card
+  include Card::Exportable
+  def creator: () -> User?
+end
+
+class Card::Validated
+  def creator: () -> (User & User::Validated)
+end
+
+module Card::Exportable
+  def export: () -> ::Integer
+  def export_user: ((User & User::Validated) user) -> ::Integer
+end
+
+class Notification
+  def user: () -> User?
+  def user_full_name: () -> String
+  def self.last!: () -> (Notification & Notification::Validated)
+  def self.call_user_full_name: () -> String
+end
+
+class Notification::Validated
+  def user: () -> User
+end
+
+class Record
+  def post: () -> Post?
+  def post=: (Post?) -> Post?
+  def save: () -> bool
+end
+
+class Builder
+  def owner: () -> Post
+  def build: () -> Record
+  def create: () -> Record
+end
+
+class Client
+  def run: (Post & Post::Validated) -> void
+  def run_card: (Card & Card::Validated) -> void
+  def checked: (Post) -> void
+  def unchecked: (Post) -> void
+  def written: (Post, User) -> void
+  def notify: () -> String
+end

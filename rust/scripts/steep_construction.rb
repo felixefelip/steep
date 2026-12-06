@@ -18,6 +18,8 @@
 #   POSTCONDITIONS=1: check with the postconditions store the project's
 #   `sig/**/.steep_postconditions.yml` sidecars hold, and build the registry
 #   with it
+#   CONTRACTS=1: check with the contracts store the project's
+#   `sig/generated/.steep_contracts.yml` sidecar holds
 #   SPECIALIZATIONS=1: check with the specializations store the project's
 #   `sig/generated/.steep_specializations.yml` sidecar holds
 # out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then
@@ -127,6 +129,12 @@ class ConstructionWriter < EnvCanon::Writer
     end
   end
 
+  def contract_expr(expr)
+    return "self" unless expr.is_a?(Steep::Contracts::Expr::Send)
+
+    "#{contract_expr(expr.receiver)}.#{expr.method}[#{expr.chain.join(",")}]"
+  end
+
   def query(constr, node, hint, condition, errors_before, pair, path)
     text = query_text(constr, node, hint, condition, errors_before, pair, path)
   rescue RuntimeError => e
@@ -172,6 +180,10 @@ class ConstructionWriter < EnvCanon::Writer
     typing.errors.drop(errors_before).each do |error|
       lines << "W #{error.class.name.delete_prefix("Steep::Diagnostic::")} #{index(error.node) || "-"}"
     end
+    sites, obligations, receivers = OBSERVED[0]
+    typing.contract_call_sites.drop(sites).each { lines << "KS #{_1[:key]} #{_1[:satisfied] ? 1 : 0}" }
+    typing.precondition_obligations.drop(obligations).each { lines << "KO #{_1[:key]} #{contract_expr(_1[:expr])}" }
+    typing.contract_receiver_types.drop(receivers).each { lines << "KR #{_1[:key]} #{_1[:type]}" }
     lines.concat(logic_env_lines)
     out = +"Q #{path}\n"
     lines.each { out << _1 << "\n" }
@@ -340,6 +352,7 @@ CURRENT = [nil]
 RECORDING = [false]
 FRESH_AT_START = [0]
 CASE_VARIABLES = [0]
+OBSERVED = [[0, 0, 0]]
 TIME = [0.0]
 OUT.write("U #{target.underscore_casts ? 1 : 0} #{target.implicitly_returns_nil ? 1 : 0}\n")
 INGESTED = []
@@ -353,6 +366,8 @@ REGISTRY = Steep::Project::LiteralMethodRegistry.build(project)
 INGESTED.each { OUT.write("RF #{Pathname(_1).relative_path_from(Pathname.pwd)}\n") }
 POSTCONDITIONS = ENV["POSTCONDITIONS"] ? Steep::Postconditions.load(Pathname.pwd) : Steep::Postconditions::Store.empty
 OUT.write("P\n") if ENV["POSTCONDITIONS"]
+CONTRACTS = ENV["CONTRACTS"] ? Steep::Contracts.load(Pathname.pwd) : Steep::Contracts::Store.empty
+OUT.write("C\n") if ENV["CONTRACTS"]
 SPECIALIZATIONS = ENV["SPECIALIZATIONS"] ? Steep::Specializations.load(Pathname.pwd) : Steep::Specializations::Store.empty
 OUT.write("S\n") if ENV["SPECIALIZATIONS"]
 BINDINGS =
@@ -385,6 +400,7 @@ Steep::TypeConstruction.prepend(Module.new do
     # its own, so each one starts from an empty cache, as its replay does.
     checker.instance_variable_set(:@cache, Steep::Subtyping::Cache.new)
     errors_before = typing.errors.size
+    OBSERVED[0] = [typing.contract_call_sites.size, typing.precondition_obligations.size, typing.contract_receiver_types.size]
     FRESH_AT_START[0] = Steep::AST::Types::Var.instance_variable_get(:@max) || 0
     CASE_VARIABLES[0] = 0
     WRITER.take_facts(self, node)
@@ -417,7 +433,7 @@ paths.each do |path|
     subtyping: subtyping,
     constant_resolver: resolver,
     cursor: nil,
-    contracts: Steep::Contracts::Store.empty,
+    contracts: CONTRACTS,
     postconditions: POSTCONDITIONS,
     callbacks: Steep::Callbacks::Store.empty,
     specializations: SPECIALIZATIONS,
