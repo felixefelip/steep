@@ -1,0 +1,83 @@
+---
+keys:
+  plain: plain
+  'true': 'true'
+  '1': '1'
+  '0x1F': '0x1F'
+  "::String": "::String"
+  "@x": "@x"
+  q's: q's
+  'a: b': 'a: b'
+  'a #b': 'a #b'
+  " lead": " lead"
+  'trail ': 'trail '
+  '"foo"': '"foo"'
+  "y": "y"
+  '': ''
+  !!str '<<': !!str '<<'
+  '2024-01-01': '2024-01-01'
+  '1.5': '1.5'
+  ":sym": ":sym"
+  "with\ttab": "with\ttab"
+  é: é
+  "-": "-"
+  "- x": "- x"
+  "?": "?"
+  '089': '089'
+  ".inf": ".inf"
+  'null': 'null'
+  "~": "~"
+  'Yes': 'Yes'
+  '12:30': '12:30'
+  '1,000': '1,000'
+  Foo::Bar & Foo::Bar::AfterBaz: Foo::Bar & Foo::Bar::AfterBaz
+  "::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), foo: bar}": "::Hash[untyped,
+    untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), foo: bar}"
+  ? word word word word word word word word word word word word word word word word
+    word word word word word word word word word word word word word word end
+  : word word word word word word word word word word word word word word word word
+    word word word word word word word word word word word word word word end
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y  z: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    y  z
+seq:
+- plain
+- 'true'
+- '1'
+- '0x1F'
+- "::String"
+- "@x"
+- q's
+- 'a: b'
+- 'a #b'
+- " lead"
+- 'trail '
+- '"foo"'
+- "y"
+- ''
+- !!str '<<'
+- '2024-01-01'
+- '1.5'
+- ":sym"
+- "with\ttab"
+- é
+- "-"
+- "- x"
+- "?"
+- '089'
+- ".inf"
+- 'null'
+- "~"
+- 'Yes'
+- '12:30'
+- '1,000'
+- Foo::Bar & Foo::Bar::AfterBaz
+- "::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}),
+  foo: bar}"
+- word word word word word word word word word word word word word word word word
+  word word word word word word word word word word word word word word end
+- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  y  z
+nested:
+- a:
+    0: b
+  c: true
