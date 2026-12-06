@@ -6,7 +6,8 @@
 # with, the sources the project registries read, and each ERB template as
 # the Ruby Herb extracts from it.
 #
-# usage: ruby steep_project.rb <project dir> <manifest out>
+# usage: ruby steep_project.rb <project dir> <manifest out> [patterns...]
+# The patterns narrow the sources as `steep check <patterns>` does.
 # Run with the project's own bundle and this repository's `lib` first on
 # the load path, as `steep check` would run there.
 #
@@ -24,6 +25,7 @@ require "steep"
 
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")
+command_line_patterns = ARGV[2..]
 class Probe; include Steep::Drivers::Utils::DriverHelper; attr_accessor :steepfile; def stdout = $stderr; end
 conventions = %w[STEEP_ERB_CONVENTION STEEP_MODULE_CONVENTION]
 before = conventions.select { ENV[_1] }
@@ -46,12 +48,20 @@ project.targets.each do |target|
       OUT.write("TS #{path}\n") if seen.add?(path)
     end
   end
-  files.each_path_in_patterns(target.signature_pattern) do |path|
-    absolute = project.absolute_path(path)
-    OUT.write("TS #{absolute}\n") if seen.add?(absolute)
+  # `TypeCheckService#update_signature`: every target's signatures, in
+  # target order, but those of other `unreferenced!` targets.
+  project.targets.each do |other|
+    next unless other == target || !other.unreferenced
+
+    files.each_path_in_patterns(other.signature_pattern) do |path|
+      absolute = project.absolute_path(path)
+      OUT.write("TS #{absolute}\n") if seen.add?(absolute)
+    end
   end
 
-  files.each_path_in_patterns(target.source_pattern) do |path|
+  files.each_path_in_patterns(target.source_pattern, command_line_patterns) do |path|
+    next unless project.target_for_source_path(path) == target
+
     OUT.write("TC #{path}\n")
     code_paths << path
   end

@@ -10,6 +10,7 @@ pub mod annotation;
 pub mod annotations;
 pub mod arguments;
 mod array;
+mod assertions;
 pub mod block_pass;
 pub mod blocks;
 pub mod builder;

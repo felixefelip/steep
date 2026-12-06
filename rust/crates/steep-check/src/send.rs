@@ -2341,11 +2341,31 @@ impl Construction<'_, '_> {
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<(Call, Context)> {
-        let steep = &mut self.builder.factory.steep;
-        let method_type = steep.read_method_type(overload.method_type);
-        let (type_params, instantiation) = steep.rename(&method_type.type_params);
+        let applied = self
+            .typing
+            .borrow()
+            .type_applications
+            .get(&(node as *const Tree))
+            .filter(|application| application.types.is_some())
+            .cloned();
+        let method_type = self
+            .builder
+            .factory
+            .steep
+            .read_method_type(overload.method_type);
+        let (type_params, mut method_type) = match applied {
+            Some(application) => (
+                Vec::new(),
+                self.apply_type_arguments(ctx, node, &method_type, &application)?,
+            ),
+            None => {
+                let steep = &mut self.builder.factory.steep;
+                let (type_params, instantiation) = steep.rename(&method_type.type_params);
+                let method_type = steep.instantiate(&method_type, &instantiation);
+                (type_params, method_type)
+            }
+        };
         let type_param_names: Vec<Symbol> = type_params.iter().map(|p| p.name).collect();
-        let mut method_type = steep.instantiate(&method_type, &instantiation);
 
         let mut inner = ctx.clone();
         let mut bounds: Vec<(Symbol, TypeId)> = ctx

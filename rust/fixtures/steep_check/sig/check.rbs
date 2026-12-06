@@ -1,0 +1,26 @@
+class Box[T < Numeric]
+  def initialize: (T) -> void
+  def get: () -> T
+end
+
+class Maker
+  def make: [A] (A) -> Array[A]
+  def pair: [A, B] (A, B) -> [A, B]
+  def bounded: [N < Numeric] (N) -> N
+end
+
+%a{deprecated: use Box}
+class OldBox
+end
+
+class Assertions
+  def numbers: () -> untyped
+end
+
+class Applications
+  def calls: (Maker) -> void
+end
+
+class Ignores
+  def run: () -> void
+end
