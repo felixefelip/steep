@@ -51,6 +51,13 @@ fn initializes(overload: &Overload) -> bool {
 /// dispatched to.
 type Dispatched = (TypeId, Context, Option<TypeId>, Option<String>, TypeId);
 
+/// A send `dispatch_send` typed, or one it typed as the delegation it
+/// forwards to.
+enum Sent {
+    Dispatched(Dispatched),
+    Inlined(Pair),
+}
+
 /// A call as `try_method_type` answers it.
 pub(crate) struct Call {
     kind: CallKind,
@@ -205,7 +212,10 @@ impl Construction<'_, '_> {
         hint: Option<TypeId>,
     ) -> Res<Pair> {
         let (ty, ctx, unwidened, dispatched, receiver_type) =
-            self.dispatch_send(ctx, node, send_node, block, hint)?;
+            match self.dispatch_send(ctx, node, send_node, block, hint)? {
+                Sent::Dispatched(dispatched) => dispatched,
+                Sent::Inlined(pair) => return Ok(pair),
+            };
         let all_arguments = arguments(send_node);
         let (method_name, arguments) = match &dispatched {
             Some(name) => (name.clone(), all_arguments[1..].to_vec()),
@@ -242,7 +252,7 @@ impl Construction<'_, '_> {
         send_node: &Tree,
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
-    ) -> Res<Dispatched> {
+    ) -> Res<Sent> {
         let receiver = send_node.node(0);
         let method_name = sym(send_node.children.get(1)).ok_or("method name")?;
         let arguments = arguments(send_node);
@@ -302,6 +312,22 @@ impl Construction<'_, '_> {
             }
             _ => receiver_type,
         };
+        if let Some(receiver) = receiver {
+            let inlined = self.try_delegation_inline(
+                &constr,
+                node,
+                receiver,
+                receiver_type,
+                &method_name,
+                hint,
+            )?;
+            if let Some(pair) = inlined {
+                if block.is_some() {
+                    return Err(format!("{UNSUPPORTED} a delegation inlined with a block"));
+                }
+                return Ok(Sent::Inlined(pair));
+            }
+        }
 
         if self.untyped(receiver_type) || self.is_kind(receiver_type, |k| k.bot) {
             let constr = self.synthesize_children_skipping(&constr, send_node, receiver)?;
@@ -319,7 +345,13 @@ impl Construction<'_, '_> {
                 self.base_of(|k| k.any)
             };
             let (ty, ctx) = self.add_call(node, kind, false, &method_name, ty, ty, &[], constr);
-            return Ok((ty, ctx, unwidened, dispatched, receiver_type));
+            return Ok(Sent::Dispatched((
+                ty,
+                ctx,
+                unwidened,
+                dispatched,
+                receiver_type,
+            )));
         }
 
         let shape = self.calculate_interface(&constr, receiver_type, private)?;
@@ -354,7 +386,13 @@ impl Construction<'_, '_> {
                 )],
                 constr,
             );
-            return Ok((ty, ctx, unwidened, dispatched, receiver_type));
+            return Ok(Sent::Dispatched((
+                ty,
+                ctx,
+                unwidened,
+                dispatched,
+                receiver_type,
+            )));
         };
         let (ty, ctx) = self.type_send_interface(
             &constr,
@@ -367,7 +405,13 @@ impl Construction<'_, '_> {
             block,
             hint,
         )?;
-        Ok((ty, ctx, unwidened, dispatched, receiver_type))
+        Ok(Sent::Dispatched((
+            ty,
+            ctx,
+            unwidened,
+            dispatched,
+            receiver_type,
+        )))
     }
 
     /// `block_given?` narrowing: the method's block parameter is present
@@ -1585,6 +1629,7 @@ impl Construction<'_, '_> {
             postconditions: self.postconditions,
             specializations: self.specializations,
             contracts: self.contracts,
+            registries: self.registries,
             source: &file,
             typing: &typing,
             underscore_casts: self.underscore_casts,

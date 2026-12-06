@@ -7,6 +7,10 @@ class Post
   def assignments
     Proxy.new(self)
   end
+
+  def author_name
+    user.name
+  end
 end
 
 module Post::Exportable
@@ -30,6 +34,14 @@ class Proxy
   def probe
     owner.user.name
     "ok"
+  end
+
+  def owner_greeting
+    @owner.greet
+  end
+
+  def show
+    self.owner_greeting
   end
 end
 
@@ -106,5 +118,17 @@ class Client
 
   def notify
     Notification.call_user_full_name
+  end
+
+  def author(post)
+    if post.user
+      post.author_name
+    end
+  end
+
+  def probe_assignments(post)
+    if post.user
+      post.assignments.probe
+    end
   end
 end
