@@ -2447,7 +2447,8 @@ impl<'a> Builder<'a> {
                     self.variance_of(arg, inner, &mut result, &mut Vec::new())?;
                 }
             }
-            Self::validate_params(self.types, params, &result)?;
+            Self::validate_params(self.types, params, &result)
+                .map_err(|e| format!("{e} ancestor {name}"))?;
         }
         let initialize = &self.env.initialize_name;
         for mdef in methods.sorted()? {
@@ -2517,7 +2518,8 @@ impl<'a> Builder<'a> {
                         _ => error,
                     });
                 }
-                Self::validate_params(self.types, &merged, &result)?;
+                Self::validate_params(self.types, &merged, &result)
+                    .map_err(|e| format!("{e} method {} {index}", mdef.name))?;
             }
         }
         Ok(())
@@ -2610,7 +2612,11 @@ impl<'a> Builder<'a> {
                 }
             }
         }
-        let methods = Rc::new(methods.validate()?);
+        let methods = Rc::new(
+            methods
+                .validate()
+                .map_err(|e| format!("{e} in {type_name}"))?,
+        );
         self.instance_methods
             .insert(type_name.clone(), methods.clone());
         Ok(methods)
@@ -2650,7 +2656,11 @@ impl<'a> Builder<'a> {
                 }
             }
         }
-        let methods = Rc::new(methods.validate()?);
+        let methods = Rc::new(
+            methods
+                .validate()
+                .map_err(|e| format!("{e} in {type_name}"))?,
+        );
         self.singleton_methods
             .insert(type_name.clone(), methods.clone());
         Ok(methods)
@@ -2668,7 +2678,11 @@ impl<'a> Builder<'a> {
                 _ => {}
             }
         }
-        let methods = Rc::new(methods.validate()?);
+        let methods = Rc::new(
+            methods
+                .validate()
+                .map_err(|e| format!("{e} in {type_name}"))?,
+        );
         self.interface_methods
             .insert(type_name.clone(), methods.clone());
         Ok(methods)
@@ -2722,7 +2736,7 @@ impl<'a> Builder<'a> {
                     .or_else(|| definition.methods.get(old_name))
                     .or_else(|| self_type_methods.and_then(|m| m.get(old_name)))
                     .cloned()
-                    .ok_or_else(|| format!("UnknownMethodAliasError {old_name}"))?;
+                    .ok_or_else(|| format!("UnknownMethodAliasError {old_name} in {defined_in}"))?;
                 Method {
                     super_method: existing.clone(),
                     defs: original
@@ -2822,8 +2836,8 @@ impl<'a> Builder<'a> {
                     Some(own) => own.super_method.clone(),
                     None => existing.clone(),
                 };
-                let existing =
-                    existing.ok_or_else(|| format!("InvalidOverloadMethodError {name}"))?;
+                let existing = existing
+                    .ok_or_else(|| format!("InvalidOverloadMethodError {name} in {defined_in}"))?;
                 Method {
                     super_method,
                     defs: existing
@@ -3092,7 +3106,8 @@ impl<'a> Builder<'a> {
         let entry = &env.classes[&type_name];
         let one = self.one_instance_ancestors(&type_name);
         let methods = self.build_instance_methods(&type_name)?;
-        self.validate_type_params(&entry.params, &one, &methods)?;
+        self.validate_type_params(&entry.params, &one, &methods)
+            .map_err(|e| format!("{e} in {type_name}"))?;
         let mut definition = Definition::default();
         if entry.is_class {
             if let Some(Ancestor::Instance(super_name, super_args)) = &one.super_class {
@@ -3413,7 +3428,8 @@ impl<'a> Builder<'a> {
         let one = self.one_interface_ancestors(type_name);
         let methods = self.build_interface_methods(type_name)?;
         let interface_params = env.interfaces[type_name].params.clone();
-        self.validate_type_params(&interface_params, &one, &methods)?;
+        self.validate_type_params(&interface_params, &one, &methods)
+            .map_err(|e| format!("{e} in {type_name}"))?;
         let mut definition = Definition::default();
         self.define_interface(&mut definition, type_name, &subst)?;
         let definition = Rc::new(definition);
@@ -3519,7 +3535,7 @@ mod tests {
         )
         .unwrap_err();
 
-        assert_eq!(error, "InvalidVarianceAnnotationError T");
+        assert_eq!(error, "InvalidVarianceAnnotationError T method set 0 in ::Box");
     }
 
     #[test]
@@ -3529,7 +3545,7 @@ mod tests {
 
         assert_eq!(
             error,
-            "RBS::NoTypeFoundError: -:2:15...2:22: Could not find Missing"
+            "RBS::NoTypeFoundError: -:2:15...2:22: Could not find Missing in ::A"
         );
     }
 }

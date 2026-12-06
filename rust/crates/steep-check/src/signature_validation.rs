@@ -243,6 +243,7 @@ pub fn validate(
         index,
         found: Vec::new(),
         context: Vec::new(),
+        acyclic: HashSet::new(),
     };
     let mut results: HashMap<(Kind, String), Vec<Problem>> = HashMap::new();
     own.iter()
@@ -284,6 +285,8 @@ struct Validator<'s, 'b, 'a> {
     /// What Steep found so far in the declaration being validated.
     found: Vec<Problem>,
     context: Vec<Frame>,
+    /// The classes and modules whose ancestors hold no cycle.
+    acyclic: HashSet<String>,
 }
 
 fn absolute(name: &str) -> String {
@@ -791,12 +794,17 @@ impl<'s> Validator<'s, '_, '_> {
         }
 
         self.namespace(name, primary)?;
+        self.recursive_ancestors(name)?;
         let (instance, extended) = ancestors(&decls, primary);
         for ancestor in instance
             .iter()
             .filter(|a| matches!(a.source, Source::Include | Source::Prepend))
         {
             self.ancestor_arity(ancestor)?;
+        }
+        let built = self.b.factory.builder.build_instance(&Rc::from(name)).err();
+        if let Some(error) = built.as_deref().filter(|e| e.starts_with("Duplicated")) {
+            return Err(self.builder_problem(error));
         }
         for ancestor in &instance {
             let applied_name = ancestor.applied.name.render(self.b.factory.builder.types());
@@ -832,6 +840,10 @@ impl<'s> Validator<'s, '_, '_> {
                 }
             }
         }
+        if let Some(error) = built {
+            return Err(self.builder_problem(&error));
+        }
+        self.variable_duplicates(name, &decls, false)?;
 
         let params = match primary.decl {
             Decl::Class { params, .. } | Decl::Module { params, .. } => params.clone(),
@@ -885,6 +897,10 @@ impl<'s> Validator<'s, '_, '_> {
         for ancestor in &extended {
             self.ancestor_arity(ancestor)?;
         }
+        if let Err(error) = self.b.factory.builder.build_singleton(&Rc::from(name)) {
+            return Err(self.builder_problem(&error));
+        }
+        self.variable_duplicates(name, &decls, true)?;
         self.context.push(Frame {
             self_type: Some(class_type),
             class_type: Some(class_type),
@@ -1343,6 +1359,15 @@ impl<'s> Validator<'s, '_, '_> {
         };
         let name = name.render(self.b.factory.builder.types());
         self.namespace(&name, at)?;
+        let built = self
+            .b
+            .factory
+            .builder
+            .build_interface(&Rc::from(name.as_str()))
+            .err();
+        if let Some(error) = built.as_deref().filter(|e| e.starts_with("Duplicated")) {
+            return Err(self.builder_problem(error));
+        }
         let mut included = Vec::new();
         for (index, member) in at.members().iter().enumerate() {
             if let Member::Include(applied) = member {
@@ -1373,6 +1398,9 @@ impl<'s> Validator<'s, '_, '_> {
                     self.variance_method_type(self.spanned(site, i, overload, at))?;
                 }
             }
+        }
+        if let Some(error) = built {
+            return Err(self.builder_problem(&error));
         }
         self.type_params(at, params)?;
 
@@ -1437,6 +1465,8 @@ impl<'s> Validator<'s, '_, '_> {
             }
         }
         self.type_params(at, params)?;
+        self.recursive_alias(name, at)?;
+        self.nonregular_alias(name, at)?;
         let body = self.spanned(site, params.len(), *ty, at);
         if !params.is_empty() {
             self.variance_type(body, &mut Vec::new())?;
@@ -1459,8 +1489,23 @@ impl<'s> Validator<'s, '_, '_> {
             .site()
             .and_then(|site| site.parts.first().copied())
             .unwrap_or(NOWHERE);
-        if self.env().normalize_module_name(&old_name).is_none() {
+        let Some(normalized) = self.env().normalize_module_name(&old_name) else {
             return Err(unknown(at.buffer(), location, &old_name));
+        };
+        let module_alias = matches!(at.decl, Decl::ModuleAlias { .. });
+        if module_alias != self.env().is_module(&normalized) {
+            let (Decl::ClassAlias { new_name, .. } | Decl::ModuleAlias { new_name, .. }) = at.decl
+            else {
+                return Ok(());
+            };
+            let kind = if module_alias { "module" } else { "class" };
+            let new_name = new_name.render(self.b.factory.builder.types());
+            return Err(error(
+                at.buffer(),
+                location,
+                "RBS::InconsistentClassModuleAliasError",
+                format!("A {kind} `{new_name}` cannot be an alias of `{old_name}`"),
+            ));
         }
         self.deprecated_name(&old_name, at.buffer(), location);
         Ok(())
@@ -1474,6 +1519,522 @@ impl<'s> Validator<'s, '_, '_> {
         let spanned = self.spanned(at.site(), 0, *ty, at);
         self.validate_type(spanned)
     }
+}
+
+/// What the definition builder raises, as the error it carries, and the
+/// type whose declarations raise it.
+struct Raised<'e> {
+    kind: &'e str,
+    subject: &'e str,
+    source: Option<(&'e str, &'e str, Option<usize>)>,
+    type_name: &'e str,
+}
+
+/// `<Kind>Error <subject> [ancestor <name> | method <name> <overload>] in <type>`.
+fn raised(error: &str) -> Option<Raised<'_>> {
+    let (head, type_name) = error.rsplit_once(" in ")?;
+    let mut words = head.split(' ');
+    let kind = words.next()?.strip_suffix("Error")?;
+    let subject = words.next()?;
+    let source = match words.next() {
+        Some("ancestor") => Some(("ancestor", words.next()?, None)),
+        Some("method") => {
+            let name = words.next()?;
+            Some(("method", name, words.next()?.parse().ok()))
+        }
+        _ => None,
+    };
+    Some(Raised {
+        kind,
+        subject,
+        source,
+        type_name,
+    })
+}
+
+impl<'s> Validator<'s, '_, '_> {
+    /// The declarations of the class, module or interface `name`.
+    fn declarations(&self, name: &str) -> Vec<At<'s>> {
+        if let Some(decls) = self.index.classes.get(name) {
+            return decls.clone();
+        }
+        self.index
+            .interfaces
+            .get(name)
+            .copied()
+            .into_iter()
+            .collect()
+    }
+
+    /// The members of `decls` with the sites they are written at.
+    fn each_member(&self, decls: &[At<'s>]) -> Vec<(&'s Member, At<'s>, Option<&'s Site>)> {
+        decls
+            .iter()
+            .flat_map(|at| {
+                at.members()
+                    .iter()
+                    .enumerate()
+                    .map(move |(index, member)| (member, *at, at.member_site(index)))
+            })
+            .collect()
+    }
+
+    fn text(&self, symbol: Symbol) -> String {
+        self.b.factory.builder.types().text(symbol).to_string()
+    }
+
+    /// The methods a member defines.
+    fn defines(&self, member: &Member) -> Vec<String> {
+        match member {
+            Member::Def { name, .. } => vec![self.text(*name)],
+            Member::Attr { which, name, .. } => {
+                let name = self.text(*name);
+                match which {
+                    steep_rbs::ast::AttrWhich::Reader => vec![name],
+                    steep_rbs::ast::AttrWhich::Writer => vec![format!("{name}=")],
+                    steep_rbs::ast::AttrWhich::Accessor => vec![name.clone(), format!("{name}=")],
+                }
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// The diagnostic of an error the definition builder raised, or one
+    /// written nowhere, which ends the validation without a report.
+    fn builder_problem(&mut self, message: &str) -> Problem {
+        let silent = Problem::error(None, NOWHERE, "", String::new());
+        let Some(raised) = raised(message) else {
+            return silent;
+        };
+        let decls = self.declarations(raised.type_name);
+        let members = self.each_member(&decls);
+        let (subject, type_name) = (raised.subject, raised.type_name);
+        match raised.kind {
+            "DuplicatedMethodDefinition" => members
+                .iter()
+                .find(|(member, _, _)| {
+                    let overloading = matches!(member, Member::Def { overloading: true, .. });
+                    !overloading && self.defines(member).iter().any(|m| m == subject)
+                })
+                .map_or(silent, |(_, at, site)| {
+                    error_at(
+                        *at,
+                        *site,
+                        "RBS::DuplicatedMethodDefinition",
+                        format!("Non-overloading method definition of `{subject}` in `{type_name}` cannot be duplicated"),
+                    )
+                }),
+            "InvalidOverloadMethod" => members
+                .iter()
+                .find(|(member, _, _)| {
+                    matches!(member, Member::Def { overloading: true, .. })
+                        && self.defines(member).iter().any(|m| m == subject)
+                })
+                .map_or(silent, |(_, at, site)| {
+                    error_at(
+                        *at,
+                        *site,
+                        "RBS::InvalidMethodOverload",
+                        format!("Cannot find a non-overloading definition of `{subject}` in `{type_name}`"),
+                    )
+                }),
+            "UnknownMethodAlias" => members
+                .iter()
+                .find(|(member, _, _)| {
+                    matches!(member, Member::Alias { old_name, .. } if self.text(*old_name) == subject)
+                })
+                .map_or(silent, |(_, at, site)| {
+                    error_at(
+                        *at,
+                        *site,
+                        "RBS::UnknownMethodAlias",
+                        format!("Cannot find the original method `{subject}` in `{type_name}`"),
+                    )
+                }),
+            "RecursiveAliasDefinition" => {
+                let aliases: Vec<(String, String, At<'s>, Option<&'s Site>)> = members
+                    .iter()
+                    .filter_map(|(member, at, site)| match member {
+                        Member::Alias { new_name, old_name, .. } => {
+                            Some((self.text(*new_name), self.text(*old_name), *at, *site))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                let Some(first) = aliases.iter().find(|a| a.0 == subject) else {
+                    return silent;
+                };
+                let mut names = vec![subject.to_string()];
+                let mut current = first.1.clone();
+                while current != subject && names.len() <= aliases.len() {
+                    names.push(current.clone());
+                    match aliases.iter().find(|a| a.0 == current) {
+                        Some(next) => current = next.1.clone(),
+                        None => break,
+                    }
+                }
+                error_at(
+                    first.2,
+                    first.3,
+                    "RBS::RecursiveAlias",
+                    format!(
+                        "Circular method alias is detected in `{type_name}`: {}",
+                        names.join(" -> ")
+                    ),
+                )
+            }
+            "InvalidVarianceAnnotation" => {
+                let location = match raised.source {
+                    Some(("ancestor", ancestor, _)) => {
+                        let primary = decls
+                            .iter()
+                            .find(|at| matches!(at.decl, Decl::Class { super_class: Some(_), .. }))
+                            .or(decls.first())
+                            .copied();
+                        let Some(primary) = primary else {
+                            return silent;
+                        };
+                        let (instance, extended) = ancestors(&decls, primary);
+                        instance
+                            .iter()
+                            .chain(&extended)
+                            .find(|a| {
+                                let written = a.applied.name.render(self.b.factory.builder.types());
+                                self.env().normalized_type_name(&written).as_deref() == Some(ancestor)
+                            })
+                            .map(|a| (a.at, a.location.unwrap_or(NOWHERE)))
+                    }
+                    Some(("method", method, Some(overload))) => members
+                        .iter()
+                        .find(|(member, _, _)| self.defines(member).iter().any(|m| m == method))
+                        .map(|(member, at, site)| match member {
+                            Member::Def { .. } => (
+                                *at,
+                                located_at(
+                                    site.and_then(|s| s.types.get(overload)).map(|t| &t.nodes),
+                                    &[],
+                                ),
+                            ),
+                            _ => (*at, site.map_or(NOWHERE, |s| s.location)),
+                        }),
+                    _ => None,
+                };
+                let Some((at, location)) = location else {
+                    return silent;
+                };
+                let variance = self
+                    .env()
+                    .type_params(type_name)
+                    .and_then(|params| {
+                        params
+                            .iter()
+                            .find(|p| self.b.factory.builder.types().text(p.name()) == subject)
+                    })
+                    .map_or("invariant", |p| p.variance());
+                error(
+                    at.buffer(),
+                    location,
+                    "RBS::InvalidVarianceAnnotation",
+                    format!("The variance of type parameter `{subject}` is {variance}, but used in incompatible position here"),
+                )
+            }
+            _ => silent,
+        }
+    }
+
+    /// `RecursiveAncestorError` of `instance_ancestors(name)`: a class or
+    /// module among its own ancestors.
+    fn recursive_ancestors(&mut self, name: &str) -> Check {
+        let mut building = Vec::new();
+        self.ancestor_walk(name, &mut building)
+    }
+
+    fn ancestor_walk(&mut self, name: &str, building: &mut Vec<String>) -> Check {
+        if self.acyclic.contains(name) {
+            return Ok(());
+        }
+        let Some(decls) = self.index.classes.get(name).cloned() else {
+            return Ok(());
+        };
+        let primary = *decls
+            .iter()
+            .find(|at| {
+                matches!(
+                    at.decl,
+                    Decl::Class {
+                        super_class: Some(_),
+                        ..
+                    }
+                )
+            })
+            .unwrap_or(&decls[0]);
+        if building.iter().any(|n| n == name) {
+            let mut names: Vec<String> = building.iter().map(|n| self.written(n)).collect();
+            names.push(self.written(name));
+            let location = primary.site().map_or(NOWHERE, |site| site.location);
+            return Err(error(
+                primary.buffer(),
+                location,
+                "RBS::RecursiveAncestor",
+                format!(
+                    "Circular inheritance/mix-in is detected: {}",
+                    names.join(" <: ")
+                ),
+            ));
+        }
+        building.push(name.to_string());
+        let mut next = Vec::new();
+        if let Decl::Class { super_class, .. } = primary.decl {
+            if name != "::BasicObject" {
+                next.push(super_class.as_ref().map_or("::Object".to_string(), |s| {
+                    s.name.render(self.b.factory.builder.types())
+                }));
+            }
+        }
+        for at in &decls {
+            for member in at.members() {
+                if let Member::Include(applied) | Member::Prepend(applied) = member {
+                    next.push(applied.name.render(self.b.factory.builder.types()));
+                }
+            }
+        }
+        for ancestor in next {
+            if let Some(normalized) = self.env().normalize_module_name(&ancestor) {
+                self.ancestor_walk(&normalized, building)?;
+            }
+        }
+        building.pop();
+        self.acyclic.insert(name.to_string());
+        Ok(())
+    }
+
+    /// An ancestor as `RecursiveAncestor` prints it: generic ones applied
+    /// to their parameters.
+    fn written(&self, name: &str) -> String {
+        let params = self.env().type_params(name).unwrap_or(&[]);
+        if params.is_empty() {
+            return name.to_string();
+        }
+        let names: Vec<&str> = params
+            .iter()
+            .map(|p| self.b.factory.builder.types().text(p.name()))
+            .collect();
+        format!("{name}[{}]", names.join(", "))
+    }
+
+    /// `InstanceVariableDuplicationError` and
+    /// `ClassInstanceVariableDuplicationError`: a variable the class's
+    /// declarations write twice, reported at the second.
+    fn variable_duplicates(&mut self, name: &str, decls: &[At<'s>], singleton: bool) -> Check {
+        let mut seen = HashSet::new();
+        for (member, at, site) in self.each_member(decls) {
+            let var = match member {
+                Member::InstanceVariable { name, .. } if !singleton => *name,
+                Member::ClassInstanceVariable { name, .. } if singleton => *name,
+                _ => continue,
+            };
+            let var = self.text(var);
+            if !seen.insert(var.clone()) {
+                let (code, what) = if singleton {
+                    (
+                        "RBS::ClassInstanceVariableDuplicationError",
+                        "class instance variable",
+                    )
+                } else {
+                    ("RBS::InstanceVariableDuplicationError", "instance variable")
+                };
+                return Err(error_at(
+                    at,
+                    site,
+                    code,
+                    format!("Duplicated {what} name `{var}` in `{name}`"),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The aliases `ty` names where `TypeAliasDependency#direct_dependency`
+    /// looks: at the top, and through unions, intersections and optionals.
+    fn direct_aliases(&self, ty: TypeId, out: &mut Vec<String>) {
+        match self.rbs_kind(ty).as_str() {
+            "Union" | "Intersection" | "Optional" => {
+                for kid in self.rbs_kids(ty) {
+                    self.direct_aliases(kid, out);
+                }
+            }
+            "Alias" => {
+                let name = self.rbs_atom(ty);
+                out.push(self.env().normalized_type_name(&name).unwrap_or(name));
+            }
+            _ => {}
+        }
+    }
+
+    fn alias_body(&self, name: &str) -> Option<TypeId> {
+        match self.index.aliases.get(name)?.0.decl {
+            Decl::TypeAlias { ty, .. } => Some(*ty),
+            _ => None,
+        }
+    }
+
+    /// `RecursiveTypeAliasError`: an alias its own direct dependencies
+    /// reach.
+    fn recursive_alias(&self, name: &str, at: At<'s>) -> Check {
+        let mut stack = Vec::new();
+        if let Some(body) = self.alias_body(name) {
+            self.direct_aliases(body, &mut stack);
+        }
+        let mut seen = HashSet::new();
+        while let Some(next) = stack.pop() {
+            if next == name {
+                return Err(error(
+                    at.buffer(),
+                    at.site().map_or(NOWHERE, |site| site.location),
+                    "RBS::RecursiveTypeAlias",
+                    format!("Type aliases cannot be *directly recursive*: {name}"),
+                ));
+            }
+            if seen.insert(next.clone()) {
+                if let Some(body) = self.alias_body(&next) {
+                    self.direct_aliases(body, &mut stack);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Each alias type anywhere in `ty` (`each_alias_type`).
+    fn alias_types(&self, ty: TypeId, out: &mut Vec<TypeId>) {
+        if self.rbs_kind(ty) == "Alias" {
+            out.push(ty);
+        }
+        for kid in self.rbs_kids(ty) {
+            self.alias_types(kid, out);
+        }
+    }
+
+    /// The aliases `name`'s body mentions anywhere.
+    fn alias_children(&self, name: &str) -> Vec<String> {
+        let mut found = Vec::new();
+        if let Some(body) = self.alias_body(name) {
+            self.alias_types(body, &mut found);
+        }
+        found
+            .into_iter()
+            .filter_map(|ty| self.env().normalized_type_name(&self.rbs_atom(ty)))
+            .collect()
+    }
+
+    fn reaches(&self, from: &str, to: &str) -> bool {
+        let mut stack = self.alias_children(from);
+        let mut seen = HashSet::new();
+        while let Some(next) = stack.pop() {
+            if next == to {
+                return true;
+            }
+            if seen.insert(next.clone()) {
+                stack.extend(self.alias_children(&next));
+            }
+        }
+        false
+    }
+
+    /// `TypeAliasRegularity`: a generic alias whose recursion applies it,
+    /// or an alias it recurses through, to other arguments.
+    fn nonregular_alias(&mut self, name: &str, at: At<'s>) -> Check {
+        let Decl::TypeAlias { params, .. } = at.decl else {
+            return Ok(());
+        };
+        if params.is_empty() || !self.reaches(name, name) {
+            return Ok(());
+        }
+        let mut cycle: HashSet<String> = HashSet::new();
+        cycle.insert(name.to_string());
+        for other in self.alias_children(name) {
+            if self.reaches(&other, name) {
+                cycle.insert(other);
+            }
+        }
+        let vars: Vec<TypeId> = params
+            .iter()
+            .map(|&param| {
+                let param_name = self
+                    .rbs_atom(param)
+                    .split('|')
+                    .next()
+                    .unwrap_or("")
+                    .to_string();
+                let types = self.b.factory.builder.types_mut();
+                let (kind, atom) = (types.symbol("Variable"), types.symbol(&param_name));
+                types.intern(kind, atom, &[])
+            })
+            .collect();
+        let types = self.b.factory.builder.types_mut();
+        let (kind, atom) = (types.symbol("Alias"), types.symbol(name));
+        let start = types.intern(kind, atom, &vars);
+        let mut seen: HashMap<String, TypeId> = HashMap::new();
+        if let Some(nonregular) = self.regularity(start, &cycle, &mut seen) {
+            let written = self.rbs_atom(nonregular);
+            let steep = self.steep(nonregular);
+            let message = format!(
+                "Type alias {written} is defined *non-regular*: {}",
+                self.to_s(steep)
+            );
+            return Err(error(
+                at.buffer(),
+                at.site().map_or(NOWHERE, |site| site.location),
+                "RBS::NonregularTypeAlias",
+                message,
+            ));
+        }
+        Ok(())
+    }
+
+    /// `validate_alias_type`: the first alias type of the cycle applied to
+    /// arguments other than the ones it was first seen with.
+    fn regularity(
+        &mut self,
+        alias: TypeId,
+        cycle: &HashSet<String>,
+        seen: &mut HashMap<String, TypeId>,
+    ) -> Option<TypeId> {
+        let name = self.env().normalized_type_name(&self.rbs_atom(alias))?;
+        if !cycle.contains(&name) {
+            return None;
+        }
+        if let Some(&first) = seen.get(&name) {
+            let (a, b) = (self.rbs_kids(first), self.rbs_kids(alias));
+            let compatible = a.len() == b.len()
+                && a.iter().zip(&b).all(|(&x, &y)| {
+                    self.rbs_kind(x) == "Any" || self.rbs_kind(y) == "Any" || x == y
+                });
+            return (!compatible).then_some(alias);
+        }
+        seen.insert(name.clone(), alias);
+        let args = self.rbs_kids(alias);
+        let env = self.b.factory.builder.env();
+        let expanded = env
+            .expand_alias(&name, &args, self.b.factory.builder.types_mut())
+            .ok()?;
+        let mut found = Vec::new();
+        self.alias_types(expanded, &mut found);
+        for next in found {
+            if let Some(nonregular) = self.regularity(next, cycle, seen) {
+                return Some(nonregular);
+            }
+        }
+        None
+    }
+}
+
+fn error_at(at: At<'_>, site: Option<&Site>, code: &'static str, message: String) -> Problem {
+    error(
+        at.buffer(),
+        site.map_or(NOWHERE, |site| site.location),
+        code,
+        message,
+    )
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1574,12 +2135,14 @@ mod tests {
 
     const CORE: &str = "
         class BasicObject
+          def initialize: () -> void
         end
         class Object < BasicObject
         end
         class Module
         end
         class Class < Module
+          def new: () -> untyped
         end
         class Numeric
         end
