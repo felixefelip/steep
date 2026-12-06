@@ -39,7 +39,8 @@ pub struct Source {
     /// holds the annotations of a file with no tree.
     pub mapping: BTreeMap<Option<usize>, Vec<Located>>,
     pub comments: Vec<Comment>,
-    pub ignores: Vec<Ignore>,
+    /// Each ignore comment's whole range, and what it says.
+    pub ignores: Vec<(Range, Ignore)>,
 }
 
 /// The line of each byte offset, as the parser gem and RBS count them.
@@ -159,7 +160,7 @@ pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source,
     let ignores = comments
         .iter()
         .filter(|c| c.inline)
-        .filter_map(|c| ignore(ctx.text(c.range), c.range.begin))
+        .filter_map(|c| Some((c.range, ignore(ctx.text(c.range), c.range.begin)?)))
         .collect();
 
     Ok(Source {
@@ -195,6 +196,59 @@ fn type_application(content: &str, range: Range) -> Option<TypeComment> {
 /// Ruby's `\s`.
 fn is_ruby_space(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\x0B' | '\x0C' | '\r' | ' ')
+}
+
+/// `Source.attach_scope_annotations`: the sidecar's module-wide
+/// annotations on the nodes their anchors name, where the node carries no
+/// annotation of the same kind already. Each is located at its node's start.
+pub fn attach_scope_annotations(
+    source: &mut Source,
+    code: &[u8],
+    entry: &crate::postconditions::Raw,
+    factory: &mut Factory,
+) -> Result<(), String> {
+    let Some(node) = &source.node else {
+        return Ok(());
+    };
+    let mut index = HashMap::new();
+    preorder(node, &mut index);
+    let lines = Lines::new(code);
+    for (anchor, texts) in crate::module_self_types::scope_annotations(entry) {
+        for target in crate::module_self_types::scope_nodes(node, code, &anchor) {
+            let begin = expression(target).map_or(0, |r| r.begin);
+            let key = Some(index[&(target as *const Tree)]);
+            let had = source.mapping.contains_key(&key);
+            let mut existing: Vec<std::mem::Discriminant<Annotation>> = source
+                .mapping
+                .get(&key)
+                .map(|list| {
+                    list.iter()
+                        .map(|l| std::mem::discriminant(&l.annotation))
+                        .collect()
+                })
+                .unwrap_or_default();
+            for text in &texts {
+                let content = text.strip_prefix('#').unwrap_or(text);
+                let content = content.trim_matches(annotation::is_strip_space);
+                let Some(annotation) = annotation::parse(content, factory)? else {
+                    continue;
+                };
+                let kind = std::mem::discriminant(&annotation);
+                if existing.contains(&kind) {
+                    continue;
+                }
+                if had {
+                    existing.push(kind);
+                }
+                source.mapping.entry(key).or_default().push(Located {
+                    annotation,
+                    range: Range::new(begin, begin),
+                    line: lines.line(begin),
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 fn preorder(node: &Tree, index: &mut HashMap<*const Tree, usize>) {
@@ -835,7 +889,7 @@ impl Source {
                 out.push('\n');
             }
         }
-        for ignore in &self.ignores {
+        for (_, ignore) in &self.ignores {
             match ignore {
                 Ignore::Start(r) => out.push_str(&format!("I start {}\n", span(*r))),
                 Ignore::End(r) => out.push_str(&format!("I end {}\n", span(*r))),

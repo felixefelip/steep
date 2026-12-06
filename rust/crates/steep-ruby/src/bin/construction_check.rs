@@ -451,6 +451,7 @@ fn replay<'a>(
         class_name: query.class_name.as_deref().map(Rc::from),
         annotated_methods: Rc::from(query.annotated_methods.clone()),
         block_body_type: r.optional(&query.block_body_type),
+        reopened_modules: Default::default(),
         break_context: query
             .break_context
             .as_ref()

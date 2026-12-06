@@ -8,7 +8,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair, Reopened, UNSUPPORTED};
 use crate::defs::SPECIAL_LVAR_NAMES;
 use crate::iface::{Block, Params, Pos, ProcType};
 use crate::literal_method_registry::ITERATION;
@@ -465,38 +465,24 @@ impl Construction<'_, '_> {
             module.instance_definition = Some((Rc::from(name.as_str()), false));
             self_type = singleton;
         }
+        let mut reopened_modules = Vec::new();
         if let Some(names) = &annots.implements {
-            let [implements] = names.as_slice() else {
-                return Err(format!("{UNSUPPORTED} `check_reopened_modules`"));
-            };
-            if implements.singleton {
-                return Err(format!("{UNSUPPORTED} `singleton_module_context`"));
+            let mut modules = Vec::new();
+            for implements in names {
+                modules.push(self.implemented_module(ctx, implements)?);
             }
-            let context: Vec<steep_rbs::definition::Name> =
-                ctx.nesting.iter().flatten().flatten().cloned().collect();
-            let name = self
-                .builder
-                .factory
-                .builder
-                .env()
-                .resolve_type_name(&implements.name, &context)
-                .ok_or("an @implements name that does not resolve")?;
-            let args: Vec<TypeId> = implements
-                .args
-                .iter()
-                .map(|arg| {
-                    let k = self.builder.factory.steep.k.var;
-                    self.builder.factory.steep.intern(k, arg, &[])
-                })
-                .collect();
-            self.builder.factory.builder.build_instance(&name)?;
-            let steep = &mut self.builder.factory.steep;
-            module.instance_type = Some(steep.intern(steep.k.name_instance, &name, &args));
-            let singleton = steep.intern(steep.k.singleton, &name, &[]);
-            module.module_type = Some(singleton);
-            module.class_name = Some(name.clone());
-            module.instance_definition = Some((name, false));
-            self_type = singleton;
+            let mut modules = modules.into_iter();
+            if let Some(first) = modules.next() {
+                module.instance_type = Some(first.instance_type);
+                module.module_type = Some(first.module_type);
+                module.class_name = Some(first.name.clone());
+                module.instance_definition = Some((first.name.clone(), first.singleton));
+                module.implement_name = Some((first.name.clone(), first.singleton));
+                module.module_definition = (!first.singleton).then_some(first.name);
+                module.defined = Default::default();
+                self_type = first.module_type;
+            }
+            reopened_modules = modules.collect();
         }
         if let Some(annotated) = annots.self_type {
             self_type = annotated;
@@ -516,9 +502,112 @@ impl Construction<'_, '_> {
             env: Rc::new(env),
             self_type,
             block_body_type: annots.block_type,
+            reopened_modules: Rc::from(reopened_modules),
             break_context: Some((break_type.unwrap_or(any), Some(next_type.unwrap_or(any)))),
             ..module
         })
+    }
+
+    /// `default_module_context` of a module an `@implements` names.
+    fn implemented_module(
+        &mut self,
+        ctx: &Context,
+        implements: &crate::annotation::ImplementsModule,
+    ) -> Res<Reopened> {
+        let context: Vec<steep_rbs::definition::Name> =
+            ctx.nesting.iter().flatten().flatten().cloned().collect();
+        let name = self
+            .builder
+            .factory
+            .builder
+            .env()
+            .resolve_type_name(&implements.name, &context)
+            .ok_or("an @implements name that does not resolve")?;
+        let args: Vec<TypeId> = implements
+            .args
+            .iter()
+            .map(|arg| {
+                let k = self.builder.factory.steep.k.var;
+                self.builder.factory.steep.intern(k, arg, &[])
+            })
+            .collect();
+        if implements.singleton {
+            self.builder.factory.builder.build_singleton(&name)?;
+            let is_module = self.builder.factory.builder.env().is_module(&name);
+            let steep = &mut self.builder.factory.steep;
+            let module_type = if is_module { "::Module" } else { "::Class" };
+            return Ok(Reopened {
+                instance_type: steep.intern(steep.k.singleton, &name, &[]),
+                module_type: steep.intern(steep.k.name_instance, module_type, &[]),
+                name,
+                singleton: true,
+            });
+        }
+        self.builder.factory.builder.build_instance(&name)?;
+        let steep = &mut self.builder.factory.steep;
+        Ok(Reopened {
+            instance_type: steep.intern(steep.k.name_instance, &name, &args),
+            module_type: steep.intern(steep.k.singleton, &name, &[]),
+            name,
+            singleton: false,
+        })
+    }
+
+    /// `check_reopened_modules`: the block body checked again against each
+    /// module the `@implements` names beyond the first, each run in a layer
+    /// that is dropped but for the errors the earlier runs did not report.
+    pub(crate) fn check_reopened_modules(
+        &mut self,
+        ctx: &Context,
+        body: &Tree,
+        hint: Option<TypeId>,
+    ) -> Res<()> {
+        if ctx.reopened_modules.is_empty() {
+            return Ok(());
+        }
+        let signature = |error: &crate::construction::Error| {
+            // SAFETY: every error node is a node of the tree being checked or
+            // one the typing keeps.
+            let node = error.node.map(|n| unsafe { &*n });
+            let begin = node
+                .and_then(|n| n.loc.as_ref()?.expression)
+                .map(|r| r.begin);
+            let header = crate::diagnostics::header(error.class, node, error.note.as_deref());
+            (error.class, begin, header)
+        };
+        let mut reported: Vec<_> = self
+            .typing
+            .borrow()
+            .current_errors()
+            .iter()
+            .map(signature)
+            .collect();
+        let bound_self = ctx.module_type == Some(ctx.self_type);
+        for reopened in ctx.reopened_modules.iter() {
+            let mut constr = ctx.clone();
+            constr.instance_type = Some(reopened.instance_type);
+            constr.module_type = Some(reopened.module_type);
+            constr.class_name = Some(reopened.name.clone());
+            constr.instance_definition = Some((reopened.name.clone(), reopened.singleton));
+            constr.implement_name = Some((reopened.name.clone(), reopened.singleton));
+            constr.module_definition = (!reopened.singleton).then(|| reopened.name.clone());
+            constr.defined = Default::default();
+            if bound_self {
+                constr.self_type = reopened.module_type;
+            }
+            self.typing.borrow_mut().new_child();
+            let checked = self.synthesize(&constr, body, hint, false);
+            let layer = self.typing.borrow_mut().take_child();
+            checked?;
+            for error in layer.into_errors() {
+                let key = signature(&error);
+                if !reported.contains(&key) {
+                    reported.push(key);
+                    self.typing.borrow_mut().push_error(error);
+                }
+            }
+        }
+        Ok(())
     }
 
     /// `synthesize_block`: the body's type, with the env it leaves recorded
@@ -535,6 +624,7 @@ impl Construction<'_, '_> {
         };
         let (mut body_type, after) =
             self.synthesize(ctx, body, ctx.block_body_type.or(hint), false)?;
+        self.check_reopened_modules(ctx, body, ctx.block_body_type.or(hint))?;
         self.typing
             .borrow_mut()
             .add_block_exit(node, after.env.clone());

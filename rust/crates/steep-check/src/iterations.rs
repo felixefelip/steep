@@ -299,7 +299,9 @@ impl Construction<'_, '_> {
         body: &Tree,
         hint: Option<TypeId>,
     ) -> Res<(TypeId, Context)> {
-        self.synthesize(pass, body, pass.block_body_type.or(hint), false)
+        let result = self.synthesize(pass, body, pass.block_body_type.or(hint), false)?;
+        self.check_reopened_modules(pass, body, pass.block_body_type.or(hint))?;
+        Ok(result)
     }
 
     /// `record_iterations`, `iterated_value` and `UnrolledEach.apply` after a

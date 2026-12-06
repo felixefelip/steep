@@ -19,6 +19,7 @@ use crate::builder::Builder;
 use crate::local_assignments::Analysis;
 use crate::subtyping::{Constraints, R};
 use crate::type_env::{Env, TypeEnv};
+use crate::types::Steep;
 
 type Id = *const Tree;
 
@@ -48,6 +49,9 @@ pub struct FileSource<'t> {
     pub path: String,
     /// `Collector.definitions`, each `def` node's key, once read.
     pub definitions: RefCell<Option<Rc<HashMap<Id, String>>>>,
+    /// The file's entry in the module self types sidecar, read only where
+    /// `STEEP_MODULE_CONVENTION` is set.
+    pub module_self_types: Option<crate::postconditions::Raw>,
 }
 
 impl<'t> FileSource<'t> {
@@ -60,6 +64,7 @@ impl<'t> FileSource<'t> {
             code,
             path: String::new(),
             definitions: RefCell::new(None),
+            module_self_types: None,
             frozen_strings: crate::constructor_bindings::registry::frozen_strings(code),
             tree,
             local_assignments: Analysis::analyze(tree),
@@ -235,6 +240,60 @@ impl Default for Typing {
 }
 
 impl Layer {
+    pub(crate) fn errors_empty(&self) -> bool {
+        self.errors.is_empty()
+    }
+
+    pub(crate) fn into_errors(self) -> Vec<Error> {
+        self.errors
+    }
+
+    /// `join_branches!`: the types `others` gave the nodes, joined into
+    /// this layer's, and only the call facts every branch agrees on.
+    pub(crate) fn join_branches(&mut self, others: &[Layer], steep: &mut Steep) {
+        for other in others.iter().rev() {
+            for (node, &ty) in &other.types {
+                let joined = match self.types.get(node) {
+                    Some(&mine) => steep.union(&[ty, mine]),
+                    None => ty,
+                };
+                self.types.insert(*node, joined);
+            }
+            for (node, theirs) in &other.facts {
+                match self.facts.get_mut(node) {
+                    Some(mine) => mine.self_type = steep.union(&[theirs.self_type, mine.self_type]),
+                    None => {
+                        self.facts.insert(
+                            *node,
+                            crate::call_facts::CallFacts {
+                                self_type: theirs.self_type,
+                                exact_self: None,
+                                keyed_self: None,
+                                self_ivars: Vec::new(),
+                                class_states: Vec::new(),
+                            },
+                        );
+                    }
+                }
+            }
+            for (node, mine) in self.facts.iter_mut() {
+                let theirs = other.facts.get(node);
+                if theirs.and_then(|t| t.exact_self) != mine.exact_self {
+                    mine.exact_self = None;
+                }
+                if theirs.and_then(|t| t.keyed_self) != mine.keyed_self {
+                    mine.keyed_self = None;
+                }
+                if theirs.map(|t| &t.self_ivars) != Some(&mine.self_ivars) {
+                    mine.self_ivars.clear();
+                }
+                if theirs.map(|t| &t.class_states) != Some(&mine.class_states) {
+                    mine.class_states.clear();
+                }
+            }
+        }
+    }
+
     pub(crate) fn type_of(&self, node: &Tree) -> Option<TypeId> {
         self.types.get(&(node as Id)).copied()
     }
@@ -245,6 +304,15 @@ impl Layer {
 }
 
 impl Typing {
+    /// The errors the current typing reported, without the ones below it.
+    pub(crate) fn current_errors(&self) -> &[Error] {
+        &self.layers.last().expect("a typing").errors
+    }
+
+    pub(crate) fn push_error(&mut self, error: Error) {
+        self.top().errors.push(error);
+    }
+
     /// Removes the layer `new_child` opened, to `merge` later or drop.
     pub(crate) fn take_child(&mut self) -> Layer {
         self.layers.pop().expect("a child typing")
@@ -699,6 +767,16 @@ impl crate::logic::LogicTyping for Typing {
     }
 }
 
+/// A module an `@implements` names beyond the first, as its module context.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reopened {
+    pub instance_type: TypeId,
+    pub module_type: TypeId,
+    pub name: Rc<str>,
+    /// `@implements singleton(::Foo)`: the definee is the singleton.
+    pub singleton: bool,
+}
+
 /// `TypeInference::Context`, as far as the rungs ported so far read it.
 #[derive(Clone)]
 pub struct Context {
@@ -725,6 +803,9 @@ pub struct Context {
     /// `block_context.body_type`: what a `@type block:` annotation says the
     /// block's body is.
     pub block_body_type: Option<TypeId>,
+    /// `block_context.reopened_modules`: the modules an `@implements` names
+    /// beyond the first, each the block's body is checked against again.
+    pub reopened_modules: Rc<[Reopened]>,
     /// `break_context`: the type a `break` hands the call, and a `next` the
     /// block, where the code is inside one.
     pub break_context: Option<(TypeId, Option<TypeId>)>,
@@ -1176,6 +1257,13 @@ impl Construction<'_, '_> {
                 let any = self.any();
                 self.typing.borrow_mut().add_typing(node, any);
                 Ok((any, ctx.clone()))
+            }
+            "undef" => {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnsupportedSyntax", node);
+                let any = self.any();
+                Ok(self.add_typing(node, any, ctx.clone()))
             }
             "or_asgn" | "and_asgn" => self.synthesize_or_and_asgn(ctx, node, hint),
             "cvar" => {
