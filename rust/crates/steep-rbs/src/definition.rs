@@ -1665,6 +1665,16 @@ impl Definition {
         methods
     }
 
+    /// An instance variable's type, and the module that declares it.
+    pub fn instance_variable(&self, name: &str) -> Option<(TypeId, &Name)> {
+        self.ivars.get(name).map(|v| (v.ty, &v.declared_in))
+    }
+
+    /// A class variable's type, and the module that declares it.
+    pub fn class_variable(&self, name: &str) -> Option<(TypeId, &Name)> {
+        self.cvars.get(name).map(|v| (v.ty, &v.declared_in))
+    }
+
     /// Instance variables, then class variables, each by name, with their types.
     pub fn variable_types(&self) -> Vec<(&'static str, &Name, TypeId)> {
         let mut variables = Vec::new();

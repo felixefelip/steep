@@ -33,11 +33,11 @@ use steep_check::module_self_types::{self, ModuleSelfTypes};
 use steep_check::record::preorder;
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
+use steep_check::signature_validation;
 use steep_check::source::{self, Lines};
 use steep_check::specializations::Reader as SpecializationsReader;
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::Builder;
-use steep_rbs::validation;
 use steep_ruby::RubyFolder;
 use steep_syntax::Tree;
 use steep_types::Types;
@@ -242,13 +242,20 @@ fn main() {
         let mut types = Types::new();
         let signatures: Vec<&str> = target.signatures.iter().map(String::as_str).collect();
         let (resolved, entries) = differential::environment_of(&signatures, &mut types);
+        let resolver =
+            RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
+        let mut builder = InterfaceBuilder::new(
+            Factory::new(Builder::new(&entries, &mut types)),
+            target.implicitly_returns_nil,
+        );
         let own: Vec<usize> = target
             .own
             .iter()
             .filter_map(|path| target.signatures.iter().position(|s| s == path))
             .collect();
         let resolved: Vec<_> = resolved.iter().collect();
-        let problems = validation::validate(&resolved, &own, &entries, &types);
+        let problems = builder
+            .with_fresh_caches(|builder| signature_validation::validate(&resolved, &own, builder));
         for (&index, problems) in own.iter().zip(problems) {
             let path = &target.signatures[index];
             let relative = Path::new(path)
@@ -259,18 +266,12 @@ fn main() {
                 list.push(Reported {
                     start: (problem.location.start.0 - 1, problem.location.start.1),
                     end: (problem.location.end.0 - 1, problem.location.end.1),
-                    severity: "ERROR".to_string(),
+                    severity: problem.severity.to_string(),
                     code: problem.code.to_string(),
                     message: problem.message,
                 });
             }
         }
-        let resolver =
-            RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
-        let mut builder = InterfaceBuilder::new(
-            Factory::new(Builder::new(&entries, &mut types)),
-            target.implicitly_returns_nil,
-        );
         let descendants = DescendantIndex::new(&builder.factory);
         let reader = SpecializationsReader::new(&specializations);
         eprintln!(

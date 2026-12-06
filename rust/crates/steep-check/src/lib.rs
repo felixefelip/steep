@@ -76,6 +76,7 @@ mod send;
 pub mod send_args;
 pub mod sha256;
 pub mod shape;
+pub mod signature_validation;
 pub mod source;
 pub mod specializations;
 mod specialized;

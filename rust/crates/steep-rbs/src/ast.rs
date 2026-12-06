@@ -373,7 +373,15 @@ pub struct Site {
     /// then its self types' arguments, an interface's or type alias's
     /// parameters then the alias's body, each overload of a method, a
     /// mixin's arguments.
-    pub types: Vec<Located>,
+    pub types: Vec<TypeSpans>,
+}
+
+/// Where each node of a type is written, and where the name of each of its
+/// class, interface, alias and singleton nodes is.
+#[derive(Clone, Debug, Default)]
+pub struct TypeSpans {
+    pub nodes: Located,
+    pub names: Located,
 }
 
 /// Each declaration's and member's `Site`, by the indices that lead to it
@@ -516,7 +524,7 @@ struct Reader<'s, 't> {
     path: Vec<u32>,
     located: Option<Located>,
     /// Every type node read while a `spanned` read is under way.
-    spanned: Option<Located>,
+    spanned: Option<TypeSpans>,
     /// The indices from the signature's declarations to the one being read.
     site: Vec<u32>,
     sites: HashMap<Vec<u32>, Site>,
@@ -580,8 +588,8 @@ impl Reader<'_, '_> {
     fn spanned<T>(
         &mut self,
         read: impl FnOnce(&mut Self) -> Result<T, String>,
-    ) -> Result<(T, Located), String> {
-        let outer = self.spanned.replace(Vec::new());
+    ) -> Result<(T, TypeSpans), String> {
+        let outer = self.spanned.replace(TypeSpans::default());
         let path = std::mem::take(&mut self.path);
         let result = read(self);
         self.path = path;
@@ -589,7 +597,10 @@ impl Reader<'_, '_> {
         Ok((result?, spanned))
     }
 
-    fn spanned_list(&mut self, list: &NodeList<'_>) -> Result<(Vec<TypeId>, Vec<Located>), String> {
+    fn spanned_list(
+        &mut self,
+        list: &NodeList<'_>,
+    ) -> Result<(Vec<TypeId>, Vec<TypeSpans>), String> {
         let mut ids = Vec::new();
         let mut spans = Vec::new();
         for node in list.iter() {
@@ -604,7 +615,7 @@ impl Reader<'_, '_> {
         &mut self,
         name: &TypeNameNode<'_>,
         args: &NodeList<'_>,
-        types: &mut Vec<Located>,
+        types: &mut Vec<TypeSpans>,
     ) -> Result<Applied, String> {
         let (args, spans) = self.spanned_list(args)?;
         types.extend(spans);
@@ -619,7 +630,7 @@ impl Reader<'_, '_> {
         location: ruby_rbs::node::RBSLocationRange,
         name: Option<ruby_rbs::node::RBSLocationRange>,
         parts: Vec<Location>,
-        types: Vec<Located>,
+        types: Vec<TypeSpans>,
     ) {
         let site = Site {
             location: self.location(location),
@@ -724,8 +735,19 @@ impl Reader<'_, '_> {
         if self.spanned.is_some() {
             let location = self.location(node.location());
             let path = self.path.clone();
+            let name = match node {
+                Node::ClassInstanceType(t) => Some(t.name_location()),
+                Node::InterfaceType(t) => Some(t.name_location()),
+                Node::AliasType(t) => Some(t.name_location()),
+                Node::ClassSingletonType(t) => Some(t.name_location()),
+                _ => None,
+            }
+            .map(|name| self.location(name));
             if let Some(spanned) = &mut self.spanned {
-                spanned.push((path, location));
+                if let Some(name) = name {
+                    spanned.names.push((path.clone(), name));
+                }
+                spanned.nodes.push((path, location));
             }
         }
         match node {
