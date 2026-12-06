@@ -1,0 +1,23 @@
+---
+version: 1
+callbacks:
+- class: PostsController
+  apply_postcondition_of: set_post
+  runs_before: [show]
+- class: PostsController
+  applies_constants:
+    Current: "singleton(Current) & Current::UserPopulated"
+  runs_before: [index]
+- class: PostsController
+  applies_constants:
+    Current: "singleton(Current) & Current::Missing"
+  runs_before: [missing]
+- class: Post
+  applies_self: "Post & Post::Validated"
+  runs_before: [publish]
+- class: Post
+  applies_self: "Post & Post::Validated"
+  toplevel: true
+- class: Post
+  runs_before: [draft]
+- not a hash

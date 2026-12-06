@@ -1630,6 +1630,7 @@ impl Construction<'_, '_> {
             specializations: self.specializations,
             contracts: self.contracts,
             registries: self.registries,
+            callbacks: self.callbacks,
             source: &file,
             typing: &typing,
             underscore_casts: self.underscore_casts,

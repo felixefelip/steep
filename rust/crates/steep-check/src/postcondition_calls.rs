@@ -194,7 +194,7 @@ impl Construction<'_, '_> {
 
     /// `Callbacks::ConstantNarrowing.markers_resolvable?`: every class the
     /// type names, through unions and intersections, is declared.
-    fn markers_resolvable(&self, ty: TypeId) -> bool {
+    pub(crate) fn markers_resolvable(&self, ty: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
         if kind == steep.k.union || kind == steep.k.intersection {

@@ -16,6 +16,7 @@ pub mod builder;
 mod built;
 mod call_arguments;
 mod call_facts;
+pub mod callbacks;
 mod case_when;
 mod class_calls;
 mod class_memos;

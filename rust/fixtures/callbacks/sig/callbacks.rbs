@@ -1,0 +1,31 @@
+class User
+  def name: () -> String
+end
+
+class Current
+  def self.user: () -> User?
+end
+
+module Current::UserPopulated
+  def user: () -> User
+end
+
+class Post
+  def title: () -> String?
+  def publish: () -> Integer
+  def draft: () -> String?
+end
+
+class Post::Validated
+  def title: () -> String
+end
+
+class PostsController
+  @post: Post?
+
+  def set_post: () -> Post
+  def show: () -> String?
+  def edit: () -> String?
+  def index: () -> String
+  def missing: () -> String
+end

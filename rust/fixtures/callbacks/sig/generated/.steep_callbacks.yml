@@ -1,0 +1,6 @@
+---
+version: 1
+callbacks:
+- class: PostsController
+  apply_postcondition_of: set_post
+  runs_before: [edit]

@@ -11,7 +11,7 @@
 # the replay parses the file itself (`source::parse`, checked by
 # `sources_check` to build the same tree).
 #
-# usage: [BINDINGS=1] [REGISTRIES=1] [POSTCONDITIONS=1] [CONTRACTS=1] [SPECIALIZATIONS=1] ruby steep_construction.rb <project dir> <listing> <out.txt>
+# usage: [BINDINGS=1] [REGISTRIES=1] [POSTCONDITIONS=1] [CONTRACTS=1] [CALLBACKS=1] [SPECIALIZATIONS=1] ruby steep_construction.rb <project dir> <listing> <out.txt>
 #   listing: one path per line, relative to the project dir
 #   BINDINGS=1: check with the project's `ConstructorBindingRegistry` built,
 #   with the postconditions store empty, instead of an empty one
@@ -22,12 +22,15 @@
 #   `sig/generated/.steep_contracts.yml` sidecar holds
 #   SPECIALIZATIONS=1: check with the specializations store the project's
 #   `sig/generated/.steep_specializations.yml` sidecar holds
+#   CALLBACKS=1: check with the callbacks the project's
+#   `sig/**/.steep_callbacks.yml` sidecars hold
 #   REGISTRIES=1 (with BINDINGS=1): check with the project's
 #   `DelegationRegistry`, `ReturnForwardingRegistry` and `ReturnAliasRegistry`
 #   built, instead of empty ones
 # out.txt: `U <underscore_casts 0|1> <implicitly_returns_nil 0|1>`, then
 # `RF <path>` for each source the project's `LiteralMethodRegistry` read; with
-# `POSTCONDITIONS=1`, `P`; with `CONTRACTS=1`, `C`; with `REGISTRIES=1`, `D`;
+# `POSTCONDITIONS=1`, `P`; with `CONTRACTS=1`, `C`; with `CALLBACKS=1`, `CB`;
+# with `REGISTRIES=1`, `D`;
 # with `SPECIALIZATIONS=1`, `S`; with
 # `BINDINGS=1`, `B`, then the lines `steep_binding_registry.rb` starts with
 # (`BE`/`BN`/`BR`/`BF` for its `E`/`N`/`R`/`F`) for its `ConstructorBindingRegistry`; then per
@@ -372,6 +375,8 @@ POSTCONDITIONS = ENV["POSTCONDITIONS"] ? Steep::Postconditions.load(Pathname.pwd
 OUT.write("P\n") if ENV["POSTCONDITIONS"]
 CONTRACTS = ENV["CONTRACTS"] ? Steep::Contracts.load(Pathname.pwd) : Steep::Contracts::Store.empty
 OUT.write("C\n") if ENV["CONTRACTS"]
+CALLBACKS = ENV["CALLBACKS"] ? Steep::Callbacks.load(Pathname.pwd) : Steep::Callbacks::Store.empty
+OUT.write("CB\n") if ENV["CALLBACKS"]
 SPECIALIZATIONS = ENV["SPECIALIZATIONS"] ? Steep::Specializations.load(Pathname.pwd) : Steep::Specializations::Store.empty
 OUT.write("S\n") if ENV["SPECIALIZATIONS"]
 BINDINGS =
@@ -450,7 +455,7 @@ paths.each do |path|
     cursor: nil,
     contracts: CONTRACTS,
     postconditions: POSTCONDITIONS,
-    callbacks: Steep::Callbacks::Store.empty,
+    callbacks: CALLBACKS,
     specializations: SPECIALIZATIONS,
     literal_method_registry: REGISTRY,
     delegation_registry: DELEGATIONS,
