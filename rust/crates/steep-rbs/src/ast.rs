@@ -1262,11 +1262,14 @@ impl Reader<'_, '_> {
                     locations: self.type_locations(vec![located]),
                 }
             }
-            Node::Alias(alias) => Member::Alias {
-                singleton: matches!(alias.kind(), AliasKind::Singleton),
-                new_name: self.types.symbol(alias.new_name().as_str()),
-                old_name: self.types.symbol(alias.old_name().as_str()),
-            },
+            Node::Alias(alias) => {
+                self.site(alias.location(), None, Vec::new(), Vec::new());
+                Member::Alias {
+                    singleton: matches!(alias.kind(), AliasKind::Singleton),
+                    new_name: self.types.symbol(alias.new_name().as_str()),
+                    old_name: self.types.symbol(alias.old_name().as_str()),
+                }
+            }
             Node::Include(m) => {
                 let mut types = Vec::new();
                 let applied = self.spanned_applied(&m.name(), &m.args(), &mut types)?;

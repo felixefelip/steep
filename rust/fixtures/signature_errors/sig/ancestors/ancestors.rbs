@@ -1,0 +1,26 @@
+class NoSuper < Missing
+end
+
+class IncludesMissing
+  include MissingModule
+end
+
+module SelfMissing : MissingSelf
+end
+
+class Mismatch < String
+end
+
+class Mismatch < Integer
+end
+
+class InheritsModule < Kernel
+end
+
+class IncludesClass
+  include String
+end
+
+class ExtendsMissing
+  extend MissingExtension
+end

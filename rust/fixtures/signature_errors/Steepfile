@@ -1,0 +1,11 @@
+D = Steep::Diagnostic
+
+%w[syntax env ancestors builder].each do |name|
+  target name.to_sym do
+    unreferenced!
+    signature "sig/#{name}"
+    check "lib/#{name}"
+
+    configure_code_diagnostics(D::Ruby.all_error)
+  end
+end

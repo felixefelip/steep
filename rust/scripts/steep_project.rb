@@ -15,6 +15,8 @@
 #   X <variable>                      an environment variable the Steepfile set
 #   T <name> <underscore casts> <implicitly returns nil>
 #   TS <absolute signature path>      the target's environment, in order
+#   TP <absolute signature path>      the same, for the project's own files, which
+#                                     `SignatureService#update` loads
 #   TG <absolute signature path>      the target's own signatures, which it validates
 #   TC <relative source path>         the target's sources, in check order
 #   TD <diagnostic code> <severity>   `-` where the diagnostic is not reported
@@ -56,7 +58,7 @@ project.targets.each do |target|
 
     files.each_path_in_patterns(other.signature_pattern) do |path|
       absolute = project.absolute_path(path)
-      OUT.write("TS #{absolute}\n") if seen.add?(absolute)
+      OUT.write("TP #{absolute}\n") if seen.add?(absolute)
     end
   end
 

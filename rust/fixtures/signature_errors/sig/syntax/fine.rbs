@@ -1,0 +1,3 @@
+class Checkedsyntax
+  def run: () -> void
+end

@@ -36,8 +36,10 @@ use steep_check::registries::Registries;
 use steep_check::signature_validation;
 use steep_check::source::{self, Lines};
 use steep_check::specializations::Reader as SpecializationsReader;
+use steep_rbs::ast::{self, Signature};
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::Builder;
+use steep_rbs::loading::{self, Problem};
 use steep_ruby::RubyFolder;
 use steep_syntax::Tree;
 use steep_types::Types;
@@ -48,6 +50,8 @@ struct Target {
     underscore_casts: bool,
     implicitly_returns_nil: bool,
     signatures: Vec<String>,
+    /// The project's signatures among `signatures`.
+    project: HashSet<String>,
     /// The signatures the target validates.
     own: Vec<String>,
     sources: Vec<String>,
@@ -95,6 +99,11 @@ fn read_manifest(text: &str) -> Manifest {
                 });
             }
             "TS" => target.expect("a target").signatures.push(rest.to_string()),
+            "TP" => {
+                let target = target.expect("a target");
+                target.signatures.push(rest.to_string());
+                target.project.insert(rest.to_string());
+            }
             "TG" => target.expect("a target").own.push(rest.to_string()),
             "TC" => target.expect("a target").sources.push(rest.to_string()),
             "TD" => {
@@ -240,8 +249,83 @@ fn main() {
         .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
     {
         let mut types = Types::new();
-        let signatures: Vec<&str> = target.signatures.iter().map(String::as_str).collect();
-        let (resolved, entries) = differential::environment_of(&signatures, &mut types);
+        let relative = |path: &str| {
+            Path::new(path)
+                .strip_prefix(&project_dir)
+                .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
+        };
+        let own_paths: HashSet<&str> = target.own.iter().map(String::as_str).collect();
+        let report_problems = |reported: &mut BTreeMap<String, Vec<Reported>>,
+                               problems: Vec<Problem>| {
+            for problem in problems {
+                if !own_paths.contains(&*problem.buffer) {
+                    continue;
+                }
+                reported
+                    .entry(relative(&problem.buffer))
+                    .or_default()
+                    .push(Reported {
+                        start: (problem.location.start.0 - 1, problem.location.start.1),
+                        end: (problem.location.end.0 - 1, problem.location.end.1),
+                        severity: problem.severity.to_string(),
+                        code: problem.code.to_string(),
+                        message: problem.message,
+                    });
+            }
+        };
+        let texts: Vec<String> = target
+            .signatures
+            .iter()
+            .map(|path| fs::read_to_string(path).expect("signature"))
+            .collect();
+        let syntax: Vec<Problem> = target
+            .signatures
+            .iter()
+            .zip(&texts)
+            .filter(|(path, _)| target.project.contains(*path))
+            .filter_map(|(path, text)| {
+                let (location, message) = loading::syntax_error(text, &relative(path))?;
+                let buffer: Rc<str> = Rc::from(path.as_str());
+                Some(Problem::error(
+                    Some(&buffer),
+                    location,
+                    "RBS::SyntaxError",
+                    message,
+                ))
+            })
+            .collect();
+        if !syntax.is_empty() {
+            report_problems(&mut reported, syntax);
+            continue;
+        }
+        let parsed: Vec<Signature> = target
+            .signatures
+            .iter()
+            .zip(&texts)
+            .map(|(path, text)| {
+                ast::read_buffer(text, Some(path), &mut types)
+                    .unwrap_or_else(|e| panic!("{path}: {e}"))
+            })
+            .collect();
+        let flagged: Vec<(&Signature, bool)> = parsed
+            .iter()
+            .zip(&target.signatures)
+            .map(|(signature, path)| (signature, target.project.contains(path)))
+            .collect();
+        let environment_errors = loading::environment_errors(&flagged, &mut types);
+        if !environment_errors.is_empty() {
+            report_problems(&mut reported, environment_errors);
+            continue;
+        }
+        let (resolved, entries) = differential::environment_from(&parsed, &mut types);
+        let ancestor_errors = {
+            let resolved: Vec<&Signature> = resolved.iter().collect();
+            loading::ancestor_errors(&resolved, &entries, &types)
+        };
+        if !ancestor_errors.is_empty() {
+            report_problems(&mut reported, ancestor_errors);
+            continue;
+        }
         let resolver =
             RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
         let mut builder = InterfaceBuilder::new(
@@ -256,22 +340,7 @@ fn main() {
         let resolved: Vec<_> = resolved.iter().collect();
         let problems = builder
             .with_fresh_caches(|builder| signature_validation::validate(&resolved, &own, builder));
-        for (&index, problems) in own.iter().zip(problems) {
-            let path = &target.signatures[index];
-            let relative = Path::new(path)
-                .strip_prefix(&project_dir)
-                .map_or_else(|_| path.clone(), |p| p.to_string_lossy().into_owned());
-            let list = reported.entry(relative).or_default();
-            for problem in problems {
-                list.push(Reported {
-                    start: (problem.location.start.0 - 1, problem.location.start.1),
-                    end: (problem.location.end.0 - 1, problem.location.end.1),
-                    severity: problem.severity.to_string(),
-                    code: problem.code.to_string(),
-                    message: problem.message,
-                });
-            }
-        }
+        report_problems(&mut reported, problems.into_iter().flatten().collect());
         let descendants = DescendantIndex::new(&builder.factory);
         let reader = SpecializationsReader::new(&specializations);
         eprintln!(

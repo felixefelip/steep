@@ -1,0 +1,44 @@
+class DuplicatedMethods
+  def twice: () -> void
+  def twice: () -> Integer
+end
+
+class LoneOverload
+  def more: () -> void | ...
+end
+
+class UnknownAlias
+  alias renamed missing_method
+end
+
+class AliasCycle
+  alias first second
+  alias second first
+end
+
+class Covariant[out T]
+  def take: (T) -> void
+end
+
+type loop = loop
+
+class DuplicatedIvars
+  @value: Integer
+  @value: String
+end
+
+interface _DuplicatedInterfaceMethods
+  def twice: () -> void
+  def twice: () -> Integer
+end
+
+class CyclicBounds
+  def pair: [A < B, B < A] () -> void
+end
+
+module StringAlias = String
+
+class SelfAncestor < SelfAncestor
+end
+
+type nonregular[T] = [T, nonregular[Array[T]]]

@@ -1,0 +1,2 @@
+type twice = Integer
+type twice = String

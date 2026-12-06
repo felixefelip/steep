@@ -282,3 +282,47 @@ mod tests {
         );
     }
 }
+
+/// The `RBS::ParsingError` `RBS::Parser.parse_signature` raises: its
+/// message, and the byte range of the token it names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignatureError {
+    pub message: String,
+    pub token: String,
+    pub begin: usize,
+    pub end: usize,
+}
+
+/// `RBS::Parser.parse_signature` of `source`, as far as whether it raises.
+pub fn signature_error(source: &str) -> Option<SignatureError> {
+    let parser = Parser::new(source);
+    unsafe {
+        let mut signature: *mut rbs_signature_t = ptr::null_mut();
+        if rbs_parse_signature(parser.raw(), &mut signature) {
+            return None;
+        }
+        let error = (*parser.raw()).error;
+        if error.is_null() {
+            return None;
+        }
+        let token = (*error).token;
+        let message = if (*error).message.is_null() {
+            String::new()
+        } else {
+            CStr::from_ptr((*error).message)
+                .to_string_lossy()
+                .into_owned()
+        };
+        let kind = CStr::from_ptr(rbs_token_type_str(token.type_))
+            .to_string_lossy()
+            .into_owned();
+        let begin = usize::try_from(token.range.start.byte_pos).unwrap_or(0);
+        let end = usize::try_from(token.range.end.byte_pos).unwrap_or(begin);
+        Some(SignatureError {
+            message,
+            token: kind,
+            begin,
+            end,
+        })
+    }
+}

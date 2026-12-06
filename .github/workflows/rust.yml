@@ -259,6 +259,18 @@ jobs:
       run: |
         ../../target/release/steep_check ../../../tmp/differential/steep_check_manifest.txt ../../../tmp/differential/steep_check.tsv
         ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/steep_check.yml ../../../tmp/differential/steep_check.tsv
+    - name: Check a project whose signatures fail to load or build, saving its diagnostics, and write what steep_check reads of it
+      working-directory: rust/fixtures/signature_errors
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/signature_errors.yml
+        bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/signature_errors_manifest.txt
+    - name: steep_check reports the signature errors steep check does
+      working-directory: rust/fixtures/signature_errors
+      run: |
+        ../../target/release/steep_check ../../../tmp/differential/signature_errors_manifest.txt ../../../tmp/differential/signature_errors.tsv
+        ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/signature_errors.yml ../../../tmp/differential/signature_errors.tsv
     - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
       working-directory: rust/fixtures/top_level
       env:

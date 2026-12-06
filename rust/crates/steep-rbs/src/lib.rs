@@ -7,6 +7,7 @@ pub mod constant_resolver;
 pub mod definition;
 pub mod env;
 pub mod fragment;
+pub mod loading;
 pub mod render;
 
 use std::collections::BTreeMap;

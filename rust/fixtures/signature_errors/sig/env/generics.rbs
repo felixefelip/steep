@@ -1,0 +1,5 @@
+class Generic[T]
+end
+
+class Generic[T, U]
+end
