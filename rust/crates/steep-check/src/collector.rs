@@ -345,16 +345,53 @@ pub type BlockFact = Option<Vec<(Option<String>, bool)>>;
 impl crate::construction::Construction<'_, '_> {
     /// `Collector.each_call_site`.
     pub fn each_call_site(&mut self, every_call: bool) -> Res<Vec<CallSite>> {
-        let nodes: Vec<Id> = if every_call {
-            self.typing.borrow().call_nodes()
-        } else {
-            self.typing
+        let mut sites = Vec::new();
+        self.call_sites_into(every_call, false, &mut sites)?;
+        Ok(sites)
+    }
+
+    /// The call sites of each pass typing first, read as a child of the
+    /// typing it was checked in, then this typing's own. `in_pass`: the
+    /// innermost layer is a pass, and only what it typed is its own.
+    fn call_sites_into(
+        &mut self,
+        every_call: bool,
+        in_pass: bool,
+        sites: &mut Vec<CallSite>,
+    ) -> Res<()> {
+        let passes = self.typing.borrow_mut().take_pass_typings();
+        let mut restored = indexmap::IndexMap::with_capacity(passes.len());
+        let mut failed = None;
+        for (node, layers) in passes {
+            let mut back = Vec::with_capacity(layers.len());
+            for layer in layers {
+                if failed.is_some() {
+                    back.push(layer);
+                    continue;
+                }
+                self.typing.borrow_mut().enter_layer(layer);
+                if let Err(error) = self.call_sites_into(every_call, true, sites) {
+                    failed = Some(error);
+                }
+                back.push(self.typing.borrow_mut().take_child());
+            }
+            restored.insert(node, back);
+        }
+        self.typing.borrow_mut().restore_pass_typings(restored);
+        if let Some(error) = failed {
+            return Err(error);
+        }
+        let nodes: Vec<Id> = match (every_call, in_pass) {
+            (true, false) => self.typing.borrow().call_nodes(),
+            (false, false) => self
+                .typing
                 .borrow()
                 .each_typing()
                 .map(|(node, _)| node)
-                .collect()
+                .collect(),
+            (true, true) => self.typing.borrow().top_call_nodes(),
+            (false, true) => self.typing.borrow().top_typings(),
         };
-        let mut sites = Vec::new();
         for id in nodes {
             // SAFETY: a node of the checked tree, or one the typing keeps.
             let node = unsafe { &*id };
@@ -397,7 +434,7 @@ impl crate::construction::Construction<'_, '_> {
                 });
             }
         }
-        Ok(sites)
+        Ok(())
     }
 
     /// `Overrides#runs` of the call recorded at `node`.

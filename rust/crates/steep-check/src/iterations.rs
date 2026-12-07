@@ -382,6 +382,9 @@ impl Construction<'_, '_> {
         let Some(elements) = self.iterated_collection(ctx, send, receiver_type)? else {
             return Ok(());
         };
+        if elements.is_empty() {
+            self.typing.borrow_mut().expand(node);
+        }
 
         let mut env = self.starting_env(ctx, entry, body);
         let carried: Vec<String> = env.locals.keys().cloned().collect();
@@ -404,10 +407,11 @@ impl Construction<'_, '_> {
                         };
                         Ok(Some((after, record)))
                     });
-            self.typing.borrow_mut().take_child();
+            let layer = self.typing.borrow_mut().take_child();
             let Some((after, record)) = result? else {
                 return Ok(());
             };
+            self.typing.borrow_mut().add_pass_typing(node, layer);
             let mut exit = (*after.env).clone();
             exit.locals.retain(|name, _| carried.contains(name));
             env = exit;
@@ -469,6 +473,9 @@ impl Construction<'_, '_> {
         let Some(elements) = self.iterated_collection(ctx, send, receiver_type)? else {
             return Ok(None);
         };
+        if elements.is_empty() {
+            self.typing.borrow_mut().expand(block.node);
+        }
         let mut results = Vec::new();
         for element in elements {
             let Some(bindings) = self.element_bindings(params, element) else {
@@ -485,8 +492,10 @@ impl Construction<'_, '_> {
                         Ok(ty)
                     }
                 });
-            self.typing.borrow_mut().take_child();
-            results.push(result?);
+            let layer = self.typing.borrow_mut().take_child();
+            let result = result?;
+            self.typing.borrow_mut().add_pass_typing(block.node, layer);
+            results.push(result);
         }
         Ok(self.collect(intrinsic, &results))
     }

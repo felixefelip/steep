@@ -169,9 +169,13 @@ impl ValueUses {
     }
 
     /// `kept_in`: the ivar a statement assigns the node to.
-    pub fn kept_in(&self, node: &Tree) -> Option<String> {
+    /// `return_dropped`: the caller drops what the body returns
+    /// (`initialize`), so a returned assignment is a statement too.
+    pub fn kept_in(&self, node: &Tree, return_dropped: bool) -> Option<String> {
         let assignment = *self.assignments.get(&(node as Id))?;
-        if !self.discarded.contains(&assignment) {
+        if !self.discarded.contains(&assignment)
+            && !(return_dropped && self.returned.contains(&assignment))
+        {
             return None;
         }
         // SAFETY: an assignment node of the same body.

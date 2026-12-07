@@ -20,6 +20,9 @@ use steep_types::TypeId;
 
 use crate::construction::{Construction, Context};
 use crate::constructor_bindings::canon::Sym;
+use crate::exits::pair_body;
+use crate::local_assignments::{each_node, mentions, sym};
+use crate::method_context::MethodContext;
 use crate::object_states::refine_local;
 use crate::types::{state_in, state_ivars, state_origin, with_origin, with_state_ivars, Steep};
 
@@ -232,6 +235,51 @@ pub(crate) fn relabeled(steep: &mut Steep, before: TypeId, after: TypeId) -> Typ
 }
 
 impl Construction<'_, '_> {
+    /// `Aliases.entered_whole?`: whether parameter `name` enters as it
+    /// arrived: held, or mentioned once, kept in an ivar of `self` this body
+    /// follows, so the object is one under two names, both followed.
+    pub(crate) fn entered_whole(
+        &mut self,
+        method: &MethodContext,
+        self_type: Option<TypeId>,
+        name: &str,
+    ) -> Res<bool> {
+        let analyses = self.analyses(method);
+        if analyses.held_locals.held(name) {
+            return Ok(true);
+        }
+        let def_node = method.def_node();
+        let Some(body) = pair_body(def_node) else {
+            return Ok(false);
+        };
+        let Some(self_type) = self_type else {
+            return Ok(false);
+        };
+        let steep = &self.builder.factory.steep;
+        if steep.kind(self_type) != steep.k.name_instance || mentions(body, name) != 1 {
+            return Ok(false);
+        }
+        let mut mention = None;
+        each_node(body, &mut |node| {
+            if mention.is_none()
+                && node.kind == "lvar"
+                && sym(node.children.first()).as_deref() == Some(name)
+            {
+                mention = Some(node);
+            }
+        });
+        let Some(mention) = mention else {
+            return Ok(false);
+        };
+        let Some(ivar) = analyses
+            .value_uses
+            .kept_in(mention, method.name == "initialize")
+        else {
+            return Ok(false);
+        };
+        Ok(self.held_ivars_on(self_type, method)?.held(&ivar))
+    }
+
     /// `Aliases.labeled`: an object a call of this body answers, where the
     /// body follows it, carries the call as its origin.
     pub(crate) fn aliases_labeled(

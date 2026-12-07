@@ -131,7 +131,10 @@ impl Construction<'_, '_> {
     /// reader of `self` reads. An unknown class raises, as `build_instance`
     /// does; any other RBS error answers nothing.
     fn reader_ivar(&mut self, ctx: &Context, name: &str) -> Res<Option<String>> {
-        let self_type = ctx.self_type();
+        self.reader_ivar_on(ctx.self_type(), name)
+    }
+
+    fn reader_ivar_on(&mut self, self_type: TypeId, name: &str) -> Res<Option<String>> {
         let steep = &self.builder.factory.steep;
         if steep.kind(self_type) != steep.k.name_instance {
             return Ok(None);
@@ -188,13 +191,21 @@ impl Construction<'_, '_> {
         ctx: &Context,
         method: &MethodContext,
     ) -> Res<Rc<HeldIvars>> {
+        self.held_ivars_on(ctx.self_type(), method)
+    }
+
+    pub(crate) fn held_ivars_on(
+        &mut self,
+        self_type: TypeId,
+        method: &MethodContext,
+    ) -> Res<Rc<HeldIvars>> {
         if let Some(held) = self.source.held_ivars.borrow().get(&method.node) {
             return Ok(held.clone());
         }
         let def_node = method.def_node();
         let taken = sym(def_node.children.first())
             .is_some_and(|name| self.bindings.borrow().answer_taken(&name));
-        let mut reader = |name: &str| self.reader_ivar(ctx, name);
+        let mut reader = |name: &str| self.reader_ivar_on(self_type, name);
         let held = Rc::new(HeldIvars::of(def_node, &mut reader, taken)?);
         self.source
             .held_ivars
@@ -263,6 +274,7 @@ impl Construction<'_, '_> {
             None
         };
         let ctx = if reaches_self {
+            let ctx = self.self_moved(ctx, exit.as_deref())?;
             self.held_ivars_moved(ctx, node, exit.as_deref())?
         } else {
             ctx
@@ -682,7 +694,7 @@ impl Construction<'_, '_> {
     /// `Yields.frame_reader`: a call without a receiver to
     /// `Kernel#block_given?`, which reads the frame rather than `self`,
     /// unless the project replaced it.
-    fn frame_reader(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
+    pub(crate) fn frame_reader(&mut self, ctx: &Context, node: &Tree) -> Res<bool> {
         const BLOCK_GIVEN: &str = "::Kernel#block_given?";
         if node.kind != "send" || node.node(0).is_some() {
             return Ok(false);
@@ -691,6 +703,86 @@ impl Construction<'_, '_> {
         let self_type = ctx.self_type();
         let keys = self.method_keys(ctx, self_type, &name, true)?;
         Ok(keys == [BLOCK_GIVEN] && !self.registry.blocked(BLOCK_GIVEN))
+    }
+
+    /// `ObjectStates.self_moved`: a call on `self`, or one handed `self`,
+    /// from a body checked under its receiver's contents leaves them as that
+    /// call's own check left them, and where nothing says so, keeps only
+    /// what no call can change.
+    fn self_moved(&mut self, ctx: Context, exit: Option<&[(String, TypeId)]>) -> Res<Context> {
+        let Some(method) = ctx.method.clone() else {
+            return Ok(ctx);
+        };
+        let Some(arguments) = self.specialization_arguments(method.def_node()) else {
+            return Ok(ctx);
+        };
+        let env = ctx.env.clone();
+        let mut held: Vec<String> = self
+            .exit_left_values(&env, &arguments)
+            .into_iter()
+            .map(|(ivar, _)| ivar)
+            .collect();
+        for (ivar, _) in &arguments.self_ivars {
+            if !held.contains(ivar) {
+                held.push(ivar.clone());
+            }
+        }
+        let left: Vec<(String, TypeId)> = match exit {
+            Some(exit) => exit.to_vec(),
+            None => {
+                let self_type = ctx.self_type();
+                let singleton = {
+                    let steep = &self.builder.factory.steep;
+                    (steep.kind(self_type) == steep.k.singleton)
+                        .then(|| steep.types.text(steep.atom(self_type)).to_string())
+                };
+                let mut kept = Vec::new();
+                for ivar in &held {
+                    let Some(ty) = env.name(ivar) else { continue };
+                    let steep = &self.builder.factory.steep;
+                    if !self.fixed(ty) || crate::types::state_in(steep, ty).is_some() {
+                        continue;
+                    }
+                    if steep.kind(ty) == steep.k.nil {
+                        if let Some(singleton) = &singleton {
+                            let memo = self
+                                .value_memos(&ctx, singleton)?
+                                .iter()
+                                .any(|(memo, _, _)| memo.as_str() == ivar);
+                            if memo {
+                                continue;
+                            }
+                        }
+                    }
+                    kept.push((ivar.clone(), ty));
+                }
+                kept
+            }
+        };
+        let mut names = held;
+        for (ivar, ty) in &left {
+            if !names.contains(ivar) && self.state_value(*ty) {
+                names.push(ivar.clone());
+            }
+        }
+        let any = self.base_of(|k| k.any);
+        let moved: Vec<(String, TypeId)> = names
+            .into_iter()
+            .map(|ivar| {
+                let ty = left
+                    .iter()
+                    .find(|(name, _)| *name == ivar)
+                    .map(|&(_, ty)| ty)
+                    .or_else(|| env.declared_ivar(&ivar))
+                    .unwrap_or(any);
+                (ivar, ty)
+            })
+            .collect();
+        if moved.is_empty() {
+            return Ok(ctx);
+        }
+        let env = env.refine_types(&[], &moved, &[]);
+        Ok(ctx.with_env(env))
     }
 
     /// `HeldIvar.moved`: a call on `self`, or one handed `self`, leaves the
@@ -1120,7 +1212,7 @@ impl Construction<'_, '_> {
         let kept = ctx
             .method
             .clone()
-            .and_then(|method| self.analyses(&method).value_uses.kept_in(node));
+            .and_then(|method| self.analyses(&method).value_uses.kept_in(node, false));
         let taken = match ctx.method.clone() {
             Some(method) => self.analyses(&method).value_uses.taken(node),
             None => true,

@@ -594,13 +594,11 @@ impl Construction<'_, '_> {
             if let Some(name) = &param.name {
                 if !SPECIAL_LVAR_NAMES.contains(&name.as_str()) {
                     let ty = self.specialized_param_type(param, arguments.as_ref());
-                    if arguments.is_some()
-                        && crate::types::state_in(&self.builder.factory.steep, ty).is_some()
-                    {
-                        return Err(format!(
-                            "{UNSUPPORTED} `Aliases.entered_whole?` of a parameter handed a state"
-                        ));
-                    }
+                    let ty = if self.entered_whole(&method_context, self_type, name)? {
+                        ty
+                    } else {
+                        self.settled(ctx, ty)?
+                    };
                     locals.push((name.clone(), ty));
                 } else if name == "_" && !self.cast_lvar("_") {
                     locals.push((name.clone(), any));

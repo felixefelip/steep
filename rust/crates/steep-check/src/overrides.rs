@@ -95,12 +95,20 @@ impl Construction<'_, '_> {
         Ok(Some(runs))
     }
 
-    /// `Specializations.exact_self`: with no specialization, `self` where a
-    /// class body runs on its one class.
+    /// `Specializations.exact_self`: `self` where a class body runs on its
+    /// one class, or where a body is checked under a call that fixed it.
     pub(crate) fn exact_self(&self, ctx: &Context) -> Option<TypeId> {
+        let ty = ctx.self_type();
         let steep = &self.builder.factory.steep;
-        (ctx.method.is_none() && steep.kind(ctx.self_type()) == steep.k.singleton)
-            .then(|| ctx.self_type())
+        let kind = steep.kind(ty);
+        if kind != steep.k.singleton && kind != steep.k.name_instance && kind != steep.k.literal {
+            return None;
+        }
+        let Some(method) = &ctx.method else {
+            return (kind == steep.k.singleton).then_some(ty);
+        };
+        let arguments = self.specialization_arguments(method.def_node())?;
+        (arguments.self_type == Some(ty)).then_some(ty)
     }
 
     /// `Overrides#admits?`: a receiver of a generic type holds only the
