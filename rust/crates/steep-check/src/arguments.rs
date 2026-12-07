@@ -68,12 +68,24 @@ impl PartialEq for Arguments {
             && self.keywords == other.keywords
             && self.keyword_rest == other.keyword_rest
             && self.self_type == other.self_type
-            && self.self_ivars == other.self_ivars
+            && same_entries(&self.self_ivars, &other.self_ivars, |a, b| a == b)
             && self.self_contents == other.self_contents
-            && self.class_states == other.class_states
+            && same_entries(&self.class_states, &other.class_states, |a, b| {
+                same_entries(a, b, |a, b| a == b)
+            })
             && self.block == other.block
             && self.block_return == other.block_return
     }
+}
+
+/// `Hash#==` of two hashes kept as entry lists: the same keys, each with
+/// an equal value, in any order.
+fn same_entries<V>(a: &[(String, V)], b: &[(String, V)], equal: impl Fn(&V, &V) -> bool) -> bool {
+    a.len() == b.len()
+        && a.iter().all(|(key, value)| {
+            b.iter()
+                .any(|(other, other_value)| other == key && equal(value, other_value))
+        })
 }
 
 impl Arguments {

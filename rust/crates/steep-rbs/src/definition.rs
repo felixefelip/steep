@@ -1603,8 +1603,9 @@ struct Variable {
 #[derive(Default)]
 pub struct Definition {
     methods: HashMap<Name, Rc<Method>>,
-    ivars: HashMap<Name, Variable>,
-    cvars: HashMap<Name, Variable>,
+    /// In the order the builder defines them, as Ruby's hashes keep it.
+    ivars: indexmap::IndexMap<Name, Variable>,
+    cvars: indexmap::IndexMap<Name, Variable>,
 }
 
 impl Definition {
@@ -1689,13 +1690,12 @@ impl Definition {
         self.cvars.get(name).map(|v| (v.ty, &v.declared_in))
     }
 
-    /// Instance variables, then class variables, each by name, with their types.
+    /// Instance variables, then class variables, each in the order the
+    /// builder defines them, with their types.
     pub fn variable_types(&self) -> Vec<(&'static str, &Name, TypeId)> {
         let mut variables = Vec::new();
         for (tag, vars) in [("IV", &self.ivars), ("CV", &self.cvars)] {
-            let mut names: Vec<&Name> = vars.keys().collect();
-            names.sort();
-            variables.extend(names.into_iter().map(|name| (tag, name, vars[name].ty)));
+            variables.extend(vars.iter().map(|(name, var)| (tag, name, var.ty)));
         }
         variables
     }

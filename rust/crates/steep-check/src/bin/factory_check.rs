@@ -158,7 +158,9 @@ fn convert(
         }
         out.push('\n');
     }
-    for (tag, name, variable) in definition.variable_types() {
+    let mut variables = definition.variable_types();
+    variables.sort_by(|a, b| (a.0 == "CV", a.1).cmp(&(b.0 == "CV", b.1)));
+    for (tag, name, variable) in variables {
         let ty = factory.ty(variable);
         out.push_str(tag);
         out.push(' ');

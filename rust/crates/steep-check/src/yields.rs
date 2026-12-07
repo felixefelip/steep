@@ -535,7 +535,7 @@ impl Construction<'_, '_> {
         if singleton != ctx.self_type() {
             let mut env = (*ctx.env).clone();
             env.class_states
-                .remove(steep.types.text(steep.atom(singleton)));
+                .shift_remove(steep.types.text(steep.atom(singleton)));
             return ctx.with_env(env);
         }
         let known: Vec<String> = ctx

@@ -445,6 +445,7 @@ dependencies = [
 name = "steep-rbs"
 version = "0.1.0"
 dependencies = [
+ "indexmap",
  "ruby-rbs",
  "ruby-rbs-sys",
  "steep-types",
