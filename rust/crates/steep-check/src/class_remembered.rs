@@ -426,6 +426,64 @@ impl Construction<'_, '_> {
         )))
     }
 
+    /// `ClassMemos.tracked_memo`: the ivar of the memo a call on `self`
+    /// reaches, where its object is followed.
+    pub(crate) fn tracked_memo(&mut self, ctx: &Context, node: &Tree) -> Res<Option<String>> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ctx.self_type()) != steep.k.singleton {
+            return Ok(None);
+        }
+        let singleton = steep.types.text(steep.atom(ctx.self_type())).to_string();
+        let call = self.typing.borrow().call_of(node).cloned();
+        let Some(call) = call.filter(|call| call.kind == crate::construction::CallKind::Typed)
+        else {
+            return Ok(None);
+        };
+        let instance = self
+            .typing
+            .borrow()
+            .nominal_of(node)
+            .unwrap_or(call.return_type);
+        let steep = &self.builder.factory.steep;
+        let instance =
+            crate::types::state_in(steep, instance).map_or(instance, |s| steep.kids(s)[0]);
+        Ok(self
+            .tracked(ctx, &singleton, &call.method_name, instance, None)?
+            .map(|(ivar, _, _)| ivar))
+    }
+
+    /// `ClassMemos.on_class`: `[class, ivar, object]` for a call on
+    /// another class object to a memo of it, as the env knows that class,
+    /// where the memo is followed.
+    pub(crate) fn class_memo_on_class(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+    ) -> Res<Option<(String, String, TypeId)>> {
+        let Some(singleton) = self.other_class_receiver(ctx, node) else {
+            return Ok(None);
+        };
+        let Some(method_name) = crate::construction::sym(node.children.get(1)) else {
+            return Ok(None);
+        };
+        let Some(memo) = self
+            .resolved_body(&singleton, true, &method_name)
+            .and_then(|(_, body)| body.memo)
+        else {
+            return Ok(None);
+        };
+        let ivar = memo.ivar.as_str().to_string();
+        let steep = &self.builder.factory.steep;
+        let Some(state) = crate::hash_elements::class_ivar(ctx, &singleton, &ivar)
+            .and_then(|held| crate::types::state_in(steep, held))
+        else {
+            return Ok(None);
+        };
+        let back = steep.kids(state)[0];
+        let tracked = self.tracked(ctx, &singleton, &method_name, back, Some(&singleton))?;
+        Ok(tracked.map(|_| (singleton, ivar, state)))
+    }
+
     /// `ClassMemos.built_here?`.
     pub(crate) fn built_here(&self, ctx: &Context, owner: &str, receiver: Option<&str>) -> bool {
         let steep = &self.builder.factory.steep;

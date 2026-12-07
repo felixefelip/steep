@@ -453,28 +453,40 @@ impl Construction<'_, '_> {
             return Ok((ty, ctx));
         }
         let singleton = steep.types.text(steep.atom(ctx.self_type())).to_string();
-        if value.kind == "hash" && value.children.is_empty() {
-            if !self.born_hash(&ctx, &singleton, ivar)? {
-                return Ok((ty, ctx));
-            }
-            let steep = &mut self.builder.factory.steep;
-            let empty = steep.intern(steep.k.record, "", &[]);
-            let env = ctx.env.refine_types(&[], &[(ivar.to_string(), empty)], &[]);
-            return Ok((ty, ctx.with_env(env)));
-        }
-        if !fresh_object(value) {
-            return Ok((ty, ctx));
-        }
-        let steep = &self.builder.factory.steep;
-        let instance = crate::types::state_in(steep, ty).map_or(ty, |state| steep.kids(state)[0]);
-        if !self.born_object(&ctx, &singleton, ivar, Some(instance))? {
-            return Ok((ty, ctx));
-        }
-        let Some(state) = self.fresh_object_state(&ctx, instance)? else {
+        let Some(state) = self.born_state(&ctx, &singleton, ivar, value, ty)? else {
             return Ok((ty, ctx));
         };
         let env = ctx.env.refine_types(&[], &[(ivar.to_string(), state)], &[]);
         Ok((ty, ctx.with_env(env)))
+    }
+
+    /// `ClassMemos.born_state`: the empty record a hash the class keeps
+    /// (`born_hash`) is set to with `{}`, or what an object it keeps
+    /// (`born_object`) holds when set to `Klass.new`.
+    pub(crate) fn born_state(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        ivar: &str,
+        value: &Tree,
+        ty: TypeId,
+    ) -> Res<Option<TypeId>> {
+        if value.kind == "hash"
+            && value.children.is_empty()
+            && self.born_hash(ctx, singleton, ivar)?
+        {
+            let steep = &mut self.builder.factory.steep;
+            return Ok(Some(steep.intern(steep.k.record, "", &[])));
+        }
+        if !fresh_object(value) {
+            return Ok(None);
+        }
+        let steep = &self.builder.factory.steep;
+        let instance = crate::types::state_in(steep, ty).map_or(ty, |state| steep.kids(state)[0]);
+        if !self.born_object(ctx, singleton, ivar, Some(instance))? {
+            return Ok(None);
+        }
+        self.fresh_object_state(ctx, instance)
     }
 
     /// `ClassMemos.born_hash`: a hash a statement of the class body sets

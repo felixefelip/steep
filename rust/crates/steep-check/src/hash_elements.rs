@@ -65,6 +65,43 @@ fn arguments_of(node: &Tree) -> Vec<&Tree> {
         .collect()
 }
 
+/// What `HashElements.on_class` found: the element a class's memo holds
+/// under `key`.
+pub(crate) struct ClassElement {
+    pub singleton: String,
+    pub ivar: String,
+    pub key: String,
+    pub state: TypeId,
+}
+
+/// What the env knows `singleton`'s `ivar` holds.
+pub(crate) fn class_ivar(ctx: &Context, singleton: &str, ivar: &str) -> Option<TypeId> {
+    ctx.env
+        .class_states
+        .get(singleton)?
+        .iter()
+        .find(|(name, _)| name == ivar)
+        .map(|&(_, ty)| ty)
+}
+
+/// The env with `singleton`'s `ivar` holding `value`, or unknown where
+/// none.
+pub(crate) fn with_class_ivar(
+    ctx: Context,
+    singleton: &str,
+    ivar: &str,
+    value: Option<TypeId>,
+) -> Context {
+    let mut env = (*ctx.env).clone();
+    let ivars = env.class_states.entry(singleton.to_string()).or_default();
+    ivars.retain(|(name, _)| name != ivar);
+    if let Some(value) = value {
+        ivars.push((ivar.to_string(), value));
+        ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
+    }
+    ctx.with_env(env)
+}
+
 fn positional(arguments: &[&Tree]) -> bool {
     arguments
         .iter()
@@ -72,14 +109,14 @@ fn positional(arguments: &[&Tree]) -> bool {
 }
 
 impl Construction<'_, '_> {
-    fn singleton_self(&self, ctx: &Context) -> Option<String> {
+    pub(crate) fn singleton_self(&self, ctx: &Context) -> Option<String> {
         let steep = &self.builder.factory.steep;
         (steep.kind(ctx.self_type()) == steep.k.singleton)
             .then(|| steep.types.text(steep.atom(ctx.self_type())).to_string())
     }
 
     /// `HashElements.literal_key?`: a symbol literal's atom.
-    fn literal_symbol(&self, ty: Option<TypeId>) -> Option<String> {
+    pub(crate) fn literal_symbol(&self, ty: Option<TypeId>) -> Option<String> {
         let ty = ty?;
         let steep = &self.builder.factory.steep;
         let atom = steep.types.text(steep.atom(ty));
@@ -252,6 +289,96 @@ impl Construction<'_, '_> {
         Ok(ctx.with_env(env))
     }
 
+    /// `HashElements.on_class`: `[class, ivar, key, element]` for a call
+    /// on another class object that hands back what a memo of it holds
+    /// under a literal key, as the env knows that class, where its hash
+    /// follows what is done to it.
+    pub(crate) fn hash_element_on_class(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+    ) -> Res<Option<ClassElement>> {
+        let Some(singleton) = self.other_class_receiver(ctx, node) else {
+            return Ok(None);
+        };
+        let Some(method_name) = sym(node.children.get(1)) else {
+            return Ok(None);
+        };
+        let Some(element) = self
+            .resolved_body(&singleton, true, &method_name)
+            .and_then(|(_, body)| body.hands_back_element)
+        else {
+            return Ok(None);
+        };
+        let arguments = arguments_of(node);
+        let Some(key) = arguments
+            .get(element.index)
+            .and_then(|argument| self.literal_symbol(self.element_key_type(argument)))
+        else {
+            return Ok(None);
+        };
+        let memo = element.memo.as_str().to_string();
+        let Some(ivar) = self.tracked_hash_named(ctx, &singleton, &memo)? else {
+            return Ok(None);
+        };
+        let Some(held) = class_ivar(ctx, &singleton, &ivar) else {
+            return Ok(None);
+        };
+        let Some(record) = self.hash_record_in(held) else {
+            return Ok(None);
+        };
+        let Some((value, _)) = self.fields(record).get(&key) else {
+            return Ok(None);
+        };
+        let Some(state) = crate::types::state_in(&self.builder.factory.steep, value) else {
+            return Ok(None);
+        };
+        let back = self.builder.factory.steep.kids(state)[0];
+        if !self.keeps_elements(ctx, &singleton, Some(&memo), &ivar, back, Some(held))? {
+            return Ok(None);
+        }
+        Ok(Some(ClassElement {
+            singleton,
+            ivar,
+            key,
+            state,
+        }))
+    }
+
+    /// `HashElements.left_on_class`: the env with the element `on_class`
+    /// found left holding `left`.
+    pub(crate) fn hash_element_left_on_class(
+        &mut self,
+        ctx: Context,
+        found: &ClassElement,
+        left: TypeId,
+    ) -> Res<Context> {
+        let held = class_ivar(&ctx, &found.singleton, &found.ivar).ok_or("the class's hash")?;
+        let record = self.hash_record_in(held).ok_or("the hash's record")?;
+        let fields = self.fields(record);
+        let required = fields.get(&found.key).is_some_and(|(_, required)| required);
+        let record = self.build_record(&fields.with(&found.key, left, required));
+        let value = self.held_with(held, record);
+        Ok(with_class_ivar(
+            ctx,
+            &found.singleton,
+            &found.ivar,
+            Some(value),
+        ))
+    }
+
+    /// The class object a call is made on by its constant, where that is
+    /// not `self`.
+    pub(crate) fn other_class_receiver(&self, ctx: &Context, node: &Tree) -> Option<String> {
+        let receiver = node
+            .node(0)
+            .filter(|r| node.kind == "send" && r.kind == "const")?;
+        let ty = self.typing.borrow().type_of(receiver)?;
+        let steep = &self.builder.factory.steep;
+        (steep.kind(ty) == steep.k.singleton && ty != ctx.self_type())
+            .then(|| steep.types.text(steep.atom(ty)).to_string())
+    }
+
     /// `HashElements.record_of`: the record of the hash memo `ivar`
     /// holds: itself, or the one the object it holds keeps
     /// (`ForwardedHash`).
@@ -260,7 +387,7 @@ impl Construction<'_, '_> {
         self.hash_record_in(held)
     }
 
-    fn hash_record_in(&mut self, held: TypeId) -> Option<TypeId> {
+    pub(crate) fn hash_record_in(&mut self, held: TypeId) -> Option<TypeId> {
         let steep = &self.builder.factory.steep;
         if steep.kind(held) == steep.k.record {
             return Some(held);
@@ -280,7 +407,7 @@ impl Construction<'_, '_> {
 
     /// `HashElements.held_with`: what an ivar holding `held` holds with
     /// `record` as its hash.
-    fn held_with(&mut self, held: TypeId, record: TypeId) -> TypeId {
+    pub(crate) fn held_with(&mut self, held: TypeId, record: TypeId) -> TypeId {
         let steep = &self.builder.factory.steep;
         let Some(state) = crate::types::state_in(steep, held) else {
             return record;

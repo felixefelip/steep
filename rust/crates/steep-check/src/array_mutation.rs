@@ -25,17 +25,20 @@ impl Construction<'_, '_> {
         if receiver.kind != "ivar" {
             return false;
         }
+        sym(receiver.children.first()).is_some_and(|ivar| self.entered_ivar(ctx, &ivar))
+    }
+
+    /// `Exits.followed?` where the body stands: an ivar of `self` it was
+    /// entered with, or one it assigned a state of its own.
+    pub(crate) fn entered_ivar(&self, ctx: &Context, ivar: &str) -> bool {
         let Some(method) = &ctx.method else {
             return false;
         };
         let Some(arguments) = self.specialization_arguments(method.def_node()) else {
             return false;
         };
-        let Some(ivar) = sym(receiver.children.first()) else {
-            return false;
-        };
-        arguments.self_ivars.iter().any(|(name, _)| *name == ivar)
-            || self.exit_assigned(&ctx.env, &arguments, &ivar)
+        arguments.self_ivars.iter().any(|(name, _)| name == ivar)
+            || self.exit_assigned(&ctx.env, &arguments, ivar)
     }
 
     /// `ArrayMutation.widen_receiver`: a call that may change the array,

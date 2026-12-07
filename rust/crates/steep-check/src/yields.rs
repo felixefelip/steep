@@ -7,7 +7,8 @@ use std::collections::BTreeSet;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context};
+use crate::construction::{Construction, Context, Pair};
+use crate::hash_elements::ClassElement;
 use steep_rbs::definition::Res;
 
 pub(crate) const JUMPS: &[&str] = &["break", "next", "redo", "retry", "return"];
@@ -262,6 +263,14 @@ pub(crate) fn params_under(
 
 /// A closed block read again from its source, and its parameters closed
 /// under `captures` (`Yields.params_under`). No block where they are not.
+/// Which memo `Yields.replayed` followed the yielded object through.
+enum Followed {
+    Memo(String),
+    Element,
+    ElementOnClass(ClassElement),
+    MemoOnClass(String, String),
+}
+
 pub(crate) fn closed_block(
     source: &str,
     captures: &[(String, TypeId)],
@@ -395,15 +404,18 @@ impl Construction<'_, '_> {
         )
     }
 
-    /// `Yields.at_yield`, for the value: in a body checked under a call
-    /// that wrote a closed block, what the block returns for what is
-    /// yielded.
-    pub(crate) fn yielded_value(
-        &mut self,
-        ctx: &Context,
-        node: &Tree,
-        declared: TypeId,
-    ) -> Res<TypeId> {
+    /// `Yields.at_yield`: what a `yield` answers, and the env it leaves, in
+    /// a body checked under a call that wrote a closed block.
+    pub(crate) fn at_yield(&mut self, ctx: Context, node: &Tree, declared: TypeId) -> Res<Pair> {
+        let (left, value) = self.replayed(&ctx, node)?;
+        let ty = match value {
+            Some(value) => self.fitted(&ctx, value, declared)?,
+            None => self.yielded_value(&ctx, node, declared)?,
+        };
+        Ok((ty, left))
+    }
+
+    fn yielded_value(&mut self, ctx: &Context, node: &Tree, declared: TypeId) -> Res<TypeId> {
         let Some(method) = &ctx.method else {
             return Ok(declared);
         };
@@ -418,6 +430,133 @@ impl Construction<'_, '_> {
             declared,
             &arguments.captures,
         )
+    }
+
+    /// `Yields.replayed`: the env a `yield` of a memo's object leaves: the
+    /// block's body checked there, its parameter holding the object, and
+    /// the memo left holding what the block left the parameter holding.
+    /// With it, what the body answered.
+    fn replayed(&mut self, ctx: &Context, node: &Tree) -> Res<(Context, Option<TypeId>)> {
+        let unchanged = || Ok((ctx.clone(), None));
+        let Some(method) = &ctx.method else {
+            return unchanged();
+        };
+        let Some(source) = self
+            .specialization_arguments(method.def_node())
+            .and_then(|arguments| arguments.block_source.clone())
+        else {
+            return unchanged();
+        };
+        let values: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
+        let Some((Some(block), names)) = closed_block(&source, &[]) else {
+            return unchanged();
+        };
+        let ([value], [_]) = (values.as_slice(), names.as_slice()) else {
+            return unchanged();
+        };
+        let ivar = match crate::hash_elements::on_self(value) {
+            true => self.tracked_memo(ctx, value)?,
+            false => None,
+        };
+        let found = if let Some(ivar) = ivar {
+            let ty = self.typing.borrow().type_of(value);
+            ty.and_then(|ty| crate::types::state_in(&self.builder.factory.steep, ty))
+                .map(|state| (state, Followed::Memo(ivar)))
+        } else if let Some(state) = self.hash_element_followed(ctx, value)? {
+            Some((state, Followed::Element))
+        } else if let Some(found) = self.hash_element_on_class(ctx, value)? {
+            Some((found.state, Followed::ElementOnClass(found)))
+        } else {
+            self.class_memo_on_class(ctx, value)?
+                .map(|(singleton, ivar, state)| (state, Followed::MemoOnClass(singleton, ivar)))
+        };
+        let Some((state, followed)) = found else {
+            return Ok((self.unfollowed(ctx, value), None));
+        };
+        let name = crate::tap::parameter(&block).ok_or("a closed block's parameter")?;
+        let block = Box::new(block);
+        let body: Option<*const Tree> = block.node(2).map(|body| body as *const Tree);
+        self.typing.borrow_mut().keep(block);
+        let inner = ctx.with_env(ctx.env.assign_local_variable(&name, state, None));
+        self.typing.borrow_mut().new_child();
+        // SAFETY: the tree is kept by the typing for as long as the check.
+        let pair = body.map(|body| self.synthesize(&inner, unsafe { &*body }, None, false));
+        self.typing.borrow_mut().take_child();
+        let (answered, inner) = match pair.transpose()? {
+            Some(pair) => (pair.0, pair.1),
+            None => (self.base_of(|k| k.nil), inner),
+        };
+        let steep = &self.builder.factory.steep;
+        let left = inner
+            .env
+            .name(&name)
+            .and_then(|ty| crate::types::state_in(steep, ty));
+        let mut env = (*ctx.env).clone();
+        env.ivars = inner.env.ivars.clone();
+        env.class_states = inner.env.class_states.clone();
+        let ctx = ctx.with_env(env);
+        let back = self.builder.factory.steep.kids(state)[0];
+        let ctx = match followed {
+            Followed::Element => self.hash_element_left_by(ctx, value, left.unwrap_or(back))?,
+            Followed::ElementOnClass(found) => {
+                self.hash_element_left_on_class(ctx, &found, left.unwrap_or(back))?
+            }
+            Followed::MemoOnClass(singleton, ivar) => {
+                crate::hash_elements::with_class_ivar(ctx, &singleton, &ivar, left)
+            }
+            Followed::Memo(ivar) => {
+                let left = left
+                    .or_else(|| ctx.env.declared_ivar(&ivar))
+                    .unwrap_or_else(|| self.base_of(|k| k.any));
+                self.remembered_as(ctx, value, &ivar, left)
+            }
+        };
+        Ok((ctx, Some(answered)))
+    }
+
+    /// `Yields.unfollowed`: a block yielded a class's object by its name,
+    /// which the replay does not follow, may change it: what the env knew
+    /// of that class, `self` included, is known no longer.
+    fn unfollowed(&mut self, ctx: &Context, value: &Tree) -> Context {
+        let Some(receiver) = value
+            .node(0)
+            .filter(|r| value.kind == "send" && r.kind == "const")
+        else {
+            return ctx.clone();
+        };
+        let Some(singleton) = self.typing.borrow().type_of(receiver) else {
+            return ctx.clone();
+        };
+        let any = self.base_of(|k| k.any);
+        let steep = &self.builder.factory.steep;
+        if steep.kind(singleton) != steep.k.singleton {
+            return ctx.clone();
+        }
+        if singleton != ctx.self_type() {
+            let mut env = (*ctx.env).clone();
+            env.class_states
+                .remove(steep.types.text(steep.atom(singleton)));
+            return ctx.with_env(env);
+        }
+        let known: Vec<String> = ctx
+            .env
+            .ivars
+            .iter()
+            .filter(|&(_, &ty)| {
+                crate::types::state_in(steep, ty).is_some()
+                    || steep.kind(ty) == steep.k.record
+                    || steep.kind(ty) == steep.k.nil
+            })
+            .map(|(ivar, _)| ivar.clone())
+            .collect();
+        let declared: Vec<(String, TypeId)> = known
+            .into_iter()
+            .map(|ivar| {
+                let ty = ctx.env.declared_ivar(&ivar).unwrap_or(any);
+                (ivar, ty)
+            })
+            .collect();
+        ctx.with_env(ctx.env.refine_types(&[], &declared, &[]))
     }
 
     /// `Yields.captures`: what each outer local `block` reads holds where it
