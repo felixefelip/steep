@@ -109,6 +109,18 @@ impl Construction<'_, '_> {
         ty: TypeId,
         private: bool,
     ) -> Res<Pair> {
+        if self.is_kind(receiver_type, |k| k.tuple) {
+            return self.fold_array_in_place(
+                ctx,
+                node,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+                ty,
+                private,
+            );
+        }
         if let Some(record) =
             crate::types::state_contents(&self.builder.factory.steep, receiver_type)
         {

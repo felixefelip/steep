@@ -53,7 +53,11 @@ Steep::Specializations::Runner.prepend(Module.new do
       TRACE.puts "E #{offset} #{JSON.generate(Steep::Specializations.sidecar_exit(exit))}" if exit
     end
     if typing
-      Steep::Specializations::Collector.call_sites(typing, overrides: @overrides, unread: @checks ? @checks.unread : ->(_) { false }).each do |key, tuples|
+      # What the run has memoized of `@sites.unread`, without asking for it:
+      # the first ask memoizes it, so asking here would fix it before
+      # `collect` has read the bodies.
+      unread = @sites&.instance_variable_get(:@unread) || Set[]
+      Steep::Specializations::Collector.call_sites(typing, overrides: @overrides, unread: ->(key) { unread.include?(key) }).each do |key, tuples|
         tuples.each { |arguments| TRACE.puts "S #{q(key)} #{q(arguments.key)}" }
       end
       typing.class_exits.each do |name, ivars|

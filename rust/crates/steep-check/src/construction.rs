@@ -542,6 +542,54 @@ impl Typing {
             .or_else(|| self.outer_types.get(&id).copied())
     }
 
+    /// `KeptSelf.typings_reaching`, as what each typing gives `node`: one
+    /// per pass of every loop around it that `record_iterations` expanded,
+    /// or this typing's where none did. A pass reads what it did not type
+    /// itself from the typings around it.
+    pub(crate) fn types_reaching(&self, node: &Tree) -> Vec<Option<TypeId>> {
+        let mut found = Vec::new();
+        let base = self.type_of(node);
+        self.reach_through(&self.layers[0], node, base, &mut found);
+        found
+    }
+
+    fn reach_through(
+        &self,
+        layer: &Layer,
+        node: &Tree,
+        outer: Option<TypeId>,
+        found: &mut Vec<Option<TypeId>>,
+    ) {
+        let id = self.resolved(node);
+        let own = layer.types.get(&id).copied().or(outer);
+        let around = layer
+            .pass_typings
+            .iter()
+            .filter(|(&loop_id, _)| loop_id != id)
+            .filter_map(|(&loop_id, passes)| {
+                // SAFETY: a loop node of the checked tree.
+                let loop_node = unsafe { &*loop_id };
+                let body = loop_node.node(2)?;
+                inside(body, node).then(|| {
+                    let size = loop_node
+                        .loc
+                        .as_ref()
+                        .and_then(|loc| loc.expression)
+                        .map_or(0, |range| range.end - range.begin);
+                    (size, passes)
+                })
+            })
+            .max_by_key(|(size, _)| *size);
+        match around {
+            Some((_, passes)) => {
+                for pass in passes {
+                    self.reach_through(pass, node, own, found);
+                }
+            }
+            None => found.push(own),
+        }
+    }
+
     /// The method key of the typed call at `node`.
     pub fn call_key(&self, node: &Tree) -> Option<String> {
         match self.call_of(node) {
@@ -2120,4 +2168,10 @@ impl Construction<'_, '_> {
     pub(crate) fn type_s(&self, ty: TypeId) -> String {
         crate::type_text::to_s(&self.builder.factory.steep, ty)
     }
+}
+
+/// `KeptSelf.inside?`: `node` is `body` or one of its nodes.
+fn inside(body: &Tree, node: &Tree) -> bool {
+    std::ptr::eq(body, node)
+        || crate::local_assignments::nodes(body).any(|child| inside(child, node))
 }

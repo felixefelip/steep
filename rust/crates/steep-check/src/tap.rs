@@ -340,7 +340,7 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.element_read_replaced?`.
-    fn element_read_replaced(&self, method_name: &str) -> bool {
+    pub(crate) fn element_read_replaced(&self, method_name: &str) -> bool {
         if self.registry.name_blocked(method_name)
             || self.bindings.borrow().defines_any(method_name)
         {

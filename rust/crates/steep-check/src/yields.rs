@@ -7,7 +7,8 @@ use std::collections::BTreeSet;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::Construction;
+use crate::construction::{Construction, Context};
+use steep_rbs::definition::Res;
 
 pub(crate) const JUMPS: &[&str] = &["break", "next", "redo", "retry", "return"];
 pub(crate) const NESTED: &[&str] = &[
@@ -167,6 +168,11 @@ pub(crate) fn block_source(block: &Tree, source: &[u8]) -> Option<String> {
 /// `Yields.parsed`: the block `source` spells, read on its own, the outer
 /// `locals` declared ahead of it.
 fn parsed(source: &str, locals: &[String]) -> Option<Tree> {
+    parsed_with_text(source, locals).map(|(tree, _)| tree)
+}
+
+/// `parsed`, with the text its locations index.
+fn parsed_with_text(source: &str, locals: &[String]) -> Option<(Tree, String)> {
     let mut text: String = locals
         .iter()
         .filter(|name| *name != "self")
@@ -186,7 +192,7 @@ fn parsed(source: &str, locals: &[String]) -> Option<Tree> {
         },
         _ => tree,
     };
-    (tree.kind == "block").then_some(tree)
+    (tree.kind == "block").then_some((tree, text))
 }
 
 /// `Yields.closed_params`: the parameters of a block that computes the same
@@ -254,7 +260,166 @@ pub(crate) fn params_under(
     (written_set == outer_set).then_some(names)
 }
 
+/// A closed block read again from its source, and its parameters closed
+/// under `captures` (`Yields.params_under`). No block where they are not.
+pub(crate) fn closed_block(
+    source: &str,
+    captures: &[(String, TypeId)],
+) -> Option<(Option<Tree>, Vec<String>)> {
+    let outer: Vec<String> = captures.iter().map(|(name, _)| name.clone()).collect();
+    let (block, text) = parsed_with_text(source, &outer)?;
+    match params_under(&block, text.as_bytes(), captures) {
+        Some(names) => Some((Some(block), names)),
+        None => Some((None, Vec::new())),
+    }
+}
+
 impl Construction<'_, '_> {
+    /// `Yields.replayed_value`: the closed block written as `source`, its
+    /// body checked with its parameters holding `values` and its outer
+    /// locals what `captures` says, where that fits `declared`.
+    pub(crate) fn replayed_value(
+        &mut self,
+        ctx: &Context,
+        source: Option<&str>,
+        values: &[&Tree],
+        declared: TypeId,
+        captures: &[(String, TypeId)],
+    ) -> Res<TypeId> {
+        let Some(source) = source else {
+            return Ok(declared);
+        };
+        let outer: Vec<String> = captures.iter().map(|(name, _)| name.clone()).collect();
+        let Some((block, text)) = parsed_with_text(source, &outer) else {
+            return Ok(declared);
+        };
+        let Some(names) = params_under(&block, text.as_bytes(), captures) else {
+            return Ok(declared);
+        };
+        let typed = values.len() == names.len()
+            && values.iter().all(|value| {
+                !matches!(value.kind, "splat" | "block_pass")
+                    && self.typing.borrow().type_of(value).is_some()
+            });
+        if !typed {
+            return Ok(declared);
+        }
+        let block = Box::new(block);
+        let body: Option<*const Tree> = block.node(2).map(|body| body as *const Tree);
+        self.typing.borrow_mut().keep(block);
+        let Some(body) = body else {
+            return Ok(self.base_of(|k| k.nil));
+        };
+        let mut inner = ctx.clone();
+        if let Some((_, self_type)) = captures.iter().find(|(name, _)| name == "self") {
+            inner.self_type = *self_type;
+        }
+        let mut env = (*inner.env).clone();
+        for (name, ty) in captures.iter().filter(|(name, _)| name != "self") {
+            env = env.assign_local_variable(name, *ty, None);
+        }
+        for (name, value) in names.iter().zip(values) {
+            let ty = self.typing.borrow().type_of(value).expect("a typed value");
+            env = env.assign_local_variable(name, ty, None);
+        }
+        let inner = inner.with_env(env);
+        self.typing.borrow_mut().new_child();
+        // SAFETY: the tree is kept by the typing for as long as the check.
+        let returned = self.synthesize(&inner, unsafe { &*body }, None, false);
+        self.typing.borrow_mut().take_child();
+        self.fitted(ctx, returned?.0, declared)
+    }
+
+    /// `Yields.fitted`: `ty` where it is one of `declared`, read with each
+    /// type parameter as its bound, else `declared`.
+    pub(crate) fn fitted(&mut self, ctx: &Context, ty: TypeId, declared: TypeId) -> Res<TypeId> {
+        let mut variables = Vec::new();
+        crate::send::free_var_names(&self.builder.factory.steep, declared, &mut variables);
+        let (names, bounds): (Vec<_>, Vec<_>) = ctx
+            .upper_bounds
+            .iter()
+            .filter(|(name, _)| variables.contains(name))
+            .copied()
+            .unzip();
+        let bounded = if names.is_empty() {
+            declared
+        } else {
+            let substitution = crate::types::Substitution::build(&names, &bounds);
+            self.builder.factory.steep.apply(declared, &substitution)
+        };
+        Ok(if self.check_relation(ctx, ty, bounded)?.success() {
+            ty
+        } else {
+            declared
+        })
+    }
+
+    /// `Yields.called`: `proc.call(…)` on a proc made from a closed block,
+    /// a `yield` to it.
+    pub(crate) fn yields_called(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        returned: TypeId,
+    ) -> Res<TypeId> {
+        if node.kind != "send" || name_at(node, 1).as_deref() != Some("call") {
+            return Ok(returned);
+        }
+        let Some(receiver) = node.node(0) else {
+            return Ok(returned);
+        };
+        let Some(proc) = self.typing.borrow().type_of(receiver) else {
+            return Ok(returned);
+        };
+        let steep = &self.builder.factory.steep;
+        let Some(closed) = steep
+            .closed_proc_digest(proc)
+            .and_then(|digest| steep.closed_sources.get(digest))
+            .cloned()
+        else {
+            return Ok(returned);
+        };
+        let values: Vec<&Tree> = node.children[2..]
+            .iter()
+            .filter_map(|child| match child {
+                Child::Node(value) => Some(value),
+                _ => None,
+            })
+            .collect();
+        self.replayed_value(
+            ctx,
+            Some(&closed.source),
+            &values,
+            returned,
+            &closed.captures,
+        )
+    }
+
+    /// `Yields.at_yield`, for the value: in a body checked under a call
+    /// that wrote a closed block, what the block returns for what is
+    /// yielded.
+    pub(crate) fn yielded_value(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        declared: TypeId,
+    ) -> Res<TypeId> {
+        let Some(method) = &ctx.method else {
+            return Ok(declared);
+        };
+        let Some(arguments) = self.specialization_arguments(method.def_node()) else {
+            return Ok(declared);
+        };
+        let values: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
+        self.replayed_value(
+            ctx,
+            arguments.block_source.as_deref(),
+            &values,
+            declared,
+            &arguments.captures,
+        )
+    }
+
     /// `Yields.captures`: what each outer local `block` reads holds where it
     /// is written, or none where one of them holds what may change.
     pub(crate) fn captures(

@@ -100,8 +100,10 @@ pub struct Runner<'c, 'a> {
     project_dir: String,
     /// `definitions`: each method's file and `def`, in the order found.
     definitions: RefCell<Vec<(String, (usize, *const Tree))>>,
-    /// `@sites.unread`.
-    unread: RefCell<BTreeSet<String>>,
+    /// `@sites`' facts: what each body read so far does with its block.
+    facts: RefCell<Vec<(String, BlockFact)>>,
+    /// `@sites.unread`, memoized the first time a check asks for it.
+    unread: RefCell<Option<BTreeSet<String>>>,
     demanding: RefCell<HashSet<(String, String)>>,
     demanded_exits: RefCell<Vec<(String, String)>>,
     demanded_sites: RefCell<Tuples>,
@@ -163,7 +165,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             trace: trace.map(RefCell::new),
             project_dir: format!("{}/", project_dir.trim_end_matches('/')),
             definitions: RefCell::new(Vec::new()),
-            unread: RefCell::new(BTreeSet::new()),
+            facts: RefCell::new(Vec::new()),
+            unread: RefCell::new(None),
             demanding: RefCell::new(HashSet::new()),
             demanded_exits: RefCell::new(Vec::new()),
             demanded_sites: RefCell::new(Vec::new()),
@@ -185,6 +188,23 @@ impl<'c, 'a> Runner<'c, 'a> {
     fn publish_receivers(&self) {
         let receivers = self.record.borrow().receivers.clone();
         self.state.borrow_mut().receivers = receivers.into_iter().collect();
+    }
+
+    /// `@sites.unread`: the keys whose body cannot read what its block
+    /// returns, from the facts read when it was first asked for.
+    fn unread(&self) -> BTreeSet<String> {
+        if let Some(unread) = self.unread.borrow().as_ref() {
+            return unread.clone();
+        }
+        let unread = collector::unread(&self.facts.borrow());
+        *self.unread.borrow_mut() = Some(unread.clone());
+        unread
+    }
+
+    /// What a check that reads its sites only for the trace takes as
+    /// `unread`, without asking for it.
+    fn unread_so_far(&self) -> BTreeSet<String> {
+        self.unread.borrow().clone().unwrap_or_default()
     }
 
     fn traced(&self, line: &str) {
@@ -327,7 +347,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     /// What one check of a file came to, as the trace writes it and the
     /// Runner reads it: each substituted body's return and exit, and the
     /// tuples its call sites supply.
-    fn outcome(&self, c: &mut Construction, checked: &Checked) -> Res<Outcome> {
+    fn outcome(&self, c: &mut Construction, checked: &Checked, asks: bool) -> Res<Outcome> {
         let file = &self.files[checked.file];
         let whole = checked.kept_defs.is_none();
         self.traced(&format!(
@@ -385,7 +405,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                 outcome.exits.push((node_key.key.clone(), exit));
             }
         }
-        let unread = self.unread.borrow().clone();
+        let unread = if asks {
+            self.unread()
+        } else {
+            self.unread_so_far()
+        };
         let sites = c.call_sites(&|_| false, &|key| unread.contains(key))?;
         let steep = &c.builder.factory.steep;
         for (key, tuples) in &sites {
@@ -621,11 +645,10 @@ impl<'c, 'a> Runner<'c, 'a> {
     )> {
         let mut baselines: Vec<(String, String)> = Vec::new();
         let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
-        let mut facts: Vec<(String, BlockFact)> = Vec::new();
         let mut checks = Vec::new();
         for file in 0..self.files.len() {
             let (checked, _) = self.check(builder, file, true, Vec::new(), |c, checked| {
-                self.outcome(c, checked)
+                self.outcome(c, checked, false)
             })?;
             checks.push(checked);
         }
@@ -641,6 +664,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 for (key, node) in &definitions {
                     // SAFETY: a node of the checked tree.
                     let node = unsafe { &**node };
+                    let mut facts = self.facts.borrow_mut();
                     match facts.iter_mut().find(|(known, _)| known == key) {
                         Some(slot) => slot.1 = c.block_facts(node),
                         None => facts.push((key.clone(), c.block_facts(node))),
@@ -660,9 +684,9 @@ impl<'c, 'a> Runner<'c, 'a> {
             })?;
         }
         self.publish_receivers();
-        *self.unread.borrow_mut() = collector::unread(&facts);
+
         let mut tuples: Tuples = Vec::new();
-        let unread = self.unread.borrow().clone();
+        let unread = self.unread();
         let specialized = |builder: &mut Builder<'a>, key: &str, arguments: &Arguments| {
             !collector::tuples(
                 &mut builder.factory.steep,
@@ -780,7 +804,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 }
                 let (_, outcome) =
                     self.check(builder, *file, true, checked_active, |c, checked| {
-                        self.outcome(c, checked)
+                        self.outcome(c, checked, true)
                     })?;
                 outcomes.push((*file, outcome.unwrap_or_default()));
             }
@@ -920,10 +944,10 @@ impl<'c, 'a> Runner<'c, 'a> {
     fn call_sites(&self, builder: &mut Builder<'a>, found: &Found, paths: &[usize]) -> Res<Tuples> {
         self.set_typed(found);
         let mut tuples: Tuples = Vec::new();
-        let unread = self.unread.borrow().clone();
+        let unread = self.unread();
         for &file in paths {
             let (_, sites) = self.check(builder, file, true, Vec::new(), |c, checked| {
-                let outcome = self.outcome(c, checked)?;
+                let outcome = self.outcome(c, checked, false)?;
                 let _ = outcome;
                 let mut sites = Vec::new();
                 for site in c.each_call_site(false)? {
@@ -998,7 +1022,7 @@ impl<'a> Demand for Runner<'_, 'a> {
             false,
             vec![(node_key, with, arguments.clone())],
             |c, checked| {
-                let outcome = self.outcome(c, checked)?;
+                let outcome = self.outcome(c, checked, true)?;
                 let exit = c.typing.borrow().exit_ivars_of(def_node_ref).cloned();
                 let returned = self.returned_type(c, def_node_ref, key)?;
                 Ok((exit, returned, outcome.sites))
