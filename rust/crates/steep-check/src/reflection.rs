@@ -191,6 +191,101 @@ fn shadowed(
     }
 }
 
+/// `ReflectionIntrinsics::TO_STR`.
+const TO_STR: &[&str] = &["::BasicObject#to_str"];
+
+/// `ReflectionIntrinsics::Entry`'s hooks: what the reflection runs on its
+/// receiver, what it converts a class it is handed by, and whether it
+/// calls back into the project.
+struct Hooks {
+    runs: &'static [&'static str],
+    converts: &'static [&'static str],
+    calls_back: bool,
+}
+
+fn hooks(key: &str) -> Option<Hooks> {
+    let (runs, converts, calls_back): (&[&str], &[&str], bool) = match key {
+        "::Class#allocate"
+        | "::Module#equal?"
+        | "::Kernel#singleton_class"
+        | "::Module#singleton_class?"
+        | "::Method#parameters"
+        | "::UnboundMethod#parameters"
+        | "::Module#name"
+        | "::Module#to_s" => (&[], &[], false),
+        "::Class.new" => (&[], &[], true),
+        "::Module#instance_method"
+        | "::Module#public_instance_method"
+        | "::Kernel#method"
+        | "::Module#private_constant" => (&[], TO_STR, false),
+        "::Module#const_set" => (&["::Module#const_added"], TO_STR, false),
+        "::Module#const_get" => (&["::Module#const_missing"], TO_STR, false),
+        "::Kernel#respond_to?" => (&["::Kernel#respond_to_missing?"], TO_STR, false),
+        _ => return None,
+    };
+    Some(Hooks {
+        runs,
+        converts,
+        calls_back,
+    })
+}
+
+/// `ReflectionIntrinsics.reaches_no_ivar?`: the reflection `key` runs the
+/// core's method on `receiver` and none of the hooks it runs there is the
+/// project's, nor, for `handed`, a class it was passed, any of the methods
+/// it converts that by.
+pub fn reaches_no_ivar(
+    factory: &mut Factory,
+    registry: &LiteralMethodRegistry,
+    key: &str,
+    receiver: TypeId,
+    handed: Option<TypeId>,
+) -> bool {
+    let Some(hooks) = hooks(key) else {
+        return false;
+    };
+    if hooks.calls_back || !open(factory, registry, key, receiver) {
+        return false;
+    }
+    if let Some(handed) = handed {
+        if hooks
+            .converts
+            .iter()
+            .any(|hook| hooked(factory, registry, handed, hook))
+        {
+            return false;
+        }
+    }
+    !hooks
+        .runs
+        .iter()
+        .any(|hook| hooked(factory, registry, receiver, hook))
+}
+
+/// `hooked?`: whether the project writes `hook`, a core method's key,
+/// where Ruby finds it on `receiver`.
+fn hooked(
+    factory: &mut Factory,
+    registry: &LiteralMethodRegistry,
+    receiver: TypeId,
+    hook: &str,
+) -> bool {
+    let name = hook.rsplit('#').next().unwrap_or(hook);
+    if registry.name_blocked(name) {
+        return true;
+    }
+    if factory.steep.kind(receiver) == factory.steep.k.union {
+        let members = factory.steep.kids(receiver).to_vec();
+        return members
+            .into_iter()
+            .any(|member| hooked(factory, registry, member, hook));
+    }
+    match dispatch_chain(factory, receiver, name) {
+        Some(chain) => overridden_before(&chain, hook, registry),
+        None => true,
+    }
+}
+
 /// Whether `ReflectionIntrinsics.fold` runs the entry `key` on `receiver`:
 /// the project replaced neither the method nor anything Ruby finds first.
 pub fn open(

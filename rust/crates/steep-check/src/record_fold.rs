@@ -13,8 +13,8 @@ use crate::construction::{Construction, Context, Pair};
 use crate::local_assignments::sym;
 use crate::object_states::WRITES;
 
-const KEY_READ: &[&str] = &["::Hash#[]"];
-const KEY_QUERY: &[&str] = &[
+pub(crate) const KEY_READ: &[&str] = &["::Hash#[]"];
+pub(crate) const KEY_QUERY: &[&str] = &[
     "::Hash#key?",
     "::Hash#has_key?",
     "::Hash#include?",

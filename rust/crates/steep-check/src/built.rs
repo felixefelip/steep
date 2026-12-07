@@ -64,7 +64,12 @@ impl Construction<'_, '_> {
         let mut rewritten = BTreeSet::new();
         for (_, body) in &chain {
             if let Some(body) = body {
-                rewritten.extend(self.callee_writes(&instance, body, &["initialize".to_string()]));
+                rewritten.extend(self.callee_writes(
+                    &instance,
+                    false,
+                    body,
+                    &["initialize".to_string()],
+                ));
             }
         }
         let mut bindings = BTreeMap::new();
@@ -370,7 +375,7 @@ impl Construction<'_, '_> {
         }
         for (_, body) in chain {
             if let Some(body) = body {
-                if self.exposes_self(ctx, instance, body, &[Sym::new("initialize")])? {
+                if self.exposes_self(ctx, instance, false, body, &[Sym::new("initialize")])? {
                     return Ok(false);
                 }
             }
@@ -384,25 +389,26 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         instance: &str,
+        singleton: bool,
         body: &Body,
         visiting: &[Sym],
     ) -> Res<bool> {
-        if body.exposes_self
-            && !self.iterations_in_place(ctx, instance, body.iterations.as_deref())?
-        {
+        let in_place =
+            !singleton && self.iterations_in_place(ctx, instance, body.iterations.as_deref())?;
+        if body.exposes_self && !in_place {
             return Ok(true);
         }
         for name in &body.self_sends {
             if visiting.contains(name) {
                 continue;
             }
-            let exposes = match self.resolved_body(instance, false, name.as_str()) {
+            let exposes = match self.resolved_body(instance, singleton, name.as_str()) {
                 Some((_, callee)) => {
                     let mut deeper = visiting.to_vec();
                     deeper.push(name.clone());
-                    self.exposes_self(ctx, instance, &callee, &deeper)?
+                    self.exposes_self(ctx, instance, singleton, &callee, &deeper)?
                 }
-                None => !self.answers_from_arguments(ctx, instance, name.as_str())?,
+                None => !self.answers_from_arguments(ctx, instance, singleton, name.as_str())?,
             };
             if exposes {
                 return Ok(true);
@@ -461,9 +467,15 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         instance: &str,
+        singleton: bool,
         name: &str,
     ) -> Res<bool> {
-        let ty = self.instance(instance);
+        let ty = if singleton {
+            let k = self.builder.factory.steep.k.singleton;
+            self.builder.factory.steep.intern(k, instance, &[])
+        } else {
+            self.instance(instance)
+        };
         let keys = self.method_keys(ctx, ty, name, true)?;
         Ok(keys.len() == 1 && self.self_independent(&keys[0]))
     }
@@ -529,6 +541,7 @@ impl Construction<'_, '_> {
     pub(crate) fn callee_writes(
         &mut self,
         instance: &str,
+        singleton: bool,
         body: &Body,
         visiting: &[String],
     ) -> BTreeSet<String> {
@@ -537,7 +550,8 @@ impl Construction<'_, '_> {
             if visiting.iter().any(|v| v == name.as_str()) {
                 continue;
             }
-            let Some((owner, callee)) = self.resolved_body_or_owner(instance, false, name.as_str())
+            let Some((owner, callee)) =
+                self.resolved_body_or_owner(instance, singleton, name.as_str())
             else {
                 continue;
             };
@@ -547,7 +561,7 @@ impl Construction<'_, '_> {
             if let Some(callee) = callee {
                 let mut deeper = visiting.to_vec();
                 deeper.push(name.as_str().to_string());
-                writes.extend(self.callee_writes(instance, &callee, &deeper));
+                writes.extend(self.callee_writes(instance, singleton, &callee, &deeper));
             }
         }
         writes

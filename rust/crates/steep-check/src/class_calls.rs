@@ -14,7 +14,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::construction::{CallKind, CallRecord, Construction, Context, UNSUPPORTED};
+use crate::construction::{CallKind, CallRecord, Construction, Context};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::registry::{
     ConstructorBindingRegistry, Owners, Reaching, StoringClosure,
@@ -143,10 +143,9 @@ impl Construction<'_, '_> {
         if moved.is_empty() {
             return Ok(ctx);
         }
-        let unchanged = exit.is_none() && reaches_self && self.keeps_ivars(node, call, on_self)?;
         let recorded = match (exit, typed(call)) {
             (Some(exit), _) => Some(exit.to_vec()),
-            (None, Some(_)) if !unchanged => self.class_exit_of(&ctx, node, &singleton)?,
+            (None, Some(_)) => self.class_exit_of(&ctx, node, &singleton)?,
             _ => None,
         };
         let any = self.base_of(|k| k.any);
@@ -159,7 +158,6 @@ impl Construction<'_, '_> {
                         .find(|(name, _)| *name == ivar)
                         .map(|&(_, ty)| ty)
                         .or_else(|| ctx.env.declared_ivar(&ivar)),
-                    None if unchanged => ctx.env.name(&ivar),
                     None => ctx.env.declared_ivar(&ivar),
                 };
                 (ivar, left.unwrap_or(any))
@@ -174,17 +172,20 @@ impl Construction<'_, '_> {
 
     /// `self_exit_or_unchanged` answering the env's own ivars: the call
     /// evaluates a string that only defines methods, is a `super` reaching
-    /// a core class's `initialize`, or a core method that reaches no ivar.
-    /// Of those, only a method `LiteralIntrinsics` keys as independent of
-    /// `self` is ported; any other core method is not.
-    fn keeps_ivars(&mut self, node: &Tree, call: Option<&CallRecord>, on_self: bool) -> Res<bool> {
+    /// a core class's `initialize`, or reaches no ivar: a core method
+    /// `LiteralIntrinsics` keys as independent of `self`, or a method of
+    /// `self` whose effect only reads. The collection and reflection tables
+    /// are not ported.
+    pub(crate) fn keeps_ivars(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        call: Option<&CallRecord>,
+        on_self: bool,
+    ) -> Res<bool> {
         let Some(call) = call else { return Ok(false) };
-        if matches!(
-            call.method_name.as_str(),
-            "class_eval" | "module_eval" | "instance_eval"
-        ) && node.children.len() > 2
-        {
-            return Err(format!("{UNSUPPORTED} `Evals.defines_only?`"));
+        if self.defines_only(node) {
+            return Ok(true);
         }
         if node.kind == "super"
             && call.kind == CallKind::Typed
@@ -198,30 +199,200 @@ impl Construction<'_, '_> {
         if !resolved {
             return Ok(false);
         }
-        if on_self
-            && call
-                .key
-                .as_deref()
-                .is_some_and(|key| self.self_independent(key))
-        {
+        let key = call.key.clone().or_else(|| sole_key(&call.decl_names));
+        let receiver = self.reflection_receiver_of(ctx, key.as_deref(), call.receiver_type);
+        if !on_self {
+            let handed = ctx.self_type();
+            return Ok(key.as_deref().is_some_and(|key| {
+                crate::reflection::reaches_no_ivar(
+                    &mut self.builder.factory,
+                    self.registry,
+                    key,
+                    receiver,
+                    Some(handed),
+                )
+            }));
+        }
+        let mut keys: Vec<String> = call
+            .decl_names
+            .iter()
+            .map(|name| match name.starts_with("::") {
+                true => name.clone(),
+                false => format!("::{name}"),
+            })
+            .collect();
+        keys.sort();
+        keys.dedup();
+        let reaches_no_ivar = self.array_elements_only(&keys)
+            || (call.kind == CallKind::Typed && self.hash_elements_only(ctx, &keys))
+            || (key.as_deref() == Some("::Class#allocate") && !self.allocate_folds(ctx, call))
+            || key.as_deref().is_some_and(|key| {
+                crate::reflection::reaches_no_ivar(
+                    &mut self.builder.factory,
+                    self.registry,
+                    key,
+                    receiver,
+                    None,
+                )
+            })
+            || key.as_deref().is_some_and(|key| self.self_independent(key));
+        if reaches_no_ivar {
             return Ok(true);
         }
-        let key = call.key.clone().or_else(|| sole_key(&call.decl_names));
-        let tabled = key.as_deref().is_some_and(|key| {
-            REFLECTIONS.contains(&key)
-                || (on_self && (key.starts_with("::Array#") || key.starts_with("::Hash#")))
-        });
-        if tabled {
-            let predicate = if on_self {
-                "reaches_no_ivar?"
-            } else {
-                "keeps_handed?"
-            };
-            return Err(format!(
-                "{UNSUPPORTED} `CollectionMutation.{predicate}` {key:?}"
-            ));
+        self.only_reads_self(ctx, &call.method_name)
+    }
+
+    /// `Evals.defines_only?`: a string `class_eval` whose text the call
+    /// site fixes and only defines methods.
+    fn defines_only(&mut self, node: &Tree) -> bool {
+        if node.kind != "send" {
+            return false;
         }
-        Ok(false)
+        let name = crate::local_assignments::sym(node.children.get(1));
+        if !matches!(name.as_deref(), Some("class_eval" | "module_eval")) {
+            return false;
+        }
+        let receiver_named = match node.node(0) {
+            None => true,
+            Some(receiver) if receiver.kind == "self" => true,
+            Some(receiver) => {
+                let ty = self.typing.borrow().type_of(receiver);
+                ty.is_some_and(|ty| self.is_kind(ty, |k| k.singleton))
+            }
+        };
+        let Some(argument) = node.node(2) else {
+            return false;
+        };
+        if !receiver_named || matches!(argument.kind, "block_pass" | "splat") {
+            return false;
+        }
+        let Some(ty) = self.typing.borrow().type_of(argument) else {
+            return false;
+        };
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) != steep.k.literal {
+            return false;
+        }
+        let Some(text) = steep.types.text(steep.atom(ty)).strip_prefix("s:") else {
+            return false;
+        };
+        let source = crate::literal::unescape(text);
+        match steep_syntax::parse(&source, "(eval)") {
+            Ok(None) => true,
+            Ok(Some(tree)) => {
+                let statements: Vec<&Tree> = match tree.kind {
+                    "begin" => tree
+                        .children
+                        .iter()
+                        .filter_map(|child| match child {
+                            steep_syntax::Child::Node(node) => Some(node),
+                            _ => None,
+                        })
+                        .collect(),
+                    _ => vec![&tree],
+                };
+                statements
+                    .iter()
+                    .all(|statement| matches!(statement.kind, "def" | "defs"))
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// `ArrayMutation.elements_only?`.
+    fn array_elements_only(&self, keys: &[String]) -> bool {
+        let allowed: Vec<&str> = crate::object_states::ARRAY_READS
+            .iter()
+            .chain(crate::array_mutation::IN_PLACE)
+            .copied()
+            .chain(["::Array#concat", crate::array_mutation::DELETE])
+            .collect();
+        self.only(keys, &allowed)
+    }
+
+    /// `HashMutation.elements_only?`: on a hash whose class gives it no
+    /// `default`.
+    fn hash_elements_only(&mut self, ctx: &Context, keys: &[String]) -> bool {
+        let allowed: Vec<&str> = crate::record_fold::KEY_READ
+            .iter()
+            .chain(crate::record_fold::KEY_QUERY)
+            .chain(crate::record_fold::STORES)
+            .copied()
+            .chain([
+                "::Hash#fetch",
+                "::Hash#size",
+                "::Hash#length",
+                "::Hash#empty?",
+            ])
+            .collect();
+        if !self.only(keys, &allowed) {
+            return false;
+        }
+        let self_type = ctx.self_type();
+        let steep = &self.builder.factory.steep;
+        let singleton = steep.kind(self_type) == steep.k.singleton;
+        let name = steep.types.text(steep.atom(self_type)).to_string();
+        self.resolved_body(&name, singleton, "default").is_none()
+    }
+
+    /// `ReflectionIntrinsics.fold` of `allocate` answering an instance: on
+    /// `self`, of the class `self` is.
+    fn allocate_folds(&mut self, ctx: &Context, call: &CallRecord) -> bool {
+        let receiver = if self.is_kind(call.receiver_type, |k| k.self_type) {
+            ctx.self_type()
+        } else {
+            call.receiver_type
+        };
+        let key = "::Class#allocate";
+        crate::reflection::open(&mut self.builder.factory, self.registry, key, receiver)
+            && crate::reflection::fold(
+                &mut self.builder.factory,
+                self.descendants,
+                self.registry,
+                key,
+                receiver,
+                &[],
+            )
+            .is_some()
+    }
+
+    /// `ReflectionIntrinsics.receiver_of`: `self` as the call fixes it, the
+    /// class itself for `allocate`, and the class or any subclass for a
+    /// constant read or written on it.
+    fn reflection_receiver_of(&mut self, ctx: &Context, key: Option<&str>, ty: TypeId) -> TypeId {
+        if !self.is_kind(ty, |k| k.self_type) {
+            return ty;
+        }
+        if let Some(exact) = self.exact_self(ctx) {
+            return exact;
+        }
+        match key {
+            Some("::Class#allocate") => ctx.self_type(),
+            Some("::Module#const_get" | "::Module#const_set") => {
+                crate::reflection::self_and_descendants(
+                    &mut self.builder.factory,
+                    self.descendants,
+                    ctx.self_type(),
+                )
+                .unwrap_or(ty)
+            }
+            _ => ty,
+        }
+    }
+
+    /// `MethodEffects.of(constr, constr.self_type, method_name)&.reads_only`.
+    fn only_reads_self(&mut self, ctx: &Context, method_name: &str) -> Res<bool> {
+        let self_type = ctx.self_type();
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(self_type);
+        if kind != steep.k.name_instance && kind != steep.k.singleton {
+            return Ok(false);
+        }
+        let singleton = kind == steep.k.singleton;
+        let name = steep.types.text(steep.atom(self_type)).to_string();
+        Ok(self
+            .method_effect_on(ctx, &name, singleton, method_name, &[])?
+            .is_some_and(|effect| effect.reads_only))
     }
 
     /// `ClassMemos.builds_only?`: `Klass.new` whose `initialize` chain makes

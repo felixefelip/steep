@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{CallKind, Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context, UNSUPPORTED};
 use crate::held_locals::HeldLocals;
 use crate::local_assignments::sym;
 use crate::method_context::{without_decided_branches, HeldIvars, MethodAnalyses, MethodContext};
@@ -269,13 +269,13 @@ impl Construction<'_, '_> {
         };
         let on_self = self.on_self(&ctx, receiver, frame_reader);
         let exit = if reaches_self {
-            self.self_exit(&ctx, node, on_self)?
+            self.self_exit_or_unchanged(&ctx, node, on_self)?
         } else {
             None
         };
         let ctx = if reaches_self {
             let ctx = self.self_moved(ctx, exit.as_deref())?;
-            self.held_ivars_moved(ctx, node, exit.as_deref())?
+            self.held_ivars_moved(ctx, exit.as_deref())?
         } else {
             ctx
         };
@@ -705,6 +705,30 @@ impl Construction<'_, '_> {
         Ok(keys == [BLOCK_GIVEN] && !self.registry.blocked(BLOCK_GIVEN))
     }
 
+    /// `ObjectStates.self_exit_or_unchanged`: `self_exit`, or every ivar as
+    /// it stands where the call leaves them all as they were.
+    fn self_exit_or_unchanged(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        on_self: bool,
+    ) -> Res<Option<Vec<(String, TypeId)>>> {
+        if let Some(exit) = self.self_exit(ctx, node, on_self)? {
+            return Ok(Some(exit));
+        }
+        let call = self.typing.borrow().call_of(node).cloned();
+        if !self.keeps_ivars(ctx, node, call.as_ref(), on_self)? {
+            return Ok(None);
+        }
+        Ok(Some(
+            ctx.env
+                .ivars
+                .iter()
+                .map(|(name, &ty)| (name.clone(), ty))
+                .collect(),
+        ))
+    }
+
     /// `ObjectStates.self_moved`: a call on `self`, or one handed `self`,
     /// from a body checked under its receiver's contents leaves them as that
     /// call's own check left them, and where nothing says so, keeps only
@@ -786,20 +810,11 @@ impl Construction<'_, '_> {
     }
 
     /// `HeldIvar.moved`: a call on `self`, or one handed `self`, leaves the
-    /// objects `self`'s ivars hold as what holds under any name
-    /// (`settled`), unless it leaves every ivar as it was
-    /// (`self_exit_or_unchanged`). No check of a body under its arguments is
-    /// recorded, so no exit says what it left.
-    ///
-    /// Only a method of the core can leave every ivar as it was
-    /// (`Evals.defines_only?`, `Supers.core_initializer?`,
-    /// `CollectionMutation.reaches_no_ivar?`/`keeps_handed?`, with no method
-    /// effect `reads_only` without postconditions); those answer
-    /// `UNSUPPORTED` until their tables are ported.
+    /// objects `self`'s ivars hold as its exit says, or as what holds under
+    /// any name (`settled`).
     fn held_ivars_moved(
         &mut self,
         ctx: Context,
-        node: &Tree,
         exit: Option<&[(String, TypeId)]>,
     ) -> Res<Context> {
         let steep = &self.builder.factory.steep;
@@ -827,29 +842,6 @@ impl Construction<'_, '_> {
             }
             let env = ctx.env.refine_types(&[], &moved, &[]);
             return Ok(ctx.with_env(env));
-        }
-        if matches!(node.kind, "super" | "zsuper") {
-            return Err(format!("{UNSUPPORTED} `Supers.core_initializer?`"));
-        }
-        let call = self.typing.borrow().call_of(node).cloned();
-        if let Some(call) = call {
-            let core = |key: &str| {
-                let owner = key.rsplit_once(['#', '.']).map_or(key, |(owner, _)| owner);
-                crate::literal_method_registry::core_class(owner.trim_start_matches("::"))
-            };
-            match call.kind {
-                CallKind::Typed if call.key.as_deref().is_none_or(core) => {
-                    return Err(format!(
-                        "{UNSUPPORTED} `CollectionMutation.reaches_no_ivar?`"
-                    ));
-                }
-                CallKind::Error if !call.decls.is_empty() => {
-                    return Err(format!(
-                        "{UNSUPPORTED} `CollectionMutation.reaches_no_ivar?`"
-                    ));
-                }
-                _ => {}
-            }
         }
         let mut moved = Vec::new();
         for (ivar, value) in held {

@@ -33,22 +33,36 @@ impl Construction<'_, '_> {
         method_name: &str,
         visiting: &[(String, String)],
     ) -> Res<Option<Effect>> {
+        self.method_effect_on(ctx, instance, false, method_name, visiting)
+    }
+
+    /// `ObjectStates.method_effect` on an instance of `instance`, or with
+    /// `singleton` on its class object.
+    pub(crate) fn method_effect_on(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        singleton: bool,
+        method_name: &str,
+        visiting: &[(String, String)],
+    ) -> Res<Option<Effect>> {
         if self.postconditions.is_empty() {
             return Ok(None);
         }
-        let Some((owner, body)) = self.resolved_body_or_owner(instance, false, method_name) else {
+        let Some((owner, body)) = self.resolved_body_or_owner(instance, singleton, method_name)
+        else {
             return Ok(None);
         };
         if let Some(body) = body.as_ref().filter(|b| b.keyed_memo.is_some()) {
-            return self.keyed_memo_effect(ctx, instance, body);
+            return self.keyed_memo_effect(ctx, instance, singleton, body);
         }
         let Some(body) = body else { return Ok(None) };
         if body.super_args.is_some()
-            || self.exposes_self(ctx, instance, &body, &[Sym::new(method_name)])?
+            || self.exposes_self(ctx, instance, singleton, &body, &[Sym::new(method_name)])?
         {
             return Ok(None);
         }
-        let rewritten = self.callee_writes(instance, &body, &[method_name.to_string()]);
+        let rewritten = self.callee_writes(instance, singleton, &body, &[method_name.to_string()]);
         let mut writes: BTreeSet<String> = self
             .postconditions
             .lookup_instance(&owner, method_name)

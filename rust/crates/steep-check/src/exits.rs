@@ -329,7 +329,7 @@ impl Construction<'_, '_> {
         for (_, body) in self.initialize_chain(instance).unwrap_or_default() {
             let Some(body) = body else { continue };
             written.extend(body.writes.iter().map(|w| w.as_str().to_string()));
-            written.extend(self.callee_writes(instance, &body, &["initialize".to_string()]));
+            written.extend(self.callee_writes(instance, false, &body, &["initialize".to_string()]));
         }
         written
     }
@@ -620,10 +620,11 @@ impl Construction<'_, '_> {
             Some((_, callee)) => self.exposes_self(
                 ctx,
                 instance,
+                false,
                 &callee,
                 &[crate::constructor_bindings::canon::Sym::new(method)],
             ),
-            None => Ok(!self.answers_from_arguments(ctx, owner, method)?),
+            None => Ok(!self.answers_from_arguments(ctx, owner, false, method)?),
         }
     }
 }
