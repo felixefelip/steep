@@ -128,7 +128,8 @@ impl Construction<'_, '_> {
                 known.insert(singleton, own.into_iter().collect());
             }
         }
-        let names = self.reaching_names(ctx, call, node);
+        let ask = self.asks_classes(ctx, known.is_empty());
+        let names = self.reaching_names(ctx, call, node, ask);
         Ok(known
             .into_iter()
             .filter(|(name, _)| names.contains(name))

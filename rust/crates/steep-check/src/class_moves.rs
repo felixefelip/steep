@@ -368,7 +368,8 @@ impl Construction<'_, '_> {
                 known.push(singleton);
             }
         }
-        let reaching = self.reaching_names(ctx, call, node);
+        let ask = self.asks_classes(ctx, known.is_empty());
+        let reaching = self.reaching_names(ctx, call, node, ask);
         Ok(known
             .into_iter()
             .filter(|name| reaching.contains(name))
@@ -383,6 +384,7 @@ impl Construction<'_, '_> {
         ctx: &Context,
         call: &CallRecord,
         node: &Tree,
+        ask: bool,
     ) -> BTreeSet<String> {
         let reach = self.pure_reach(
             true,
@@ -392,6 +394,13 @@ impl Construction<'_, '_> {
             node.node(0),
         );
         let (names, reached) = self.reached_by(ctx, &reach);
+        if ask {
+            let asked = names
+                .iter()
+                .cloned()
+                .chain(reached.iter().map(|name| relative(name).to_string()));
+            self.typing.borrow_mut().ask_classes(asked);
+        }
         let mut known: BTreeSet<String> = ctx.env.class_states.keys().cloned().collect();
         let self_type = ctx.self_type();
         let steep = &self.builder.factory.steep;
@@ -402,6 +411,17 @@ impl Construction<'_, '_> {
             .into_iter()
             .filter(|name| reached.contains(name) || names.contains(relative(name)))
             .collect()
+    }
+
+    /// Whether `ClassStates.of_call` asks the env for any class: not where
+    /// it knows none in a body checked for a call.
+    pub(crate) fn asks_classes(&self, ctx: &Context, known_empty: bool) -> bool {
+        !known_empty
+            || ctx
+                .method
+                .as_ref()
+                .and_then(|method| self.specialization_arguments(method.def_node()))
+                .is_none()
     }
 
     /// `Inherited.hook_call?`.

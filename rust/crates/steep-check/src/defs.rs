@@ -793,6 +793,7 @@ impl Construction<'_, '_> {
         if states.is_empty() {
             return Ok(env);
         }
+        self.typing.borrow_mut().start_loaded();
         let steep = &self.builder.factory.steep;
         let own_name = self_type
             .filter(|&ty| steep.kind(ty) == steep.k.singleton)
