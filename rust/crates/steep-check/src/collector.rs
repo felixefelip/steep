@@ -3,9 +3,13 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
+use steep_types::TypeId;
 
 use crate::annotation::Annotation;
+use crate::construction::CallKind;
+use crate::returned_values::LAMBDA_BODIES;
 
 type Id = *const Tree;
 
@@ -258,5 +262,444 @@ pub(crate) fn locals(node: Option<&Tree>, own: &mut BTreeSet<String>, read: &mut
     }
     for child in kids(node) {
         locals(Some(child), own, read);
+    }
+}
+
+/// `Collector.definitions`: each method `tree` defines, by key, in the
+/// order defined; an `initialize` also keyed as its class's `.new`.
+pub fn definitions(tree: &Tree, annotations: &HashMap<Id, Vec<Annotation>>) -> Vec<(String, Id)> {
+    let mut ordered: Vec<(String, Id)> = Vec::new();
+    walk_defs(tree, &[], annotations, &mut |key, node| match ordered
+        .iter_mut()
+        .find(|(known, _)| *known == key)
+    {
+        Some(slot) => slot.1 = node,
+        None => ordered.push((key, node)),
+    });
+    let constructors: Vec<(String, Id)> = ordered
+        .iter()
+        .filter_map(|(key, node)| {
+            key.strip_suffix("#initialize")
+                .map(|owner| (format!("{owner}.new"), *node))
+        })
+        .collect();
+    for (key, node) in constructors {
+        if !ordered.iter().any(|(known, _)| *known == key) {
+            ordered.push((key, node));
+        }
+    }
+    ordered
+}
+
+/// `Collector.constructor?`.
+pub fn constructor(key: &str, def_node: &Tree) -> bool {
+    def_node.kind == "def"
+        && name_at(def_node, 0).as_deref() == Some("initialize")
+        && key.ends_with(".new")
+}
+
+/// `Collector.call_node?`.
+fn call_node(node: &Tree) -> bool {
+    matches!(
+        node.kind,
+        "send" | "super" | "block" | "numblock" | "itblock"
+    )
+}
+
+/// `Collector.tuples`: the tuples a call site specializes `key` under.
+pub fn tuples(
+    steep: &mut crate::types::Steep,
+    key: &str,
+    arguments: &crate::arguments::Arguments,
+    harvested: bool,
+    unread: bool,
+) -> Vec<crate::arguments::Arguments> {
+    if (key.ends_with(".new") || harvested) && arguments.is_empty() && arguments.block.is_none() {
+        return vec![arguments.clone()];
+    }
+    let tuples = arguments.tuples(steep);
+    if !unread {
+        return tuples;
+    }
+    let mut kept: Vec<crate::arguments::Arguments> = Vec::new();
+    for tuple in tuples {
+        let tuple = tuple.any_block(steep).unwrap_or(tuple);
+        if tuple.literal(steep) && !kept.contains(&tuple) {
+            kept.push(tuple);
+        }
+    }
+    kept
+}
+
+/// One call `Collector.each_call_site` yields.
+pub struct CallSite {
+    pub key: String,
+    pub arguments: Option<crate::arguments::Arguments>,
+    pub node: *const Tree,
+}
+
+/// `BlockReads.body_facts`: `None` where the body reads its block's value,
+/// else each call it hands the block to, as `[callee_key, declared_reads]`.
+pub type BlockFact = Option<Vec<(Option<String>, bool)>>;
+
+impl crate::construction::Construction<'_, '_> {
+    /// `Collector.each_call_site`.
+    pub fn each_call_site(&mut self, every_call: bool) -> Res<Vec<CallSite>> {
+        let nodes: Vec<Id> = if every_call {
+            self.typing.borrow().call_nodes()
+        } else {
+            self.typing
+                .borrow()
+                .each_typing()
+                .map(|(node, _)| node)
+                .collect()
+        };
+        let mut sites = Vec::new();
+        for id in nodes {
+            // SAFETY: a node of the checked tree, or one the typing keeps.
+            let node = unsafe { &*id };
+            if !every_call && !call_node(node) {
+                continue;
+            }
+            let Some(call) = self.typing.borrow().call_of(node).cloned() else {
+                continue;
+            };
+            let runs = self.runs_at(node, &call)?;
+            let arguments = match &runs {
+                Some(_) if call_node(node) => self.recorded_arguments(node, &call)?,
+                _ => None,
+            };
+            if let (Some(runs), Some(arguments)) = (&runs, &arguments) {
+                for (key, _) in runs {
+                    sites.push(CallSite {
+                        key: key.clone(),
+                        arguments: Some(arguments.clone()),
+                        node: id,
+                    });
+                }
+                continue;
+            }
+            if !every_call || !matches!(call.kind, CallKind::Typed | CallKind::Error) {
+                continue;
+            }
+            let mut called: Vec<String> = Vec::new();
+            for name in &call.decl_names {
+                let name = name.trim_start_matches("::").to_string();
+                if !called.contains(&name) {
+                    called.push(name);
+                }
+            }
+            for key in called {
+                sites.push(CallSite {
+                    key,
+                    arguments: None,
+                    node: id,
+                });
+            }
+        }
+        Ok(sites)
+    }
+
+    /// `Overrides#runs` of the call recorded at `node`.
+    pub fn runs_at(
+        &mut self,
+        node: &Tree,
+        call: &crate::construction::CallRecord,
+    ) -> Res<Option<Vec<(String, TypeId)>>> {
+        if !matches!(call.kind, CallKind::Typed | CallKind::Error) {
+            return Ok(None);
+        }
+        let [decl] = call.decl_names.as_slice() else {
+            return Ok(None);
+        };
+        if node.kind == "super" {
+            let key = decl.trim_start_matches("::").to_string();
+            return Ok(Some(vec![(key, call.receiver_type)]));
+        }
+        let facts = self.typing.borrow().facts_of(node).cloned();
+        let (exact_self, self_type) = match &facts {
+            Some(facts) => (facts.exact_self, facts.self_type),
+            None => (None, self.any()),
+        };
+        let send = if LAMBDA_BODIES.contains(&node.kind) {
+            node.node(0)
+        } else {
+            Some(node)
+        };
+        let receiver = send.and_then(|send| send.node(0));
+        self.runs_with(
+            exact_self,
+            self_type,
+            receiver,
+            call.receiver_type,
+            &call.decl_names,
+        )
+    }
+
+    /// `Collector.call_sites`: the tuples each method's call sites supply.
+    pub fn call_sites(
+        &mut self,
+        harvested: &dyn Fn(&str) -> bool,
+        unread: &dyn Fn(&str) -> bool,
+    ) -> Res<Vec<(String, Vec<crate::arguments::Arguments>)>> {
+        let mut result: Vec<(String, Vec<crate::arguments::Arguments>)> = Vec::new();
+        for site in self.each_call_site(false)? {
+            let Some(arguments) = site.arguments else {
+                continue;
+            };
+            let found = tuples(
+                &mut self.builder.factory.steep,
+                &site.key,
+                &arguments,
+                harvested(&site.key),
+                unread(&site.key),
+            );
+            let index = match result.iter().position(|(key, _)| *key == site.key) {
+                Some(index) => index,
+                None => {
+                    result.push((site.key.clone(), Vec::new()));
+                    result.len() - 1
+                }
+            };
+            for tuple in found {
+                if !result[index].1.contains(&tuple) {
+                    result[index].1.push(tuple);
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    /// `Collector.callees`.
+    pub fn callees(&mut self) -> Res<BTreeSet<String>> {
+        Ok(self
+            .each_call_site(true)?
+            .into_iter()
+            .map(|site| site.key)
+            .collect())
+    }
+
+    /// `CalleeSelf.of`: the `self` the body a call reaches runs on.
+    pub fn callee_self(&mut self, node: &Tree) -> Option<TypeId> {
+        let recorded = self
+            .typing
+            .borrow()
+            .call_of(node)
+            .map(|call| call.receiver_type);
+        let mut ty = self.literal_receiver(node).or(recorded)?;
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) == steep.k.self_type {
+            ty = self.typing.borrow().facts_of(node)?.self_type;
+        }
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        if kind == steep.k.singleton || kind == steep.k.name_instance || kind == steep.k.literal {
+            return Some(ty);
+        }
+        if kind != steep.k.intersection {
+            return None;
+        }
+        let components = steep.kids(ty).to_vec();
+        if !components
+            .iter()
+            .all(|&c| steep.kind(c) == steep.k.singleton)
+        {
+            return None;
+        }
+        let name = enclosing_module(self.source.tree, node, &[])?;
+        components
+            .into_iter()
+            .find(|&c| steep.types.text(steep.atom(c)).trim_start_matches("::") == name)
+    }
+
+    /// `BlockReads.body_facts`.
+    pub fn block_facts(&self, def_node: &Tree) -> BlockFact {
+        let (args, body) = if def_node.kind == "defs" {
+            (def_node.node(2), def_node.node(3))
+        } else {
+            (def_node.node(1), def_node.node(2))
+        };
+        let name = args.and_then(|args| {
+            kids(args)
+                .find(|arg| arg.kind == "blockarg")
+                .and_then(|arg| name_at(arg, 0))
+        });
+        let mut handed: Vec<*const Tree> = Vec::new();
+        if block_uses(body, None, name.as_deref(), &mut |call| {
+            handed.push(call as *const Tree)
+        }) {
+            return None;
+        }
+        // SAFETY: nodes of the body, which outlives this call.
+        Some(
+            handed
+                .into_iter()
+                .map(|call| self.handed_to(unsafe { &*call }))
+                .collect(),
+        )
+    }
+
+    /// `BlockReads.handed_to`.
+    fn handed_to(&self, call: &Tree) -> (Option<String>, bool) {
+        let typing = self.typing.borrow();
+        let Some(record) = typing.call_of(call) else {
+            return (None, false);
+        };
+        let steep = &self.builder.factory.steep;
+        let key = match record.decl_names.as_slice() {
+            [decl] => Some(decl.trim_start_matches("::").to_string()),
+            _ => None,
+        };
+        let reads = record
+            .decls
+            .iter()
+            .any(|&method_type| returns_block_value(steep, method_type));
+        (key, reads)
+    }
+}
+
+/// `BlockReads.uses`.
+fn block_uses(
+    node: Option<&Tree>,
+    parent: Option<&Tree>,
+    name: Option<&str>,
+    handed: &mut dyn FnMut(&Tree),
+) -> bool {
+    let Some(node) = node else { return false };
+    if matches!(node.kind, "def" | "defs" | "class" | "module" | "sclass") {
+        return false;
+    }
+    match node.kind {
+        "yield" => return true,
+        "lvar" => {
+            return name_at(node, 0).as_deref() == name
+                && name.is_some()
+                && parent.is_none_or(|p| p.kind != "block_pass")
+        }
+        _ => {}
+    }
+    if hands_on(node, parent, name) {
+        handed(node);
+    }
+    let mut reads = false;
+    for child in kids(node) {
+        if block_uses(Some(child), Some(node), name, handed) {
+            reads = true;
+            break;
+        }
+    }
+    reads
+}
+
+/// `BlockReads.hands_on?`.
+fn hands_on(node: &Tree, parent: Option<&Tree>, name: Option<&str>) -> bool {
+    if !matches!(node.kind, "send" | "csend" | "super" | "zsuper") {
+        return false;
+    }
+    let passes: Vec<&Tree> = kids(node)
+        .filter(|child| child.kind == "block_pass")
+        .collect();
+    if !passes.is_empty() {
+        return passes.iter().any(|pass| match pass.node(0) {
+            None => true,
+            Some(value) => {
+                value.kind == "lvar" && name_at(value, 0).as_deref() == name && name.is_some()
+            }
+        });
+    }
+    matches!(node.kind, "super" | "zsuper")
+        && !parent.is_some_and(|p| {
+            p.kind == "block" && p.node(0).is_some_and(|call| std::ptr::eq(call, node))
+        })
+}
+
+/// `BlockReads.returns_block_value?`.
+fn returns_block_value(steep: &crate::types::Steep, method_type: TypeId) -> bool {
+    let method_type = steep.read_method_type(method_type);
+    let Some(block) = &method_type.block else {
+        return false;
+    };
+    let variables: Vec<steep_types::Symbol> =
+        method_type.type_params.iter().map(|p| p.name).collect();
+    let mut returned = Vec::new();
+    crate::send::free_var_names(steep, block.function.return_type, &mut returned);
+    let mut result = Vec::new();
+    crate::send::free_var_names(steep, method_type.function.return_type, &mut result);
+    returned
+        .iter()
+        .any(|v| variables.contains(v) && result.contains(v))
+}
+
+/// `BlockReads.unread`: the keys of `facts` whose body cannot read the
+/// block's value.
+pub fn unread(facts: &[(String, BlockFact)]) -> BTreeSet<String> {
+    let known = |key: &str| facts.iter().any(|(k, _)| k == key);
+    let mut unread: BTreeSet<String> = facts
+        .iter()
+        .filter(|(_, fact)| match fact {
+            None => false,
+            Some(handed) => !handed
+                .iter()
+                .any(|(callee, declared)| *declared && !callee.as_deref().is_some_and(known)),
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    loop {
+        let reading: Vec<String> = unread
+            .iter()
+            .filter(|key| {
+                let fact = &facts.iter().find(|(k, _)| k == *key).expect("a fact").1;
+                fact.as_ref().is_some_and(|handed| {
+                    handed.iter().any(|(callee, _)| {
+                        callee
+                            .as_deref()
+                            .is_some_and(|c| known(c) && !unread.contains(c))
+                    })
+                })
+            })
+            .cloned()
+            .collect();
+        if reading.is_empty() {
+            return unread;
+        }
+        for key in reading {
+            unread.remove(&key);
+        }
+    }
+}
+
+/// `CalleeSelf.enclosing_module`.
+fn enclosing_module(root: &Tree, target: &Tree, nesting: &[String]) -> Option<String> {
+    if std::ptr::eq(root, target) {
+        return (!nesting.is_empty()).then(|| nesting.join("::"));
+    }
+    if matches!(root.kind, "def" | "defs") {
+        return None;
+    }
+    if matches!(root.kind, "module" | "class") {
+        let name = callee_constant_name(root.node(0)?)?;
+        let inner: Vec<String> = match name.strip_prefix("::") {
+            Some(name) => vec![name.to_string()],
+            None => nesting.iter().cloned().chain([name]).collect(),
+        };
+        let body = if root.kind == "module" {
+            root.node(1)
+        } else {
+            root.node(2)
+        };
+        return enclosing_module(body?, target, &inner);
+    }
+    kids(root).find_map(|child| enclosing_module(child, target, nesting))
+}
+
+fn callee_constant_name(node: &Tree) -> Option<String> {
+    if node.kind != "const" {
+        return None;
+    }
+    let name = name_at(node, 1)?;
+    match node.node(0) {
+        None => Some(name),
+        Some(parent) if parent.kind == "cbase" => Some(format!("::{name}")),
+        Some(parent) => Some(format!("{}::{name}", callee_constant_name(parent)?)),
     }
 }

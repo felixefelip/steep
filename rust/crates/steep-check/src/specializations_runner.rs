@@ -1,0 +1,1477 @@
+//! `Specializations::Runner`: each method's return per argument tuple,
+//! found by checking each body under the tuples its call sites supply,
+//! generation after generation, until nothing changes.
+
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::Write;
+
+use steep_rbs::constant_resolver::ConstantResolver;
+use steep_rbs::definition::Res;
+use steep_syntax::Tree;
+use steep_types::TypeId;
+
+use crate::arguments::{Arguments, ParamDefault};
+use crate::builder::Builder;
+use crate::collector::{self, BlockFact};
+use crate::construction::{Construction, FileSource, Typing};
+use crate::local_assignments::expression_begin;
+use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, RunState, Store, Value};
+use crate::type_text::to_s;
+
+/// `WIDEN_AFTER`.
+const WIDEN_AFTER: usize = 3;
+/// `LITERAL_WIDTH`.
+const LITERAL_WIDTH: usize = 64;
+/// `STATE_WIDTH`.
+const STATE_WIDTH: usize = 8192;
+
+/// What a check reads besides its file, its typing and the specializations
+/// store.
+pub struct CheckEnv<'c, 'a> {
+    pub resolver: &'c RefCell<ConstantResolver>,
+    pub folder: &'c RefCell<dyn crate::literal::Folder + 'a>,
+    pub registry: &'c crate::literal_method_registry::LiteralMethodRegistry,
+    pub bindings: &'c RefCell<crate::constructor_bindings::registry::ConstructorBindingRegistry>,
+    pub descendants: &'c crate::reflection::DescendantIndex,
+    pub postconditions: &'c crate::postconditions::Store,
+    pub contracts: &'c crate::contracts::Store,
+    pub registries: &'c crate::registries::Registries,
+    pub callbacks: &'c crate::callbacks::Store,
+    pub underscore_casts: bool,
+}
+
+/// A source of the target, by its path relative to the project.
+pub struct File<'f> {
+    pub path: String,
+    pub source: &'f FileSource<'f>,
+}
+
+type Tuples = Vec<(String, Vec<Arguments>)>;
+type Found = Vec<(String, Vec<(String, TypeId)>)>;
+/// `Collector.defaults`: by position and by name.
+type Defaults = (Vec<(usize, ParamDefault)>, Vec<(String, ParamDefault)>);
+
+/// What the Runner found, for the writer.
+#[derive(Default)]
+pub struct Output {
+    /// `methods`: each entry the sidecar keeps, written.
+    pub methods: Vec<(String, Vec<(String, crate::postconditions::Raw)>)>,
+    pub declarations: Vec<(String, String)>,
+    pub selves: Vec<(String, Vec<String>)>,
+    pub exits: Vec<(String, Vec<(String, crate::postconditions::Raw)>)>,
+}
+
+/// A check the run keeps, to read its typing again.
+struct Checked {
+    file: usize,
+    typing: RefCell<Typing>,
+    active: Vec<(NodeKey, Arguments)>,
+    /// Each active body's tuple as its call sites supplied it, before the
+    /// definition's defaults.
+    supplied: Vec<Arguments>,
+    kept_defs: Option<HashSet<u32>>,
+}
+
+pub struct Runner<'c, 'a> {
+    env: CheckEnv<'c, 'a>,
+    files: Vec<File<'c>>,
+    store: &'c Store,
+    state: RefCell<RunState>,
+    trace: Option<RefCell<Box<dyn Write + 'c>>>,
+    project_dir: String,
+    /// `definitions`: each method's file and `def`, in the order found.
+    definitions: RefCell<Vec<(String, (usize, *const Tree))>>,
+    /// `@sites.unread`.
+    unread: RefCell<BTreeSet<String>>,
+    demanding: RefCell<HashSet<(String, String)>>,
+    demanded_exits: RefCell<Vec<(String, String)>>,
+    demanded_sites: RefCell<Tuples>,
+}
+
+fn push_unique(list: &mut Vec<Arguments>, arguments: Arguments) -> bool {
+    if list.contains(&arguments) {
+        return false;
+    }
+    list.push(arguments);
+    true
+}
+
+fn entry<'v, V: Default>(list: &'v mut Vec<(String, V)>, key: &str) -> &'v mut V {
+    let index = match list.iter().position(|(known, _)| known == key) {
+        Some(index) => index,
+        None => {
+            list.push((key.to_string(), V::default()));
+            list.len() - 1
+        }
+    };
+    &mut list[index].1
+}
+
+fn get<'v, V>(list: &'v [(String, V)], key: &str) -> Option<&'v V> {
+    list.iter().find(|(known, _)| known == key).map(|(_, v)| v)
+}
+
+fn quote(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+impl<'c, 'a> Runner<'c, 'a> {
+    pub fn new(
+        env: CheckEnv<'c, 'a>,
+        files: Vec<File<'c>>,
+        store: &'c Store,
+        project_dir: &str,
+        trace: Option<Box<dyn Write + 'c>>,
+    ) -> Runner<'c, 'a> {
+        Runner {
+            env,
+            files,
+            store,
+            state: RefCell::new(RunState::default()),
+            trace: trace.map(RefCell::new),
+            project_dir: format!("{}/", project_dir.trim_end_matches('/')),
+            definitions: RefCell::new(Vec::new()),
+            unread: RefCell::new(BTreeSet::new()),
+            demanding: RefCell::new(HashSet::new()),
+            demanded_exits: RefCell::new(Vec::new()),
+            demanded_sites: RefCell::new(Vec::new()),
+        }
+    }
+
+    fn traced(&self, line: &str) {
+        if let Some(trace) = &self.trace {
+            writeln!(trace.borrow_mut(), "{line}").expect("the trace");
+        }
+    }
+
+    fn relative(&self, text: &str) -> String {
+        text.replace(&self.project_dir, "")
+    }
+
+    fn definition(&self, key: &str) -> Option<(usize, *const Tree)> {
+        get(&self.definitions.borrow(), key).copied()
+    }
+
+    /// `Source::OnlyDefs`: the `def`s kept for bodies at `offsets`, and the
+    /// ones enclosing them.
+    fn kept_defs(&self, file: usize, offsets: &[u32]) -> Option<HashSet<u32>> {
+        if offsets.is_empty() {
+            return None;
+        }
+        let mut kept = HashSet::new();
+        enclosing_defs(
+            self.files[file].source.tree,
+            offsets,
+            &mut Vec::new(),
+            &mut kept,
+        );
+        Some(kept)
+    }
+
+    /// `Runner#type_check` of the file at `file`, under `active`, handing
+    /// the construction to `read` once the file is checked.
+    fn check<R>(
+        &self,
+        builder: &mut Builder<'a>,
+        file: usize,
+        active: Vec<(NodeKey, Arguments, Arguments)>,
+        read: impl FnOnce(&mut Construction, &Checked) -> Res<R>,
+    ) -> Res<(Checked, Option<R>)> {
+        let supplied = active
+            .iter()
+            .map(|(_, _, supplied)| supplied.clone())
+            .collect();
+        let active: Vec<(NodeKey, Arguments)> = active
+            .into_iter()
+            .map(|(key, with, _)| (key, with))
+            .collect();
+        let path = &self.files[file].source.path;
+        let offsets: Vec<u32> = active
+            .iter()
+            .filter(|(key, _)| key.path == *path)
+            .map(|(key, _)| key.offset)
+            .collect();
+        let checked = Checked {
+            file,
+            typing: RefCell::new(Typing::default()),
+            kept_defs: self.kept_defs(file, &offsets),
+            active,
+            supplied,
+        };
+        let outcome = self.with_construction(builder, &checked, |construction| {
+            let tree = construction.source.tree;
+            let (context, _) = construction.file_context(tree, &self.files[file].path)?;
+            construction.synthesize(&context, tree, None, false)?;
+            Ok(())
+        });
+        let read = match outcome {
+            Ok(()) => Some(self.with_construction(builder, &checked, |c| read(c, &checked))?),
+            Err(error) if error.starts_with(crate::construction::UNSUPPORTED) => return Err(error),
+            Err(error) => {
+                self.traced(&format!("! {}", quote(&error)));
+                None
+            }
+        };
+        Ok((checked, read))
+    }
+
+    fn with_construction<R>(
+        &self,
+        builder: &mut Builder<'a>,
+        checked: &Checked,
+        f: impl FnOnce(&mut Construction) -> Res<R>,
+    ) -> Res<R> {
+        let reader = Reader::with_live(
+            self.store,
+            Live {
+                state: &self.state,
+                active: checked.active.clone(),
+                kept_defs: checked.kept_defs.clone(),
+                demand: Some(self),
+            },
+        );
+        builder.push_bounds(0, Vec::new());
+        let mut construction = Construction {
+            builder: &mut *builder,
+            resolver: self.env.resolver,
+            folder: self.env.folder,
+            registry: self.env.registry,
+            bindings: self.env.bindings,
+            descendants: self.env.descendants,
+            postconditions: self.env.postconditions,
+            specializations: &reader,
+            contracts: self.env.contracts,
+            registries: self.env.registries,
+            callbacks: self.env.callbacks,
+            source: self.files[checked.file].source,
+            typing: &checked.typing,
+            underscore_casts: self.env.underscore_casts,
+        };
+        let result = f(&mut construction);
+        builder.pop_bounds(0);
+        result
+    }
+
+    /// What one check of a file came to, as the trace writes it and the
+    /// Runner reads it: each substituted body's return and exit, and the
+    /// tuples its call sites supply.
+    fn outcome(&self, c: &mut Construction, checked: &Checked) -> Res<Outcome> {
+        let file = &self.files[checked.file];
+        let whole = checked.kept_defs.is_none();
+        self.traced(&format!(
+            "C {} {}",
+            quote(&file.path),
+            if whole { "whole" } else { "pruned" }
+        ));
+        let definitions = collector::definitions(file.source.tree, &file.source.annotations);
+        let mut outcome = Outcome::default();
+        for ((node_key, checked_arguments), arguments) in
+            checked.active.iter().zip(&checked.supplied)
+        {
+            if node_key.path != file.source.path {
+                continue;
+            }
+            let key = node_key.harvested.clone().or_else(|| {
+                definitions
+                    .iter()
+                    .find(|(_, node)| expression_begin(unsafe { &**node }) == Some(node_key.offset))
+                    .map(|(key, _)| key.clone())
+            });
+            let Some(key) = key else { continue };
+            let steep = &c.builder.factory.steep;
+            let offset = file.source.char_offset(node_key.offset);
+            self.traced(&format!(
+                "A {} {} {}",
+                offset,
+                quote(&self.relative(&key)),
+                quote(&self.relative(&checked_arguments.key(steep)))
+            ));
+            let Some(&(_, def_node)) = definitions
+                .iter()
+                .find(|(_, node)| expression_begin(unsafe { &**node }) == Some(node_key.offset))
+            else {
+                continue;
+            };
+            // SAFETY: a node of the checked tree.
+            let def_node = unsafe { &*def_node };
+            let returned = self.returned_type(c, def_node, &node_key.key)?;
+            let steep = &c.builder.factory.steep;
+            self.traced(&format!(
+                "R {} {}",
+                offset,
+                returned.map_or("-".to_string(), |ty| quote(&to_s(steep, ty)))
+            ));
+            let exit = c.typing.borrow().exit_ivars_of(def_node).cloned();
+            if let Some(exit) = &exit {
+                let written = raw_json(&sidecar_exit(steep, exit));
+                self.traced(&format!("E {offset} {written}"));
+            }
+            outcome.returns.push((node_key.key.clone(), returned));
+            if exit_kept(steep, arguments, exit.as_ref()) {
+                outcome.exits.push((node_key.key.clone(), exit));
+            }
+        }
+        let unread = self.unread.borrow().clone();
+        let sites = c.call_sites(&|_| false, &|key| unread.contains(key))?;
+        let steep = &c.builder.factory.steep;
+        for (key, tuples) in &sites {
+            for arguments in tuples {
+                self.traced(&format!(
+                    "S {} {}",
+                    quote(&self.relative(key)),
+                    quote(&self.relative(&arguments.key(steep)))
+                ));
+            }
+        }
+        self.traced(".");
+        outcome.sites = sites;
+        Ok(outcome)
+    }
+
+    /// `returned_type`: what an `initialize` builds, or what a body returns.
+    fn returned_type(
+        &self,
+        c: &mut Construction,
+        def_node: &Tree,
+        key: &str,
+    ) -> Res<Option<TypeId>> {
+        if collector::constructor(key, def_node) {
+            let typing = c.typing.borrow();
+            let Some(exit) = typing.exit_ivars_of(def_node) else {
+                return Ok(None);
+            };
+            if exit.ivars.is_empty() {
+                return Ok(None);
+            }
+            let mut ivars = Vec::new();
+            for (name, value) in &exit.ivars {
+                match value {
+                    Value::Type(ty) => ivars.push((name.clone(), *ty)),
+                    Value::Unrepresentable => {
+                        return Err(format!(
+                            "{} an unrepresentable constructed state",
+                            crate::construction::UNSUPPORTED
+                        ))
+                    }
+                }
+            }
+            drop(typing);
+            let back = c.instance(&format!("::{}", key.trim_end_matches(".new")));
+            return Ok(Some(crate::types::object_state(
+                &mut c.builder.factory.steep,
+                back,
+                None,
+                ivars,
+            )));
+        }
+        Ok(body_type(c, def_node))
+    }
+
+    /// `Runner#run` for one target: the entries found, the declarations and
+    /// the `self`s they run on, and the exits.
+    pub fn run(&self, builder: &mut Builder<'a>) -> Res<Output> {
+        let (baselines, mut tuples, callees, typings) = self.collect(builder)?;
+        let mut output = Output::default();
+        if tuples.is_empty() {
+            return Ok(output);
+        }
+        let mut found: Found = Vec::new();
+        let mut widened: HashSet<(String, String)> = HashSet::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut generation = 0usize;
+        let mut growth: Vec<(String, BTreeSet<usize>)> = Vec::new();
+        let mut refinements: HashMap<(String, String), usize> = HashMap::new();
+        loop {
+            self.state.borrow_mut().demanded.clear();
+            let exits_before = self.exits_snapshot(builder);
+            {
+                let demanded: Vec<(String, String)> = self.demanded_exits.borrow().clone();
+                let mut state = self.state.borrow_mut();
+                for (key, argument_key) in demanded {
+                    state.store_exit(&key, &argument_key, None);
+                }
+            }
+            let (discovered, revealed) = self.specialize(builder, &found, &baselines, &tuples)?;
+            let discovered = self.settle(
+                builder,
+                &found,
+                discovered,
+                &baselines,
+                &mut widened,
+                &mut refinements,
+            );
+            let grown = self.grow(builder, &tuples, &revealed, generation, &mut growth);
+            for (key, entries) in &discovered {
+                for (argument_key, ty) in entries {
+                    let steep = &builder.factory.steep;
+                    self.traced(&format!(
+                        "F {} {} {}",
+                        quote(&self.relative(key)),
+                        quote(&self.relative(argument_key)),
+                        quote(&to_s(steep, *ty))
+                    ));
+                }
+            }
+            self.traced("G");
+            let exits_after = self.exits_snapshot(builder);
+            if discovered == found && same_tuples(&grown, &tuples) && exits_before == exits_after {
+                found = discovered;
+                break;
+            }
+            let state_key = format!(
+                "{}|{}|{}",
+                found_key(builder, &discovered),
+                tuples_key(builder, &grown),
+                exits_after
+            );
+            if !seen.insert(state_key) {
+                found = discovered;
+                break;
+            }
+            let mut changed: BTreeSet<String> = changed_keys(&found, &discovered);
+            changed.extend(changed_exit_keys(&exits_before, &exits_after));
+            let paths = affected_paths(&callees, &changed);
+            found = discovered;
+            self.state.borrow_mut().demanded.clear();
+            let sites = self.call_sites(builder, &found, &paths)?;
+            tuples = self.grow(builder, &grown, &sites, generation, &mut growth);
+            generation += 1;
+        }
+        let steep = &builder.factory.steep;
+        for (key, entries) in &found {
+            let writable: Vec<(String, crate::postconditions::Raw)> = entries
+                .iter()
+                .filter(|(argument_key, _)| crate::arguments::persistable_key(argument_key))
+                .map(|(argument_key, ty)| (argument_key.clone(), sidecar_value(steep, *ty)))
+                .collect();
+            if !writable.is_empty() {
+                output.methods.push((key.clone(), writable));
+            }
+        }
+        let _ = typings;
+        let state = self.state.borrow();
+        for (key, entries) in &state.exits {
+            let written: Vec<(String, crate::postconditions::Raw)> = entries
+                .iter()
+                .map(|(argument_key, exit)| (argument_key.clone(), sidecar_exit(steep, exit)))
+                .collect();
+            if !written.is_empty() {
+                output.exits.push((key.clone(), written));
+            }
+        }
+        Ok(output)
+    }
+
+    fn exits_snapshot(&self, builder: &Builder) -> String {
+        let steep = &builder.factory.steep;
+        let state = self.state.borrow();
+        let mut keys: Vec<&String> = state.exits.keys().collect();
+        keys.sort();
+        let mut out = String::new();
+        for key in keys {
+            let mut entries: Vec<&(String, Exit)> = state.exits[key].iter().collect();
+            entries.sort_by(|a, b| a.0.cmp(&b.0));
+            for (argument_key, exit) in entries {
+                out.push_str(&format!(
+                    "{key}\u{1}{argument_key}\u{1}{}\u{2}",
+                    raw_json(&sidecar_exit(steep, exit))
+                ));
+            }
+        }
+        out
+    }
+
+    /// `collect`: every file checked under its declarations, each body's
+    /// baseline, the tuples the call sites supply, and what each file calls.
+    #[allow(clippy::type_complexity)]
+    fn collect(
+        &self,
+        builder: &mut Builder<'a>,
+    ) -> Res<(
+        Vec<(String, String)>,
+        Tuples,
+        Vec<(usize, BTreeSet<String>)>,
+        Vec<Checked>,
+    )> {
+        let mut baselines: Vec<(String, String)> = Vec::new();
+        let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
+        let mut facts: Vec<(String, BlockFact)> = Vec::new();
+        let mut checks = Vec::new();
+        for file in 0..self.files.len() {
+            let (checked, _) = self.check(builder, file, Vec::new(), |c, checked| {
+                self.outcome(c, checked)
+            })?;
+            checks.push(checked);
+        }
+        for (file, checked) in checks.iter().enumerate() {
+            let source = self.files[file].source;
+            let definitions = collector::definitions(source.tree, &source.annotations);
+            self.with_construction(builder, checked, |c| {
+                for (key, node) in &definitions {
+                    // SAFETY: a node of the checked tree.
+                    let node = unsafe { &**node };
+                    match facts.iter_mut().find(|(known, _)| known == key) {
+                        Some(slot) => slot.1 = c.block_facts(node),
+                        None => facts.push((key.clone(), c.block_facts(node))),
+                    }
+                }
+                for (key, node) in &definitions {
+                    *entry(&mut self.definitions.borrow_mut(), key) = (file, *node);
+                    // SAFETY: a node of the checked tree.
+                    if let Some(ty) = body_type(c, unsafe { &**node }) {
+                        let steep = &mut c.builder.factory.steep;
+                        let written = rbs_writable(steep, ty);
+                        *entry(&mut baselines, key) = to_s(steep, written);
+                    }
+                }
+                callees.push((file, c.callees()?));
+                Ok(())
+            })?;
+        }
+        *self.unread.borrow_mut() = collector::unread(&facts);
+        let mut tuples: Tuples = Vec::new();
+        let unread = self.unread.borrow().clone();
+        for checked in &checks {
+            self.with_construction(builder, checked, |c| {
+                for site in c.each_call_site(false)? {
+                    let Some(arguments) = site.arguments else {
+                        continue;
+                    };
+                    let found = collector::tuples(
+                        &mut c.builder.factory.steep,
+                        &site.key,
+                        &arguments,
+                        false,
+                        unread.contains(&site.key),
+                    );
+                    let list = entry(&mut tuples, &site.key);
+                    for tuple in found {
+                        push_unique(list, tuple);
+                    }
+                }
+                Ok(())
+            })?;
+        }
+        let definitions = self.definitions.borrow();
+        tuples.retain(|(key, _)| get(&definitions, key).is_some());
+        Ok((baselines, tuples, callees, checks))
+    }
+
+    /// `rounds`: one round per tuple position.
+    fn rounds(tuples: &Tuples) -> Vec<Vec<(String, Arguments)>> {
+        let depth = tuples.iter().map(|(_, list)| list.len()).max().unwrap_or(0);
+        (0..depth)
+            .map(|index| {
+                tuples
+                    .iter()
+                    .filter_map(|(key, list)| list.get(index).map(|a| (key.clone(), a.clone())))
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// `with_defaults`: a call omitting an optional runs the body with the
+    /// definition's default; a `.new` runs on an object that holds nothing.
+    fn with_defaults(
+        &self,
+        builder: &mut Builder<'a>,
+        key: &str,
+        arguments: &Arguments,
+        def_node: &Tree,
+    ) -> Arguments {
+        let (positionals, keywords) = defaults(builder, def_node);
+        let mut arguments = arguments.clone();
+        if collector::constructor(key, def_node) {
+            arguments = arguments.with_self_ivars(fresh_ivars(builder, key));
+        }
+        arguments.positional_defaults = positionals;
+        arguments.keyword_defaults = keywords;
+        arguments
+    }
+
+    fn node_key(&self, file: usize, def_node: &Tree, key: &str) -> NodeKey {
+        NodeKey {
+            path: self.files[file].source.path.clone(),
+            offset: expression_begin(def_node).unwrap_or(0),
+            harvested: None,
+            key: key.to_string(),
+        }
+    }
+
+    /// `specialize`: the returns every known tuple produces, and the tuples
+    /// the bodies supply once their parameters hold the tuple.
+    fn specialize(
+        &self,
+        builder: &mut Builder<'a>,
+        found: &Found,
+        baselines: &[(String, String)],
+        tuples: &Tuples,
+    ) -> Res<(Found, Tuples)> {
+        self.set_typed(found);
+        let mut discovered: Found = Vec::new();
+        let mut revealed: Tuples = Vec::new();
+        for active in Self::rounds(tuples) {
+            let mut by_file: Vec<(usize, Vec<(String, Arguments)>)> = Vec::new();
+            for (key, arguments) in active {
+                let (file, _) = self.definition(&key).ok_or("a definition")?;
+                entry_usize(&mut by_file, file).push((key, arguments));
+            }
+            let mut outcomes: Vec<(usize, Outcome)> = Vec::new();
+            for (file, entries) in &by_file {
+                let mut checked_active = Vec::new();
+                for (key, arguments) in entries {
+                    let (_, def_node) = self.definition(key).ok_or("a definition")?;
+                    // SAFETY: a node of a source the run keeps.
+                    let def_node = unsafe { &*def_node };
+                    let node_key = self.node_key(*file, def_node, key);
+                    let with = self.with_defaults(builder, key, arguments, def_node);
+                    checked_active.retain(|(known, _, _): &(NodeKey, Arguments, Arguments)| {
+                        known.path != node_key.path || known.offset != node_key.offset
+                    });
+                    checked_active.push((node_key, with, arguments.clone()));
+                }
+                let (_, outcome) = self.check(builder, *file, checked_active, |c, checked| {
+                    self.outcome(c, checked)
+                })?;
+                outcomes.push((*file, outcome.unwrap_or_default()));
+            }
+            for (file, entries) in &by_file {
+                let outcome = &outcomes
+                    .iter()
+                    .find(|(f, _)| f == file)
+                    .expect("an outcome")
+                    .1;
+                for (key, arguments) in entries {
+                    let steep = &mut builder.factory.steep;
+                    let argument_key = arguments.key(steep);
+                    if let Some((_, exit)) = outcome.exits.iter().find(|(k, _)| k == key) {
+                        self.state
+                            .borrow_mut()
+                            .store_exit(key, &argument_key, exit.clone());
+                    }
+                    let Some(Some(ty)) = get(&outcome.returns, key).copied() else {
+                        continue;
+                    };
+                    let ty = unsolved_as_untyped(steep, ty);
+                    if get(baselines, key).is_some_and(|b| *b == to_s(steep, ty))
+                        && !(arguments.stateful() && steep.mentions_self(ty))
+                    {
+                        continue;
+                    }
+                    entry(&mut discovered, key).push((argument_key, ty));
+                }
+            }
+            for (_, outcome) in &outcomes {
+                for (key, list) in &outcome.sites {
+                    if self.definition(key).is_some() {
+                        let target = entry(&mut revealed, key);
+                        for arguments in list {
+                            push_unique(target, arguments.clone());
+                        }
+                    }
+                }
+            }
+            for (key, list) in std::mem::take(&mut *self.demanded_sites.borrow_mut()) {
+                if self.definition(&key).is_some() {
+                    let target = entry(&mut revealed, &key);
+                    for arguments in list {
+                        push_unique(target, arguments);
+                    }
+                }
+            }
+        }
+        Ok((discovered, revealed))
+    }
+
+    fn set_typed(&self, found: &Found) {
+        self.state.borrow_mut().typed = found.iter().cloned().collect();
+    }
+
+    /// `settle`: each entry that disagrees with the generation before
+    /// widened, and each one widening took back to the declaration dropped.
+    fn settle(
+        &self,
+        builder: &mut Builder<'a>,
+        found: &Found,
+        discovered: Found,
+        baselines: &[(String, String)],
+        widened: &mut HashSet<(String, String)>,
+        refinements: &mut HashMap<(String, String), usize>,
+    ) -> Found {
+        let mut result: Found = Vec::new();
+        for (key, entries) in discovered {
+            let mut settled = Vec::new();
+            for (tuple, mut ty) in entries {
+                let previous = get(found, &key).and_then(|list| get(list, &tuple)).copied();
+                let id = (key.clone(), tuple.clone());
+                let disagrees = previous.is_some_and(|previous| {
+                    previous != ty && !refinement(builder, refinements, &id, ty, previous)
+                });
+                if widened.contains(&id) || disagrees {
+                    let wide = widen_literals(builder, ty);
+                    if wide != ty {
+                        widened.insert(id);
+                    }
+                    ty = wide;
+                }
+                let steep = &builder.factory.steep;
+                if get(baselines, &key).is_some_and(|b| *b == to_s(steep, ty))
+                    && !steep.mentions_self(ty)
+                {
+                    continue;
+                }
+                settled.push((tuple, ty));
+            }
+            if !settled.is_empty() {
+                result.push((key, settled));
+            }
+        }
+        result
+    }
+
+    /// `grow`: the tuples already known, and the ones the returns just
+    /// revealed, each kept only while it is not widened.
+    fn grow(
+        &self,
+        builder: &mut Builder<'a>,
+        tuples: &Tuples,
+        collected: &Tuples,
+        generation: usize,
+        growth: &mut Vec<(String, BTreeSet<usize>)>,
+    ) -> Tuples {
+        let mut grown = tuples.clone();
+        for (key, list) in collected {
+            for arguments in list {
+                if get(tuples, key).is_some_and(|known| known.contains(arguments)) {
+                    continue;
+                }
+                if widened(builder, growth, key, arguments, generation) {
+                    continue;
+                }
+                push_unique(entry(&mut grown, key), arguments.clone());
+                entry(growth, key).insert(generation);
+            }
+        }
+        grown
+    }
+
+    /// `call_sites`: the tuples the call sites in `paths` supply, read under
+    /// what the run found.
+    fn call_sites(&self, builder: &mut Builder<'a>, found: &Found, paths: &[usize]) -> Res<Tuples> {
+        self.set_typed(found);
+        let mut tuples: Tuples = Vec::new();
+        let unread = self.unread.borrow().clone();
+        for &file in paths {
+            let (_, sites) = self.check(builder, file, Vec::new(), |c, checked| {
+                let outcome = self.outcome(c, checked)?;
+                let _ = outcome;
+                let mut sites = Vec::new();
+                for site in c.each_call_site(false)? {
+                    let Some(arguments) = site.arguments else {
+                        continue;
+                    };
+                    if self.definition(&site.key).is_none() {
+                        continue;
+                    }
+                    let found = collector::tuples(
+                        &mut c.builder.factory.steep,
+                        &site.key,
+                        &arguments,
+                        false,
+                        unread.contains(&site.key),
+                    );
+                    sites.push((site.key, found));
+                }
+                Ok(sites)
+            })?;
+            for (key, found) in sites.unwrap_or_default() {
+                let list = entry(&mut tuples, &key);
+                for tuple in found {
+                    push_unique(list, tuple);
+                }
+            }
+        }
+        Ok(tuples)
+    }
+}
+
+impl<'a> Demand for Runner<'_, 'a> {
+    /// `demand_exit`.
+    fn demand(
+        &self,
+        builder: &mut Builder<'_>,
+        key: &str,
+        arguments: &Arguments,
+        in_checked_body: bool,
+    ) -> Res<Option<Exit>> {
+        if !self.demanding.borrow().is_empty() && !in_checked_body {
+            return Ok(None);
+        }
+        let steep = &mut builder.factory.steep;
+        if !(arguments.stateful() || arguments.hands_records(steep)) {
+            return Ok(None);
+        }
+        let Some((file, def_node)) = self.definition(key) else {
+            return Ok(None);
+        };
+        if widened_now(steep, arguments) {
+            return Ok(None);
+        }
+        let argument_key = arguments.key(steep);
+        let memo = (key.to_string(), argument_key.clone());
+        if let Some((exit, _)) = self.state.borrow().demanded.get(&memo) {
+            return Ok(exit.clone());
+        }
+        if !self.demanding.borrow_mut().insert(memo.clone()) {
+            return Ok(None);
+        }
+        // SAFETY: a node of a source the run keeps.
+        let def_node_ref = unsafe { &*def_node };
+        let node_key = self.node_key(file, def_node_ref, key);
+        // SAFETY: the builder outlives this call; the check it makes is
+        // nested in the one asking.
+        let builder: &mut Builder<'a> = unsafe { std::mem::transmute(builder) };
+        let with = self.with_defaults(builder, key, arguments, def_node_ref);
+        let result = self.check(
+            builder,
+            file,
+            vec![(node_key, with, arguments.clone())],
+            |c, checked| {
+                let outcome = self.outcome(c, checked)?;
+                let exit = c.typing.borrow().exit_ivars_of(def_node_ref).cloned();
+                let returned = self.returned_type(c, def_node_ref, key)?;
+                Ok((exit, returned, outcome.sites))
+            },
+        );
+        self.demanding.borrow_mut().remove(&memo);
+        let (_, read) = result?;
+        let (exit, returned) = match read {
+            Some((exit, returned, sites)) => {
+                let steep = &builder.factory.steep;
+                if exit_kept(steep, arguments, exit.as_ref()) {
+                    self.state
+                        .borrow_mut()
+                        .store_exit(key, &argument_key, exit.clone());
+                }
+                {
+                    let mut demanded = self.demanded_exits.borrow_mut();
+                    if !demanded.contains(&memo) {
+                        demanded.push(memo.clone());
+                    }
+                }
+                let mut demanded_sites = self.demanded_sites.borrow_mut();
+                for (key, list) in sites {
+                    let target = entry(&mut demanded_sites, &key);
+                    for arguments in list {
+                        push_unique(target, arguments);
+                    }
+                }
+                (exit, returned)
+            }
+            None => (None, None),
+        };
+        let stored = self.state.borrow().exit(key, &argument_key).cloned();
+        let _ = exit;
+        self.state
+            .borrow_mut()
+            .demanded
+            .insert(memo, (stored.clone(), returned));
+        Ok(stored)
+    }
+}
+
+/// What one check of a file came to.
+#[derive(Default)]
+struct Outcome {
+    returns: Vec<(String, Option<TypeId>)>,
+    exits: Vec<(String, Option<Exit>)>,
+    sites: Tuples,
+}
+
+fn entry_usize<V: Default>(list: &mut Vec<(usize, V)>, key: usize) -> &mut V {
+    let index = match list.iter().position(|(known, _)| *known == key) {
+        Some(index) => index,
+        None => {
+            list.push((key, V::default()));
+            list.len() - 1
+        }
+    };
+    &mut list[index].1
+}
+
+/// The `def`s at `offsets` and every `def` enclosing one.
+fn enclosing_defs(node: &Tree, offsets: &[u32], enclosing: &mut Vec<u32>, kept: &mut HashSet<u32>) {
+    let is_def = matches!(node.kind, "def" | "defs");
+    if is_def {
+        let offset = expression_begin(node).unwrap_or(u32::MAX);
+        enclosing.push(offset);
+        if offsets.contains(&offset) {
+            kept.extend(enclosing.iter().copied());
+        }
+    }
+    for child in crate::local_assignments::nodes(node) {
+        enclosing_defs(child, offsets, enclosing, kept);
+    }
+    if is_def {
+        enclosing.pop();
+    }
+}
+
+/// `Returns.body_type`: what a body evaluates to across its ends.
+fn body_type(c: &mut Construction, def_node: &Tree) -> Option<TypeId> {
+    let body = crate::exits::pair_body(def_node)?;
+    let body_ty = c.typing.borrow().type_of(body)?;
+    let mut returns = Vec::new();
+    crate::returned_values::each_return(body, &mut |node| returns.push(node));
+    let mut values = Vec::new();
+    for node in returns {
+        let mut tails = Vec::new();
+        crate::returned_values::each_tail(node, false, &mut |tail| tails.push(tail));
+        for tail in tails {
+            if c.flow_dead(tail) {
+                continue;
+            }
+            if tail.kind == "return" && tail.children.len() > 1 {
+                return None;
+            }
+            if tail.kind == "return" {
+                values.push(c.nil());
+                continue;
+            }
+            values.push(c.typing.borrow().type_of(tail)?);
+        }
+    }
+    let steep = &mut c.builder.factory.steep;
+    let types: Vec<TypeId> = std::iter::once(body_ty)
+        .chain(values)
+        .filter(|&ty| steep.kind(ty) != steep.k.bot)
+        .collect();
+    if types.is_empty() || types.iter().any(|&ty| steep.kind(ty) == steep.k.any) {
+        return None;
+    }
+    let kept: Vec<TypeId> = types
+        .iter()
+        .copied()
+        .filter(|&ty| {
+            !(steep.kind(ty) == steep.k.object_state && types.contains(&steep.kids(ty)[0]))
+        })
+        .collect();
+    Some(steep.union(&kept))
+}
+
+/// `Collector.defaults`.
+fn defaults(builder: &mut Builder, def_node: &Tree) -> Defaults {
+    let mut positionals = Vec::new();
+    let mut keywords = Vec::new();
+    let Some(params) = crate::arguments::def_params(def_node) else {
+        return (positionals, keywords);
+    };
+    let mut index = 0usize;
+    let mut past_rest = false;
+    let mut earlier: Vec<(String, ParamDefault)> = Vec::new();
+    for arg in params {
+        let name = crate::construction::sym(arg.children.first()).unwrap_or_default();
+        let read = match arg.kind {
+            "arg" | "procarg0" | "optarg" => {
+                let read = ParamDefault::Read {
+                    index: Some(index),
+                    keyword: None,
+                };
+                index += 1;
+                Some(read)
+            }
+            "kwarg" | "kwoptarg" => Some(ParamDefault::Read {
+                index: None,
+                keyword: Some(name.clone()),
+            }),
+            "restarg" => {
+                past_rest = true;
+                None
+            }
+            _ => None,
+        };
+        let Some(read) = read else { continue };
+        if matches!(arg.kind, "optarg" | "kwoptarg") {
+            if let Some(default) = default_type(builder, arg.node(1), &earlier) {
+                match &read {
+                    ParamDefault::Read {
+                        keyword: Some(keyword),
+                        ..
+                    } => keywords.push((keyword.clone(), default)),
+                    ParamDefault::Read {
+                        index: Some(index), ..
+                    } => positionals.push((*index, default)),
+                    _ => {}
+                }
+            }
+        }
+        let keyword = matches!(
+            &read,
+            ParamDefault::Read {
+                keyword: Some(_),
+                ..
+            }
+        );
+        if !(past_rest && !keyword) {
+            match earlier.iter_mut().find(|(known, _)| *known == name) {
+                Some(slot) => slot.1 = read,
+                None => earlier.push((name, read)),
+            }
+        }
+    }
+    (positionals, keywords)
+}
+
+/// `Collector.default_type`.
+fn default_type(
+    builder: &mut Builder,
+    node: Option<&Tree>,
+    earlier: &[(String, ParamDefault)],
+) -> Option<ParamDefault> {
+    let node = node?;
+    let steep = &mut builder.factory.steep;
+    let ty = match node.kind {
+        "true" => steep.intern(steep.k.literal, "t", &[]),
+        "false" => steep.intern(steep.k.literal, "f", &[]),
+        "nil" => steep.base(steep.k.nil),
+        "sym" | "str" | "int" => {
+            let atom = crate::construction::literal_atom(node)?;
+            steep.intern(steep.k.literal, &atom, &[])
+        }
+        "lvar" => {
+            let name = crate::construction::sym(node.children.first())?;
+            return earlier
+                .iter()
+                .find(|(n, _)| *n == name)
+                .map(|(_, read)| read.clone());
+        }
+        "array" => {
+            let mut elements = Vec::new();
+            for child in crate::local_assignments::nodes(node) {
+                match default_type(builder, Some(child), &[])? {
+                    ParamDefault::Type(ty) => elements.push(ty),
+                    ParamDefault::Read { .. } => return None,
+                }
+            }
+            let steep = &mut builder.factory.steep;
+            steep.intern(steep.k.tuple, "", &elements)
+        }
+        _ => return None,
+    };
+    Some(ParamDefault::Type(ty))
+}
+
+/// `fresh_ivars`: every ivar of the class a `.new` builds, as `nil`.
+fn fresh_ivars(builder: &mut Builder, key: &str) -> Vec<(String, TypeId)> {
+    let owner = format!("::{}", key.trim_end_matches(".new"));
+    let Ok(definition) = builder
+        .factory
+        .builder
+        .build_instance(&owner.as_str().into())
+    else {
+        return Vec::new();
+    };
+    let nil = builder.factory.steep.base(builder.factory.steep.k.nil);
+    definition
+        .variable_types()
+        .into_iter()
+        .filter(|(kind, _, _)| *kind == "IV")
+        .map(|(_, name, _)| (name.to_string(), nil))
+        .collect()
+}
+
+fn unsolved_as_untyped(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
+    let mut variables = Vec::new();
+    crate::send::free_var_names(steep, ty, &mut variables);
+    let mut subst = steep_types::Subst::default();
+    let any = steep.base(steep.k.any);
+    for variable in variables {
+        let name = steep.types.text(variable);
+        let fresh = name
+            .strip_suffix(')')
+            .and_then(|rest| rest.rsplit_once('('))
+            .is_some_and(|(_, digits)| {
+                !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+            });
+        if fresh {
+            subst.add(variable, any);
+        }
+    }
+    steep.subst(ty, &subst)
+}
+
+/// `KeptSelf.exit_kept?`.
+fn exit_kept(steep: &crate::types::Steep, arguments: &Arguments, exit: Option<&Exit>) -> bool {
+    arguments.stateful()
+        || arguments.hands_records(steep)
+        || exit.is_some_and(|exit| exit.keeps_self || exit.name_error.is_some())
+}
+
+/// `widened?(key, arguments, 0)` as `demand_exit` asks it, which no
+/// generation has grown yet.
+fn widened_now(steep: &crate::types::Steep, arguments: &Arguments) -> bool {
+    if arguments.stateful() {
+        return arguments.key(steep).len() > STATE_WIDTH;
+    }
+    if arguments.self_type.is_some() && !arguments.fixes_a_value(steep) {
+        return false;
+    }
+    arguments
+        .argument_types(steep)
+        .iter()
+        .any(|&ty| to_s(steep, ty).len() > LITERAL_WIDTH)
+}
+
+/// `widened?`.
+fn widened(
+    builder: &Builder,
+    growth: &[(String, BTreeSet<usize>)],
+    key: &str,
+    arguments: &Arguments,
+    generation: usize,
+) -> bool {
+    let steep = &builder.factory.steep;
+    if arguments.stateful() {
+        return arguments.key(steep).len() > STATE_WIDTH;
+    }
+    if arguments.self_type.is_some() && !arguments.fixes_a_value(steep) {
+        return false;
+    }
+    let kept_growing = get(growth, key)
+        .map(|generations| generations.iter().filter(|&&g| g != generation).count())
+        .unwrap_or(0)
+        >= WIDEN_AFTER;
+    kept_growing
+        || arguments
+            .argument_types(steep)
+            .iter()
+            .any(|&ty| to_s(steep, ty).len() > LITERAL_WIDTH)
+}
+
+fn refinement(
+    builder: &mut Builder,
+    refinements: &mut HashMap<(String, String), usize>,
+    id: &(String, String),
+    ty: TypeId,
+    previous: TypeId,
+) -> bool {
+    if !refines(builder, ty, previous) {
+        return false;
+    }
+    let count = refinements.entry(id.clone()).or_insert(0);
+    *count += 1;
+    *count <= WIDEN_AFTER
+}
+
+/// `Specializations.refines?`.
+fn refines(builder: &mut Builder, ty: TypeId, previous: TypeId) -> bool {
+    let steep = &builder.factory.steep;
+    if ty == previous || steep.kind(previous) == steep.k.any {
+        return true;
+    }
+    let members = |t: TypeId| -> Vec<TypeId> {
+        if steep.kind(t) == steep.k.union {
+            steep.kids(t).to_vec()
+        } else {
+            vec![t]
+        }
+    };
+    if steep.kind(ty) == steep.k.union || steep.kind(previous) == steep.k.union {
+        let (mine, theirs) = (members(ty), members(previous));
+        return mine
+            .iter()
+            .all(|&m| theirs.iter().any(|&o| refines(builder, m, o)));
+    }
+    if steep.kind(ty) == steep.k.tuple {
+        if steep.kind(previous) == steep.k.tuple {
+            let (mine, theirs) = (steep.kids(ty).to_vec(), steep.kids(previous).to_vec());
+            return mine.len() == theirs.len()
+                && mine
+                    .iter()
+                    .zip(&theirs)
+                    .all(|(&m, &o)| refines(builder, m, o));
+        }
+        let array = steep.kind(previous) == steep.k.name_instance
+            && steep.types.text(steep.atom(previous)) == "::Array";
+        if !array {
+            return false;
+        }
+        let element = steep.kids(previous)[0];
+        return steep
+            .kids(ty)
+            .to_vec()
+            .iter()
+            .all(|&m| refines(builder, m, element));
+    }
+    if steep.kind(ty) == steep.k.name_instance
+        && steep.kind(previous) == steep.k.name_instance
+        && steep.atom(ty) == steep.atom(previous)
+        && steep.kids(ty).len() == steep.kids(previous).len()
+        && !steep.kids(ty).is_empty()
+    {
+        let (mine, theirs) = (steep.kids(ty).to_vec(), steep.kids(previous).to_vec());
+        return mine
+            .iter()
+            .zip(&theirs)
+            .all(|(&m, &o)| refines(builder, m, o));
+    }
+    if steep.kind(ty) == steep.k.literal {
+        return builder.literal_back_type(ty) == previous;
+    }
+    if steep.kind(ty) != steep.k.object_state {
+        return false;
+    }
+    let back = steep.kids(ty)[0];
+    if steep.kind(previous) != steep.k.object_state {
+        return back == previous;
+    }
+    if back != steep.kids(previous)[0] {
+        return false;
+    }
+    let mine = crate::types::state_ivars(steep, ty);
+    let theirs = crate::types::state_ivars(steep, previous);
+    theirs.iter().all(|(ivar, value)| {
+        mine.iter()
+            .find(|(n, _)| n == ivar)
+            .is_some_and(|(_, m)| refines(builder, *m, *value))
+    })
+}
+
+/// `Specializations.widen_literals`.
+fn widen_literals(builder: &mut Builder, ty: TypeId) -> TypeId {
+    let steep = &builder.factory.steep;
+    if steep.kind(ty) == steep.k.literal {
+        return builder.literal_back_type(ty);
+    }
+    let kids = steep.kids(ty).to_vec();
+    if kids.is_empty() {
+        return ty;
+    }
+    let widened: Vec<TypeId> = kids.iter().map(|&k| widen_literals(builder, k)).collect();
+    if widened == kids {
+        return ty;
+    }
+    let steep = &mut builder.factory.steep;
+    let (kind, atom) = (steep.kind(ty), steep.atom(ty));
+    let atom = steep.types.text(atom).to_string();
+    if kind == steep.k.union {
+        return steep.union(&widened);
+    }
+    steep.intern(kind, &atom, &widened)
+}
+
+/// `Specializations.rbs_writable`.
+fn rbs_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
+    if steep.kind(ty) == steep.k.closed_proc {
+        let plain = steep.plain_proc(ty);
+        return rbs_writable(steep, plain);
+    }
+    if steep.kind(ty) == steep.k.object_state {
+        let back = steep.kids(ty)[0];
+        return rbs_writable(steep, back);
+    }
+    let kids = steep.kids(ty).to_vec();
+    if kids.is_empty() {
+        return ty;
+    }
+    let written: Vec<TypeId> = kids.iter().map(|&k| rbs_writable(steep, k)).collect();
+    if written == kids {
+        return ty;
+    }
+    let (kind, atom) = (steep.kind(ty), steep.atom(ty));
+    let atom = steep.types.text(atom).to_string();
+    if kind == steep.k.union {
+        return steep.union(&written);
+    }
+    steep.intern(kind, &atom, &written)
+}
+
+/// `Specializations.sidecar_value`.
+fn sidecar_value(steep: &crate::types::Steep, ty: TypeId) -> crate::postconditions::Raw {
+    use crate::postconditions::Raw;
+    let kind = steep.kind(ty);
+    if kind == steep.k.object_state {
+        let back = steep.kids(ty)[0];
+        let ivars: Vec<(Raw, Raw)> = crate::types::state_ivars(steep, ty)
+            .into_iter()
+            .map(|(name, value)| (Raw::Str(name), sidecar_value(steep, value)))
+            .collect();
+        let mut pairs = vec![
+            (Raw::Str("class".into()), Raw::Str(to_s(steep, back))),
+            (Raw::Str("ivars".into()), Raw::Hash(ivars)),
+        ];
+        if let Some(contents) = crate::types::state_contents(steep, ty) {
+            pairs.push((Raw::Str("contents".into()), sidecar_value(steep, contents)));
+        }
+        return Raw::Hash(pairs);
+    }
+    if kind == steep.k.tuple {
+        let values: Vec<Raw> = steep
+            .kids(ty)
+            .iter()
+            .map(|&e| sidecar_value(steep, e))
+            .collect();
+        if values.iter().all(|v| matches!(v, Raw::Str(_))) {
+            return Raw::Str(to_s(steep, ty));
+        }
+        return Raw::Array(values);
+    }
+    Raw::Str(to_s(steep, ty))
+}
+
+/// `Specializations.sidecar_exit`.
+fn sidecar_exit(steep: &crate::types::Steep, exit: &Exit) -> crate::postconditions::Raw {
+    use crate::postconditions::Raw;
+    let values = |values: &[(String, Value)]| -> Raw {
+        Raw::Hash(
+            values
+                .iter()
+                .map(|(name, value)| {
+                    let written = match value {
+                        Value::Type(ty) => sidecar_value(steep, *ty),
+                        Value::Unrepresentable => Raw::Str("!".into()),
+                    };
+                    (Raw::Str(name.clone()), written)
+                })
+                .collect(),
+        )
+    };
+    let mut pairs = vec![(Raw::Str("ivars".into()), values(&exit.ivars))];
+    if !exit.classes.is_empty() {
+        pairs.push((
+            Raw::Str("classes".into()),
+            Raw::Hash(
+                exit.classes
+                    .iter()
+                    .map(|(name, ivars)| (Raw::Str(name.clone()), values(ivars)))
+                    .collect(),
+            ),
+        ));
+    }
+    if !exit.params.is_empty() {
+        pairs.push((Raw::Str("params".into()), values(&exit.params)));
+    }
+    if exit.keeps_self {
+        pairs.push((Raw::Str("keeps_self".into()), Raw::Bool(true)));
+    }
+    if let Some(name_error) = &exit.name_error {
+        pairs.push((Raw::Str("name_error".into()), Raw::Str(name_error.clone())));
+    }
+    Raw::Hash(pairs)
+}
+
+fn same_tuples(a: &Tuples, b: &Tuples) -> bool {
+    a.len() == b.len()
+        && a.iter().all(|(key, list)| {
+            get(b, key).is_some_and(|other| {
+                other.len() == list.len() && list.iter().all(|t| other.contains(t))
+            })
+        })
+}
+
+fn found_key(builder: &Builder, found: &Found) -> String {
+    let steep = &builder.factory.steep;
+    let mut out = String::new();
+    for (key, entries) in found {
+        for (tuple, ty) in entries {
+            out.push_str(&format!("{key}\u{1}{tuple}\u{1}{}\u{2}", to_s(steep, *ty)));
+        }
+    }
+    out
+}
+
+fn tuples_key(builder: &Builder, tuples: &Tuples) -> String {
+    let steep = &builder.factory.steep;
+    let mut out = String::new();
+    for (key, list) in tuples {
+        for arguments in list {
+            out.push_str(&format!("{key}\u{1}{}\u{2}", arguments.key(steep)));
+        }
+    }
+    out
+}
+
+fn changed_keys(before: &Found, after: &Found) -> BTreeSet<String> {
+    let mut keys = BTreeSet::new();
+    for (key, _) in before.iter().chain(after) {
+        if get(before, key) != get(after, key) {
+            keys.insert(key.clone());
+        }
+    }
+    keys
+}
+
+fn changed_exit_keys(before: &str, after: &str) -> BTreeSet<String> {
+    let parse = |text: &str| -> Vec<(String, String)> {
+        text.split('\u{2}')
+            .filter(|line| !line.is_empty())
+            .filter_map(|line| {
+                line.split_once('\u{1}')
+                    .map(|(k, rest)| (k.to_string(), rest.to_string()))
+            })
+            .collect()
+    };
+    let (before, after) = (parse(before), parse(after));
+    let mut keys = BTreeSet::new();
+    for (key, _) in before.iter().chain(&after) {
+        let mine: Vec<&String> = before
+            .iter()
+            .filter(|(k, _)| k == key)
+            .map(|(_, v)| v)
+            .collect();
+        let theirs: Vec<&String> = after
+            .iter()
+            .filter(|(k, _)| k == key)
+            .map(|(_, v)| v)
+            .collect();
+        if mine != theirs {
+            keys.insert(key.clone());
+        }
+    }
+    keys
+}
+
+fn affected_paths(callees: &[(usize, BTreeSet<String>)], keys: &BTreeSet<String>) -> Vec<usize> {
+    if keys.is_empty() {
+        return Vec::new();
+    }
+    callees
+        .iter()
+        .filter(|(_, called)| !called.is_disjoint(keys))
+        .map(|(file, _)| *file)
+        .collect()
+}
+
+/// `JSON.generate` of a sidecar value, as the trace writes it.
+fn raw_json(raw: &crate::postconditions::Raw) -> String {
+    use crate::postconditions::Raw;
+    match raw {
+        Raw::Str(text) | Raw::Other(text) => quote(text),
+        Raw::Int(n) => n.to_string(),
+        Raw::Bool(b) => b.to_string(),
+        Raw::Nil => "null".into(),
+        Raw::Array(items) => format!(
+            "[{}]",
+            items.iter().map(raw_json).collect::<Vec<_>>().join(",")
+        ),
+        Raw::Hash(pairs) => format!(
+            "{{{}}}",
+            pairs
+                .iter()
+                .map(|(k, v)| format!("{}:{}", raw_json(k), raw_json(v)))
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    }
+}

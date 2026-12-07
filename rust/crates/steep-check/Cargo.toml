@@ -9,3 +9,4 @@ steep-types = { path = "../steep-types" }
 steep-rbs = { path = "../steep-rbs" }
 steep-syntax = { path = "../steep-syntax" }
 regex = "1.13"
+indexmap = "2"

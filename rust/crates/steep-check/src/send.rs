@@ -953,7 +953,7 @@ impl Construction<'_, '_> {
                 constr,
             ));
         };
-        let facts = if self.specializations.store.is_empty() {
+        let facts = if !self.specializations.reads_call_facts() {
             None
         } else {
             let record = call_record(&call, method_name, receiver_type);

@@ -91,7 +91,7 @@ impl Construction<'_, '_> {
         let Some(arguments) = self.call_site_arguments(ctx, node, call)? else {
             return Ok(None);
         };
-        let Some(exit) = self.recorded_exit(&key, &arguments)? else {
+        let Some(exit) = self.recorded_exit(ctx, &key, &arguments)? else {
             return Ok(None);
         };
         let Some(value) = exit

@@ -90,7 +90,8 @@ impl Construction<'_, '_> {
         ctx: &Context,
         call: &CallRecord,
     ) -> Res<Vec<(String, TypeId)>> {
-        let mut ivars: BTreeMap<String, TypeId> = self.self_ivars(ctx).into_iter().collect();
+        let mut ivars: BTreeMap<String, TypeId> =
+            self.entered_self_ivars(ctx).into_iter().collect();
         let memos = self.memo_values(ctx)?;
         if memos.is_empty() {
             return Ok(ivars.into_iter().collect());
@@ -188,7 +189,7 @@ impl Construction<'_, '_> {
 
     /// `Arguments.literal_receiver`: the value a call's receiver holds, where
     /// its node says more than the type the call was resolved on.
-    fn literal_receiver(&mut self, node: &Tree) -> Option<TypeId> {
+    pub(crate) fn literal_receiver(&mut self, node: &Tree) -> Option<TypeId> {
         let node = if node.kind == "block" {
             node.node(0)?
         } else {

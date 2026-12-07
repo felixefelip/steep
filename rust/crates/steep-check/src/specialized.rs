@@ -30,7 +30,7 @@ impl Construction<'_, '_> {
         if runs.len() > 1 {
             return self.overridden_call(ctx, node, call, &runs, block);
         }
-        if self.specializations.store.is_empty() {
+        if self.specializations.is_empty() {
             return Ok(None);
         }
         let key = runs[0].0.clone();
@@ -61,13 +61,13 @@ impl Construction<'_, '_> {
                 );
             }
         }
-        self.instantiated(&key, ty).map(Some)
+        self.instantiated(call, &key, ty).map(Some)
     }
 
     /// `CallSiteUnions.body_answer`: what the body of `def_node` answers in
     /// place of its own type, where every call of the method was answered.
     pub(crate) fn body_answer(&mut self, def_node: *const Tree) -> Res<Option<TypeId>> {
-        if self.specializations.store.is_empty() {
+        if self.specializations.is_empty() {
             return Ok(None);
         }
         let Some(key) = self.definition_key(def_node) else {
@@ -101,7 +101,7 @@ impl Construction<'_, '_> {
         ctx: &Context,
         def_node: *const Tree,
     ) -> Res<Option<Vec<TypeId>>> {
-        if self.specializations.store.is_empty() {
+        if self.specializations.is_empty() {
             return Ok(None);
         }
         let Some(key) = self.definition_key(def_node) else {
@@ -130,7 +130,7 @@ impl Construction<'_, '_> {
         if call.initializes {
             return Ok(None);
         }
-        let arguments = if self.specializations.store.is_empty() {
+        let arguments = if self.specializations.is_empty() {
             None
         } else {
             self.returned_arguments(ctx, node, call, block)?
@@ -230,7 +230,7 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let back = steep.kids(state)[0];
-        let Some(exit) = self.recorded_exit(key, arguments)? else {
+        let Some(exit) = self.recorded_exit(ctx, key, arguments)? else {
             return Ok(None);
         };
         let Some(ivars) = crate::call_arguments::exit_types(&exit.ivars) else {
@@ -262,7 +262,7 @@ impl Construction<'_, '_> {
     /// `Specializations.instantiated`: an answer spelled in the type
     /// parameters of the class the body is defined in, read as the receiver
     /// instantiates them.
-    fn instantiated(&mut self, key: &str, ty: TypeId) -> Res<TypeId> {
+    fn instantiated(&mut self, call: &CallRecord, key: &str, ty: TypeId) -> Res<TypeId> {
         let params = crate::specializations::Parser {
             factory: &mut self.builder.factory,
         }
@@ -273,15 +273,75 @@ impl Construction<'_, '_> {
         let mut free = Vec::new();
         crate::send::free_var_names(&self.builder.factory.steep, ty, &mut free);
         let steep = &self.builder.factory.steep;
-        if free
+        if !free
             .iter()
             .any(|&var| params.iter().any(|param| param == steep.types.text(var)))
         {
-            return Err(format!(
-                "{UNSUPPORTED} `Specializations.instantiated` with the owner's type parameters"
-            ));
+            return Ok(ty);
         }
-        Ok(ty)
+        let receiver = crate::types::state_in(steep, call.receiver_type)
+            .map_or(call.receiver_type, |state| steep.kids(state)[0]);
+        let owner = format!(
+            "::{}",
+            key.rsplit_once(['#', '.']).map_or(key, |(owner, _)| owner)
+        );
+        let args = self.owner_args(receiver, &owner, params.len());
+        let steep = &mut self.builder.factory.steep;
+        let vars: Vec<steep_types::Symbol> = params.iter().map(|p| steep.types.symbol(p)).collect();
+        let mut subst = steep_types::Subst::default();
+        for (var, arg) in vars.into_iter().zip(args) {
+            subst.add(var, arg);
+        }
+        Ok(steep.subst(ty, &subst))
+    }
+
+    /// `Specializations.owner_args`: the arguments `receiver` gives
+    /// `owner`'s type parameters, `untyped` where it names none.
+    fn owner_args(&mut self, receiver: TypeId, owner: &str, size: usize) -> Vec<TypeId> {
+        let any = self.any();
+        let untyped = vec![any; size];
+        let steep = &self.builder.factory.steep;
+        if steep.kind(receiver) != steep.k.name_instance {
+            return untyped;
+        }
+        let name = steep.types.text(steep.atom(receiver)).to_string();
+        let receiver_args = steep.kids(receiver).to_vec();
+        let Some(ancestor_args) = self
+            .builder
+            .factory
+            .builder
+            .instance_ancestor_args(&name, owner)
+        else {
+            return untyped;
+        };
+        if ancestor_args.len() != size {
+            return untyped;
+        }
+        let own = crate::specializations::Parser {
+            factory: &mut self.builder.factory,
+        }
+        .owner_type_params(&format!("{}#_", name.trim_start_matches("::")));
+        if !receiver_args.is_empty() && receiver_args.len() != own.len() {
+            return untyped;
+        }
+        let bound: Vec<TypeId> = if receiver_args.is_empty() {
+            vec![any; own.len()]
+        } else {
+            receiver_args
+        };
+        let steep = &mut self.builder.factory.steep;
+        let mut subst = steep_types::Subst::default();
+        for (param, arg) in own.iter().zip(bound) {
+            let var = steep.types.symbol(param);
+            subst.add(var, arg);
+        }
+        ancestor_args
+            .into_iter()
+            .map(|arg| {
+                let ty = self.builder.factory.ty(arg);
+                self.builder.factory.steep.subst(ty, &subst)
+            })
+            .collect()
     }
 
     /// `Specializations.constructed_contents`: a constructor's recorded

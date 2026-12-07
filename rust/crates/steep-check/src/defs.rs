@@ -131,6 +131,8 @@ impl Construction<'_, '_> {
         def_node: &Tree,
         args_node: &Tree,
         method_type: &MethodType,
+        keyword_rest: Option<TypeId>,
+        positional_rest: Option<TypeId>,
     ) -> Res<MethodParams> {
         let mut args: Vec<&Tree> = params_of(args_node);
         let mut instance = MethodParams::default();
@@ -224,8 +226,14 @@ impl Construction<'_, '_> {
                 }
                 positionals = tail(positionals);
             }
-            let ty =
+            let mut ty =
                 (!rest_types.is_empty()).then(|| self.builder.factory.steep.union(&rest_types));
+            if let Some(tuple) = positional_rest {
+                let elements = self.builder.factory.steep.kids(tuple).to_vec();
+                if !elements.is_empty() {
+                    ty = Some(self.builder.factory.steep.union(&elements));
+                }
+            }
             let name = sym(arg.children.first());
             let param = MethodParam {
                 kind: ParamKind::PositionalRest,
@@ -312,10 +320,39 @@ impl Construction<'_, '_> {
             let absorbed = !keywords.is_empty();
             let mut has_error = absorbed;
             let mut record = None;
+            if let Some(passed) = keyword_rest {
+                let steep = &mut self.builder.factory.steep;
+                let named: Vec<String> = keyword_params
+                    .requireds
+                    .iter()
+                    .chain(&keyword_params.optionals)
+                    .map(|&(k, _)| k)
+                    .filter(|k| !keywords.contains(k))
+                    .map(|k| {
+                        format!(
+                            "y:{}",
+                            crate::literal::escape(steep.types.text(k).as_bytes())
+                        )
+                    })
+                    .collect();
+                let fields: Vec<TypeId> = steep
+                    .kids(passed)
+                    .to_vec()
+                    .into_iter()
+                    .filter(|&field| {
+                        !named
+                            .iter()
+                            .any(|n| n == steep.types.text(steep.atom(field)))
+                    })
+                    .collect();
+                record = Some(steep.intern(steep.k.record, "", &fields));
+            }
             if let Some(rest) = keyword_params.rest {
                 rest_types.push(rest);
             } else {
                 has_error = true;
+            }
+            if keyword_params.rest.is_none() && record.is_none() {
                 let steep = &mut self.builder.factory.steep;
                 let fields: Vec<TypeId> = keywords
                     .iter()
@@ -456,9 +493,22 @@ impl Construction<'_, '_> {
             return Err(format!("{UNSUPPORTED} a method type annotation"));
         }
         let annots = self.annotations_of(ctx, node)?;
-        let method_type = definition
+        let mut self_type = self_type;
+        let mut specialized_self = None;
+        let mut method_type = definition
             .as_ref()
             .and_then(|definition| self.definition_method_type(definition, name));
+        let arguments = match &method_type {
+            Some(_) => self.specialization_arguments(node),
+            None => None,
+        };
+        if let (Some(declared), Some(arguments)) = (&method_type, &arguments) {
+            method_type = Some(arguments.substitute(&mut self.builder.factory.steep, declared));
+            if arguments.self_type.is_some() {
+                self_type = arguments.self_type;
+                specialized_self = arguments.self_type;
+            }
+        }
         if method_type.is_none() {
             let mut typing = self.typing.borrow_mut();
             match (&definition, &except_name) {
@@ -508,7 +558,18 @@ impl Construction<'_, '_> {
         }
 
         let params = match &method_type {
-            Some(method_type) => self.build_method_params(node, args_node, method_type)?,
+            Some(method_type) => {
+                let steep = &mut self.builder.factory.steep;
+                let keyword_rest = arguments.as_ref().map(|a| a.passed_keywords(steep));
+                let positional_rest = arguments.as_ref().and_then(|a| a.rest_tuple(steep, node));
+                self.build_method_params(
+                    node,
+                    args_node,
+                    method_type,
+                    keyword_rest,
+                    positional_rest,
+                )?
+            }
             None => MethodParams::empty(&params_of(args_node)),
         };
 
@@ -532,13 +593,20 @@ impl Construction<'_, '_> {
         for (_, param) in &params_list {
             if let Some(name) = &param.name {
                 if !SPECIAL_LVAR_NAMES.contains(&name.as_str()) {
-                    let ty = self.param_var_type(param);
+                    let ty = self.specialized_param_type(param, arguments.as_ref());
+                    if arguments.is_some()
+                        && crate::types::state_in(&self.builder.factory.steep, ty).is_some()
+                    {
+                        return Err(format!(
+                            "{UNSUPPORTED} `Aliases.entered_whole?` of a parameter handed a state"
+                        ));
+                    }
                     locals.push((name.clone(), ty));
                 } else if name == "_" && !self.cast_lvar("_") {
                     locals.push((name.clone(), any));
                 }
             } else if param.kind == ParamKind::Block {
-                let ty = self.param_var_type(param);
+                let ty = self.specialized_param_type(param, arguments.as_ref());
                 locals.push((ANONYMOUS_BLOCK.to_string(), ty));
             }
         }
@@ -581,7 +649,10 @@ impl Construction<'_, '_> {
         let env = self.apply_callbacks(ctx, name, env);
         let env = self.contract_self_type(ctx, node.kind, name, env);
         let env = self.method_entry_facts(ctx, name, env);
-        let env = self.entered_loaded(env, self_type)?;
+        let env = match &arguments {
+            None => self.entered_loaded(env, self_type)?,
+            Some(arguments) => self.entered_under(env, self_type, arguments)?,
+        };
 
         let declared = method_type
             .as_ref()
@@ -608,7 +679,7 @@ impl Construction<'_, '_> {
             );
         }
 
-        let self_type = match annots.self_type.or(self_type) {
+        let self_type = match specialized_self.or(annots.self_type).or(self_type) {
             Some(self_type) => self_type,
             None => self
                 .builder
@@ -635,7 +706,84 @@ impl Construction<'_, '_> {
             implement_name: ctx.implement_name.clone(),
             defined: ctx.defined.clone(),
         };
+        let new = match &arguments {
+            Some(arguments) => self.escaped_entered_ivars(new, arguments)?,
+            None => new,
+        };
         Ok((new, params))
+    }
+
+    /// The ivars a call hands an instance body, each the body lets out of
+    /// `self` reduced to what holds under any name (`ClassStates.entered_method`).
+    fn escaped_entered_ivars(
+        &mut self,
+        new: Context,
+        arguments: &crate::arguments::Arguments,
+    ) -> Res<Context> {
+        let steep = &self.builder.factory.steep;
+        if arguments.self_ivars.is_empty() || steep.kind(new.self_type()) != steep.k.name_instance {
+            return Ok(new);
+        }
+        let method = new.method.clone().expect("a method context");
+        let held = self.held_ivars(&new, &method)?;
+        let mut moved = Vec::new();
+        for (ivar, ty) in &arguments.self_ivars {
+            if held.escapes(ivar) {
+                let settled = self.settled(&new, *ty)?;
+                moved.push((ivar.clone(), self.flatten(settled)));
+            }
+        }
+        if moved.is_empty() {
+            return Ok(new);
+        }
+        let env = new.env.refine_types(&[], &moved, &[]);
+        Ok(new.with_env(env))
+    }
+
+    /// `ClassStates.entered_method` for a body checked under a call: it
+    /// starts with the ivars and class states the call handed it.
+    fn entered_under(
+        &mut self,
+        env: TypeEnv,
+        self_type: Option<TypeId>,
+        arguments: &crate::arguments::Arguments,
+    ) -> Res<TypeEnv> {
+        let _ = self_type;
+        let mut env = env.refine_types(&[], &arguments.self_ivars, &[]);
+        env.class_states = arguments.class_states.iter().cloned().collect();
+        Ok(env)
+    }
+
+    /// `Specializations.param_type`: what a parameter holds in a body
+    /// checked under `arguments`; the block parameter holds what the call
+    /// passed.
+    fn specialized_param_type(
+        &mut self,
+        param: &MethodParam,
+        arguments: Option<&crate::arguments::Arguments>,
+    ) -> TypeId {
+        let Some(arguments) = arguments.filter(|_| param.kind == ParamKind::Block) else {
+            return self.param_var_type(param);
+        };
+        if arguments.block.is_none() && arguments.block_return.is_none() {
+            return self.base_of(|k| k.nil);
+        }
+        let Some(block) = &param.block else {
+            return self.param_var_type(param);
+        };
+        let proc_type = self.builder.factory.steep.write_proc(&ProcType {
+            function: block.function.clone(),
+            block: None,
+            self_type: block.self_type,
+        });
+        if let (true, Some(source)) = (arguments.closed_block, &arguments.block_source) {
+            return self.builder.factory.steep.closed_proc(
+                proc_type,
+                source,
+                arguments.captures.clone(),
+            );
+        }
+        proc_type
     }
 
     /// `ClassStates.entered_method` for a body checked under its
@@ -768,7 +916,9 @@ impl Construction<'_, '_> {
             .map(|&(n, t)| (n, Some(t)))
             .collect();
         self.builder.push_bounds(0, bounds);
-        let result = self.def_body(&new, node, args_node, body, true);
+        let result = self
+            .def_body(&new, node, args_node, body, true)
+            .and_then(|pair| self.record_exit(&new, node, &pair));
         self.builder.pop_bounds(0);
         result?;
         ctx.defined.borrow_mut().instance.insert(name.clone());
@@ -819,9 +969,14 @@ impl Construction<'_, '_> {
         for arg in nodes(args_node) {
             self.synthesize(&constr, arg, None, false)?;
         }
-        if let Some(body) = node.node(3) {
-            self.method_body_check(&constr, node, body, false)?;
-        }
+        let pair = match node.node(3) {
+            Some(body) => self.method_body_check(&constr, node, body, false)?,
+            None => {
+                let nil = self.base_of(|k| k.nil);
+                (nil, constr.clone())
+            }
+        };
+        self.record_exit(&new, node, &pair)?;
         if receiver.kind == "self" {
             ctx.defined.borrow_mut().module.insert(name.clone());
         }
@@ -841,12 +996,10 @@ impl Construction<'_, '_> {
         args_node: &Tree,
         body: Option<&Tree>,
         setters: bool,
-    ) -> Res<()> {
+    ) -> Res<Pair> {
         let new = self.synthesize_children(new, args_node)?;
         match body {
-            Some(body) => {
-                self.method_body_check(&new, node, body, setters)?;
-            }
+            Some(body) => self.method_body_check(&new, node, body, setters),
             None => {
                 let method = new.method.clone().expect("a method context");
                 let return_type = self.builder.factory.expand_alias(method.return_type)?;
@@ -870,9 +1023,10 @@ impl Construction<'_, '_> {
                         self.typing.borrow_mut().add_noted_error(class, node, note);
                     }
                 }
+                let nil = self.base_of(|k| k.nil);
+                Ok((nil, new))
             }
         }
-        Ok(())
     }
 
     /// `MethodBody.check`: a body checked under its declaration, and, where

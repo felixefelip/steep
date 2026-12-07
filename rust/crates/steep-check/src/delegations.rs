@@ -128,7 +128,7 @@ impl Construction<'_, '_> {
             CallKind::Typed => {
                 record.method_name = method_name.to_string();
                 record.receiver_type = receiver_type;
-                let facts = if self.specializations.store.is_empty() {
+                let facts = if !self.specializations.reads_call_facts() {
                     None
                 } else {
                     Some(self.call_facts(ctx, &record, original, ctx.self_type())?)
