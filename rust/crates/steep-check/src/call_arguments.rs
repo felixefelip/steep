@@ -54,7 +54,7 @@ impl Construction<'_, '_> {
         node: &Tree,
         under: impl Fn(&Arguments, &crate::types::Steep) -> bool,
     ) -> Res<Option<Exit>> {
-        if self.specializations.store.exits.is_empty() {
+        if !self.specializations.has_exits() {
             return Ok(None);
         }
         if !matches!(node.kind, "send" | "csend" | "super") && !LAMBDA_BODIES.contains(&node.kind) {
@@ -75,7 +75,7 @@ impl Construction<'_, '_> {
         let Some(key) = self.exit_key(ctx, &call, node)? else {
             return Ok(None);
         };
-        self.recorded_exit(&key, &arguments)
+        self.recorded_exit(ctx, &key, &arguments)
     }
 
     /// `ObjectStates.self_exit`: the ivars of `self` a call's own check
@@ -133,7 +133,12 @@ impl Construction<'_, '_> {
 
     /// `Store#exit_ivars` in a check that specializes nothing: the exit
     /// recorded under the arguments, or under any block's.
-    pub(crate) fn recorded_exit(&mut self, key: &str, arguments: &Arguments) -> Res<Option<Exit>> {
+    pub(crate) fn recorded_exit(
+        &mut self,
+        ctx: &crate::construction::Context,
+        key: &str,
+        arguments: &Arguments,
+    ) -> Res<Option<Exit>> {
         let steep = &mut self.builder.factory.steep;
         let mut keys = vec![arguments.key(steep)];
         if let Some(any) = arguments.any_block(steep) {
@@ -147,7 +152,19 @@ impl Construction<'_, '_> {
                 return Ok(Some(exit));
             }
         }
-        Ok(None)
+        let Some(demand) = self
+            .specializations
+            .live
+            .as_ref()
+            .and_then(|live| live.demand)
+        else {
+            return Ok(None);
+        };
+        let in_checked_body = ctx
+            .method
+            .as_ref()
+            .is_some_and(|method| self.specialization_arguments(method.def_node()).is_some());
+        demand.demand(self.builder, key, arguments, in_checked_body)
     }
 
     /// `Specializations.exit_key`: the key of the one body the call runs.
@@ -289,11 +306,18 @@ impl Construction<'_, '_> {
         let mut block_key = None;
         let mut closed_block = false;
         let mut block_return = None;
+        let mut block_node = None;
+        let mut block_captures = Vec::new();
+        let mut block_source = None;
         if let Some(block) = block {
             let captures = self.captures(block, block_self);
+            block_node = Some(block as *const Tree);
             let source = crate::yields::block_source(block, self.source.code);
             closed_block =
                 crate::yields::params_under(block, self.source.code, &captures).is_some();
+            if closed_block {
+                block_source = source.clone();
+            }
             block_key = Some(match source {
                 Some(source) if closed_block => {
                     format!(
@@ -304,6 +328,7 @@ impl Construction<'_, '_> {
                 _ => self.positioned(block),
             });
             block_return = self.block_return(block);
+            block_captures = captures;
         }
         if let Some(pass) = args.pop_if(|arg| arg.kind == "block_pass") {
             match self.passed_block(pass) {
@@ -379,6 +404,10 @@ impl Construction<'_, '_> {
             class_states: site.class_states,
             narrows_classes,
             closed_block,
+            block_node,
+            captures: block_captures,
+            block_source,
+            ..Arguments::default()
         }))
     }
 
@@ -406,12 +435,10 @@ impl Construction<'_, '_> {
     /// it is written, which no store keeps (`persistable_key?`), so the file
     /// it is written in is left out.
     fn positioned(&self, node: &Tree) -> String {
-        let begin = node
-            .loc
-            .as_ref()
-            .and_then(|loc| loc.get("expression"))
-            .map_or(0, |range| range.begin);
-        format!("-:{begin}")
+        let begin = self
+            .source
+            .char_offset(crate::local_assignments::expression_begin(node).unwrap_or(0));
+        format!("{}:{begin}", self.source.path)
     }
 
     /// `Arguments.passed_block`: whether `&value` hands the callee a block,
@@ -455,7 +482,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Arguments.written_array`: an array written out of literals.
-    fn site_written_array(&mut self, arg: &Tree) -> Option<TypeId> {
+    pub(crate) fn site_written_array(&mut self, arg: &Tree) -> Option<TypeId> {
         let arg = self.decided_arm(arg);
         if arg.kind != "array" {
             return None;

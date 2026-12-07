@@ -86,6 +86,7 @@ impl Construction<'_, '_> {
                 self.assign_untyped(&lhs_ctx, lhs)?
             }
         };
+        let constr = self.entered_self_assigned_together(constr, node)?;
         self.typing.borrow_mut().add_typing(node, truthy);
         Ok((truthy, constr))
     }

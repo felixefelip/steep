@@ -13,7 +13,10 @@
 //! With `POSTCONDITION_ENTRIES=<path>`, also writes there what the
 //! postconditions Runner reads of each file; with
 //! `POSTCONDITIONS_SIDECAR=<path>` and `CONTRACTS_SIDECAR=<path>`, the
-//! sidecars its Runner and `Contracts::Runner` write.
+//! sidecars its Runner and `Contracts::Runner` write. With
+//! `SPECIALIZATIONS_TRACE=<path>`, also runs `Specializations::Runner` and
+//! appends there each check it makes and what each generation settles on,
+//! as `scripts/steep_specializations_trace.rb` traces the Ruby one.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -46,6 +49,7 @@ use steep_check::registries::Registries;
 use steep_check::signature_validation;
 use steep_check::source::{self, Lines};
 use steep_check::specializations::Reader as SpecializationsReader;
+use steep_check::specializations_runner;
 use steep_rbs::ast::{self, Signature};
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::Builder;
@@ -234,6 +238,14 @@ struct Visit<'v, 'a> {
     error: Option<String>,
 }
 
+/// A target loaded for `Specializations::Runner`: its `.rb` sources, parsed.
+struct Loaded<'l, 'a> {
+    builder: &'l mut InterfaceBuilder<'a>,
+    resolver: &'l RefCell<ConstantResolver>,
+    descendants: &'l DescendantIndex,
+    files: &'l [(String, FileSource<'l>)],
+}
+
 enum Event<'v, 'a> {
     /// The target's signature problems.
     Problems(Vec<Problem>),
@@ -245,6 +257,80 @@ enum Event<'v, 'a> {
     Checked(Visit<'v, 'a>),
 }
 
+/// A source of a target, read and parsed as `Source.parse` reads it.
+struct Prepared {
+    code: Vec<u8>,
+    parsed: Result<source::Source, source::ParseError>,
+    entry: Option<steep_check::postconditions::Raw>,
+}
+
+fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Prepared {
+    let Env {
+        manifest,
+        project_dir,
+        cwd,
+        module_self_types,
+        absolute_paths,
+        ..
+    } = *env;
+    let mut code = match manifest.erb.get(path) {
+        Some(ruby) => ruby.clone(),
+        None => fs::read(path).expect("source"),
+    };
+    if let Some(class) = module_self_types::erb_class(path).filter(|_| manifest.erb_convention) {
+        code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
+    }
+    let entry = path
+        .ends_with(".rb")
+        .then(|| module_self_types.entry_for(path, cwd))
+        .flatten();
+    if let Some(entry) = entry {
+        code = module_self_types::inject(&code, path, entry);
+    }
+    // The Runners parse each file under its absolute path.
+    let parsed_path = if absolute_paths {
+        project_dir.join(path).to_string_lossy().into_owned()
+    } else {
+        path.to_string()
+    };
+    let parsed = source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
+        if let Some(entry) = entry {
+            source::attach_scope_annotations(&mut parsed, &code, entry, &mut builder.factory)?;
+        }
+        Ok(parsed)
+    });
+    Prepared {
+        code,
+        parsed,
+        entry: entry.cloned(),
+    }
+}
+
+/// The file `FileSource` reads `parsed` as.
+fn file_source<'t>(
+    env: &Env,
+    path: &str,
+    tree: &'t Tree,
+    parsed: &source::Source,
+    code: &'t [u8],
+    entry: Option<steep_check::postconditions::Raw>,
+) -> FileSource<'t> {
+    let mut nodes = Vec::new();
+    preorder(tree, &mut nodes);
+    let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
+        .mapping
+        .iter()
+        .filter_map(|(index, located)| {
+            let list = located.iter().map(|l| l.annotation.clone()).collect();
+            index.map(|i| (nodes[i] as *const Tree, list))
+        })
+        .collect();
+    let mut file = FileSource::new(tree, annotations, code);
+    file.path = env.project_dir.join(path).to_string_lossy().into_owned();
+    file.module_self_types = entry;
+    file
+}
+
 /// Loads `target`'s signatures and checks each of its sources against
 /// `contracts`, handing each outcome to `visit`.
 fn check_target(
@@ -253,23 +339,32 @@ fn check_target(
     contracts: &contracts::Store,
     visit: &mut dyn FnMut(Event),
 ) {
+    load_target(env, target, contracts, visit, None);
+}
+
+/// `check_target`, or, with `specialize`, the target loaded and handed to
+/// it instead of checked.
+fn load_target(
+    env: &Env,
+    target: &Target,
+    contracts: &contracts::Store,
+    visit: &mut dyn FnMut(Event),
+    specialize: Option<&mut dyn FnMut(Loaded)>,
+) {
     let Env {
-        manifest,
         project_dir,
-        cwd,
         postconditions,
         specializations,
         callbacks,
-        module_self_types,
         bindings,
         registries,
         registry,
         folder,
-        absolute_paths,
         record_branch_envs,
         rb_only,
         started,
         loaded,
+        ..
     } = *env;
     let mut types = Types::new();
     let relative = |path: &str| {
@@ -351,45 +446,50 @@ fn check_target(
         target.name,
         started.elapsed().as_secs_f64() - loaded
     );
+    if let Some(specialize) = specialize {
+        let prepared: Vec<(&String, Prepared)> = target
+            .sources
+            .iter()
+            .filter(|p| p.ends_with(".rb"))
+            .map(|path| (path, prepare(env, path, &mut builder)))
+            .collect();
+        let files: Vec<(String, FileSource)> = prepared
+            .iter()
+            .filter_map(|(path, prepared)| {
+                let parsed = prepared.parsed.as_ref().ok()?;
+                let tree = parsed.node.as_ref()?;
+                Some((
+                    path.to_string(),
+                    file_source(
+                        env,
+                        path,
+                        tree,
+                        parsed,
+                        &prepared.code,
+                        prepared.entry.clone(),
+                    ),
+                ))
+            })
+            .collect();
+        specialize(Loaded {
+            builder: &mut builder,
+            resolver: &resolver,
+            descendants: &descendants,
+            files: &files,
+        });
+        return;
+    }
 
     for path in target
         .sources
         .iter()
         .filter(|p| !rb_only || p.ends_with(".rb"))
     {
-        let mut code = match manifest.erb.get(path) {
-            Some(ruby) => ruby.clone(),
-            None => fs::read(path).expect("source"),
-        };
-        if let Some(class) = module_self_types::erb_class(path).filter(|_| manifest.erb_convention)
-        {
-            code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
-        }
-        let entry = path
-            .ends_with(".rb")
-            .then(|| module_self_types.entry_for(path, cwd))
-            .flatten();
-        if let Some(entry) = entry {
-            code = module_self_types::inject(&code, path, entry);
-        }
-        // The postconditions Runner parses each file under its absolute path.
-        let parsed_path = if absolute_paths {
-            project_dir.join(path).to_string_lossy().into_owned()
-        } else {
-            path.clone()
-        };
-        let parsed =
-            source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
-                if let Some(entry) = entry {
-                    source::attach_scope_annotations(
-                        &mut parsed,
-                        &code,
-                        entry,
-                        &mut builder.factory,
-                    )?;
-                }
-                Ok(parsed)
-            });
+        let Prepared {
+            code,
+            parsed,
+            entry,
+        } = prepare(env, path, &mut builder);
         let parsed = match parsed {
             Ok(parsed) => parsed,
             Err(error) => {
@@ -418,19 +518,7 @@ fn check_target(
         let Some(tree) = parsed.node.as_ref() else {
             continue;
         };
-        let mut nodes = Vec::new();
-        preorder(tree, &mut nodes);
-        let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
-            .mapping
-            .iter()
-            .filter_map(|(index, located)| {
-                let list = located.iter().map(|l| l.annotation.clone()).collect();
-                index.map(|i| (nodes[i] as *const Tree, list))
-            })
-            .collect();
-        let mut file = FileSource::new(tree, annotations, &code);
-        file.path = project_dir.join(path).to_string_lossy().into_owned();
-        file.module_self_types = entry.cloned();
+        let file = file_source(env, path, tree, &parsed, &code, entry);
 
         let mut typing = Typing::default();
         typing.record_branch_envs = record_branch_envs;
@@ -740,6 +828,70 @@ fn main() {
             None => {
                 let _ = fs::remove_file(&path);
             }
+        }
+    }
+
+    let specializations_trace = std::env::var("SPECIALIZATIONS_TRACE").ok();
+    if specializations_trace.is_some() {
+        let runner_env = Env {
+            absolute_paths: true,
+            record_branch_envs: false,
+            rb_only: true,
+            ..env
+        };
+        let empty_store = steep_check::specializations::Store::default();
+        for target in manifest
+            .targets
+            .iter()
+            .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
+        {
+            let mut trace: Option<Box<dyn Write>> = specializations_trace.as_ref().map(|path| {
+                Box::new(std::io::BufWriter::new(
+                    fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(path)
+                        .expect("the specializations trace"),
+                )) as Box<dyn Write>
+            });
+            load_target(
+                &runner_env,
+                target,
+                &contracts,
+                &mut |_| {},
+                Some(&mut |loaded: Loaded| {
+                    let files = loaded
+                        .files
+                        .iter()
+                        .map(|(path, source)| specializations_runner::File {
+                            path: path.clone(),
+                            source,
+                        })
+                        .collect();
+                    let check_env = specializations_runner::CheckEnv {
+                        resolver: loaded.resolver,
+                        folder: &folder,
+                        registry: &registry,
+                        bindings: &bindings,
+                        descendants: loaded.descendants,
+                        postconditions: &postconditions,
+                        contracts: &contracts,
+                        registries: &registries,
+                        callbacks: &callbacks,
+                        underscore_casts: target.underscore_casts,
+                    };
+                    let runner = specializations_runner::Runner::new(
+                        check_env,
+                        files,
+                        &empty_store,
+                        &cwd,
+                        trace.take(),
+                    );
+                    if let Err(error) = runner.run(loaded.builder) {
+                        eprintln!("specializations: {error}");
+                    }
+                }),
+            );
         }
     }
 

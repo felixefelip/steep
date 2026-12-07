@@ -292,6 +292,23 @@ jobs:
               cmp ../../../tmp/differential/${fixture}_contracts.yml ../../../tmp/differential/${fixture}_contracts_rust.yml
             fi)
         done
+    - name: Trace each check Specializations::Runner makes and what each generation settles on
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks; do
+          (cd fixtures/$fixture &&
+            bundle exec ruby -I ../../../lib ../../scripts/steep_specializations_trace.rb . ../../../tmp/differential/${fixture}_specializations_trace.txt ../../../tmp/differential/${fixture}_specializations &&
+            bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_specializations_manifest.txt)
+        done
+    - name: steep_check's specializations Runner settles on the same entries, generation by generation
+      run: |
+        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks; do
+          (cd fixtures/$fixture &&
+            rm -f ../../../tmp/differential/${fixture}_specializations_trace_rust.txt &&
+            SPECIALIZATIONS_TRACE=../../../tmp/differential/${fixture}_specializations_trace_rust.txt ../../target/release/steep_check ../../../tmp/differential/${fixture}_specializations_manifest.txt /dev/null &&
+            diff <(grep -v '^[CASRE.!]' ../../../tmp/differential/${fixture}_specializations_trace.txt) <(grep -v '^[CASRE.!]' ../../../tmp/differential/${fixture}_specializations_trace_rust.txt))
+        done
     - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
       working-directory: rust/fixtures/top_level
       env:

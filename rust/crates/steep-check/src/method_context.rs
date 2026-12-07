@@ -245,6 +245,7 @@ impl MethodAnalyses {
 pub struct HeldIvars {
     names: HashSet<String>,
     values: HashMap<Id, String>,
+    escaped: HashSet<String>,
 }
 
 /// What `HeldIvars` asks of a self call `name`: the ivar it reads, if it is
@@ -263,6 +264,11 @@ impl HeldIvars {
             .get(&(node as Id))
             .filter(|name| self.names.contains(*name))
             .map(String::as_str)
+    }
+
+    /// `escapes?`: the body reaches `name` other than through calls on it.
+    pub fn escapes(&self, name: &str) -> bool {
+        self.escaped.contains(name)
     }
 
     pub fn held_value(&self, node: &Tree) -> bool {
@@ -288,7 +294,10 @@ impl HeldIvars {
         if let Some(body) = body(def_node) {
             walk.walk(body, &mut Vec::new(), false)?;
         }
-        let mut held = HeldIvars::default();
+        let mut held = HeldIvars {
+            escaped: walk.escaped.clone(),
+            ..HeldIvars::default()
+        };
         for name in &walk.mentioned {
             if !walk.escaped.contains(name) {
                 held.names.insert(name.clone());

@@ -54,6 +54,14 @@ pub struct FileSource<'t> {
     pub module_self_types: Option<crate::postconditions::Raw>,
 }
 
+impl FileSource<'_> {
+    /// The character offset Ruby's parser gives the byte offset `begin`.
+    pub fn char_offset(&self, begin: u32) -> usize {
+        let end = (begin as usize).min(self.code.len());
+        String::from_utf8_lossy(&self.code[..end]).chars().count()
+    }
+}
+
 impl<'t> FileSource<'t> {
     pub fn new(
         tree: &'t Tree,
@@ -168,7 +176,8 @@ pub struct Note {
 #[derive(Default)]
 pub(crate) struct Layer {
     arms: HashMap<Id, Option<crate::contents::Arm>>,
-    types: HashMap<Id, TypeId>,
+    /// In the order nodes were first typed, which `each_typing` walks.
+    types: indexmap::IndexMap<Id, TypeId>,
     calls: HashMap<Id, CallRecord>,
     /// What `add_call` records of where each call was made.
     facts: HashMap<Id, crate::call_facts::CallFacts>,
@@ -180,6 +189,8 @@ pub(crate) struct Layer {
     unwidened: HashMap<Id, Vec<(String, TypeId)>>,
     /// `block_exits`: the env each block body left.
     block_exits: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
+    /// `exit_ivars`: what each body checked under a call left, by its `def`.
+    exit_ivars: HashMap<Id, crate::specializations::Exit>,
     /// The block calls whose method type gives the block a `self`.
     rebinding: std::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
@@ -363,6 +374,7 @@ impl Typing {
         below.nominals.extend(layer.nominals);
         below.unwidened.extend(layer.unwidened);
         below.block_exits.extend(layer.block_exits);
+        below.exit_ivars.extend(layer.exit_ivars);
         below.rebinding.extend(layer.rebinding);
         below.jump_envs.extend(layer.jump_envs);
         below.branch_envs.extend(layer.branch_envs);
@@ -685,6 +697,33 @@ impl Typing {
         self.top().calls.insert(id, call);
     }
 
+    /// `add_exit_ivars`, on the root typing.
+    pub(crate) fn add_exit_ivars(&mut self, node: &Tree, exit: crate::specializations::Exit) {
+        self.layers[0].exit_ivars.insert(node as Id, exit);
+    }
+
+    /// `exit_ivars_of`.
+    pub fn exit_ivars_of(&self, node: &Tree) -> Option<&crate::specializations::Exit> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.exit_ivars.get(&(node as Id)))
+    }
+
+    /// `method_calls`: every node a call is recorded at.
+    pub fn call_nodes(&self) -> Vec<Id> {
+        let mut nodes: Vec<Id> = Vec::new();
+        for layer in &self.layers {
+            nodes.extend(layer.calls.keys().copied());
+        }
+        nodes
+    }
+
+    /// `each_typing`: each node typed, in the order first typed.
+    pub fn each_typing(&self) -> impl Iterator<Item = (Id, TypeId)> + '_ {
+        self.layers[0].types.iter().map(|(&node, &ty)| (node, ty))
+    }
+
     /// `add_dead_clause`.
     pub(crate) fn add_dead_clause(&mut self, node: &Tree) {
         self.top().dead_clauses.insert(node as Id);
@@ -975,6 +1014,27 @@ pub fn literal_atom(node: &Tree) -> Option<String> {
 }
 
 impl Construction<'_, '_> {
+    /// `specialization_arguments`: the arguments a specialization pass is
+    /// checking the body at `node` under, `None` in an ordinary check.
+    pub(crate) fn specialization_arguments(
+        &self,
+        node: &Tree,
+    ) -> Option<crate::arguments::Arguments> {
+        if self.specializations.is_empty() {
+            return None;
+        }
+        let offset = crate::local_assignments::expression_begin(node)?;
+        self.specializations
+            .active_arguments(&self.source.path, offset)
+            .cloned()
+    }
+
+    /// Whether the check leaves the `def` at `node` out (`Source::OnlyDefs`).
+    pub(crate) fn pruned(&self, node: &Tree) -> bool {
+        crate::local_assignments::expression_begin(node)
+            .is_some_and(|offset| self.specializations.removed_def(offset))
+    }
+
     /// `LiteralIntrinsics.self_independent?`.
     pub(crate) fn self_independent(&mut self, key: &str) -> bool {
         use crate::literal_method_registry::LITERAL;
@@ -1172,7 +1232,8 @@ impl Construction<'_, '_> {
                 let hint = ctx.env.name(&name);
                 let (rhs_type, ctx) = self.synthesize(ctx, rhs, hint, false)?;
                 let pair = self.ivasgn(&ctx, node, &name, rhs_type)?;
-                self.born(pair, &name, rhs)
+                let pair = self.born(pair, &name, rhs)?;
+                self.entered_self_assigned(pair, &name, rhs)
             }
             "ivar" => {
                 let name = sym(node.children.first()).ok_or("ivar name")?;
@@ -1276,6 +1337,17 @@ impl Construction<'_, '_> {
             "resbody" => self.synthesize_resbody(ctx, node, hint),
             "ensure" => self.synthesize_ensure(ctx, node),
             "procarg0" => self.synthesize_procarg0(ctx, node),
+            "def" | "defs" if self.pruned(node) => {
+                // `Source.delete_defs`: a `def` left out reads as `nil`, a
+                // `defs` as its receiver.
+                match node.node(0).filter(|_| node.kind == "defs") {
+                    Some(receiver) => self.synthesize(ctx, receiver, hint, false),
+                    None => {
+                        let ty = self.nil();
+                        Ok(self.add_typing(node, ty, ctx.clone()))
+                    }
+                }
+            }
             "def" => self.synthesize_def(ctx, node, hint),
             "defs" => self.synthesize_defs(ctx, node, hint),
             "args" => self.synthesize_args(ctx, node),

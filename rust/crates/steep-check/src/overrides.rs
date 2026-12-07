@@ -23,14 +23,32 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         decl_names: &[String],
     ) -> Res<Option<Vec<(String, TypeId)>>> {
+        let exact_self = self.exact_self(ctx);
+        self.runs_with(
+            exact_self,
+            ctx.self_type(),
+            receiver,
+            receiver_type,
+            decl_names,
+        )
+    }
+
+    /// `Overrides#runs` under the `self` facts a call recorded.
+    pub(crate) fn runs_with(
+        &mut self,
+        exact_self: Option<TypeId>,
+        self_type: TypeId,
+        receiver: Option<&Tree>,
+        receiver_type: TypeId,
+        decl_names: &[String],
+    ) -> Res<Option<Vec<(String, TypeId)>>> {
         let [decl] = decl_names else { return Ok(None) };
         let key = decl.trim_start_matches("::").to_string();
         let steep = &self.builder.factory.steep;
         let state = crate::types::state_in(steep, receiver_type);
         let mut back = state.map_or(receiver_type, |state| steep.kids(state)[0]);
-        let exact_self = self.exact_self(ctx);
         if steep.kind(back) == steep.k.self_type {
-            back = exact_self.unwrap_or(ctx.self_type());
+            back = exact_self.unwrap_or(self_type);
         }
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(back);
@@ -64,7 +82,7 @@ impl Construction<'_, '_> {
             } else {
                 self.builder.factory.instance_type(&class)
             };
-            if ty != back && !self.admits(ctx, back, ty)? {
+            if ty != back && !self.admits(back, ty)? {
                 continue;
             }
             let Some(ran) = self.ran_key(&class, singleton, owner, method, &key) else {
@@ -87,12 +105,19 @@ impl Construction<'_, '_> {
 
     /// `Overrides#admits?`: a receiver of a generic type holds only the
     /// subclasses of that type.
-    fn admits(&mut self, ctx: &Context, receiver: TypeId, ty: TypeId) -> Res<bool> {
+    fn admits(&mut self, receiver: TypeId, ty: TypeId) -> Res<bool> {
         let steep = &self.builder.factory.steep;
         if steep.kind(receiver) != steep.k.name_instance || steep.kids(receiver).is_empty() {
             return Ok(true);
         }
-        Ok(self.check_relation(ctx, ty, receiver)?.success())
+        let any = self.any();
+        let constraints = std::rc::Rc::new(std::cell::RefCell::new(
+            crate::subtyping::Constraints::default(),
+        ));
+        Ok(self
+            .builder
+            .check(0, ty, receiver, constraints, any, any, any)?
+            .success())
     }
 
     /// `Overrides#ran_key`: the key of the body `class` runs for the decl's

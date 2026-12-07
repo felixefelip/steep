@@ -50,7 +50,7 @@ impl Construction<'_, '_> {
             return Ok(return_type);
         };
         let fresh = if self.unshared(ctx, node)? {
-            let key = if self.specializations.store.is_empty() {
+            let key = if self.specializations.is_empty() {
                 None
             } else {
                 self.call_site_arguments(ctx, node, call)?
@@ -164,13 +164,7 @@ impl Construction<'_, '_> {
                 {
                     return Ok(None);
                 }
-                let ivars: Vec<(String, TypeId)> = ctx
-                    .env
-                    .ivars
-                    .iter()
-                    .filter(|(_, &ty)| crate::types::state_in(steep, ty).is_some())
-                    .map(|(name, &ty)| (name.clone(), ty))
-                    .collect();
+                let ivars = self.entered_self_ivars(ctx);
                 if ivars.is_empty() {
                     return Ok(None);
                 }
@@ -180,6 +174,7 @@ impl Construction<'_, '_> {
         let ivar = match backing_ivar {
             Some(ivar) => Some(ivar.to_string()),
             None => {
+                let steep = &self.builder.factory.steep;
                 let class = steep.types.text(steep.atom(back_type)).to_string();
                 self.resolved_body(&class, false, method_name)
                     .and_then(|(_, body)| body.returns)
@@ -462,7 +457,12 @@ impl Construction<'_, '_> {
     }
 
     /// `LiteralIntrinsics.answers_from_arguments?`.
-    fn answers_from_arguments(&mut self, ctx: &Context, instance: &str, name: &str) -> Res<bool> {
+    pub(crate) fn answers_from_arguments(
+        &mut self,
+        ctx: &Context,
+        instance: &str,
+        name: &str,
+    ) -> Res<bool> {
         let ty = self.instance(instance);
         let keys = self.method_keys(ctx, ty, name, true)?;
         Ok(keys.len() == 1 && self.self_independent(&keys[0]))

@@ -2191,6 +2191,21 @@ impl<'a> Builder<'a> {
         )
     }
 
+    /// The arguments the instance ancestors of `type_name` give `owner`,
+    /// where `owner` is one of them.
+    pub fn instance_ancestor_args(&mut self, type_name: &str, owner: &str) -> Option<Vec<TypeId>> {
+        let type_name = self.env.normalize(&Name::from(type_name));
+        let name = self.env.classes.get_key_value(&type_name)?.0.clone();
+        let ancestors = self.instance_ancestors(&name);
+        ancestors
+            .ancestors
+            .iter()
+            .find_map(|ancestor| match ancestor {
+                Ancestor::Instance(name, args) if &**name == owner => Some(args.clone()),
+                _ => None,
+            })
+    }
+
     /// The instance ancestors among a class's singleton ancestors (`Class`,
     /// `Module`, `Object`, `Kernel`, …), by name.
     pub fn singleton_ancestor_instance_names(&mut self, type_name: &str) -> Option<Vec<Name>> {

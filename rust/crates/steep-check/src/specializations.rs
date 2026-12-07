@@ -546,9 +546,86 @@ pub fn unrepresentable() -> String {
     format!("{UNSUPPORTED} a specialization type the port has no form for")
 }
 
+/// The body a check substitutes, as `Store#active` keys it: the `def`'s
+/// file and offset, and the method a harvested block is checked as.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct NodeKey {
+    pub path: String,
+    pub offset: u32,
+    pub harvested: Option<String>,
+    /// The method the Runner checks the body as, which the store does not
+    /// match on.
+    pub key: String,
+}
+
+/// What `Specializations::Runner` has found so far, typed, which its store
+/// reads ahead of a sidecar's text.
+#[derive(Default)]
+pub struct RunState {
+    /// `typed`: each return found, by method and argument key.
+    pub typed: HashMap<String, Vec<(String, TypeId)>>,
+    /// `@exits`.
+    pub exits: HashMap<String, Vec<(String, Exit)>>,
+    /// `@class_exits`: what a class body left each class's ivars holding.
+    pub class_exits: Vec<(String, Vec<(String, TypeId)>)>,
+    /// `@demanded`: the exit and the return each demanded check answered.
+    pub demanded: HashMap<(String, String), (Option<Exit>, Option<TypeId>)>,
+}
+
+impl RunState {
+    pub fn exit(&self, key: &str, argument_key: &str) -> Option<&Exit> {
+        self.exits
+            .get(key)?
+            .iter()
+            .find(|(known, _)| known == argument_key)
+            .map(|(_, exit)| exit)
+    }
+
+    pub fn store_exit(&mut self, key: &str, argument_key: &str, exit: Option<Exit>) {
+        let entries = self.exits.entry(key.to_string()).or_default();
+        let at = entries.iter().position(|(known, _)| known == argument_key);
+        match (exit, at) {
+            (Some(exit), Some(at)) => entries[at].1 = exit,
+            (Some(exit), None) => entries.push((argument_key.to_string(), exit)),
+            (None, Some(at)) => {
+                entries.remove(at);
+            }
+            (None, None) => {}
+        }
+        if entries.is_empty() {
+            self.exits.remove(key);
+        }
+    }
+}
+
+/// `Runner#demand_exit`: the exit a call needs before any generation has
+/// checked its tuple, from a check made then and there.
+pub trait Demand {
+    fn demand(
+        &self,
+        builder: &mut crate::builder::Builder<'_>,
+        key: &str,
+        arguments: &crate::arguments::Arguments,
+        in_checked_body: bool,
+    ) -> Res<Option<Exit>>;
+}
+
+/// What a check made by the Runner reads beyond a sidecar.
+pub struct Live<'s> {
+    pub state: &'s std::cell::RefCell<RunState>,
+    /// `active`: the bodies this check substitutes, under the arguments
+    /// each is checked for.
+    pub active: Vec<(NodeKey, crate::arguments::Arguments)>,
+    /// `Source::OnlyDefs`: the `def`s the check keeps, by offset; every
+    /// other `def` of the file is left out. `None` checks the whole file.
+    pub kept_defs: Option<std::collections::HashSet<u32>>,
+    pub demand: Option<&'s dyn Demand>,
+}
+
 /// A store as one check reads it: what it parses, kept for the check.
 pub struct Reader<'s> {
     pub store: &'s Store,
+    pub live: Option<Live<'s>>,
     loaded: std::cell::RefCell<Option<Vec<(String, crate::type_env::ClassState)>>>,
     receivers: std::cell::RefCell<HashMap<String, Option<TypeId>>>,
     returns: std::cell::RefCell<HashMap<(String, String), Option<TypeId>>>,
@@ -562,6 +639,7 @@ impl<'s> Reader<'s> {
     pub fn new(store: &'s Store) -> Reader<'s> {
         Reader {
             store,
+            live: None,
             loaded: std::cell::RefCell::new(None),
             receivers: std::cell::RefCell::new(HashMap::new()),
             returns: std::cell::RefCell::new(HashMap::new()),
@@ -571,9 +649,83 @@ impl<'s> Reader<'s> {
         }
     }
 
+    pub fn with_live(store: &'s Store, live: Live<'s>) -> Reader<'s> {
+        Reader {
+            live: Some(live),
+            ..Reader::new(store)
+        }
+    }
+
+    /// `Store#empty?`.
+    pub fn is_empty(&self) -> bool {
+        self.store.is_empty()
+            && self.live.as_ref().is_none_or(|live| {
+                let state = live.state.borrow();
+                live.active.is_empty() && state.typed.is_empty() && state.exits.is_empty()
+            })
+    }
+
+    /// Whether a check under this store reads what `add_call` records of
+    /// each call: one by the Runner always does, a sidecar's when it holds
+    /// anything.
+    pub fn reads_call_facts(&self) -> bool {
+        self.live.is_some() || !self.is_empty()
+    }
+
+    /// Whether any exit is recorded, or one may be demanded.
+    pub fn has_exits(&self) -> bool {
+        !self.store.exits.is_empty()
+            || self
+                .live
+                .as_ref()
+                .is_some_and(|live| live.demand.is_some() || !live.state.borrow().exits.is_empty())
+    }
+
+    /// `Store#active_arguments`: the arguments the body at `offset` of
+    /// `path` is checked under, a harvested block's included.
+    pub fn active_arguments(
+        &self,
+        path: &str,
+        offset: u32,
+    ) -> Option<&crate::arguments::Arguments> {
+        let live = self.live.as_ref()?;
+        live.active
+            .iter()
+            .find(|(key, _)| key.path == path && key.offset == offset && key.harvested.is_none())
+            .or_else(|| {
+                live.active
+                    .iter()
+                    .find(|(key, _)| key.path == path && key.offset == offset)
+            })
+            .map(|(_, arguments)| arguments)
+    }
+
+    /// `Store#defined_method`: the method a block substituted at `offset`
+    /// is checked as.
+    pub fn defined_method(&self, path: &str, offset: u32) -> Option<&str> {
+        let live = self.live.as_ref()?;
+        live.active
+            .iter()
+            .find(|(key, _)| key.path == path && key.offset == offset && key.harvested.is_some())
+            .and_then(|(key, _)| key.harvested.as_deref())
+    }
+
+    /// Whether `Source::OnlyDefs` leaves the `def` at `offset` out.
+    pub fn removed_def(&self, offset: u32) -> bool {
+        self.live
+            .as_ref()
+            .and_then(|live| live.kept_defs.as_ref())
+            .is_some_and(|kept| !kept.contains(&offset))
+    }
+
     /// `Store#keeps_self?`: the body `key` checked under `argument_key` kept
     /// `self`.
     pub fn keeps_self(&self, key: &str, argument_key: &str) -> bool {
+        if let Some(live) = &self.live {
+            if let Some(exit) = live.state.borrow().exit(key, argument_key) {
+                return exit.keeps_self;
+            }
+        }
         let Some(raw) = self
             .store
             .exits
@@ -593,6 +745,21 @@ impl<'s> Reader<'s> {
         argument_key: &str,
         factory: &mut Factory,
     ) -> Res<Option<TypeId>> {
+        if let Some(live) = &self.live {
+            let state = live.state.borrow();
+            let typed = state
+                .typed
+                .get(key)
+                .and_then(|entries| entries.iter().find(|(known, _)| known == argument_key))
+                .map(|(_, ty)| *ty);
+            if typed.is_some() {
+                return Ok(typed);
+            }
+            return Ok(state
+                .demanded
+                .get(&(key.to_string(), argument_key.to_string()))
+                .and_then(|(_, returned)| *returned));
+        }
         let cache_key = (key.to_string(), argument_key.to_string());
         if let Some(known) = self.returns.borrow().get(&cache_key) {
             return Ok(*known);
@@ -675,6 +842,9 @@ impl<'s> Reader<'s> {
 
     /// The exit recorded for the body `key` checked under `argument_key`.
     pub fn exit(&self, key: &str, argument_key: &str, factory: &mut Factory) -> Res<Option<Exit>> {
+        if let Some(live) = &self.live {
+            return Ok(live.state.borrow().exit(key, argument_key).cloned());
+        }
         let Some(raw) = self
             .store
             .exits
