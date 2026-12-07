@@ -139,32 +139,12 @@ impl Construction<'_, '_> {
         key: &str,
         arguments: &Arguments,
     ) -> Res<Option<Exit>> {
-        let steep = &mut self.builder.factory.steep;
-        let mut keys = vec![arguments.key(steep)];
-        if let Some(any) = arguments.any_block(steep) {
-            keys.push(any.key(steep));
-        }
-        for argument_key in keys {
-            if let Some(exit) =
-                self.specializations
-                    .exit(key, &argument_key, &mut self.builder.factory)?
-            {
-                return Ok(Some(exit));
-            }
-        }
-        let Some(demand) = self
-            .specializations
-            .live
-            .as_ref()
-            .and_then(|live| live.demand)
-        else {
-            return Ok(None);
-        };
         let in_checked_body = ctx
             .method
             .as_ref()
             .is_some_and(|method| self.specialization_arguments(method.def_node()).is_some());
-        demand.demand(self.builder, key, arguments, in_checked_body)
+        self.specializations
+            .exit_ivars(self.builder, key, arguments, in_checked_body)
     }
 
     /// `Specializations.exit_key`: the key of the one body the call runs.

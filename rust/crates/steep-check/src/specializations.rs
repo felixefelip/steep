@@ -14,6 +14,10 @@ use crate::construction::UNSUPPORTED;
 use crate::factory::Factory;
 use crate::postconditions::Raw;
 
+mod reads;
+
+pub use reads::{Answer, Question, Reads};
+
 /// `DEFAULT_SIDECAR_PATH`.
 pub const SIDECAR_PATH: &str = "sig/generated/.steep_specializations.yml";
 
@@ -80,7 +84,7 @@ pub struct Store {
 pub type ClassStates = Vec<(String, Vec<(String, Value)>)>;
 
 /// `ObjectStates::Exit`, as `parse_exit` reads one.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Exit {
     pub ivars: Vec<(String, Value)>,
     pub classes: ClassStates,
@@ -630,6 +634,8 @@ pub struct Live<'s> {
     /// other `def` of the file is left out. `None` checks the whole file.
     pub kept_defs: Option<std::collections::HashSet<u32>>,
     pub demand: Option<&'s dyn Demand>,
+    /// Where the check records each question it asks (`Store#reads`).
+    pub reads: Option<&'s std::cell::RefCell<Reads>>,
 }
 
 /// A store as one check reads it: what it parses, kept for the check.
@@ -668,6 +674,12 @@ impl<'s> Reader<'s> {
 
     /// `Store#empty?`.
     pub fn is_empty(&self) -> bool {
+        let empty = self.empty();
+        self.record(Question::Empty, Answer::Bool(empty));
+        empty
+    }
+
+    fn empty(&self) -> bool {
         self.store.is_empty()
             && self.live.as_ref().is_none_or(|live| {
                 let state = live.state.borrow();
@@ -679,7 +691,7 @@ impl<'s> Reader<'s> {
     /// each call: one by the Runner always does, a sidecar's when it holds
     /// anything.
     pub fn reads_call_facts(&self) -> bool {
-        self.live.is_some() || !self.is_empty()
+        self.live.is_some() || !self.empty()
     }
 
     /// Whether any exit is recorded, or one may be demanded.
@@ -728,9 +740,88 @@ impl<'s> Reader<'s> {
             .is_some_and(|kept| !kept.contains(&offset))
     }
 
+    fn reads(&self) -> Option<&std::cell::RefCell<Reads>> {
+        self.live.as_ref().and_then(|live| live.reads)
+    }
+
+    fn record(&self, question: Question, answer: Answer) {
+        if let Some(reads) = self.reads() {
+            reads.borrow_mut().record(question, answer);
+        }
+    }
+
+    /// `Store#entered_classes` and `#loaded_classes`, asked of a check once
+    /// it is done: what it started with of the classes it observed.
+    pub fn record_classes(
+        &self,
+        path: &str,
+        observed: &std::collections::BTreeSet<String>,
+        started_loaded: bool,
+        factory: &mut Factory,
+    ) -> Res<()> {
+        if self.reads().is_none() {
+            return Ok(());
+        }
+        let entered = reads::among(&self.entering(path, factory)?, observed);
+        self.record(
+            Question::EnteredClasses(path.to_string(), observed.clone()),
+            Answer::States(entered),
+        );
+        if started_loaded {
+            let loaded = reads::among(&self.loaded(factory)?, observed);
+            self.record(
+                Question::LoadedClasses(observed.clone()),
+                Answer::States(loaded),
+            );
+        }
+        Ok(())
+    }
+
+    /// `Store#answer`: `question` asked again.
+    pub fn answer(
+        &self,
+        question: &Question,
+        handed: &HashMap<String, crate::arguments::Arguments>,
+        builder: &mut crate::builder::Builder<'_>,
+    ) -> Res<Answer> {
+        let factory = &mut builder.factory;
+        Ok(match question {
+            Question::Empty => Answer::Bool(self.empty()),
+            Question::KeepsSelf(key, argument_key) => {
+                Answer::Bool(self.kept_self(key, argument_key))
+            }
+            Question::ReturnType(key, argument_key) => {
+                Answer::Type(self.returned(key, argument_key, factory)?)
+            }
+            Question::DeclarationType(key) => Answer::Type(self.declared(key, factory)?),
+            Question::Selves(key) => Answer::Types(self.selves_of(key, factory)?),
+            Question::ClassExit(name, ivar) => Answer::Type(self.class_left(name, ivar)),
+            Question::ExitIvars(key, argument_key, in_checked_body) => {
+                let arguments = handed.get(argument_key).ok_or("the arguments of a read")?;
+                Answer::Exit(self.exit_or_demanded(builder, key, arguments, *in_checked_body)?)
+            }
+            Question::ReceiverType(site) => Answer::Type(self.received(site, factory)?),
+            Question::EnteredClasses(path, names) => {
+                Answer::States(reads::among(&self.entering(path, factory)?, names))
+            }
+            Question::LoadedClasses(names) => {
+                Answer::States(reads::among(&self.loaded(factory)?, names))
+            }
+        })
+    }
+
     /// `Store#keeps_self?`: the body `key` checked under `argument_key` kept
     /// `self`.
     pub fn keeps_self(&self, key: &str, argument_key: &str) -> bool {
+        let kept = self.kept_self(key, argument_key);
+        self.record(
+            Question::KeepsSelf(key.to_string(), argument_key.to_string()),
+            Answer::Bool(kept),
+        );
+        kept
+    }
+
+    fn kept_self(&self, key: &str, argument_key: &str) -> bool {
         if let Some(live) = &self.live {
             if let Some(exit) = live.state.borrow().exit(key, argument_key) {
                 return exit.keeps_self;
@@ -750,6 +841,20 @@ impl<'s> Reader<'s> {
     /// `Store#return_type`: the return recorded for `key` called with
     /// `argument_key`, `None` where none is or it does not parse.
     pub fn return_type(
+        &self,
+        key: &str,
+        argument_key: &str,
+        factory: &mut Factory,
+    ) -> Res<Option<TypeId>> {
+        let returned = self.returned(key, argument_key, factory)?;
+        self.record(
+            Question::ReturnType(key.to_string(), argument_key.to_string()),
+            Answer::Type(returned),
+        );
+        Ok(returned)
+    }
+
+    fn returned(
         &self,
         key: &str,
         argument_key: &str,
@@ -796,6 +901,15 @@ impl<'s> Reader<'s> {
     /// `Store#declaration_type`: what the method `key` answers across all
     /// its calls.
     pub fn declaration_type(&self, key: &str, factory: &mut Factory) -> Res<Option<TypeId>> {
+        let declared = self.declared(key, factory)?;
+        self.record(
+            Question::DeclarationType(key.to_string()),
+            Answer::Type(declared),
+        );
+        Ok(declared)
+    }
+
+    fn declared(&self, key: &str, factory: &mut Factory) -> Res<Option<TypeId>> {
         if let Some(known) = self.declarations.borrow().get(key) {
             return Ok(*known);
         }
@@ -820,6 +934,15 @@ impl<'s> Reader<'s> {
     /// `Store#selves`: the `self`s each call of `key` runs it on, `None`
     /// where none is recorded or one does not parse.
     pub fn selves(&self, key: &str, factory: &mut Factory) -> Res<Option<Vec<TypeId>>> {
+        let selves = self.selves_of(key, factory)?;
+        self.record(
+            Question::Selves(key.to_string()),
+            Answer::Types(selves.clone()),
+        );
+        Ok(selves)
+    }
+
+    fn selves_of(&self, key: &str, factory: &mut Factory) -> Res<Option<Vec<TypeId>>> {
         if let Some(known) = self.selves.borrow().get(key) {
             return Ok(known.clone());
         }
@@ -853,6 +976,15 @@ impl<'s> Reader<'s> {
     /// `Store#class_exit`: what the body of the class `name` left its
     /// hash memo `ivar` holding, `None` where it is not known.
     pub fn class_exit(&self, name: &str, ivar: &str) -> Option<TypeId> {
+        let left = self.class_left(name, ivar);
+        self.record(
+            Question::ClassExit(name.to_string(), ivar.to_string()),
+            Answer::Type(left),
+        );
+        left
+    }
+
+    fn class_left(&self, name: &str, ivar: &str) -> Option<TypeId> {
         let live = self.live.as_ref()?;
         let state = live.state.borrow();
         let ivars = state.class_exits.get(name)?;
@@ -862,8 +994,53 @@ impl<'s> Reader<'s> {
             .and_then(|(_, ty)| *ty)
     }
 
+    /// `Store#exit_ivars`: the exit recorded under the arguments, or under
+    /// any block's, or one demanded where none is.
+    pub fn exit_ivars(
+        &self,
+        builder: &mut crate::builder::Builder<'_>,
+        key: &str,
+        arguments: &crate::arguments::Arguments,
+        in_checked_body: bool,
+    ) -> Res<Option<Exit>> {
+        let exit = self.exit_or_demanded(builder, key, arguments, in_checked_body)?;
+        if let Some(reads) = self.reads() {
+            let argument_key = arguments.key(&builder.factory.steep);
+            let mut reads = reads.borrow_mut();
+            reads.hand(&argument_key, arguments);
+            reads.record(
+                Question::ExitIvars(key.to_string(), argument_key, in_checked_body),
+                Answer::Exit(exit.clone()),
+            );
+        }
+        Ok(exit)
+    }
+
+    fn exit_or_demanded(
+        &self,
+        builder: &mut crate::builder::Builder<'_>,
+        key: &str,
+        arguments: &crate::arguments::Arguments,
+        in_checked_body: bool,
+    ) -> Res<Option<Exit>> {
+        let steep = &mut builder.factory.steep;
+        let mut keys = vec![arguments.key(steep)];
+        if let Some(any) = arguments.any_block(steep) {
+            keys.push(any.key(steep));
+        }
+        for argument_key in keys {
+            if let Some(exit) = self.exit(key, &argument_key, &mut builder.factory)? {
+                return Ok(Some(exit));
+            }
+        }
+        match self.live.as_ref().and_then(|live| live.demand) {
+            Some(demand) => demand.demand(builder, key, arguments, in_checked_body),
+            None => Ok(None),
+        }
+    }
+
     /// The exit recorded for the body `key` checked under `argument_key`.
-    pub fn exit(&self, key: &str, argument_key: &str, factory: &mut Factory) -> Res<Option<Exit>> {
+    fn exit(&self, key: &str, argument_key: &str, factory: &mut Factory) -> Res<Option<Exit>> {
         if let Some(live) = &self.live {
             return Ok(live.state.borrow().exit(key, argument_key).cloned());
         }
@@ -884,6 +1061,15 @@ impl<'s> Reader<'s> {
     /// `Store#receiver_type`: what the receivers of the call at `site` were
     /// given, `None` where nothing is recorded or a type does not parse.
     pub fn receiver_type(&self, site: &str, factory: &mut Factory) -> Res<Option<TypeId>> {
+        let received = self.received(site, factory)?;
+        self.record(
+            Question::ReceiverType(site.to_string()),
+            Answer::Type(received),
+        );
+        Ok(received)
+    }
+
+    fn received(&self, site: &str, factory: &mut Factory) -> Res<Option<TypeId>> {
         if let Some(known) = self.receivers.borrow().get(site) {
             return Ok(*known);
         }

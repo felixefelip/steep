@@ -18,7 +18,7 @@ use crate::builder::Builder;
 use crate::collector::{self, BlockFact};
 use crate::construction::{Construction, FileSource, Typing};
 use crate::local_assignments::expression_begin;
-use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, RunState, Store, Value};
+use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, Reads, RunState, Store, Value};
 use crate::type_text::to_s;
 
 /// `WIDEN_AFTER`.
@@ -83,7 +83,17 @@ struct Checked {
     /// definition's defaults.
     supplied: Vec<Arguments>,
     kept_defs: Option<HashSet<u32>>,
+    reads: RefCell<Reads>,
+    /// Whether the store may demand an exit: not in `collect`'s checks.
+    demands: bool,
 }
+
+/// What a demanded check came to: its exit, its return and the tuples its
+/// call sites supply, `None` where the check failed.
+type DemandRead = Option<(Option<Exit>, Option<TypeId>, Tuples)>;
+/// A specialized check kept: the bodies it substituted, the questions it
+/// asked and what it came to.
+type KeptCheck = (Vec<(NodeKey, Arguments)>, Reads, Outcome);
 
 pub struct Runner<'c, 'a> {
     env: CheckEnv<'c, 'a>,
@@ -107,6 +117,11 @@ pub struct Runner<'c, 'a> {
     demanding: RefCell<HashSet<(String, String)>>,
     demanded_exits: RefCell<Vec<(String, String)>>,
     demanded_sites: RefCell<Tuples>,
+    /// `@checks`: what each specialized check came to, by the bodies it
+    /// substituted, with the questions it asked.
+    checks: RefCell<Vec<KeptCheck>>,
+    /// `@demands`: what each demanded check came to, likewise.
+    demands: RefCell<HashMap<String, (Reads, DemandRead)>>,
 }
 
 fn push_unique(list: &mut Vec<Arguments>, arguments: Arguments) -> bool {
@@ -170,6 +185,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             demanding: RefCell::new(HashSet::new()),
             demanded_exits: RefCell::new(Vec::new()),
             demanded_sites: RefCell::new(Vec::new()),
+            checks: RefCell::new(Vec::new()),
+            demands: RefCell::new(HashMap::new()),
         }
     }
 
@@ -246,6 +263,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         builder: &mut Builder<'a>,
         file: usize,
         top: bool,
+        demands: bool,
         active: Vec<(NodeKey, Arguments, Arguments)>,
         read: impl FnOnce(&mut Construction, &Checked) -> Res<R>,
     ) -> Res<(Checked, Option<R>)> {
@@ -269,18 +287,29 @@ impl<'c, 'a> Runner<'c, 'a> {
             kept_defs: self.kept_defs(file, &offsets),
             active,
             supplied,
+            reads: RefCell::new(Reads::default()),
+            demands,
         };
         let outcome = self.with_construction(builder, &checked, |construction| {
             let tree = construction.source.tree;
             let (context, _) = construction.file_context(tree, &self.files[file].path)?;
             let (_, left) = construction.synthesize(&context, tree, None, false)?;
-            Ok((
-                context.env.class_states.clone(),
-                left.env.class_states.clone(),
-            ))
+            let entered = sorted_states(context.env.class_states.clone());
+            let left = sorted_states(left.env.class_states.clone());
+            let typing = construction.typing.borrow();
+            let observed = observed(construction.builder, &typing, &entered, &left);
+            let started_loaded = typing.started_loaded();
+            drop(typing);
+            construction.specializations.record_classes(
+                &self.files[file].path,
+                &observed,
+                started_loaded,
+                &mut construction.builder.factory,
+            )?;
+            Ok((entered, left, observed))
         });
         let read = match outcome {
-            Ok((entered, left)) => {
+            Ok((entered, left, observed)) => {
                 let read = self.with_construction(builder, &checked, |c| read(c, &checked))?;
                 if top {
                     let typing = checked.typing.borrow();
@@ -289,7 +318,14 @@ impl<'c, 'a> Runner<'c, 'a> {
                         state.class_exits.insert(name.clone(), ivars.clone());
                     }
                     let loaded = sorted_states(state.loaded.iter().cloned());
-                    let top_level = top_level(builder, &typing, entered, left, loaded);
+                    let top_level = TopLevel {
+                        entered,
+                        left,
+                        loaded,
+                        observed,
+                        defined: typing.defined_classes().clone(),
+                        coded: typing.coded_classes().clone(),
+                    };
                     self.file_states.borrow_mut().record(
                         &self.files[file].path,
                         top_level,
@@ -319,7 +355,8 @@ impl<'c, 'a> Runner<'c, 'a> {
                 state: &self.state,
                 active: checked.active.clone(),
                 kept_defs: checked.kept_defs.clone(),
-                demand: Some(self),
+                demand: checked.demands.then_some(self as &dyn Demand),
+                reads: Some(&checked.reads),
             },
         );
         builder.push_bounds(0, Vec::new());
@@ -434,6 +471,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         }
         self.traced(".");
         outcome.sites = sites;
+        outcome.class_exits = c.typing.borrow().class_exits().clone();
         Ok(outcome)
     }
 
@@ -647,9 +685,10 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
         let mut checks = Vec::new();
         for file in 0..self.files.len() {
-            let (checked, _) = self.check(builder, file, true, Vec::new(), |c, checked| {
-                self.outcome(c, checked, false)
-            })?;
+            let (checked, _) =
+                self.check(builder, file, true, false, Vec::new(), |c, checked| {
+                    self.outcome(c, checked, false)
+                })?;
             checks.push(checked);
         }
         for (file, checked) in checks.iter().enumerate() {
@@ -697,7 +736,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             )
             .is_empty()
         };
-        let framing = SiteReader::new(&checks, &callees);
+        let framing = SiteReader::new(&checks, &callees, false);
         for (file, checked) in checks.iter().enumerate() {
             let sites = self.with_construction(builder, checked, |c| c.each_call_site(false))?;
             for site in sites {
@@ -802,11 +841,8 @@ impl<'c, 'a> Runner<'c, 'a> {
                     });
                     checked_active.push((node_key, with, arguments.clone()));
                 }
-                let (_, outcome) =
-                    self.check(builder, *file, true, checked_active, |c, checked| {
-                        self.outcome(c, checked, true)
-                    })?;
-                outcomes.push((*file, outcome.unwrap_or_default()));
+                let outcome = self.specialized_check(builder, *file, checked_active)?;
+                outcomes.push((*file, outcome));
             }
             for (file, entries) in &by_file {
                 let outcome = &outcomes
@@ -859,6 +895,77 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         Ok((discovered, revealed, received))
+    }
+
+    /// `Checks#outcome`: a check is reused where the store answers what it
+    /// asked as before, its class exits merged again; one that is not is
+    /// run in the same place in the round.
+    fn specialized_check(
+        &self,
+        builder: &mut Builder<'a>,
+        file: usize,
+        active: Vec<(NodeKey, Arguments, Arguments)>,
+    ) -> Res<Outcome> {
+        let by_node: Vec<(NodeKey, Arguments)> = active
+            .iter()
+            .map(|(key, with, _)| (key.clone(), with.clone()))
+            .collect();
+        let previous = self
+            .checks
+            .borrow()
+            .iter()
+            .find(|(known, _, _)| *known == by_node)
+            .map(|(_, reads, outcome)| (reads.clone(), outcome.clone()));
+        if let Some((reads, outcome)) = previous {
+            if self.answers_as_before(builder, file, &by_node, &reads)? {
+                let mut state = self.state.borrow_mut();
+                for (name, ivars) in &outcome.class_exits {
+                    state.class_exits.insert(name.clone(), ivars.clone());
+                }
+                return Ok(outcome);
+            }
+        }
+        let (checked, outcome) = self.check(builder, file, true, true, active, |c, checked| {
+            self.outcome(c, checked, true)
+        })?;
+        let outcome = outcome.unwrap_or_default();
+        let reads = checked.reads.into_inner();
+        let mut checks = self.checks.borrow_mut();
+        match checks.iter_mut().find(|(known, _, _)| *known == by_node) {
+            Some(slot) => *slot = (by_node, reads, outcome.clone()),
+            None => checks.push((by_node, reads, outcome.clone())),
+        }
+        Ok(outcome)
+    }
+
+    /// `Reads#same?` under the store a check of `active` in `file` reads.
+    fn answers_as_before(
+        &self,
+        builder: &mut Builder<'a>,
+        file: usize,
+        active: &[(NodeKey, Arguments)],
+        reads: &Reads,
+    ) -> Res<bool> {
+        let path = &self.files[file].source.path;
+        let offsets: Vec<u32> = active
+            .iter()
+            .filter(|(key, _)| key.path == *path)
+            .map(|(key, _)| key.offset)
+            .collect();
+        let reader = Reader::with_live(
+            self.store,
+            Live {
+                state: &self.state,
+                active: active.to_vec(),
+                kept_defs: self.kept_defs(file, &offsets),
+                demand: Some(self),
+                reads: None,
+            },
+        );
+        builder.push_bounds(0, Vec::new());
+        let same = reads.same(&reader, builder);
+        builder.pop_bounds(0);
+        same
     }
 
     /// What `Runner#store` reads of the run: the entries found, and the
@@ -946,7 +1053,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread();
         for &file in paths {
-            let (_, sites) = self.check(builder, file, true, Vec::new(), |c, checked| {
+            let (_, sites) = self.check(builder, file, true, true, Vec::new(), |c, checked| {
                 let outcome = self.outcome(c, checked, false)?;
                 let _ = outcome;
                 let mut sites = Vec::new();
@@ -1016,20 +1123,48 @@ impl<'a> Demand for Runner<'_, 'a> {
         // nested in the one asking.
         let builder: &mut Builder<'a> = unsafe { std::mem::transmute(builder) };
         let with = self.with_defaults(builder, key, arguments, def_node_ref);
-        let result = self.check(
-            builder,
-            file,
-            false,
-            vec![(node_key, with, arguments.clone())],
-            |c, checked| {
-                let outcome = self.outcome(c, checked, true)?;
-                let exit = c.typing.borrow().exit_ivars_of(def_node_ref).cloned();
-                let returned = self.returned_type(c, def_node_ref, key)?;
-                Ok((exit, returned, outcome.sites))
-            },
+        let steep = &builder.factory.steep;
+        let kept_key = format!(
+            "{key}\u{1}{argument_key}\u{1}{}\u{1}{}\u{1}{}",
+            node_key.path,
+            node_key.offset,
+            with.key(steep)
         );
+        let active = vec![(node_key.clone(), with.clone())];
+        let previous = self.demands.borrow().get(&kept_key).cloned();
+        let kept = match previous {
+            Some((reads, read)) => match self.answers_as_before(builder, file, &active, &reads) {
+                Ok(true) => Some(Ok(read)),
+                Ok(false) => None,
+                Err(error) => Some(Err(error)),
+            },
+            None => None,
+        };
+        let result = match kept {
+            Some(read) => read,
+            None => self
+                .check(
+                    builder,
+                    file,
+                    false,
+                    true,
+                    vec![(node_key, with, arguments.clone())],
+                    |c, checked| {
+                        let outcome = self.outcome(c, checked, true)?;
+                        let exit = c.typing.borrow().exit_ivars_of(def_node_ref).cloned();
+                        let returned = self.returned_type(c, def_node_ref, key)?;
+                        Ok((exit, returned, outcome.sites))
+                    },
+                )
+                .map(|(checked, read)| {
+                    self.demands
+                        .borrow_mut()
+                        .insert(kept_key, (checked.reads.into_inner(), read.clone()));
+                    read
+                }),
+        };
         self.demanding.borrow_mut().remove(&memo);
-        let (_, read) = result?;
+        let read = result?;
         let (exit, returned) = match read {
             Some((exit, returned, sites)) => {
                 let steep = &builder.factory.steep;
@@ -1066,12 +1201,13 @@ impl<'a> Demand for Runner<'_, 'a> {
 }
 
 /// What one check of a file came to.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Outcome {
     returns: Vec<(String, Option<TypeId>)>,
     exits: Vec<(String, Option<Exit>)>,
     sites: Tuples,
     receivers: Vec<(String, receivers::Found)>,
+    class_exits: crate::specializations::ClassExits,
 }
 
 fn sorted_states(
@@ -1086,36 +1222,25 @@ fn sorted_states(
         .collect()
 }
 
-/// `typing.top_level_states` and `observed_classes`
-/// (`ObjectStates::ClassStates.observed`): the classes whose entering state
+/// `ObjectStates::ClassStates.observed`: the classes whose entering state
 /// the check may have read, spelled as `named_classes` spells them.
-fn top_level(
+fn observed(
     builder: &Builder,
     typing: &Typing,
-    entered: States,
-    left: States,
-    loaded: States,
-) -> TopLevel {
-    let entered = sorted_states(entered);
-    let left = sorted_states(left);
+    entered: &States,
+    left: &States,
+) -> BTreeSet<String> {
     let steep = &builder.factory.steep;
     let mut observed = typing.asked_classes().clone();
     for (_, ty) in typing.each_typing() {
         singletons(steep, ty, &mut observed);
     }
-    for (name, ivars) in &entered {
+    for (name, ivars) in entered {
         if left.get(name) != Some(ivars) {
             observed.insert(name.trim_start_matches("::").to_string());
         }
     }
-    TopLevel {
-        entered,
-        left,
-        loaded,
-        observed,
-        defined: typing.defined_classes().clone(),
-        coded: typing.coded_classes().clone(),
-    }
+    observed
 }
 
 fn singletons(steep: &crate::types::Steep, ty: TypeId, names: &mut BTreeSet<String>) {
