@@ -20,6 +20,10 @@ use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, RunState, Stor
 use crate::type_text::to_s;
 
 /// `WIDEN_AFTER`.
+mod call_site_unions;
+
+use call_site_unions::SiteReader;
+
 const WIDEN_AFTER: usize = 3;
 /// `LITERAL_WIDTH`.
 const LITERAL_WIDTH: usize = 64;
@@ -180,11 +184,14 @@ impl<'c, 'a> Runner<'c, 'a> {
     }
 
     /// `Runner#type_check` of the file at `file`, under `active`, handing
-    /// the construction to `read` once the file is checked.
+    /// the construction to `read` once the file is checked. A check at the
+    /// run's top level (`file_check`), not one a demanded exit nests in,
+    /// keeps the class exits it leaves.
     fn check<R>(
         &self,
         builder: &mut Builder<'a>,
         file: usize,
+        top: bool,
         active: Vec<(NodeKey, Arguments, Arguments)>,
         read: impl FnOnce(&mut Construction, &Checked) -> Res<R>,
     ) -> Res<(Checked, Option<R>)> {
@@ -216,7 +223,17 @@ impl<'c, 'a> Runner<'c, 'a> {
             Ok(())
         });
         let read = match outcome {
-            Ok(()) => Some(self.with_construction(builder, &checked, |c| read(c, &checked))?),
+            Ok(()) => {
+                let read = self.with_construction(builder, &checked, |c| read(c, &checked))?;
+                if top {
+                    let typing = checked.typing.borrow();
+                    let mut state = self.state.borrow_mut();
+                    for (name, ivars) in typing.class_exits() {
+                        state.class_exits.insert(name.clone(), ivars.clone());
+                    }
+                }
+                Some(read)
+            }
             Err(error) if error.starts_with(crate::construction::UNSUPPORTED) => return Err(error),
             Err(error) => {
                 self.traced(&format!("! {}", quote(&error)));
@@ -331,6 +348,17 @@ impl<'c, 'a> Runner<'c, 'a> {
                     "S {} {}",
                     quote(&self.relative(key)),
                     quote(&self.relative(&arguments.key(steep)))
+                ));
+            }
+        }
+        for (name, ivars) in c.typing.borrow().class_exits() {
+            for (ivar, ty) in ivars {
+                let text = ty.map_or(String::new(), |ty| to_s(steep, ty));
+                self.traced(&format!(
+                    "X {} {} {}",
+                    quote(name),
+                    quote(ivar),
+                    quote(&text)
                 ));
             }
         }
@@ -489,6 +517,12 @@ impl<'c, 'a> Runner<'c, 'a> {
                 ));
             }
         }
+        for (name, ivars) in &state.class_exits {
+            for (ivar, ty) in ivars {
+                let text = ty.map_or(String::new(), |ty| to_s(steep, ty));
+                out.push_str(&format!("{name}\u{1}{ivar}\u{1}{text}\u{3}"));
+            }
+        }
         out
     }
 
@@ -509,7 +543,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut facts: Vec<(String, BlockFact)> = Vec::new();
         let mut checks = Vec::new();
         for file in 0..self.files.len() {
-            let (checked, _) = self.check(builder, file, Vec::new(), |c, checked| {
+            let (checked, _) = self.check(builder, file, true, Vec::new(), |c, checked| {
                 self.outcome(c, checked)
             })?;
             checks.push(checked);
@@ -542,26 +576,38 @@ impl<'c, 'a> Runner<'c, 'a> {
         *self.unread.borrow_mut() = collector::unread(&facts);
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread.borrow().clone();
-        for checked in &checks {
-            self.with_construction(builder, checked, |c| {
-                for site in c.each_call_site(false)? {
-                    let Some(arguments) = site.arguments else {
-                        continue;
-                    };
-                    let found = collector::tuples(
-                        &mut c.builder.factory.steep,
-                        &site.key,
-                        &arguments,
-                        false,
-                        unread.contains(&site.key),
-                    );
-                    let list = entry(&mut tuples, &site.key);
-                    for tuple in found {
-                        push_unique(list, tuple);
-                    }
+        let specialized = |builder: &mut Builder<'a>, key: &str, arguments: &Arguments| {
+            !collector::tuples(
+                &mut builder.factory.steep,
+                key,
+                arguments,
+                false,
+                unread.contains(key),
+            )
+            .is_empty()
+        };
+        let framing = SiteReader::new(&checks, &callees);
+        for (file, checked) in checks.iter().enumerate() {
+            let sites = self.with_construction(builder, checked, |c| c.each_call_site(false))?;
+            for site in sites {
+                let Some(arguments) = site.arguments else {
+                    continue;
+                };
+                if framing.framed(self, builder, file, site.node, &specialized)? {
+                    continue;
                 }
-                Ok(())
-            })?;
+                let found = collector::tuples(
+                    &mut builder.factory.steep,
+                    &site.key,
+                    &arguments,
+                    false,
+                    unread.contains(&site.key),
+                );
+                let list = entry(&mut tuples, &site.key);
+                for tuple in found {
+                    push_unique(list, tuple);
+                }
+            }
         }
         let definitions = self.definitions.borrow();
         tuples.retain(|(key, _)| get(&definitions, key).is_some());
@@ -641,9 +687,10 @@ impl<'c, 'a> Runner<'c, 'a> {
                     });
                     checked_active.push((node_key, with, arguments.clone()));
                 }
-                let (_, outcome) = self.check(builder, *file, checked_active, |c, checked| {
-                    self.outcome(c, checked)
-                })?;
+                let (_, outcome) =
+                    self.check(builder, *file, true, checked_active, |c, checked| {
+                        self.outcome(c, checked)
+                    })?;
                 outcomes.push((*file, outcome.unwrap_or_default()));
             }
             for (file, entries) in &by_file {
@@ -773,7 +820,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread.borrow().clone();
         for &file in paths {
-            let (_, sites) = self.check(builder, file, Vec::new(), |c, checked| {
+            let (_, sites) = self.check(builder, file, true, Vec::new(), |c, checked| {
                 let outcome = self.outcome(c, checked)?;
                 let _ = outcome;
                 let mut sites = Vec::new();
@@ -846,6 +893,7 @@ impl<'a> Demand for Runner<'_, 'a> {
         let result = self.check(
             builder,
             file,
+            false,
             vec![(node_key, with, arguments.clone())],
             |c, checked| {
                 let outcome = self.outcome(c, checked)?;

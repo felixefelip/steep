@@ -604,6 +604,35 @@ impl Construction<'_, '_> {
         Ok(result?.1)
     }
 
+    /// `ClassMemos.record_hash_exits`: what each hash memo of the class
+    /// holds where its body ends, for a method run after it.
+    fn record_hash_exits(&mut self, exit: &Context) {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(exit.self_type) != steep.k.singleton {
+            return;
+        }
+        let singleton = steep.types.text(steep.atom(exit.self_type)).to_string();
+        let mut ivars: Vec<String> = Vec::new();
+        for (_, _, body) in self.class_side_bodies(&singleton) {
+            if let Some(ivar) = body.and_then(|body| body.memoized_hash) {
+                if !ivars.contains(&ivar.0) {
+                    ivars.push(ivar.0);
+                }
+            }
+        }
+        if ivars.is_empty() {
+            return;
+        }
+        let left = ivars
+            .into_iter()
+            .map(|ivar| {
+                let ty = exit.env.name(&ivar);
+                (ivar, ty)
+            })
+            .collect();
+        self.typing.borrow_mut().add_class_exit(singleton, left);
+    }
+
     /// `ClassStates.left`: the outer env, holding the class states the body
     /// left: its own, the objects its ivars hold that it keeps and its memos
     /// still `nil` or holding a record, where there is any.
@@ -611,6 +640,7 @@ impl Construction<'_, '_> {
         let Some(exit) = exit else {
             return Ok(outer.clone());
         };
+        self.record_hash_exits(exit);
         let mut states = exit.env.class_states.clone();
         let steep = &self.builder.factory.steep;
         if steep.kind(exit.self_type) == steep.k.singleton {

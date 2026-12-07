@@ -50,11 +50,7 @@ impl Construction<'_, '_> {
             self.typing.borrow().share(original, copy.at(path));
         }
         let result = self.synthesize(ctx, &copy.tree, hint, false);
-        let mut typing = self.typing.borrow_mut();
-        for (_, path) in &copy.shared {
-            typing.unshare(copy.at(path));
-        }
-        typing.keep(copy.tree);
+        self.typing.borrow_mut().keep(copy.tree);
         result
     }
 

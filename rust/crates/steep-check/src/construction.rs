@@ -191,6 +191,11 @@ pub(crate) struct Layer {
     block_exits: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
     /// `exit_ivars`: what each body checked under a call left, by its `def`.
     exit_ivars: HashMap<Id, crate::specializations::Exit>,
+    /// `class_exits`: what each class body left its hash memos holding.
+    class_exits: crate::specializations::ClassExits,
+    /// `pass_typings`: the typing of each pass an iteration was checked
+    /// in, by the block call, kept apart from this one.
+    pass_typings: indexmap::IndexMap<Id, Vec<Layer>>,
     /// The block calls whose method type gives the block a `self`.
     rebinding: std::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
@@ -375,6 +380,8 @@ impl Typing {
         below.unwidened.extend(layer.unwidened);
         below.block_exits.extend(layer.block_exits);
         below.exit_ivars.extend(layer.exit_ivars);
+        below.class_exits.extend(layer.class_exits);
+        below.pass_typings.extend(layer.pass_typings);
         below.rebinding.extend(layer.rebinding);
         below.jump_envs.extend(layer.jump_envs);
         below.branch_envs.extend(layer.branch_envs);
@@ -700,6 +707,56 @@ impl Typing {
     /// `add_exit_ivars`, on the root typing.
     pub(crate) fn add_exit_ivars(&mut self, node: &Tree, exit: crate::specializations::Exit) {
         self.layers[0].exit_ivars.insert(node as Id, exit);
+    }
+
+    /// `add_pass_typing`.
+    pub(crate) fn add_pass_typing(&mut self, node: &Tree, layer: Layer) {
+        self.expand(node).push(layer);
+    }
+
+    /// `expand`: the passes of the iteration at `node`, known to be checked
+    /// once per element even where there are none.
+    pub(crate) fn expand(&mut self, node: &Tree) -> &mut Vec<Layer> {
+        self.top().pass_typings.entry(node as Id).or_default()
+    }
+
+    /// Takes every pass typing the innermost layer holds, to read each as
+    /// a child of this typing, and `restore_pass_typings` puts them back.
+    pub(crate) fn take_pass_typings(&mut self) -> indexmap::IndexMap<Id, Vec<Layer>> {
+        std::mem::take(&mut self.top().pass_typings)
+    }
+
+    pub(crate) fn restore_pass_typings(&mut self, passes: indexmap::IndexMap<Id, Vec<Layer>>) {
+        self.top().pass_typings = passes;
+    }
+
+    /// Opens `layer` as the innermost one, a child of this typing.
+    pub(crate) fn enter_layer(&mut self, layer: Layer) {
+        self.layers.push(layer);
+    }
+
+    /// The nodes the innermost layer typed, in the order first typed.
+    pub(crate) fn top_typings(&self) -> Vec<Id> {
+        self.layers
+            .last()
+            .map_or_else(Vec::new, |layer| layer.types.keys().copied().collect())
+    }
+
+    /// The calls the innermost layer recorded.
+    pub(crate) fn top_call_nodes(&self) -> Vec<Id> {
+        self.layers
+            .last()
+            .map_or_else(Vec::new, |layer| layer.calls.keys().copied().collect())
+    }
+
+    /// `add_class_exit`.
+    pub(crate) fn add_class_exit(&mut self, name: String, ivars: Vec<(String, Option<TypeId>)>) {
+        self.top().class_exits.insert(name, ivars);
+    }
+
+    /// `class_exits`, once the check is done.
+    pub fn class_exits(&self) -> &crate::specializations::ClassExits {
+        &self.layers[0].class_exits
     }
 
     /// `exit_ivars_of`.
@@ -1068,7 +1125,7 @@ impl Construction<'_, '_> {
         self.steep().intern(k, name, &[])
     }
 
-    fn literal(&mut self, atom: &str) -> TypeId {
+    pub(crate) fn literal(&mut self, atom: &str) -> TypeId {
         let k = self.builder.factory.steep.k.literal;
         self.steep().intern(k, atom, &[])
     }

@@ -558,6 +558,10 @@ pub struct NodeKey {
     pub key: String,
 }
 
+/// What each class body left its hash memos holding, by class: an ivar
+/// the env does not know is `None`, as Ruby's `env[ivar]` is `nil`.
+pub type ClassExits = indexmap::IndexMap<String, Vec<(String, Option<TypeId>)>>;
+
 /// What `Specializations::Runner` has found so far, typed, which its store
 /// reads ahead of a sidecar's text.
 #[derive(Default)]
@@ -567,7 +571,7 @@ pub struct RunState {
     /// `@exits`.
     pub exits: HashMap<String, Vec<(String, Exit)>>,
     /// `@class_exits`: what a class body left each class's ivars holding.
-    pub class_exits: Vec<(String, Vec<(String, TypeId)>)>,
+    pub class_exits: ClassExits,
     /// `@demanded`: the exit and the return each demanded check answered.
     pub demanded: HashMap<(String, String), (Option<Exit>, Option<TypeId>)>,
 }

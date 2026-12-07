@@ -483,6 +483,22 @@ impl Construction<'_, '_> {
             .is_some_and(|entry| entry.private))
     }
 
+    /// `Yields.block_given`: in a body checked under one call's arguments,
+    /// whether that call passed a block.
+    fn block_given(&mut self, ctx: &Context, node: &Tree) -> Res<Option<TypeId>> {
+        if !self.frame_reader(ctx, node)? {
+            return Ok(None);
+        }
+        let Some(method) = ctx.method.clone() else {
+            return Ok(None);
+        };
+        let Some(arguments) = self.specialization_arguments(method.def_node()) else {
+            return Ok(None);
+        };
+        let given = arguments.block.is_some() || arguments.block_return.is_some();
+        Ok(Some(self.literal(if given { "b:true" } else { "b:false" })))
+    }
+
     /// `block_given?` narrowing: the method's block parameter is present
     /// where it answers true and `nil` where it answers false.
     fn block_given_narrowing(&mut self, ctx: &Context, call: &Call) -> Res<Option<TypeId>> {
@@ -1064,6 +1080,9 @@ impl Construction<'_, '_> {
                     call.backing_ivar.clone().as_deref(),
                     arguments,
                 )?;
+                if let Some(given) = self.block_given(&constr, node)? {
+                    call.return_type = given;
+                }
                 call.return_type = self.aliases_reminted(
                     &constr,
                     node,
