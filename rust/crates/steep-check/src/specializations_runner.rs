@@ -25,9 +25,11 @@ use crate::type_text::to_s;
 mod call_site_unions;
 mod file_states;
 mod receivers;
+mod writer;
 
 use call_site_unions::SiteReader;
 use file_states::{FileStates, States, TopLevel};
+pub use writer::dump;
 
 const WIDEN_AFTER: usize = 3;
 /// `LITERAL_WIDTH`.
@@ -71,8 +73,16 @@ pub struct Output {
     pub methods: Vec<(String, Vec<(String, crate::postconditions::Raw)>)>,
     pub declarations: Vec<(String, String)>,
     pub selves: Vec<(String, Vec<String>)>,
+    /// `receivers`: by site, relative to the project.
+    pub receivers: Vec<(String, Vec<String>)>,
     pub exits: Vec<(String, Vec<(String, crate::postconditions::Raw)>)>,
+    pub loaded: WrittenClasses,
+    /// `entering`: by path, the files whose top level starts with any.
+    pub entering: Vec<(String, WrittenClasses)>,
 }
+
+/// `Specializations.sidecar_classes`: each class's ivars, written.
+pub type WrittenClasses = Vec<(String, Vec<(String, crate::postconditions::Raw)>)>;
 
 /// A check the run keeps, to read its typing again.
 struct Checked {
@@ -522,6 +532,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut tuples = self.collect_tuples(builder, &typings, &framing)?;
         let mut output = Output::default();
         if tuples.is_empty() {
+            self.write_loads(builder, &mut output);
             return Ok(output);
         }
         let mut found: Found = Vec::new();
@@ -631,7 +642,33 @@ impl<'c, 'a> Runner<'c, 'a> {
                 output.exits.push((key.clone(), written));
             }
         }
+        drop(state);
+        self.write_loads(builder, &mut output);
         Ok(output)
+    }
+
+    /// What `write` reads besides the generations' entries: the receivers
+    /// recorded, and the class states the load leaves.
+    fn write_loads(&self, builder: &mut Builder<'a>, output: &mut Output) {
+        let steep = &mut builder.factory.steep;
+        output.receivers = self
+            .record
+            .borrow()
+            .receivers
+            .iter()
+            .map(|(site, types)| (self.relative(site), types.clone()))
+            .collect();
+        let file_states = self.file_states.borrow();
+        output.loaded = sidecar_classes(steep, &file_states.loaded());
+        output.entering = file_states
+            .entering()
+            .into_iter()
+            .map(|(path, states)| {
+                let path = std::path::Path::new(&self.project_dir).join(path);
+                (path.display().to_string(), sidecar_classes(steep, &states))
+            })
+            .filter(|(_, classes)| !classes.is_empty())
+            .collect();
     }
 
     /// `call_site_unions`: each method's answer across every call of it,
@@ -1919,6 +1956,26 @@ fn sidecar_value(steep: &mut crate::types::Steep, ty: TypeId) -> crate::postcond
         return Raw::Hash(vec![(Raw::Str("record".into()), Raw::Hash(values))]);
     }
     Raw::Str(to_s(steep, ty))
+}
+
+/// `Specializations.sidecar_classes`.
+fn sidecar_classes(
+    steep: &mut crate::types::Steep,
+    states: &[(String, crate::type_env::ClassState)],
+) -> WrittenClasses {
+    states
+        .iter()
+        .map(|(name, ivars)| {
+            let ivars = ivars
+                .iter()
+                .map(|(ivar, ty)| {
+                    let writable = sidecar_writable(steep, *ty);
+                    (ivar.clone(), sidecar_value(steep, writable))
+                })
+                .collect();
+            (name.clone(), ivars)
+        })
+        .collect()
 }
 
 /// `Specializations.sidecar_exit`.
