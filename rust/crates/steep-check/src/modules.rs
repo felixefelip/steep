@@ -636,7 +636,12 @@ impl Construction<'_, '_> {
     /// `ClassStates.left`: the outer env, holding the class states the body
     /// left: its own, the objects its ivars hold that it keeps and its memos
     /// still `nil` or holding a record, where there is any.
-    fn class_states_left(&mut self, outer: &Context, exit: Option<&Context>) -> Res<Context> {
+    fn class_states_left(
+        &mut self,
+        outer: &Context,
+        exit: Option<&Context>,
+        node: &Tree,
+    ) -> Res<Context> {
         let Some(exit) = exit else {
             return Ok(outer.clone());
         };
@@ -645,6 +650,10 @@ impl Construction<'_, '_> {
         let steep = &self.builder.factory.steep;
         if steep.kind(exit.self_type) == steep.k.singleton {
             let singleton = steep.types.text(steep.atom(exit.self_type)).to_string();
+            let coded = !self.inert_body(node);
+            self.typing
+                .borrow_mut()
+                .add_defined_class(singleton.clone(), coded);
             let mut ivars = self.class_held(exit, &singleton)?;
             for (ivar, ty) in self.memo_values(exit)? {
                 let steep = &self.builder.factory.steep;
@@ -667,6 +676,54 @@ impl Construction<'_, '_> {
         let mut env = (*outer.env).clone();
         env.class_states = states;
         Ok(outer.with_env(env))
+    }
+
+    /// `BodyCode.inert?`: whether a `class`/`module` body sets nothing on
+    /// the class.
+    fn inert_body(&self, node: &Tree) -> bool {
+        if node.kind != "module" && node.node(1).is_some() {
+            return false;
+        }
+        let body = match node.children.last() {
+            Some(Child::Node(body)) => Some(body),
+            _ => None,
+        };
+        if self.runs_pruned_def(body) {
+            return false;
+        }
+        let typing = self.typing.borrow();
+        let steep = &self.builder.factory.steep;
+        let mixed = |argument: &Tree, _: &[String]| -> Vec<String> {
+            typing
+                .type_of(argument)
+                .filter(|&ty| steep.kind(ty) == steep.k.singleton)
+                .map(|ty| {
+                    let name = steep.types.text(steep.atom(ty));
+                    vec![name.trim_start_matches("::").to_string()]
+                })
+                .unwrap_or_default()
+        };
+        match crate::constructor_bindings::helpers::code(body, &[], &mixed) {
+            None => true,
+            Some(crate::constructor_bindings::helpers::Code::Runs) => false,
+            Some(crate::constructor_bindings::helpers::Code::Mixins(mixins)) => {
+                let bindings = self.bindings.borrow();
+                mixins.iter().any(|mixed| bindings.inert(mixed))
+            }
+        }
+    }
+
+    /// Whether `BodyCode.code` meets a `def` the check leaves out, which
+    /// `Source.delete_defs` turns into an expression that runs.
+    fn runs_pruned_def(&self, body: Option<&Tree>) -> bool {
+        crate::constructor_bindings::helpers::each_stmt(body)
+            .into_iter()
+            .any(|stmt| match stmt.kind {
+                "def" | "defs" => self.pruned(stmt),
+                "module" => self.runs_pruned_def(stmt.node(1)),
+                "class" if stmt.node(1).is_none() => self.runs_pruned_def(stmt.node(2)),
+                _ => false,
+            })
     }
 
     fn with_bounds<T>(&mut self, ctx: &Context, f: impl FnOnce(&mut Self) -> Res<T>) -> Res<T> {
@@ -721,7 +778,7 @@ impl Construction<'_, '_> {
             }
             Ok(exit)
         })?;
-        let outer = self.class_states_left(ctx, exit.as_ref())?;
+        let outer = self.class_states_left(ctx, exit.as_ref(), node)?;
         let nil = self.base_of(|k| k.nil);
         self.typing.borrow_mut().add_typing(node, nil);
         Ok((nil, outer))
@@ -745,7 +802,7 @@ impl Construction<'_, '_> {
             }
             Ok(exit)
         })?;
-        let outer = self.class_states_left(ctx, exit.as_ref())?;
+        let outer = self.class_states_left(ctx, exit.as_ref(), node)?;
         let nil = self.base_of(|k| k.nil);
         self.typing.borrow_mut().add_typing(node, nil);
         Ok((nil, outer))

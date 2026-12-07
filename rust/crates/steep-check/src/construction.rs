@@ -196,6 +196,15 @@ pub(crate) struct Layer {
     /// `pass_typings`: the typing of each pass an iteration was checked
     /// in, by the block call, kept apart from this one.
     pass_typings: indexmap::IndexMap<Id, Vec<Layer>>,
+    /// `defined_classes`: the classes and modules whose bodies the file
+    /// opens, and `coded_classes`, those of them a body runs code in.
+    defined_classes: indexmap::IndexSet<String>,
+    coded_classes: indexmap::IndexSet<String>,
+    /// `asked_classes`: the classes whose state a call asked the env for.
+    asked_classes: std::collections::BTreeSet<String>,
+    /// `started_loaded`: whether a body started from the class states the
+    /// load leaves.
+    started_loaded: bool,
     /// The block calls whose method type gives the block a `self`.
     rebinding: std::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
@@ -382,6 +391,10 @@ impl Typing {
         below.exit_ivars.extend(layer.exit_ivars);
         below.class_exits.extend(layer.class_exits);
         below.pass_typings.extend(layer.pass_typings);
+        below.defined_classes.extend(layer.defined_classes);
+        below.coded_classes.extend(layer.coded_classes);
+        below.asked_classes.extend(layer.asked_classes);
+        below.started_loaded |= layer.started_loaded;
         below.rebinding.extend(layer.rebinding);
         below.jump_envs.extend(layer.jump_envs);
         below.branch_envs.extend(layer.branch_envs);
@@ -752,6 +765,38 @@ impl Typing {
     /// `add_class_exit`.
     pub(crate) fn add_class_exit(&mut self, name: String, ivars: Vec<(String, Option<TypeId>)>) {
         self.top().class_exits.insert(name, ivars);
+    }
+
+    pub(crate) fn add_defined_class(&mut self, name: String, coded: bool) {
+        let top = self.top();
+        if coded {
+            top.coded_classes.insert(name.clone());
+        }
+        top.defined_classes.insert(name);
+    }
+
+    pub(crate) fn ask_classes(&mut self, names: impl IntoIterator<Item = String>) {
+        self.top().asked_classes.extend(names);
+    }
+
+    pub(crate) fn start_loaded(&mut self) {
+        self.top().started_loaded = true;
+    }
+
+    pub fn defined_classes(&self) -> &indexmap::IndexSet<String> {
+        &self.layers[0].defined_classes
+    }
+
+    pub fn coded_classes(&self) -> &indexmap::IndexSet<String> {
+        &self.layers[0].coded_classes
+    }
+
+    pub fn asked_classes(&self) -> &std::collections::BTreeSet<String> {
+        &self.layers[0].asked_classes
+    }
+
+    pub fn started_loaded(&self) -> bool {
+        self.layers[0].started_loaded
     }
 
     /// `class_exits`, once the check is done.

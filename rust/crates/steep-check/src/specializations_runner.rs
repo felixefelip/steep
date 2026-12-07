@@ -21,8 +21,10 @@ use crate::type_text::to_s;
 
 /// `WIDEN_AFTER`.
 mod call_site_unions;
+mod file_states;
 
 use call_site_unions::SiteReader;
+use file_states::{FileStates, States, TopLevel};
 
 const WIDEN_AFTER: usize = 3;
 /// `LITERAL_WIDTH`.
@@ -82,6 +84,7 @@ pub struct Runner<'c, 'a> {
     files: Vec<File<'c>>,
     store: &'c Store,
     state: RefCell<RunState>,
+    file_states: RefCell<FileStates>,
     trace: Option<RefCell<Box<dyn Write + 'c>>>,
     project_dir: String,
     /// `definitions`: each method's file and `def`, in the order found.
@@ -143,6 +146,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             files,
             store,
             state: RefCell::new(RunState::default()),
+            file_states: RefCell::new(FileStates::default()),
             trace: trace.map(RefCell::new),
             project_dir: format!("{}/", project_dir.trim_end_matches('/')),
             definitions: RefCell::new(Vec::new()),
@@ -219,11 +223,14 @@ impl<'c, 'a> Runner<'c, 'a> {
         let outcome = self.with_construction(builder, &checked, |construction| {
             let tree = construction.source.tree;
             let (context, _) = construction.file_context(tree, &self.files[file].path)?;
-            construction.synthesize(&context, tree, None, false)?;
-            Ok(())
+            let (_, left) = construction.synthesize(&context, tree, None, false)?;
+            Ok((
+                context.env.class_states.clone(),
+                left.env.class_states.clone(),
+            ))
         });
         let read = match outcome {
-            Ok(()) => {
+            Ok((entered, left)) => {
                 let read = self.with_construction(builder, &checked, |c| read(c, &checked))?;
                 if top {
                     let typing = checked.typing.borrow();
@@ -231,6 +238,13 @@ impl<'c, 'a> Runner<'c, 'a> {
                     for (name, ivars) in typing.class_exits() {
                         state.class_exits.insert(name.clone(), ivars.clone());
                     }
+                    let loaded = sorted_states(state.loaded.iter().cloned());
+                    let top_level = top_level(builder, &typing, entered, left, loaded);
+                    self.file_states.borrow_mut().record(
+                        &self.files[file].path,
+                        top_level,
+                        checked.kept_defs.is_none(),
+                    );
                 }
                 Some(read)
             }
@@ -453,15 +467,21 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
             self.traced("G");
             let exits_after = self.exits_snapshot(builder);
-            if discovered == found && same_tuples(&grown, &tuples) && exits_before == exits_after {
+            let stale = self.file_states.borrow().stale_paths();
+            if discovered == found
+                && same_tuples(&grown, &tuples)
+                && exits_before == exits_after
+                && stale.is_empty()
+            {
                 found = discovered;
                 break;
             }
             let state_key = format!(
-                "{}|{}|{}",
+                "{}|{}|{}|{}",
                 found_key(builder, &discovered),
                 tuples_key(builder, &grown),
-                exits_after
+                exits_after,
+                self.entering_key(builder)
             );
             if !seen.insert(state_key) {
                 found = discovered;
@@ -469,7 +489,13 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
             let mut changed: BTreeSet<String> = changed_keys(&found, &discovered);
             changed.extend(changed_exit_keys(&exits_before, &exits_after));
-            let paths = affected_paths(&callees, &changed);
+            let mut paths = affected_paths(&callees, &changed);
+            for path in stale {
+                let file = self.files.iter().position(|file| file.path == path);
+                if let Some(file) = file.filter(|file| !paths.contains(file)) {
+                    paths.push(file);
+                }
+            }
             found = discovered;
             self.state.borrow_mut().demanded.clear();
             let sites = self.call_sites(builder, &found, &paths)?;
@@ -521,6 +547,22 @@ impl<'c, 'a> Runner<'c, 'a> {
             for (ivar, ty) in ivars {
                 let text = ty.map_or(String::new(), |ty| to_s(steep, ty));
                 out.push_str(&format!("{name}\u{1}{ivar}\u{1}{text}\u{3}"));
+            }
+        }
+        out
+    }
+
+    /// `@file_states.entering`, as the generations' `seen` key spells it.
+    fn entering_key(&self, builder: &Builder) -> String {
+        let steep = &builder.factory.steep;
+        let mut out = String::new();
+        for (path, states) in self.file_states.borrow().entering() {
+            for (name, ivars) in states {
+                for (ivar, ty) in ivars {
+                    let text = to_s(steep, ty);
+                    out.push_str(&format!("{path}\u{1}{name}\u{1}{ivar}\u{1}{text}\u{2}"));
+                }
+                out.push_str(&format!("{path}\u{1}{name}\u{3}"));
             }
         }
         out
@@ -741,8 +783,14 @@ impl<'c, 'a> Runner<'c, 'a> {
         Ok((discovered, revealed))
     }
 
+    /// What `Runner#store` reads of the run: the entries found, and the
+    /// class states `@file_states` holds now.
     fn set_typed(&self, found: &Found) {
-        self.state.borrow_mut().typed = found.iter().cloned().collect();
+        let file_states = self.file_states.borrow();
+        let mut state = self.state.borrow_mut();
+        state.typed = found.iter().cloned().collect();
+        state.loaded = file_states.loaded();
+        state.entering = file_states.entering().into_iter().collect();
     }
 
     /// `settle`: each entry that disagrees with the generation before
@@ -945,6 +993,62 @@ struct Outcome {
     returns: Vec<(String, Option<TypeId>)>,
     exits: Vec<(String, Option<Exit>)>,
     sites: Tuples,
+}
+
+fn sorted_states(
+    states: impl IntoIterator<Item = (String, crate::type_env::ClassState)>,
+) -> States {
+    states
+        .into_iter()
+        .map(|(name, mut ivars)| {
+            ivars.sort_by(|a, b| a.0.cmp(&b.0));
+            (name, ivars)
+        })
+        .collect()
+}
+
+/// `typing.top_level_states` and `observed_classes`
+/// (`ObjectStates::ClassStates.observed`): the classes whose entering state
+/// the check may have read, spelled as `named_classes` spells them.
+fn top_level(
+    builder: &Builder,
+    typing: &Typing,
+    entered: States,
+    left: States,
+    loaded: States,
+) -> TopLevel {
+    let entered = sorted_states(entered);
+    let left = sorted_states(left);
+    let steep = &builder.factory.steep;
+    let mut observed = typing.asked_classes().clone();
+    for (_, ty) in typing.each_typing() {
+        singletons(steep, ty, &mut observed);
+    }
+    for (name, ivars) in &entered {
+        if left.get(name) != Some(ivars) {
+            observed.insert(name.trim_start_matches("::").to_string());
+        }
+    }
+    TopLevel {
+        entered,
+        left,
+        loaded,
+        observed,
+        defined: typing.defined_classes().clone(),
+        coded: typing.coded_classes().clone(),
+    }
+}
+
+fn singletons(steep: &crate::types::Steep, ty: TypeId, names: &mut BTreeSet<String>) {
+    let kind = steep.kind(ty);
+    if kind == steep.k.singleton {
+        let name = steep.types.text(steep.atom(ty));
+        names.insert(name.trim_start_matches("::").to_string());
+    } else if kind == steep.k.union || kind == steep.k.intersection {
+        for &member in steep.kids(ty) {
+            singletons(steep, member, names);
+        }
+    }
 }
 
 fn entry_usize<V: Default>(list: &mut Vec<(usize, V)>, key: usize) -> &mut V {

@@ -574,6 +574,10 @@ pub struct RunState {
     pub class_exits: ClassExits,
     /// `@demanded`: the exit and the return each demanded check answered.
     pub demanded: HashMap<(String, String), (Option<Exit>, Option<TypeId>)>,
+    /// The store's `loaded` and `entering`: what `@file_states` held when
+    /// the Runner last built one.
+    pub loaded: Vec<(String, crate::type_env::ClassState)>,
+    pub entering: HashMap<String, Vec<(String, crate::type_env::ClassState)>>,
 }
 
 impl RunState {
@@ -893,6 +897,10 @@ impl<'s> Reader<'s> {
         path: &str,
         factory: &mut Factory,
     ) -> Res<Vec<(String, crate::type_env::ClassState)>> {
+        if let Some(live) = &self.live {
+            let state = live.state.borrow();
+            return Ok(state.entering.get(path).cloned().unwrap_or_default());
+        }
         let raw = self
             .store
             .entering
@@ -926,6 +934,9 @@ impl<'s> Reader<'s> {
     /// `Store#loaded`, once `resolve_persisted` read it: the class states the
     /// program's load leaves, each class's ivars sorted by name.
     pub fn loaded(&self, factory: &mut Factory) -> Res<Vec<(String, crate::type_env::ClassState)>> {
+        if let Some(live) = &self.live {
+            return Ok(live.state.borrow().loaded.clone());
+        }
         if let Some(loaded) = self.loaded.borrow().as_ref() {
             return Ok(loaded.clone());
         }
