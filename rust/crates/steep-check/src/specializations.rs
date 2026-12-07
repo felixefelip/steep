@@ -24,7 +24,7 @@ pub const SIDECAR_PATH: &str = "sig/generated/.steep_specializations.yml";
 /// `HarvestedMethods::DEFAULT_OUTPUT_PATH`.
 pub const HARVESTED_PATH: &str = "sig/generated/.steep_defined_methods.yml";
 
-const SCHEMA_VERSION: i64 = 1;
+pub(crate) const SCHEMA_VERSION: i64 = 1;
 
 const NAME_ERROR_OUTCOMES: &[&str] = &["resolves", "raises"];
 

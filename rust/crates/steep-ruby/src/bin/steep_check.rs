@@ -16,7 +16,8 @@
 //! sidecars its Runner and `Contracts::Runner` write. With
 //! `SPECIALIZATIONS_TRACE=<path>`, also runs `Specializations::Runner` and
 //! appends there each check it makes and what each generation settles on,
-//! as `scripts/steep_specializations_trace.rb` traces the Ruby one.
+//! as `scripts/steep_specializations_trace.rb` traces the Ruby one; with
+//! `SPECIALIZATIONS_SIDECAR=<path>`, writes there the sidecar it leaves.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -832,7 +833,9 @@ fn main() {
     }
 
     let specializations_trace = std::env::var("SPECIALIZATIONS_TRACE").ok();
-    if specializations_trace.is_some() {
+    let specializations_out = std::env::var("SPECIALIZATIONS_SIDECAR").ok();
+    let mut written = specializations_runner::Output::default();
+    if specializations_trace.is_some() || specializations_out.is_some() {
         let runner_env = Env {
             absolute_paths: true,
             record_branch_envs: false,
@@ -887,11 +890,26 @@ fn main() {
                         &cwd,
                         trace.take(),
                     );
-                    if let Err(error) = runner.run(loaded.builder) {
-                        eprintln!("specializations: {error}");
+                    match runner.run(loaded.builder) {
+                        Ok(output) => written.absorb(output),
+                        Err(error) => eprintln!("specializations: {error}"),
                     }
                 }),
             );
+        }
+    }
+
+    if let Some(path) = specializations_out {
+        match specializations_runner::dump(&written) {
+            Some(yaml) => {
+                if let Some(dir) = Path::new(&path).parent() {
+                    fs::create_dir_all(dir).expect("the specializations sidecar's directory");
+                }
+                fs::write(&path, yaml).expect("the specializations sidecar");
+            }
+            None => {
+                let _ = fs::remove_file(&path);
+            }
         }
     }
 
