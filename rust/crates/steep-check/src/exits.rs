@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use steep_rbs::definition::Res;
-use steep_syntax::Tree;
+use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::arguments::Arguments;
@@ -94,7 +94,7 @@ impl Construction<'_, '_> {
     }
 
     /// `Exits.assigned?`.
-    fn exit_assigned(&self, env: &TypeEnv, arguments: &Arguments, ivar: &str) -> bool {
+    pub(crate) fn exit_assigned(&self, env: &TypeEnv, arguments: &Arguments, ivar: &str) -> bool {
         !arguments.self_ivars.iter().any(|(name, _)| name == ivar)
             && env.name(ivar).is_some_and(|ty| self.state_value(ty))
             && !env
@@ -449,7 +449,7 @@ impl Construction<'_, '_> {
         let mut exposures = Vec::new();
         for exposure in found {
             if matches!(exposure.kind, "block" | "numblock") {
-                if !reaches_self(exposure.node(2)) {
+                if !self.reaches_self_through(exposure.node(2)) {
                     continue;
                 }
                 if self.in_place(exposure) {
@@ -484,6 +484,77 @@ impl Construction<'_, '_> {
                     .entry_open(crate::literal_method_registry::ITERATION, &key)
                     && crate::iterations::intrinsic(&key).is_some()
             })
+    }
+
+    /// `KeptSelf.reaches_self?`: a block's body names `self`, calls a
+    /// method on it with no receiver, or reaches one of its ivars; not by
+    /// handing it to a closed block that never reads the parameter it lands
+    /// in.
+    fn reaches_self_through(&self, node: Option<&Tree>) -> bool {
+        let Some(node) = node else { return false };
+        if matches!(node.kind, "self" | "ivar" | "ivasgn" | "super" | "zsuper")
+            || (matches!(node.kind, "send" | "csend") && node.node(0).is_none())
+        {
+            return true;
+        }
+        let unread = (node.kind == "send" && sym(node.children.get(1)).as_deref() == Some("call"))
+            .then(|| self.unread_params(node.node(0)))
+            .flatten();
+        node.children.iter().enumerate().any(|(index, child)| {
+            let Child::Node(child) = child else {
+                return false;
+            };
+            let skipped = child.kind == "self"
+                && unread
+                    .as_ref()
+                    .is_some_and(|unread| index >= 2 && unread.contains(&(index - 2)));
+            !skipped && self.reaches_self_through(Some(child))
+        })
+    }
+
+    /// `KeptSelf.unread_params`: the positions of the parameters no closed
+    /// block `receiver` may hold reads, wherever the check reached it.
+    fn unread_params(&self, receiver: Option<&Tree>) -> Option<BTreeSet<usize>> {
+        let receiver = receiver.filter(|receiver| receiver.kind == "lvar")?;
+        let types = self.typing.borrow().types_reaching(receiver);
+        let mut common: Option<BTreeSet<usize>> = None;
+        for ty in types {
+            let unread = self.unread_of(ty?)?;
+            common = Some(match common {
+                Some(known) => known.intersection(&unread).copied().collect(),
+                None => unread,
+            });
+        }
+        common
+    }
+
+    /// `KeptSelf.unread_of`: of a closed proc, the positions of the
+    /// parameters its block never reads.
+    fn unread_of(&self, proc: TypeId) -> Option<BTreeSet<usize>> {
+        let steep = &self.builder.factory.steep;
+        let closed = steep
+            .closed_proc_digest(proc)
+            .and_then(|digest| steep.closed_sources.get(digest))?;
+        let (block, names) =
+            crate::yields::closed_block(&closed.source, &closed.captures).unwrap_or_default();
+        let Some(block) = block else {
+            return Some(BTreeSet::new());
+        };
+        let mut read = BTreeSet::new();
+        if let Some(body) = block.node(2) {
+            each_node(body, &mut |node| {
+                if node.kind == "lvar" {
+                    if let Some(name) = sym(node.children.first()) {
+                        read.insert(name);
+                    }
+                }
+            });
+        }
+        Some(
+            (0..names.len())
+                .filter(|&index| !read.contains(&names[index]))
+                .collect(),
+        )
     }
 
     /// `KeptSelf.kept_where_run?`.
@@ -562,15 +633,4 @@ fn self_call(node: &Tree) -> bool {
     matches!(node.kind, "super" | "zsuper")
         || (matches!(node.kind, "send" | "csend")
             && node.node(0).is_none_or(|receiver| receiver.kind == "self"))
-}
-
-/// `KeptSelf.reaches_self?`, for a block with no closed proc to read.
-fn reaches_self(node: Option<&Tree>) -> bool {
-    let Some(node) = node else { return false };
-    if matches!(node.kind, "self" | "ivar" | "ivasgn" | "super" | "zsuper")
-        || (matches!(node.kind, "send" | "csend") && node.node(0).is_none())
-    {
-        return true;
-    }
-    crate::local_assignments::nodes(node).any(|child| reaches_self(Some(child)))
 }

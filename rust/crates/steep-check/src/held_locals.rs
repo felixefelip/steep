@@ -194,7 +194,7 @@ pub struct HeldLocals {
     values: HashMap<Id, String>,
     value_kinds: HashMap<Id, &'static str>,
     returned_parameters: HashSet<String>,
-    links: HashMap<String, (String, Id)>,
+    links: indexmap::IndexMap<String, (String, Id)>,
 }
 
 struct Walk<'t> {
@@ -231,6 +231,20 @@ impl HeldLocals {
 
     pub fn linked_ivar(&self, name: &str) -> Option<&str> {
         self.links.get(name).map(|(ivar, _)| ivar.as_str())
+    }
+
+    pub fn linked_local(&self, ivar: &str) -> Option<&str> {
+        self.links
+            .iter()
+            .find(|(_, (linked, _))| linked == ivar)
+            .map(|(name, _)| name.as_str())
+    }
+
+    /// Whether `node` is the value a linked local is assigned.
+    pub fn linked_value(&self, node: &Tree) -> bool {
+        self.links
+            .values()
+            .any(|(_, value)| std::ptr::eq(*value, node))
     }
 
     pub fn held_value(&self, node: &Tree) -> bool {

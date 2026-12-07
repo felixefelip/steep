@@ -280,13 +280,14 @@ impl Construction<'_, '_> {
         node: &Tree,
         hint: Option<TypeId>,
     ) -> Res<Option<Pair>> {
-        if node.kind != "hash" || hint.is_some() {
+        if node.kind != "hash" {
             return Ok(None);
         }
         let Some(method) = ctx.method.clone() else {
             return Ok(None);
         };
-        if !self.analyses(&method).held_locals.held_value(node) {
+        let held = hint.is_none() && self.analyses(&method).held_locals.held_value(node);
+        if !held && !self.linked_value(ctx, node) {
             return Ok(None);
         }
         let Some(record) = self.site_written_record(node, None)? else {

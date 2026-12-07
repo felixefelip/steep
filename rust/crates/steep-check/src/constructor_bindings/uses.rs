@@ -51,6 +51,28 @@ pub struct ElementNames {
     pub receiver_names: HashSet<String>,
 }
 
+/// `ClassMemoAnalyzer.element_calls_in` for the block `block`: the methods
+/// its body hands the elements it is given to, `None` where it does more
+/// with them than read.
+pub fn block_element_calls(
+    source: &SourceText<'_>,
+    elements: &ElementNames,
+    block: &Tree,
+) -> Option<BTreeSet<Sym>> {
+    let empty = HashSet::new();
+    let mut analyzer = Analyzer::new(HashSet::new(), &empty, Mode::Uses, source, elements);
+    let mut names = HashSet::new();
+    match block.children.get(1) {
+        Some(Child::Int(count)) => {
+            let count: usize = count.parse().unwrap_or(0);
+            names.extend((1..=count).map(|index| Sym::new(format!("_{index}"))));
+        }
+        Some(Child::Node(params)) => each_param(params, &mut names),
+        _ => {}
+    }
+    analyzer.element_calls_in(&names, block.node(2))
+}
+
 /// What `ClassMemoAnalyzer` looks for: the uses of names given as values
 /// (`uses`), of an instance's ivars read in its instance methods
 /// (`instance:`), or the calls of methods (`calls`).

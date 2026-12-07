@@ -37,7 +37,7 @@ impl Construction<'_, '_> {
         let Some(arguments) = self.returned_arguments(ctx, node, call, block)? else {
             return Ok(None);
         };
-        let Some(ty) = self.recorded_return(&key, &arguments)? else {
+        let Some(ty) = self.recorded_return(ctx, &key, &arguments)? else {
             return Ok(None);
         };
         if self.used_as_untyped(ty) {
@@ -139,7 +139,7 @@ impl Construction<'_, '_> {
         for (index, (key, receiver)) in runs.iter().enumerate() {
             let recorded = match &arguments {
                 Some(arguments) => self
-                    .recorded_return(key, arguments)?
+                    .recorded_return(ctx, key, arguments)?
                     .filter(|&ty| !self.builder.factory.steep.mentions_self(ty)),
                 None => None,
             };
@@ -186,7 +186,16 @@ impl Construction<'_, '_> {
     /// `Store#call_return_type`: what the body returned for each choice the
     /// arguments leave open, under its receiver's class or without it, or
     /// under any block.
-    fn recorded_return(&mut self, key: &str, arguments: &Arguments) -> Res<Option<TypeId>> {
+    fn recorded_return(
+        &mut self,
+        ctx: &Context,
+        key: &str,
+        arguments: &Arguments,
+    ) -> Res<Option<TypeId>> {
+        let steep = &self.builder.factory.steep;
+        if arguments.stateful() || arguments.hands_records(steep) {
+            self.recorded_exit(ctx, key, arguments)?;
+        }
         let alternatives = arguments.alternatives(&self.builder.factory.steep);
         let mut types = Vec::new();
         for alternative in alternatives {

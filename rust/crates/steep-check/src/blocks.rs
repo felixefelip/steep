@@ -1371,8 +1371,8 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.widen_written_in`: an ivar holding a record that the
     /// body writes into enters it holding the hash it declares, the record
-    /// kept as `unwidened`. No body is checked under its receiver's
-    /// contents here, so no local is linked to an ivar (`LinkedIvar`).
+    /// kept as `unwidened`, and a local linked to it (`LinkedIvar`) the
+    /// unknown hash.
     fn widen_written_in(
         &mut self,
         ctx: Context,
@@ -1381,19 +1381,37 @@ impl Construction<'_, '_> {
     ) -> Context {
         let mut unwidened: Vec<(String, TypeId)> = Vec::new();
         for (receiver, method_name, _) in calls {
-            if receiver.kind != "ivar"
+            if !matches!(receiver.kind, "ivar" | "lvar")
                 || !crate::object_states::WRITES.contains(&format!("::Hash#{method_name}").as_str())
             {
                 continue;
             }
-            let Some(ivar) = sym(receiver.children.first()) else {
+            let Some(name) = sym(receiver.children.first()) else {
                 continue;
+            };
+            let ivar = if receiver.kind == "ivar" {
+                name
+            } else {
+                match self.linked_ivar_of(&ctx, &name) {
+                    Some(ivar) => ivar,
+                    None => continue,
+                }
             };
             let Some(record) = ctx.env.ivars.get(&ivar).copied() else {
                 continue;
             };
-            if self.is_kind(record, |k| k.record) && !unwidened.iter().any(|(n, _)| *n == ivar) {
-                unwidened.push((ivar, record));
+            if !self.is_kind(record, |k| k.record) {
+                continue;
+            }
+            if !unwidened.iter().any(|(n, _)| *n == ivar) {
+                unwidened.push((ivar.clone(), record));
+            }
+            if let Some(local) = self.linked_local_of(&ctx, &ivar) {
+                if ctx.env.name(&local) == Some(record)
+                    && !unwidened.iter().any(|(n, _)| *n == local)
+                {
+                    unwidened.push((local, record));
+                }
             }
         }
         if unwidened.is_empty() {
@@ -1402,14 +1420,22 @@ impl Construction<'_, '_> {
         self.typing
             .borrow_mut()
             .add_unwidened(body, unwidened.clone());
-        let declared: Vec<(String, TypeId)> = unwidened
+        let unknown = self.untyped_hash();
+        let (ivars, locals): (Vec<_>, Vec<_>) = unwidened
+            .into_iter()
+            .partition(|(name, _)| name.starts_with('@'));
+        let declared: Vec<(String, TypeId)> = ivars
             .into_iter()
             .map(|(ivar, _)| {
                 let ty = self.declared_hash(&ctx, &ivar);
                 (ivar, ty)
             })
             .collect();
-        let env = ctx.env.refine_types(&[], &declared, &[]);
+        let locals: Vec<(String, TypeId)> = locals
+            .into_iter()
+            .map(|(name, _)| (name, unknown))
+            .collect();
+        let env = ctx.env.refine_types(&locals, &declared, &[]);
         ctx.with_env(env)
     }
 

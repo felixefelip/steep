@@ -70,7 +70,7 @@ pub(crate) const READS: &[&str] = &[
     "::BasicObject#__id__",
 ];
 /// `ArrayMutation::ENTRIES`' keys: reads that answer no element.
-const ARRAY_READS: &[&str] = &[
+pub(crate) const ARRAY_READS: &[&str] = &[
     "::Array#<=>",
     "::Array#==",
     "::Array#all?",
@@ -1143,7 +1143,9 @@ impl Construction<'_, '_> {
         let Some(method) = ctx.method.clone() else {
             return false;
         };
-        self.held_local(ctx, &method, name) && self.analyses(&method).held_locals.written_hash(name)
+        self.held_local(ctx, &method, name)
+            && (self.specialization_arguments(method.def_node()).is_some()
+                || self.analyses(&method).held_locals.written_hash(name))
     }
 
     /// `HashMutation.handed_back`: what each record a held local hands to a

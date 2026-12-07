@@ -9,7 +9,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::local_assignments::sym;
 use crate::object_states::WRITES;
 
@@ -36,6 +36,8 @@ const COMBINES: &[&str] = &["::Hash#except", "::Hash#merge", "::Hash#merge!"];
 
 /// `HashMutation::EACH`.
 const EACH: &str = "::Hash#each";
+/// `StringMutation::IN_PLACE`.
+const STRING_IN_PLACE: &str = "::String#sub!";
 
 /// A record's fields in order: key atom, value, required.
 #[derive(Clone)]
@@ -109,6 +111,18 @@ impl Construction<'_, '_> {
         ty: TypeId,
         private: bool,
     ) -> Res<Pair> {
+        if self.is_kind(receiver_type, |k| k.tuple) {
+            return self.fold_array_in_place(
+                ctx,
+                node,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+                ty,
+                private,
+            );
+        }
         if let Some(record) =
             crate::types::state_contents(&self.builder.factory.steep, receiver_type)
         {
@@ -138,13 +152,73 @@ impl Construction<'_, '_> {
         if self.is_kind(receiver_type, |k| k.literal)
             && self.atom_of(receiver_type).starts_with("s:")
         {
-            let string = self.instance("::String");
-            let keys = self.method_keys(&ctx, string, method_name, private)?;
-            if keys.len() == 1 && keys[0] == "::String#sub!" {
-                return Err(format!("{UNSUPPORTED} `StringMutation.fold_in_place`"));
-            }
+            return self.fold_string_in_place(
+                ctx,
+                node,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+                ty,
+                private,
+            );
         }
         Ok((ty, ctx))
+    }
+
+    /// `StringMutation.fold_in_place` on a literal string: what an in-place
+    /// method answers on a copy is what the receiver holds after it, unless
+    /// it answers nil and changed nothing.
+    #[allow(clippy::too_many_arguments)]
+    fn fold_string_in_place(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        ty: TypeId,
+        private: bool,
+    ) -> Res<Pair> {
+        let string = self.instance("::String");
+        let keys = self.method_keys(&ctx, string, method_name, private)?;
+        if keys.len() != 1 || keys[0] != STRING_IN_PLACE {
+            return Ok((ty, ctx));
+        }
+        let Some(operands) = self.operand_types(&ctx, arguments)? else {
+            return Ok((ty, ctx));
+        };
+        let returned = {
+            let steep = &mut self.builder.factory.steep;
+            let mut folder = self.folder.borrow_mut();
+            crate::literal::fold_key(
+                steep,
+                &mut *folder,
+                self.registry,
+                &keys[0],
+                receiver_type,
+                &operands,
+            )
+        };
+        let Some(returned) = returned else {
+            return Ok((ty, ctx));
+        };
+        if !self.check_relation(&ctx, returned, ty)?.success() {
+            return Ok((ty, ctx));
+        }
+        let held = if self.is_kind(returned, |k| k.nil) {
+            receiver_type
+        } else {
+            returned
+        };
+        let ctx = match (receiver.kind, sym(receiver.children.first())) {
+            ("lvar", Some(name)) => ctx.with_env(ctx.env.refine_types(&[(name, held)], &[], &[])),
+            ("ivar", Some(name)) => ctx.with_env(ctx.env.refine_types(&[], &[(name, held)], &[])),
+            _ => ctx,
+        };
+        self.typing.borrow_mut().add_typing(node, returned);
+        Ok((returned, ctx))
     }
 
     /// `HashMutation.fold_in_place` on a hash's state: a key read answers
@@ -307,7 +381,10 @@ impl Construction<'_, '_> {
         if self.record_union(receiver_type) {
             return self.read_union(ctx, node, receiver_type, &keys, arguments, ty);
         }
-        if receiver.kind == "lvar" && self.only(&keys, WRITES) {
+        let memo = self.memo_held_ivar(&ctx, receiver, receiver_type)?;
+        let followed =
+            receiver.kind == "lvar" || (memo.is_none() && self.entered_with(&ctx, receiver));
+        if followed && self.only(&keys, WRITES) {
             return self.written(ctx, node, receiver, receiver_type, &keys, arguments, ty);
         }
         if self.only(&keys, WRITES) {
@@ -329,7 +406,6 @@ impl Construction<'_, '_> {
                 return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
             }
         }
-        let memo = self.memo_held_ivar(&ctx, receiver, receiver_type)?;
         if self.only(&keys, KEY_READ) {
             return match self.read(&ctx, receiver_type, memo.as_deref(), arguments)? {
                 Some(read) => {
@@ -947,15 +1023,45 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         ty: TypeId,
     ) -> Res<Pair> {
-        let name = sym(receiver.children.first()).ok_or("local name")?;
-        let fresh = self.left(&ctx, node) && self.followed_local(&ctx, &name);
+        let name = sym(receiver.children.first()).ok_or("variable name")?;
+        let fresh =
+            self.left(&ctx, node) && (receiver.kind == "ivar" || self.followed_local(&ctx, &name));
         let (moved, answer) = self.moved(&ctx, record, keys, arguments, fresh)?;
         let left = match moved {
             Some(moved) => moved,
-            None => self.untyped_hash(),
+            None => self.unknown_contents(&ctx, receiver),
         };
-        let ctx = self.refine_local_to(ctx, &name, left);
+        let ctx = self.refined(ctx, receiver, left);
         Ok(self.answered(ctx, node, answer, ty))
+    }
+
+    /// `HashMutation.refined`: the variable `receiver` reads holding `ty`,
+    /// put back into the state it held, and the name linked to it too.
+    fn refined(&mut self, ctx: Context, receiver: &Tree, ty: TypeId) -> Context {
+        let Some(name) = sym(receiver.children.first()) else {
+            return ctx;
+        };
+        let current = if receiver.kind == "lvar" {
+            ctx.env.name(&name)
+        } else {
+            ctx.env.ivars.get(&name).copied()
+        };
+        let steep = &mut self.builder.factory.steep;
+        let ty = match current {
+            Some(current)
+                if crate::types::contents_state(steep, current)
+                    && steep.kind(ty) == steep.k.record =>
+            {
+                crate::types::with_contents(steep, current, ty)
+            }
+            _ => ty,
+        };
+        let ctx = self.linked_refined(ctx, receiver, current, ty);
+        if receiver.kind == "lvar" {
+            crate::object_states::refine_local(ctx, &name, ty, &mut self.builder.factory.steep)
+        } else {
+            ctx.with_env(ctx.env.refine_types(&[], &[(name, ty)], &[]))
+        }
     }
 
     fn answered(&mut self, ctx: Context, node: &Tree, answer: Option<TypeId>, ty: TypeId) -> Pair {

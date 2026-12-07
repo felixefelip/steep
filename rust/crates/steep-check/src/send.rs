@@ -318,7 +318,7 @@ impl Construction<'_, '_> {
                 receiver_type,
                 &method_name,
                 private,
-                block.is_some(),
+                block.as_ref(),
             )?,
             None => (receiver_type, constr),
         };
@@ -600,13 +600,19 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         private: bool,
-        block: bool,
+        block_call: Option<&crate::blocks::BlockCall>,
     ) -> Res<(TypeId, Context)> {
         if self.is_kind(receiver_type, |k| k.tuple) {
-            // `ArrayMutation.widen_receiver` widens a tuple only where a
-            // specialization handed it in (`CollectionMutation.entered_with?`).
-            return Ok((receiver_type, ctx.clone()));
+            return self.widen_tuple(
+                ctx,
+                receiver,
+                receiver_type,
+                method_name,
+                private,
+                block_call,
+            );
         }
+        let block = block_call.is_some();
         let contents = crate::types::state_contents(&self.builder.factory.steep, receiver_type);
         if self.is_kind(receiver_type, |k| k.record) || contents.is_some() {
             if block {
@@ -1082,6 +1088,9 @@ impl Construction<'_, '_> {
                 )?;
                 if let Some(given) = self.block_given(&constr, node)? {
                     call.return_type = given;
+                }
+                if matches!(call.kind, CallKind::Typed) {
+                    call.return_type = self.yields_called(&constr, node, call.return_type)?;
                 }
                 call.return_type = self.aliases_reminted(
                     &constr,
@@ -1828,6 +1837,9 @@ impl Construction<'_, '_> {
             && self.collection_value(inferred)
             && self.typing.borrow().vouched_of(node) == Some(inferred)
         {
+            return Ok(inferred);
+        }
+        if self.is_kind(inferred, |k| k.tuple) && self.entered_with(ctx, node) {
             return Ok(inferred);
         }
         if node.kind == "begin" && node.children.len() == 1 {

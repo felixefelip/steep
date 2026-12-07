@@ -1350,6 +1350,11 @@ impl ConstructorBindingRegistry {
         self.calls.get(name).is_none_or(|calls| !calls.is_empty())
     }
 
+    /// The method names `ElementReads` answers for.
+    pub fn element_names(&self) -> &ElementNames {
+        &self.elements
+    }
+
     /// `used_names`.
     pub fn used_names(&self) -> BTreeSet<Sym> {
         let mut names: BTreeSet<Sym> = self
