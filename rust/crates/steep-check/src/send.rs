@@ -630,13 +630,15 @@ impl Construction<'_, '_> {
         let kept = self.state_value(operand)
             || crate::types::state_in(&self.builder.factory.steep, operand).is_some();
         let mut env = (*ctx.env).clone();
-        let mut ivars = env.class_states.remove(&name).unwrap_or_default();
+        let mut ivars = env.class_states.get(&name).cloned().unwrap_or_default();
         ivars.retain(|(held, _)| *held != ivar);
         if kept {
             ivars.push((ivar.clone(), operand));
             ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
         }
-        if !ivars.is_empty() {
+        if ivars.is_empty() {
+            env.class_states.shift_remove(&name);
+        } else {
             env.class_states.insert(name, ivars);
         }
         let symbol = {

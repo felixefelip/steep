@@ -90,7 +90,7 @@ impl Construction<'_, '_> {
         ctx: &Context,
         call: &CallRecord,
     ) -> Res<Vec<(String, TypeId)>> {
-        let mut ivars: BTreeMap<String, TypeId> =
+        let mut ivars: indexmap::IndexMap<String, TypeId> =
             self.entered_self_ivars(ctx).into_iter().collect();
         let memos = self.memo_values(ctx)?;
         if memos.is_empty() {
@@ -113,7 +113,7 @@ impl Construction<'_, '_> {
         call: &CallRecord,
         node: &Tree,
     ) -> Res<Vec<(String, ClassState)>> {
-        let mut known: BTreeMap<String, ClassState> = ctx.env.class_states.clone();
+        let mut known: indexmap::IndexMap<String, ClassState> = ctx.env.class_states.clone();
         let self_type = ctx.self_type();
         let singleton = {
             let steep = &self.builder.factory.steep;

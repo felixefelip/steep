@@ -5,6 +5,8 @@
 //! here: nothing that narrows a condition reads or writes them.
 
 use std::collections::BTreeMap;
+
+use indexmap::IndexMap;
 use std::rc::Rc;
 
 use steep_syntax::{Child, Tree};
@@ -61,15 +63,16 @@ impl PureCall {
 pub struct TypeEnv {
     /// A local's type and the type its declaration enforces.
     pub locals: BTreeMap<String, (TypeId, Option<TypeId>)>,
-    pub ivars: BTreeMap<String, TypeId>,
-    pub declared_ivars: Rc<BTreeMap<String, TypeId>>,
+    /// In the order assigned, as Ruby's hashes keep it.
+    pub ivars: IndexMap<String, TypeId>,
+    pub declared_ivars: Rc<IndexMap<String, TypeId>>,
     pub pure_calls: Vec<PureCall>,
     pub refined_self: Option<TypeId>,
     /// `constant_types`: the constants an annotation types, by name.
     pub constant_types: BTreeMap<String, TypeId>,
-    /// `class_states`: `{ class name => its ivars }`, the ivars sorted by
-    /// name.
-    pub class_states: BTreeMap<String, ClassState>,
+    /// `class_states`: `{ class name => its ivars }`, the classes in the
+    /// order known, the ivars sorted by name.
+    pub class_states: IndexMap<String, ClassState>,
     /// `conditional_method_returns`: a self-method's type while the gate
     /// ivar is falsy, `{ method => (gate ivar, type) }`.
     pub conditional_method_returns: BTreeMap<String, (String, TypeId)>,
@@ -165,7 +168,7 @@ impl TypeEnv {
     fn merged(
         &self,
         locals: BTreeMap<String, (TypeId, Option<TypeId>)>,
-        ivars: BTreeMap<String, TypeId>,
+        ivars: IndexMap<String, TypeId>,
         pure_calls: Vec<PureCall>,
     ) -> TypeEnv {
         let mut env = self.clone();
@@ -247,7 +250,7 @@ impl TypeEnv {
     pub fn merge_locals(&self, locals: &[(String, (TypeId, Option<TypeId>))]) -> TypeEnv {
         self.merged(
             locals.iter().cloned().collect(),
-            BTreeMap::new(),
+            IndexMap::new(),
             Vec::new(),
         )
     }
@@ -266,7 +269,7 @@ impl TypeEnv {
 
     /// `merge(pure_method_calls: { node => [call, type] })`.
     pub fn merge_pure_call(&self, call: PureCall) -> TypeEnv {
-        self.merged(BTreeMap::new(), BTreeMap::new(), vec![call])
+        self.merged(BTreeMap::new(), IndexMap::new(), vec![call])
     }
 
     pub fn assign_local_variables_pub(&self, assignments: &[(String, TypeId)]) -> TypeEnv {
@@ -280,7 +283,7 @@ impl TypeEnv {
         let mut declared = if merge {
             (*self.declared_ivars).clone()
         } else {
-            BTreeMap::new()
+            IndexMap::new()
         };
         if !merge {
             env.ivars.clear();
@@ -302,7 +305,7 @@ impl TypeEnv {
             self.invalidated_pure_nodes(&lvar(name), &mut invalidated);
         }
         let invalidation = self.pure_node_invalidation(&invalidated);
-        self.merged(locals, BTreeMap::new(), invalidation)
+        self.merged(locals, IndexMap::new(), invalidation)
     }
 
     /// `TypeEnv#assign_local_variable`: a local declared with a type keeps
@@ -317,7 +320,7 @@ impl TypeEnv {
         self.invalidated_pure_nodes(&lvar(name), &mut invalidated);
         let invalidation = self.pure_node_invalidation(&invalidated);
         let locals = BTreeMap::from([(name.to_string(), (enforced.unwrap_or(ty), enforced))]);
-        self.merged(locals, BTreeMap::new(), invalidation)
+        self.merged(locals, IndexMap::new(), invalidation)
     }
 
     /// `invalidate_pure_node(variable_node(name))`: forgets the pure calls
@@ -326,7 +329,7 @@ impl TypeEnv {
         let mut invalidated = Vec::new();
         self.invalidated_pure_nodes(&variable(name), &mut invalidated);
         let invalidation = self.pure_node_invalidation(&invalidated);
-        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+        self.merged(BTreeMap::new(), IndexMap::new(), invalidation)
     }
 
     /// `TypeEnv#add_pure_call`: `node`'s call, returning `return_type`,
@@ -372,7 +375,7 @@ impl TypeEnv {
             receiver_type: Some(receiver_type),
             reach,
         });
-        self.merged(BTreeMap::new(), BTreeMap::new(), updates)
+        self.merged(BTreeMap::new(), IndexMap::new(), updates)
     }
 
     /// `with_conditional_method_return`.
@@ -424,13 +427,13 @@ impl TypeEnv {
             return self.clone();
         }
         let invalidation = self.pure_node_invalidation(&nodes);
-        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+        self.merged(BTreeMap::new(), IndexMap::new(), invalidation)
     }
 
     /// `TypeEnv#invalidate_pure_nodes`.
     pub fn invalidate_pure_nodes(&self, nodes: &[Rc<Tree>]) -> TypeEnv {
         let invalidation = self.pure_node_invalidation(nodes);
-        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+        self.merged(BTreeMap::new(), IndexMap::new(), invalidation)
     }
 
     /// `TypeEnv#invalidate_pure_node`.
@@ -438,7 +441,7 @@ impl TypeEnv {
         let mut invalidated = Vec::new();
         self.invalidated_pure_nodes(node, &mut invalidated);
         let invalidation = self.pure_node_invalidation(&invalidated);
-        self.merged(BTreeMap::new(), BTreeMap::new(), invalidation)
+        self.merged(BTreeMap::new(), IndexMap::new(), invalidation)
     }
 
     pub fn with_refined_self(&self, ty: TypeId) -> TypeEnv {
@@ -520,7 +523,7 @@ impl TypeEnv {
         }
 
         let mut result = self.assign_local_variables(&assignments);
-        result = result.merged(BTreeMap::new(), BTreeMap::new(), pure_updates);
+        result = result.merged(BTreeMap::new(), IndexMap::new(), pure_updates);
         result.class_states = match envs.first() {
             None => self.class_states.clone(),
             Some(first) => first

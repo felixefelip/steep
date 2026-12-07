@@ -558,7 +558,7 @@ impl Construction<'_, '_> {
         let mut states = outer.env.class_states.clone();
         let steep = &self.builder.factory.steep;
         if steep.kind(body.self_type) == steep.k.singleton {
-            states.remove(steep.types.text(steep.atom(body.self_type)));
+            states.shift_remove(steep.types.text(steep.atom(body.self_type)));
         }
         let mut env = (*body.env).clone();
         env.class_states = states;
@@ -668,7 +668,7 @@ impl Construction<'_, '_> {
             }
             ivars.sort_by(|a, b| a.0.cmp(&b.0));
             if ivars.is_empty() {
-                states.remove(&singleton);
+                states.shift_remove(&singleton);
             } else {
                 states.insert(singleton, ivars);
             }

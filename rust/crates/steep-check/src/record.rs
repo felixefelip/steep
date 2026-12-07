@@ -2,7 +2,7 @@
 //! `construction_check`): reading a record's lines back into types, trees and
 //! envs, and writing envs as `rust/scripts/env_canon.rb` does.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use steep_syntax::{Child, Tree};
@@ -94,7 +94,7 @@ impl Records<'_, '_> {
 
     pub fn env(&mut self, lines: &[String]) -> Env {
         let mut env = TypeEnv::default();
-        let mut declared = BTreeMap::new();
+        let mut declared = indexmap::IndexMap::new();
         for line in lines {
             let f = fields(line);
             match f[0] {
@@ -181,10 +181,10 @@ impl Records<'_, '_> {
                 enforced.map_or("-".to_string(), ty)
             ));
         }
-        for (name, t) in &env.ivars {
+        for (name, t) in by_name(env.ivars.iter()) {
             out.push_str(&format!("I {name} {}\n", ty(*t)));
         }
-        for (name, t) in env.declared_ivars.iter() {
+        for (name, t) in by_name(env.declared_ivars.iter()) {
             out.push_str(&format!("D {name} {}\n", ty(*t)));
         }
         let mut pure: Vec<String> = env
@@ -218,12 +218,11 @@ impl Records<'_, '_> {
             out.push_str(&format!("S {}\n", ty(refined)));
         }
         if !env.class_states.is_empty() {
-            let states: Vec<String> = env
-                .class_states
-                .iter()
+            let states: Vec<String> = by_name(env.class_states.iter())
+                .into_iter()
                 .map(|(name, ivars)| {
-                    let ivars: Vec<String> = ivars
-                        .iter()
+                    let ivars: Vec<String> = by_name(ivars.iter().map(|(ivar, t)| (ivar, t)))
+                        .into_iter()
                         .map(|(ivar, t)| format!("{ivar}:{}", ty(*t)))
                         .collect();
                     format!("{name}{{{}}}", ivars.join(","))
@@ -233,6 +232,13 @@ impl Records<'_, '_> {
             out.push_str(&format!("X {text}\n"));
         }
     }
+}
+
+/// Entries sorted by name, as the recorder writes an env.
+fn by_name<'e, V>(entries: impl Iterator<Item = (&'e String, V)>) -> Vec<(&'e String, V)> {
+    let mut sorted: Vec<(&String, V)> = entries.collect();
+    sorted.sort_by(|a, b| a.0.cmp(b.0));
+    sorted
 }
 
 /// `X` line's class states, unescaped: `Name{@a:(type),@b:(type)};…`, each

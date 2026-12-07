@@ -98,7 +98,7 @@ impl Construction<'_, '_> {
         let call = self.typing.borrow().call_of(node).cloned();
         let mut carried: Option<Vec<String>> = None;
         let mut exit: Option<Option<crate::specializations::Exit>> = None;
-        let mut left = std::collections::BTreeMap::new();
+        let mut left = indexmap::IndexMap::new();
         for (name, ivars) in &states {
             let kept = if !reached(name) {
                 if carried.is_none() {
