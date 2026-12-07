@@ -850,6 +850,18 @@ impl<'s> Reader<'s> {
         Ok(answer)
     }
 
+    /// `Store#class_exit`: what the body of the class `name` left its
+    /// hash memo `ivar` holding, `None` where it is not known.
+    pub fn class_exit(&self, name: &str, ivar: &str) -> Option<TypeId> {
+        let live = self.live.as_ref()?;
+        let state = live.state.borrow();
+        let ivars = state.class_exits.get(name)?;
+        ivars
+            .iter()
+            .find(|(known, _)| known == ivar)
+            .and_then(|(_, ty)| *ty)
+    }
+
     /// The exit recorded for the body `key` checked under `argument_key`.
     pub fn exit(&self, key: &str, argument_key: &str, factory: &mut Factory) -> Res<Option<Exit>> {
         if let Some(live) = &self.live {
