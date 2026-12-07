@@ -124,14 +124,7 @@ fn record(steep: &Steep, fields: &[TypeId], out: &mut String) {
     let mut entries: Vec<(Vec<u8>, String, bool, TypeId)> = fields
         .iter()
         .map(|&field| {
-            let atom = steep.types.text(steep.atom(field));
-            let (sort, text) = match atom.split_once(':') {
-                Some(("y", name)) => (unescape(name), symbol_inspect(&unescape(name))),
-                Some(("s", text)) => (unescape(text), string_inspect(&unescape(text))),
-                Some(("c", name)) => (name.as_bytes().to_vec(), format!("singleton({name})")),
-                Some((_, value)) => (value.as_bytes().to_vec(), value.to_string()),
-                None => (atom.as_bytes().to_vec(), atom.to_string()),
-            };
+            let (sort, text) = record_key(steep, field);
             let optional = steep.kind(field) == steep.k.optional_field;
             (sort, text, optional, steep.kids(field)[0])
         })
@@ -150,6 +143,23 @@ fn record(steep: &Steep, fields: &[TypeId], out: &mut String) {
         write(steep, *value, out);
     }
     out.push_str(" }");
+}
+
+/// A record field's key, as it sorts and as `Record.key_text` writes it.
+fn record_key(steep: &Steep, field: TypeId) -> (Vec<u8>, String) {
+    let atom = steep.types.text(steep.atom(field));
+    match atom.split_once(':') {
+        Some(("y", name)) => (unescape(name), symbol_inspect(&unescape(name))),
+        Some(("s", text)) => (unescape(text), string_inspect(&unescape(text))),
+        Some(("c", name)) => (name.as_bytes().to_vec(), format!("singleton({name})")),
+        Some((_, value)) => (value.as_bytes().to_vec(), value.to_string()),
+        None => (atom.as_bytes().to_vec(), atom.to_string()),
+    }
+}
+
+/// `Record.key_text`.
+pub fn record_key_text(steep: &Steep, field: TypeId) -> String {
+    record_key(steep, field).1
 }
 
 /// `ObjectState#to_s`: `back{@a: T, []: contents}`.

@@ -470,30 +470,15 @@ impl<'a> Builder<'a> {
 
     /// `FiniteSet#back_type`: a `Set` of the union of its members.
     pub(crate) fn finite_set_back_type(&mut self, set: TypeId) -> TypeId {
-        let members = self.factory.steep.kids(set).to_vec();
-        let element = self.factory.steep.union(&members);
-        self.instance_of("::Set", &[element])
+        crate::types::not_in_rbs_back_type(&mut self.factory.steep, set).expect("a finite set")
     }
 
     /// The class `type.back_type` names for a literal.
     pub(crate) fn literal_back_type(&mut self, literal: TypeId) -> TypeId {
+        if let Some(back) = crate::types::not_in_rbs_back_type(&mut self.factory.steep, literal) {
+            return back;
+        }
         let steep = &self.factory.steep;
-        let kind = steep.kind(literal);
-        if kind == steep.k.regexp_literal {
-            return self.instance_of("::Regexp", &[]);
-        }
-        if kind == steep.k.meta_class {
-            return self.instance_of("::Class", &[]);
-        }
-        if kind == steep.k.method_object {
-            let unbound = steep.types.text(steep.atom(literal)).starts_with('1');
-            let class = if unbound {
-                "::UnboundMethod"
-            } else {
-                "::Method"
-            };
-            return self.instance_of(class, &[]);
-        }
         let atom = steep.types.text(steep.atom(literal));
         let class = match atom.split_at(2).0 {
             "i:" => "::Integer",
