@@ -11,6 +11,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{CallRecord, Construction, Context};
+use crate::constructor_bindings::canon::Sym;
 
 fn on_self(node: &Tree) -> bool {
     matches!(node.kind, "send" | "csend") && node.node(0).is_none_or(|r| r.kind == "self")
@@ -43,7 +44,7 @@ impl Construction<'_, '_> {
         }
         if let Some(singleton) = &singleton {
             if let Some(ivar) = self.tracked_hash_named(ctx, singleton, method_name)? {
-                return Ok(self.remembered_hash(ctx, &ivar));
+                return self.remembered_hash(ctx, method_name, &ivar);
             }
             if self.memo_handed_back(ctx, singleton, method_name, return_type)? {
                 return Ok(Some((return_type, None)));
@@ -187,23 +188,138 @@ impl Construction<'_, '_> {
     }
 
     /// `ClassMemos.remembered_hash`: what the env knows the hash memo
-    /// holds, or, where the ivar is still `nil`, the empty hash it stores.
-    /// What the class bodies left it holding (`stored_by_class_bodies`) is
-    /// read only in a method run on one class (`Specializations.exact_self`),
-    /// which no specialization says here.
-    fn remembered_hash(&mut self, ctx: &Context, ivar: &str) -> Option<(TypeId, Option<Context>)> {
-        let current = ctx.env.name(ivar)?;
+    /// holds, or, where the ivar is still `nil`, the empty hash it stores. A
+    /// method keyed on one class reads what that class's body, and its
+    /// subclasses' bodies, left it holding (`stored_by_class_bodies`).
+    fn remembered_hash(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        ivar: &str,
+    ) -> Res<Option<(TypeId, Option<Context>)>> {
+        let Some(current) = ctx.env.name(ivar) else {
+            return Ok(None);
+        };
         let steep = &mut self.builder.factory.steep;
-        let state = if steep.kind(current) == steep.k.nil {
+        let mut state = if steep.kind(current) == steep.k.nil {
             steep.intern(steep.k.record, "", &[])
         } else {
             current
         };
         if steep.kind(state) != steep.k.record {
-            return None;
+            if let Some(stored) = self.stored_by_class_bodies(ctx, method_name, ivar)? {
+                state = stored;
+            }
+        }
+        let steep = &self.builder.factory.steep;
+        if steep.kind(state) != steep.k.record {
+            return Ok(None);
         }
         let env = ctx.env.refine_types(&[], &[(ivar.to_string(), state)], &[]);
-        Some((state, Some(ctx.with_env(env))))
+        Ok(Some((state, Some(ctx.with_env(env)))))
+    }
+
+    /// `ClassMemos.stored_by_class_bodies`: what the hash holds in a method
+    /// body run on one class, where every store into it is made by a class
+    /// body on its own class and no storing method is one the runtime may
+    /// call by itself: under each key, what the bodies of the class and of
+    /// each subclass left there.
+    fn stored_by_class_bodies(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        ivar: &str,
+    ) -> Res<Option<TypeId>> {
+        if ctx.method.is_none() {
+            return Ok(None);
+        }
+        let Some(exact) = self.exact_self(ctx) else {
+            return Ok(None);
+        };
+        let name = {
+            let steep = &self.builder.factory.steep;
+            let kind = steep.kind(exact);
+            if kind != steep.k.singleton && kind != steep.k.name_instance {
+                return Ok(None);
+            }
+            steep.types.text(steep.atom(exact)).to_string()
+        };
+        let (memo, held) = (Sym::new(method_name), Sym::new(ivar));
+        let storing = self.with_closures(ctx, |registry, reaching, in_place| {
+            registry.class_body_storing(&memo, &held, reaching, in_place)
+        })?;
+        let Some(storing) = storing else {
+            return Ok(None);
+        };
+        if self.overrides_class_method(&storing) {
+            return Ok(None);
+        }
+        let Some(descendants) = self
+            .descendants
+            .descendants(&name, crate::reflection::MAX_DESCENDANTS)
+        else {
+            return Ok(None);
+        };
+        let mut records = Vec::new();
+        for class in std::iter::once(name).chain(descendants.iter().map(|d| d.to_string())) {
+            if self.bindings.borrow().class_body_count(&class) > 1 {
+                return Ok(None);
+            }
+            let left = self.specializations.class_exit(&class, ivar);
+            let steep = &mut self.builder.factory.steep;
+            let left = match left {
+                Some(ty) if steep.kind(ty) != steep.k.nil => ty,
+                _ => steep.intern(steep.k.record, "", &[]),
+            };
+            if steep.kind(left) != steep.k.record {
+                return Ok(None);
+            }
+            records.push(left);
+        }
+        Ok(Some(self.merged_records(&records)))
+    }
+
+    /// `ClassMemos.overrides_class_method?`.
+    fn overrides_class_method(&mut self, names: &std::collections::BTreeSet<Sym>) -> bool {
+        let builder = &mut self.builder.factory.builder;
+        builder
+            .build_instance(&"::Class".into())
+            .is_ok_and(|definition| {
+                names
+                    .iter()
+                    .any(|name| definition.method(name.as_str()).is_some())
+            })
+    }
+
+    /// `ClassMemos.merged_records`: each key any record holds, as the union
+    /// of what they hold there, required where every one requires it.
+    fn merged_records(&mut self, records: &[TypeId]) -> TypeId {
+        let fields: Vec<crate::record_fold::Fields> =
+            records.iter().map(|&record| self.fields(record)).collect();
+        let mut keys: Vec<String> = Vec::new();
+        for record in &fields {
+            for (key, _, _) in &record.0 {
+                if !keys.contains(key) {
+                    keys.push(key.clone());
+                }
+            }
+        }
+        let mut merged = Vec::new();
+        for key in keys {
+            let values: Vec<TypeId> = fields
+                .iter()
+                .filter_map(|record| record.0.iter().find(|(k, _, _)| *k == key).map(|f| f.1))
+                .collect();
+            let required = fields.iter().all(|record| {
+                record
+                    .0
+                    .iter()
+                    .any(|(k, _, required)| *k == key && *required)
+            });
+            let value = self.builder.factory.steep.union(&values);
+            merged.push((key, value, required));
+        }
+        self.build_record(&crate::record_fold::Fields(merged))
     }
 
     /// `Allocated.state`: what `Klass.allocate` holds, every ivar the class

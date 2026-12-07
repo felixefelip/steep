@@ -71,7 +71,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.storable`: `record` as a state may hold it.
-    fn storable(&mut self, record: TypeId) -> Option<TypeId> {
+    pub(crate) fn storable(&mut self, record: TypeId) -> Option<TypeId> {
         let fields = self.builder.factory.steep.kids(record).to_vec();
         let mut stored = Vec::new();
         for field in fields {

@@ -295,7 +295,10 @@ impl Construction<'_, '_> {
                 continue;
             };
             if self.is_kind(value, |k| k.record) {
-                value = self.storable_value(value).unwrap_or(value);
+                let Some(stored) = self.storable(value) else {
+                    continue;
+                };
+                value = stored;
             }
             if self.state_value(value)
                 && (written.contains(ivar) || !self.is_kind(value, |k| k.nil))
