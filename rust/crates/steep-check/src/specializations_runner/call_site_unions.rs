@@ -5,6 +5,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;
@@ -15,6 +16,7 @@ use crate::arguments::Arguments;
 use crate::builder::Builder;
 use crate::construction::CallKind;
 use crate::local_assignments::{expression_begin, expression_end};
+use crate::specializations::Reader;
 
 /// A call of a method, as `CallSiteUnions.sites` lists it: where it is, and
 /// what it passes under the declarations.
@@ -30,8 +32,9 @@ struct Site {
 type BodyCheck = ((String, Arguments), Option<Checked>);
 
 pub(super) struct SiteReader<'r> {
-    /// Each file's check under the declarations.
-    typings: &'r [Checked],
+    /// Each file's check under the declarations, `None` where it failed:
+    /// `collect`'s, or checked when first read.
+    typings: RefCell<HashMap<usize, Option<Rc<Checked>>>>,
     callees: &'r [(usize, BTreeSet<String>)],
     sites: RefCell<HashMap<usize, Vec<(String, Site)>>>,
     arguments: RefCell<HashMap<String, Option<Vec<Arguments>>>>,
@@ -59,12 +62,18 @@ fn names_of(key: &str) -> Vec<String> {
 
 impl<'r> SiteReader<'r> {
     pub(super) fn new(
-        typings: &'r [Checked],
+        typings: &[Rc<Checked>],
         callees: &'r [(usize, BTreeSet<String>)],
         demands: bool,
     ) -> SiteReader<'r> {
         SiteReader {
-            typings,
+            typings: RefCell::new(
+                typings
+                    .iter()
+                    .enumerate()
+                    .map(|(file, checked)| (file, Some(checked.clone())))
+                    .collect(),
+            ),
             callees,
             sites: RefCell::new(HashMap::new()),
             arguments: RefCell::new(HashMap::new()),
@@ -73,6 +82,99 @@ impl<'r> SiteReader<'r> {
             checks: RefCell::new(Vec::new()),
             demands,
         }
+    }
+
+    /// `union`: what every call of `key` returned, `None` where one is not
+    /// known or answers its receiver.
+    pub(super) fn union<'a>(
+        &self,
+        runner: &Runner<'_, 'a>,
+        builder: &mut Builder<'a>,
+        store: &Reader,
+        key: &str,
+    ) -> Res<Option<TypeId>> {
+        let Some(arguments) = self.arguments_of(runner, builder, key)? else {
+            return Ok(None);
+        };
+        let mut types = Vec::new();
+        for each in arguments {
+            let ty = match runner.call_return_type(builder, store, key, &each)? {
+                Some(ty) => Some(ty),
+                None => self.checked_return(runner, builder, key, &each)?,
+            };
+            match ty {
+                Some(ty) if !builder.factory.steep.mentions_self(ty) => types.push(ty),
+                _ => return Ok(None),
+            }
+        }
+        Ok(Some(builder.factory.steep.union(&types)))
+    }
+
+    /// `checked_return`: what the body answers checked for `arguments`, for
+    /// a call whose answer the run left out for being what the body
+    /// answers anyway.
+    fn checked_return<'a>(
+        &self,
+        runner: &Runner<'_, 'a>,
+        builder: &mut Builder<'a>,
+        key: &str,
+        arguments: &Arguments,
+    ) -> Res<Option<TypeId>> {
+        let Some((_, def_node)) = runner.definition(key) else {
+            return Ok(None);
+        };
+        self.check(runner, builder, key, arguments)?;
+        let checks = self.checks.borrow();
+        let Some(checked) = checks
+            .iter()
+            .find(|(at, _)| at.0 == key && at.1 == *arguments)
+            .and_then(|(_, checked)| checked.as_ref())
+        else {
+            return Ok(None);
+        };
+        // SAFETY: a node of a source the run keeps.
+        let def_node = unsafe { &*def_node };
+        runner.with_construction(builder, checked, |c| Ok(super::body_type(c, def_node)))
+    }
+
+    /// `foreign_selves`: the `self`s every call of `key` runs its body on,
+    /// as RBS, where they are not just the class `key` is defined in.
+    pub(super) fn foreign_selves<'a>(
+        &self,
+        runner: &Runner<'_, 'a>,
+        builder: &mut Builder<'a>,
+        key: &str,
+    ) -> Res<Option<Vec<String>>> {
+        let Some((_, def_node)) = runner.definition(key) else {
+            return Ok(None);
+        };
+        // SAFETY: a node of a source the run keeps.
+        let def_node = unsafe { &*def_node };
+        let initialize = def_node.kind == "def"
+            && crate::construction::sym(def_node.children.first()).as_deref() == Some("initialize");
+        if initialize {
+            return Ok(None);
+        }
+        let Some(selves) = self.selves(runner, builder, key)? else {
+            return Ok(None);
+        };
+        let steep = &mut builder.factory.steep;
+        let mut written: Vec<String> = selves
+            .into_iter()
+            .map(|ty| {
+                let ty = super::rbs_writable(steep, ty);
+                crate::type_text::to_s(steep, ty)
+            })
+            .collect();
+        written.sort();
+        let at = key.rfind(['.', '#']).unwrap_or(0);
+        let owner = format!("::{}", &key[..at]);
+        let own = if key[at..].starts_with('.') {
+            format!("singleton({owner})")
+        } else {
+            owner
+        };
+        Ok((written != [own]).then_some(written))
     }
 
     /// `framed?`: whether the call at `node` in `file` is made inside a
@@ -95,8 +197,7 @@ impl<'r> SiteReader<'r> {
 
     /// `selves`: the `self` every call of `key` runs its body on, or `None`
     /// where one is not known.
-    #[allow(dead_code)]
-    pub(super) fn selves<'a>(
+    fn selves<'a>(
         &self,
         runner: &Runner<'_, 'a>,
         builder: &mut Builder<'a>,
@@ -186,9 +287,10 @@ impl<'r> SiteReader<'r> {
                 if !own {
                     continue;
                 }
-                let checked = &self.typings[site.file];
-                selves
-                    .push(runner.with_construction(builder, checked, |c| Ok(c.callee_self(node)))?);
+                let checked = self.typing(runner, builder, site.file)?.ok_or("a typing")?;
+                selves.push(
+                    runner.with_construction(builder, &checked, |c| Ok(c.callee_self(node)))?,
+                );
                 match site.arguments {
                     Some(arguments) => {
                         push_unique(&mut read, arguments);
@@ -250,6 +352,30 @@ impl<'r> SiteReader<'r> {
         Ok(None)
     }
 
+    /// `typings[path]`: the file's check under the declarations, made the
+    /// first time it is read.
+    pub(super) fn typing<'a>(
+        &self,
+        runner: &Runner<'_, 'a>,
+        builder: &mut Builder<'a>,
+        file: usize,
+    ) -> Res<Option<Rc<Checked>>> {
+        if let Some(known) = self.typings.borrow().get(&file) {
+            return Ok(known.clone());
+        }
+        let (checked, read) = runner.check(
+            builder,
+            file,
+            false,
+            self.demands,
+            Vec::new(),
+            |c, checked| runner.outcome(c, checked, false).map(|_| ()),
+        )?;
+        let checked = read.map(|()| Rc::new(checked));
+        self.typings.borrow_mut().insert(file, checked.clone());
+        Ok(checked)
+    }
+
     /// The runner's `body_checker`: the file of `key` checked with its body
     /// under `arguments`, once per pair.
     fn check<'a>(
@@ -278,7 +404,7 @@ impl<'r> SiteReader<'r> {
             false,
             self.demands,
             vec![(node_key, with, arguments.clone())],
-            |_, _| Ok(()),
+            |c, checked| runner.outcome(c, checked, false).map(|_| ()),
         )?;
         let checked = read.map(|()| checked);
         self.checks
@@ -332,9 +458,12 @@ impl<'r> SiteReader<'r> {
         let mut found = Vec::new();
         for file in affected_paths(self.callees, &keys) {
             if !self.sites.borrow().contains_key(&file) {
-                let checked = &self.typings[file];
-                let read =
-                    runner.with_construction(builder, checked, |c| c.each_call_site(true))?;
+                let read = match self.typing(runner, builder, file)? {
+                    Some(checked) => {
+                        runner.with_construction(builder, &checked, |c| c.each_call_site(true))?
+                    }
+                    None => Vec::new(),
+                };
                 let sites = read
                     .into_iter()
                     .map(|site| {

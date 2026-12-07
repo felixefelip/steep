@@ -381,7 +381,7 @@ impl Construction<'_, '_> {
             } else {
                 self.base_of(|k| k.any)
             };
-            let (ty, ctx) = self.add_call(node, kind, false, &method_name, ty, ty, &[], constr);
+            let (ty, ctx) = self.add_call(node, kind, false, &method_name, ty, ty, &[], constr)?;
             return Ok(Sent::Dispatched((
                 ty,
                 ctx,
@@ -443,7 +443,7 @@ impl Construction<'_, '_> {
                 any,
                 &[error],
                 constr,
-            );
+            )?;
             return Ok(Sent::Dispatched((
                 ty,
                 ctx,
@@ -947,8 +947,8 @@ impl Construction<'_, '_> {
         return_type: TypeId,
         errors: &[crate::construction::Pending],
         ctx: Context,
-    ) -> Pair {
-        self.add_call_keyed(
+    ) -> Res<Pair> {
+        let pair = self.add_call_keyed(
             node,
             kind,
             pure,
@@ -959,7 +959,24 @@ impl Construction<'_, '_> {
             errors,
             CallDecls::default(),
             ctx,
-        )
+        );
+        self.record_call_facts(node, &pair.1)?;
+        Ok(pair)
+    }
+
+    /// What `TypeConstruction#add_call` records of every call besides the
+    /// call itself: the `self` it was made on, and what that `self` held,
+    /// under `entered`.
+    fn record_call_facts(&mut self, node: &Tree, entered: &Context) -> Res<()> {
+        if !self.specializations.reads_call_facts() {
+            return Ok(());
+        }
+        let Some(call) = self.typing.borrow().call_of(node).cloned() else {
+            return Ok(());
+        };
+        let facts = self.call_facts(entered, &call, node, entered.self_type())?;
+        self.typing.borrow_mut().add_call_facts(node, facts);
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1040,7 +1057,7 @@ impl Construction<'_, '_> {
             };
             let any = self.base_of(|k| k.any);
             let note = self.unresolved_overloading(method_name, interface_type, entry);
-            return Ok(self.add_call(
+            return self.add_call(
                 node,
                 CallKind::Error,
                 false,
@@ -1053,7 +1070,7 @@ impl Construction<'_, '_> {
                     Some(note),
                 )],
                 constr,
-            ));
+            );
         };
         let facts = if !self.specializations.reads_call_facts() {
             None
@@ -1445,12 +1462,12 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         call: Call,
         ctx: Context,
-    ) -> Pair {
+    ) -> Res<Pair> {
         let pure = call.pure || known_pure(&call.decl_names);
         let key = (call.kind == CallKind::Typed)
             .then(|| method_key(&call.decl_names))
             .flatten();
-        self.add_call_keyed(
+        let pair = self.add_call_keyed(
             node,
             call.kind,
             pure,
@@ -1468,7 +1485,9 @@ impl Construction<'_, '_> {
                 attrs: call.attrs,
             },
             ctx,
-        )
+        );
+        self.record_call_facts(node, &pair.1)?;
+        Ok(pair)
     }
 
     /// `literal_intrinsic_call`: a call on literal operands answered by the
