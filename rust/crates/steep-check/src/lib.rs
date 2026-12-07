@@ -52,6 +52,7 @@ pub mod iface;
 pub mod ignores;
 mod iterations;
 mod keyed_memo;
+mod linked_ivar;
 pub mod literal;
 pub mod literal_method_registry;
 pub mod local_assignments;

@@ -1371,9 +1371,10 @@ impl Construction<'_, '_> {
                     let any = self.any();
                     return Ok(self.add_typing(node, any, ctx.clone()));
                 }
+                let ctx = self.linked_reconciled(ctx.clone(), &name);
                 match ctx.env.name(&name) {
-                    Some(ty) => Ok(self.add_typing(node, ty, ctx.clone())),
-                    None => Ok(self.fallback_to_any(node, ctx.clone())),
+                    Some(ty) => Ok(self.add_typing(node, ty, ctx)),
+                    None => Ok(self.fallback_to_any(node, ctx)),
                 }
             }
             "ivasgn" | "cvasgn" => {

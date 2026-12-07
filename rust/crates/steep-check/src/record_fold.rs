@@ -319,7 +319,10 @@ impl Construction<'_, '_> {
         if self.record_union(receiver_type) {
             return self.read_union(ctx, node, receiver_type, &keys, arguments, ty);
         }
-        if receiver.kind == "lvar" && self.only(&keys, WRITES) {
+        let memo = self.memo_held_ivar(&ctx, receiver, receiver_type)?;
+        let followed =
+            receiver.kind == "lvar" || (memo.is_none() && self.entered_with(&ctx, receiver));
+        if followed && self.only(&keys, WRITES) {
             return self.written(ctx, node, receiver, receiver_type, &keys, arguments, ty);
         }
         if self.only(&keys, WRITES) {
@@ -341,7 +344,6 @@ impl Construction<'_, '_> {
                 return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
             }
         }
-        let memo = self.memo_held_ivar(&ctx, receiver, receiver_type)?;
         if self.only(&keys, KEY_READ) {
             return match self.read(&ctx, receiver_type, memo.as_deref(), arguments)? {
                 Some(read) => {
@@ -959,15 +961,45 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         ty: TypeId,
     ) -> Res<Pair> {
-        let name = sym(receiver.children.first()).ok_or("local name")?;
-        let fresh = self.left(&ctx, node) && self.followed_local(&ctx, &name);
+        let name = sym(receiver.children.first()).ok_or("variable name")?;
+        let fresh =
+            self.left(&ctx, node) && (receiver.kind == "ivar" || self.followed_local(&ctx, &name));
         let (moved, answer) = self.moved(&ctx, record, keys, arguments, fresh)?;
         let left = match moved {
             Some(moved) => moved,
-            None => self.untyped_hash(),
+            None => self.unknown_contents(&ctx, receiver),
         };
-        let ctx = self.refine_local_to(ctx, &name, left);
+        let ctx = self.refined(ctx, receiver, left);
         Ok(self.answered(ctx, node, answer, ty))
+    }
+
+    /// `HashMutation.refined`: the variable `receiver` reads holding `ty`,
+    /// put back into the state it held, and the name linked to it too.
+    fn refined(&mut self, ctx: Context, receiver: &Tree, ty: TypeId) -> Context {
+        let Some(name) = sym(receiver.children.first()) else {
+            return ctx;
+        };
+        let current = if receiver.kind == "lvar" {
+            ctx.env.name(&name)
+        } else {
+            ctx.env.ivars.get(&name).copied()
+        };
+        let steep = &mut self.builder.factory.steep;
+        let ty = match current {
+            Some(current)
+                if crate::types::contents_state(steep, current)
+                    && steep.kind(ty) == steep.k.record =>
+            {
+                crate::types::with_contents(steep, current, ty)
+            }
+            _ => ty,
+        };
+        let ctx = self.linked_refined(ctx, receiver, current, ty);
+        if receiver.kind == "lvar" {
+            crate::object_states::refine_local(ctx, &name, ty, &mut self.builder.factory.steep)
+        } else {
+            ctx.with_env(ctx.env.refine_types(&[], &[(name, ty)], &[]))
+        }
     }
 
     fn answered(&mut self, ctx: Context, node: &Tree, answer: Option<TypeId>, ty: TypeId) -> Pair {

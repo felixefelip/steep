@@ -233,6 +233,18 @@ impl HeldLocals {
         self.links.get(name).map(|(ivar, _)| ivar.as_str())
     }
 
+    pub fn linked_local(&self, ivar: &str) -> Option<&str> {
+        self.links
+            .iter()
+            .find(|(_, (linked, _))| linked == ivar)
+            .map(|(name, _)| name.as_str())
+    }
+
+    /// Whether `node` is the value a linked local is assigned.
+    pub fn linked_value(&self, node: &Tree) -> bool {
+        self.links.values().any(|(_, value)| *value == node as Id)
+    }
+
     pub fn held_value(&self, node: &Tree) -> bool {
         self.values
             .get(&(node as Id))
