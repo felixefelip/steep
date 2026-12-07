@@ -426,7 +426,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             let returned = self.returned_type(c, def_node, &node_key.key)?;
             let found = receivers::collect(c, def_node, self.used_names(), &mut IndexMap::new());
             outcome.receivers.push((node_key.key.clone(), found));
-            let steep = &c.builder.factory.steep;
+            let steep = &mut c.builder.factory.steep;
             self.traced(&format!(
                 "R {} {}",
                 offset,
@@ -605,12 +605,15 @@ impl<'c, 'a> Runner<'c, 'a> {
             tuples = self.grow(builder, &grown, &sites, generation, &mut growth);
             generation += 1;
         }
-        let steep = &builder.factory.steep;
+        let steep = &mut builder.factory.steep;
         for (key, entries) in &found {
             let writable: Vec<(String, crate::postconditions::Raw)> = entries
                 .iter()
                 .filter(|(argument_key, _)| crate::arguments::persistable_key(argument_key))
-                .map(|(argument_key, ty)| (argument_key.clone(), sidecar_value(steep, *ty)))
+                .map(|(argument_key, ty)| {
+                    let writable = sidecar_writable(steep, *ty);
+                    (argument_key.clone(), sidecar_value(steep, writable))
+                })
                 .collect();
             if !writable.is_empty() {
                 output.methods.push((key.clone(), writable));
@@ -630,8 +633,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         Ok(output)
     }
 
-    fn exits_snapshot(&self, builder: &Builder) -> String {
-        let steep = &builder.factory.steep;
+    fn exits_snapshot(&self, builder: &mut Builder) -> String {
+        let steep = &mut builder.factory.steep;
         let state = self.state.borrow();
         let mut keys: Vec<&String> = state.exits.keys().collect();
         keys.sort();
@@ -1659,7 +1662,8 @@ fn widen_literals(builder: &mut Builder, ty: TypeId) -> TypeId {
     steep.intern(kind, &atom, &widened)
 }
 
-/// `Specializations.rbs_writable`.
+/// `Specializations.rbs_writable`: every type RBS cannot spell as its
+/// `back_type`.
 fn rbs_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
     if steep.kind(ty) == steep.k.closed_proc {
         let plain = steep.plain_proc(ty);
@@ -1669,11 +1673,47 @@ fn rbs_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
         let back = steep.kids(ty)[0];
         return rbs_writable(steep, back);
     }
+    if let Some(back) = crate::types::not_in_rbs_back_type(steep, ty) {
+        return rbs_writable(steep, back);
+    }
+    map_children(steep, ty, rbs_writable)
+}
+
+/// `Specializations.sidecar_writable`: `rbs_writable`, but an object whose
+/// ivars are known kept as one, alone or in a tuple or a record.
+fn sidecar_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
+    let kind = steep.kind(ty);
+    let k = &steep.k;
+    if [k.object_state, k.tuple, k.record, k.field, k.optional_field].contains(&kind) {
+        return map_children(steep, ty, sidecar_writable);
+    }
+    if kind == k.closed_proc {
+        let source = steep
+            .closed_proc_digest(ty)
+            .and_then(|digest| steep.closed_sources.get(digest))
+            .cloned()
+            .expect("a closed proc's source");
+        let plain = steep.plain_proc(ty);
+        let plain = rbs_writable(steep, plain);
+        return steep.closed_proc(plain, &source.source, source.captures);
+    }
+    if kind == k.anonymous_class {
+        return ty;
+    }
+    rbs_writable(steep, ty)
+}
+
+/// `map_type`: `ty` with `f` applied to each of its children.
+fn map_children(
+    steep: &mut crate::types::Steep,
+    ty: TypeId,
+    f: fn(&mut crate::types::Steep, TypeId) -> TypeId,
+) -> TypeId {
     let kids = steep.kids(ty).to_vec();
     if kids.is_empty() {
         return ty;
     }
-    let written: Vec<TypeId> = kids.iter().map(|&k| rbs_writable(steep, k)).collect();
+    let written: Vec<TypeId> = kids.iter().map(|&kid| f(steep, kid)).collect();
     if written == kids {
         return ty;
     }
@@ -1685,10 +1725,36 @@ fn rbs_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
     steep.intern(kind, &atom, &written)
 }
 
-/// `Specializations.sidecar_value`.
-fn sidecar_value(steep: &crate::types::Steep, ty: TypeId) -> crate::postconditions::Raw {
+/// `Specializations.sidecar_value`: a type as RBS, or, for what RBS cannot
+/// spell, as the parts that say all it is.
+fn sidecar_value(steep: &mut crate::types::Steep, ty: TypeId) -> crate::postconditions::Raw {
     use crate::postconditions::Raw;
     let kind = steep.kind(ty);
+    if kind == steep.k.closed_proc {
+        let source = steep
+            .closed_proc_digest(ty)
+            .and_then(|digest| steep.closed_sources.get(digest))
+            .cloned()
+            .expect("a closed proc's source");
+        let plain = steep.plain_proc(ty);
+        let mut pairs = vec![
+            (Raw::Str("proc".into()), Raw::Str(to_s(steep, plain))),
+            (Raw::Str("block".into()), Raw::Str(source.source.clone())),
+        ];
+        if !source.captures.is_empty() {
+            let captures = source
+                .captures
+                .iter()
+                .map(|(name, value)| (Raw::Str(name.clone()), sidecar_value(steep, *value)))
+                .collect();
+            pairs.push((Raw::Str("captures".into()), Raw::Hash(captures)));
+        }
+        return Raw::Hash(pairs);
+    }
+    if kind == steep.k.anonymous_class {
+        let name = steep.types.text(steep.atom(ty)).to_string();
+        return Raw::Hash(vec![(Raw::Str("anonymous_class".into()), Raw::Str(name))]);
+    }
     if kind == steep.k.object_state {
         let back = steep.kids(ty)[0];
         let ivars: Vec<(Raw, Raw)> = crate::types::state_ivars(steep, ty)
@@ -1705,29 +1771,51 @@ fn sidecar_value(steep: &crate::types::Steep, ty: TypeId) -> crate::postconditio
         return Raw::Hash(pairs);
     }
     if kind == steep.k.tuple {
-        let values: Vec<Raw> = steep
-            .kids(ty)
-            .iter()
-            .map(|&e| sidecar_value(steep, e))
-            .collect();
+        let elements = steep.kids(ty).to_vec();
+        let values: Vec<Raw> = elements.iter().map(|&e| sidecar_value(steep, e)).collect();
         if values.iter().all(|v| matches!(v, Raw::Str(_))) {
             return Raw::Str(to_s(steep, ty));
         }
         return Raw::Array(values);
     }
+    if kind == steep.k.record {
+        let fields = steep.kids(ty).to_vec();
+        let mut class_keys = false;
+        let values: Vec<(Raw, Raw)> = fields
+            .iter()
+            .map(|&field| {
+                class_keys |= steep.types.text(steep.atom(field)).starts_with("c:");
+                let optional = steep.kind(field) == steep.k.optional_field;
+                let key = format!(
+                    "{}{}",
+                    if optional { "?" } else { "" },
+                    crate::type_text::record_key_text(steep, field)
+                );
+                let value = steep.kids(field)[0];
+                (Raw::Str(key), sidecar_value(steep, value))
+            })
+            .collect();
+        if !class_keys && values.iter().all(|(_, v)| matches!(v, Raw::Str(_))) {
+            return Raw::Str(to_s(steep, ty));
+        }
+        return Raw::Hash(vec![(Raw::Str("record".into()), Raw::Hash(values))]);
+    }
     Raw::Str(to_s(steep, ty))
 }
 
 /// `Specializations.sidecar_exit`.
-fn sidecar_exit(steep: &crate::types::Steep, exit: &Exit) -> crate::postconditions::Raw {
+fn sidecar_exit(steep: &mut crate::types::Steep, exit: &Exit) -> crate::postconditions::Raw {
     use crate::postconditions::Raw;
-    let values = |values: &[(String, Value)]| -> Raw {
+    let mut values = |values: &[(String, Value)]| -> Raw {
         Raw::Hash(
             values
                 .iter()
                 .map(|(name, value)| {
                     let written = match value {
-                        Value::Type(ty) => sidecar_value(steep, *ty),
+                        Value::Type(ty) => {
+                            let writable = sidecar_writable(steep, *ty);
+                            sidecar_value(steep, writable)
+                        }
                         Value::Unrepresentable => Raw::Str("!".into()),
                     };
                     (Raw::Str(name.clone()), written)

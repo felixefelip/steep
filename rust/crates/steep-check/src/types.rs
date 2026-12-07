@@ -844,6 +844,39 @@ pub fn not_in_rbs_leaf(k: &Kinds, kind: Symbol) -> bool {
     kind == k.literal || kind == k.regexp_literal || kind == k.method_object || kind == k.meta_class
 }
 
+/// `NotInRBS#back_type` of the types that are not literals: the class RBS
+/// spells each as. `None` for any other type.
+pub fn not_in_rbs_back_type(steep: &mut Steep, ty: TypeId) -> Option<TypeId> {
+    let kind = steep.kind(ty);
+    let k = steep.k.name_instance;
+    if kind == steep.k.regexp_literal {
+        return Some(steep.intern(k, "::Regexp", &[]));
+    }
+    if kind == steep.k.meta_class {
+        return Some(steep.intern(k, "::Class", &[]));
+    }
+    if kind == steep.k.method_object {
+        let unbound = steep.types.text(steep.atom(ty)).starts_with('1');
+        let class = if unbound {
+            "::UnboundMethod"
+        } else {
+            "::Method"
+        };
+        return Some(steep.intern(k, class, &[]));
+    }
+    if kind == steep.k.finite_set {
+        let members = steep.kids(ty).to_vec();
+        let element = steep.union(&members);
+        return Some(steep.intern(k, "::Set", &[element]));
+    }
+    if kind == steep.k.anonymous_class {
+        let name = steep.types.text(steep.atom(ty)).to_string();
+        let singleton = steep.k.singleton;
+        return Some(steep.intern(singleton, &name, &[]));
+    }
+    None
+}
+
 /// `ObjectStates.state_in`: the state a type is, or holds as a member of
 /// an intersection.
 pub fn state_in(steep: &Steep, ty: TypeId) -> Option<TypeId> {
