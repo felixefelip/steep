@@ -178,7 +178,7 @@ pub(crate) struct Layer {
     arms: HashMap<Id, Option<crate::contents::Arm>>,
     /// In the order nodes were first typed, which `each_typing` walks.
     types: indexmap::IndexMap<Id, TypeId>,
-    calls: HashMap<Id, CallRecord>,
+    calls: indexmap::IndexMap<Id, CallRecord>,
     /// What `add_call` records of where each call was made.
     facts: HashMap<Id, crate::call_facts::CallFacts>,
     errors: Vec<Error>,

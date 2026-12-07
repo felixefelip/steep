@@ -1839,6 +1839,9 @@ impl Construction<'_, '_> {
         {
             return Ok(inferred);
         }
+        if self.is_kind(inferred, |k| k.tuple) && self.entered_with(ctx, node) {
+            return Ok(inferred);
+        }
         if node.kind == "begin" && node.children.len() == 1 {
             if let Some(child) = node.node(0) {
                 let nested = self.literal_operand_type(ctx, Some(child), inferred)?;

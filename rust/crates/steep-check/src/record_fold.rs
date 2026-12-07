@@ -9,7 +9,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::local_assignments::sym;
 use crate::object_states::WRITES;
 
@@ -36,6 +36,8 @@ const COMBINES: &[&str] = &["::Hash#except", "::Hash#merge", "::Hash#merge!"];
 
 /// `HashMutation::EACH`.
 const EACH: &str = "::Hash#each";
+/// `StringMutation::IN_PLACE`.
+const STRING_IN_PLACE: &str = "::String#sub!";
 
 /// A record's fields in order: key atom, value, required.
 #[derive(Clone)]
@@ -150,13 +152,73 @@ impl Construction<'_, '_> {
         if self.is_kind(receiver_type, |k| k.literal)
             && self.atom_of(receiver_type).starts_with("s:")
         {
-            let string = self.instance("::String");
-            let keys = self.method_keys(&ctx, string, method_name, private)?;
-            if keys.len() == 1 && keys[0] == "::String#sub!" {
-                return Err(format!("{UNSUPPORTED} `StringMutation.fold_in_place`"));
-            }
+            return self.fold_string_in_place(
+                ctx,
+                node,
+                receiver,
+                receiver_type,
+                method_name,
+                arguments,
+                ty,
+                private,
+            );
         }
         Ok((ty, ctx))
+    }
+
+    /// `StringMutation.fold_in_place` on a literal string: what an in-place
+    /// method answers on a copy is what the receiver holds after it, unless
+    /// it answers nil and changed nothing.
+    #[allow(clippy::too_many_arguments)]
+    fn fold_string_in_place(
+        &mut self,
+        ctx: Context,
+        node: &Tree,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+        ty: TypeId,
+        private: bool,
+    ) -> Res<Pair> {
+        let string = self.instance("::String");
+        let keys = self.method_keys(&ctx, string, method_name, private)?;
+        if keys.len() != 1 || keys[0] != STRING_IN_PLACE {
+            return Ok((ty, ctx));
+        }
+        let Some(operands) = self.operand_types(&ctx, arguments)? else {
+            return Ok((ty, ctx));
+        };
+        let returned = {
+            let steep = &mut self.builder.factory.steep;
+            let mut folder = self.folder.borrow_mut();
+            crate::literal::fold_key(
+                steep,
+                &mut *folder,
+                self.registry,
+                &keys[0],
+                receiver_type,
+                &operands,
+            )
+        };
+        let Some(returned) = returned else {
+            return Ok((ty, ctx));
+        };
+        if !self.check_relation(&ctx, returned, ty)?.success() {
+            return Ok((ty, ctx));
+        }
+        let held = if self.is_kind(returned, |k| k.nil) {
+            receiver_type
+        } else {
+            returned
+        };
+        let ctx = match (receiver.kind, sym(receiver.children.first())) {
+            ("lvar", Some(name)) => ctx.with_env(ctx.env.refine_types(&[(name, held)], &[], &[])),
+            ("ivar", Some(name)) => ctx.with_env(ctx.env.refine_types(&[], &[(name, held)], &[])),
+            _ => ctx,
+        };
+        self.typing.borrow_mut().add_typing(node, returned);
+        Ok((returned, ctx))
     }
 
     /// `HashMutation.fold_in_place` on a hash's state: a key read answers
