@@ -16,6 +16,8 @@
 #   .
 #   F <key> <argument key> <type>  each entry a generation settled on, then
 #   G                              the end of the generation
+#   V <key> <selves>               each method's selves `call_site_unions` records
+#   D <key> <type>                 each declaration `call_site_unions` finds
 # Types are written with `to_s`, keys and texts JSON-quoted.
 require "steep"
 require "json"
@@ -66,6 +68,14 @@ Steep::Specializations::Runner.prepend(Module.new do
     end
     TRACE.puts "."
     typing
+  end
+
+  def call_site_unions(*)
+    before = @selves.dup
+    super.tap do |declarations|
+      @selves.each { |key, selves| TRACE.puts "V #{q(key)} #{q(selves.join(", "))}" unless before[key] == selves }
+      declarations.each { |key, type| TRACE.puts "D #{q(key)} #{q(type)}" }
+    end
   end
 
   def settle(found, discovered, baselines, widened)

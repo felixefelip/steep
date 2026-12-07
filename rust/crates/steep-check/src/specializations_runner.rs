@@ -605,6 +605,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             tuples = self.grow(builder, &grown, &sites, generation, &mut growth);
             generation += 1;
         }
+        self.call_site_unions(builder, &found, &tuples, &baselines, &callees, &mut output)?;
         let steep = &mut builder.factory.steep;
         for (key, entries) in &found {
             let writable: Vec<(String, crate::postconditions::Raw)> = entries
@@ -631,6 +632,123 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         Ok(output)
+    }
+
+    /// `call_site_unions`: each method's answer across every call of it,
+    /// where every call was answered and it is not what the body answers
+    /// anyway, and the `self`s each runs on that are not its own class.
+    fn call_site_unions(
+        &self,
+        builder: &mut Builder<'a>,
+        found: &Found,
+        tuples: &Tuples,
+        baselines: &[(String, String)],
+        callees: &[(usize, BTreeSet<String>)],
+        output: &mut Output,
+    ) -> Res<()> {
+        self.set_typed(found);
+        let store = Reader::with_live(
+            self.store,
+            Live {
+                state: &self.state,
+                active: Vec::new(),
+                kept_defs: None,
+                demand: Some(self),
+                reads: None,
+            },
+        );
+        let reader = SiteReader::new(&[], callees, true);
+        for (key, _) in tuples {
+            if let Some(selves) = reader.foreign_selves(self, builder, key)? {
+                output.selves.push((key.clone(), selves));
+            }
+        }
+        let mut keys: Vec<&String> = found.iter().map(|(key, _)| key).collect();
+        for (key, _) in tuples {
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        for key in keys {
+            let (file, def_node) = self.definition(key).ok_or("a definition")?;
+            // SAFETY: a node of a source the run keeps.
+            let def_node = unsafe { &*def_node };
+            if collector::constructor(key, def_node) {
+                continue;
+            }
+            let Some(union) = reader.union(self, builder, &store, key)? else {
+                continue;
+            };
+            let steep = &mut builder.factory.steep;
+            let union = rbs_writable(steep, union);
+            let text = to_s(steep, union);
+            let answer = match reader.typing(self, builder, file)? {
+                Some(checked) => {
+                    self.with_construction(builder, &checked, |c| Ok(body_type(c, def_node)))?
+                }
+                None => None,
+            };
+            let steep = &mut builder.factory.steep;
+            let answered = answer.is_some_and(|answer| {
+                let answer = rbs_writable(steep, answer);
+                to_s(steep, answer) == text
+            });
+            if get(baselines, key).is_some_and(|baseline| *baseline == text) && answered {
+                continue;
+            }
+            output.declarations.push((key.clone(), text));
+        }
+        for (key, selves) in &output.selves {
+            self.traced(&format!(
+                "V {} {}",
+                quote(&self.relative(key)),
+                quote(&self.relative(&selves.join(", ")))
+            ));
+        }
+        for (key, text) in &output.declarations {
+            self.traced(&format!(
+                "D {} {}",
+                quote(&self.relative(key)),
+                quote(&self.relative(text))
+            ));
+        }
+        Ok(())
+    }
+
+    /// `Store#call_return_type`: what the body returned for each choice the
+    /// arguments leave open, under its receiver's class or without it, or
+    /// under any block.
+    fn call_return_type(
+        &self,
+        builder: &mut Builder<'a>,
+        store: &Reader,
+        key: &str,
+        arguments: &Arguments,
+    ) -> Res<Option<TypeId>> {
+        let alternatives = arguments.alternatives(&builder.factory.steep);
+        let mut types = Vec::new();
+        for alternative in alternatives {
+            let steep = &mut builder.factory.steep;
+            let mut keys = vec![alternative.key(steep)];
+            if alternative.self_type.is_some() {
+                keys.push(alternative.without_self().key(steep));
+            }
+            if let Some(any) = alternative.any_block(steep) {
+                keys.push(any.key(steep));
+            }
+            let mut found = None;
+            for argument_key in keys {
+                found = store.return_type(key, &argument_key, &mut builder.factory)?;
+                if found.is_some() {
+                    break;
+                }
+            }
+            match found {
+                Some(ty) => types.push(ty),
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(builder.factory.steep.union(&types)))
     }
 
     fn exits_snapshot(&self, builder: &mut Builder) -> String {
@@ -683,7 +801,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     ) -> Res<(
         Vec<(String, String)>,
         Vec<(usize, BTreeSet<String>)>,
-        Vec<Checked>,
+        Vec<std::rc::Rc<Checked>>,
     )> {
         let mut baselines: Vec<(String, String)> = Vec::new();
         let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
@@ -693,7 +811,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 self.check(builder, file, true, false, Vec::new(), |c, checked| {
                     self.outcome(c, checked, false)
                 })?;
-            checks.push(checked);
+            checks.push(std::rc::Rc::new(checked));
         }
         for (file, checked) in checks.iter().enumerate() {
             let source = self.files[file].source;
@@ -736,7 +854,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     fn collect_tuples(
         &self,
         builder: &mut Builder<'a>,
-        checks: &[Checked],
+        checks: &[std::rc::Rc<Checked>],
         framing: &SiteReader,
     ) -> Res<Tuples> {
         let mut tuples: Tuples = Vec::new();
