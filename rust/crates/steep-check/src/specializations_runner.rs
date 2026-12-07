@@ -517,7 +517,9 @@ impl<'c, 'a> Runner<'c, 'a> {
     /// `Runner#run` for one target: the entries found, the declarations and
     /// the `self`s they run on, and the exits.
     pub fn run(&self, builder: &mut Builder<'a>) -> Res<Output> {
-        let (baselines, mut tuples, callees, typings) = self.collect(builder)?;
+        let (baselines, callees, typings) = self.collect(builder)?;
+        let framing = SiteReader::new(&typings, &callees, false);
+        let mut tuples = self.collect_tuples(builder, &typings, &framing)?;
         let mut output = Output::default();
         if tuples.is_empty() {
             return Ok(output);
@@ -599,7 +601,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
             found = discovered;
             self.state.borrow_mut().demanded.clear();
-            let sites = self.call_sites(builder, &found, &paths)?;
+            let sites = self.call_sites(builder, &found, &paths, &framing)?;
             tuples = self.grow(builder, &grown, &sites, generation, &mut growth);
             generation += 1;
         }
@@ -677,7 +679,6 @@ impl<'c, 'a> Runner<'c, 'a> {
         builder: &mut Builder<'a>,
     ) -> Res<(
         Vec<(String, String)>,
-        Tuples,
         Vec<(usize, BTreeSet<String>)>,
         Vec<Checked>,
     )> {
@@ -724,26 +725,26 @@ impl<'c, 'a> Runner<'c, 'a> {
         }
         self.publish_receivers();
 
+        Ok((baselines, callees, checks))
+    }
+
+    /// The tuples the call sites `collect` checked supply, but for the calls
+    /// made inside a method every call of which is read (`framed?`).
+    fn collect_tuples(
+        &self,
+        builder: &mut Builder<'a>,
+        checks: &[Checked],
+        framing: &SiteReader,
+    ) -> Res<Tuples> {
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread();
-        let specialized = |builder: &mut Builder<'a>, key: &str, arguments: &Arguments| {
-            !collector::tuples(
-                &mut builder.factory.steep,
-                key,
-                arguments,
-                false,
-                unread.contains(key),
-            )
-            .is_empty()
-        };
-        let framing = SiteReader::new(&checks, &callees, false);
         for (file, checked) in checks.iter().enumerate() {
             let sites = self.with_construction(builder, checked, |c| c.each_call_site(false))?;
             for site in sites {
                 let Some(arguments) = site.arguments else {
                     continue;
                 };
-                if framing.framed(self, builder, file, site.node, &specialized)? {
+                if self.framed(builder, framing, file, site.node)? {
                     continue;
                 }
                 let found = collector::tuples(
@@ -764,7 +765,31 @@ impl<'c, 'a> Runner<'c, 'a> {
         }
         let definitions = self.definitions.borrow();
         tuples.retain(|(key, _)| get(&definitions, key).is_some());
-        Ok((baselines, tuples, callees, checks))
+        Ok(tuples)
+    }
+
+    /// `@framed`: whether the call at `node` in `file` is made inside a
+    /// method every call of which is read, each with a tuple its body is
+    /// re-checked under.
+    fn framed(
+        &self,
+        builder: &mut Builder<'a>,
+        framing: &SiteReader,
+        file: usize,
+        node: *const Tree,
+    ) -> Res<bool> {
+        let unread = self.unread();
+        let specialized = |builder: &mut Builder<'a>, key: &str, arguments: &Arguments| {
+            !collector::tuples(
+                &mut builder.factory.steep,
+                key,
+                arguments,
+                false,
+                unread.contains(key),
+            )
+            .is_empty()
+        };
+        framing.framed(self, builder, file, node, &specialized)
     }
 
     /// `rounds`: one round per tuple position.
@@ -823,9 +848,9 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut revealed: Tuples = Vec::new();
         for active in Self::rounds(tuples) {
             let mut by_file: Vec<(usize, Vec<(String, Arguments)>)> = Vec::new();
-            for (key, arguments) in active {
-                let (file, _) = self.definition(&key).ok_or("a definition")?;
-                entry_usize(&mut by_file, file).push((key, arguments));
+            for (key, arguments) in &active {
+                let (file, _) = self.definition(key).ok_or("a definition")?;
+                entry_usize(&mut by_file, file).push((key.clone(), arguments.clone()));
             }
             let mut outcomes: Vec<(usize, Outcome)> = Vec::new();
             for (file, entries) in &by_file {
@@ -844,13 +869,14 @@ impl<'c, 'a> Runner<'c, 'a> {
                 let outcome = self.specialized_check(builder, *file, checked_active)?;
                 outcomes.push((*file, outcome));
             }
-            for (file, entries) in &by_file {
+            for (key, arguments) in &active {
+                let (file, _) = self.definition(key).ok_or("a definition")?;
                 let outcome = &outcomes
                     .iter()
-                    .find(|(f, _)| f == file)
+                    .find(|(f, _)| *f == file)
                     .expect("an outcome")
                     .1;
-                for (key, arguments) in entries {
+                {
                     let steep = &mut builder.factory.steep;
                     let argument_key = arguments.key(steep);
                     if let Some((_, exit)) = outcome.exits.iter().find(|(k, _)| k == key) {
@@ -1048,7 +1074,13 @@ impl<'c, 'a> Runner<'c, 'a> {
 
     /// `call_sites`: the tuples the call sites in `paths` supply, read under
     /// what the run found.
-    fn call_sites(&self, builder: &mut Builder<'a>, found: &Found, paths: &[usize]) -> Res<Tuples> {
+    fn call_sites(
+        &self,
+        builder: &mut Builder<'a>,
+        found: &Found,
+        paths: &[usize],
+        framing: &SiteReader,
+    ) -> Res<Tuples> {
         self.set_typed(found);
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread();
@@ -1061,21 +1093,21 @@ impl<'c, 'a> Runner<'c, 'a> {
                     let Some(arguments) = site.arguments else {
                         continue;
                     };
-                    if self.definition(&site.key).is_none() {
-                        continue;
-                    }
-                    let found = collector::tuples(
-                        &mut c.builder.factory.steep,
-                        &site.key,
-                        &arguments,
-                        false,
-                        unread.contains(&site.key),
-                    );
-                    sites.push((site.key, found));
+                    sites.push((site.key, arguments, site.node));
                 }
                 Ok(sites)
             })?;
-            for (key, found) in sites.unwrap_or_default() {
+            for (key, arguments, node) in sites.unwrap_or_default() {
+                if self.framed(builder, framing, file, node)? || self.definition(&key).is_none() {
+                    continue;
+                }
+                let found = collector::tuples(
+                    &mut builder.factory.steep,
+                    &key,
+                    &arguments,
+                    false,
+                    unread.contains(&key),
+                );
                 let list = entry(&mut tuples, &key);
                 for tuple in found {
                     push_unique(list, tuple);
