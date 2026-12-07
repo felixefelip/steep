@@ -6,6 +6,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::Write;
 
+use indexmap::IndexMap;
+
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;
@@ -22,6 +24,7 @@ use crate::type_text::to_s;
 /// `WIDEN_AFTER`.
 mod call_site_unions;
 mod file_states;
+mod receivers;
 
 use call_site_unions::SiteReader;
 use file_states::{FileStates, States, TopLevel};
@@ -55,6 +58,9 @@ pub struct File<'f> {
 
 type Tuples = Vec<(String, Vec<Arguments>)>;
 type Found = Vec<(String, Vec<(String, TypeId)>)>;
+/// What a generation's specialized checks found of the receivers in each
+/// body, one per tuple.
+type Received = IndexMap<String, Vec<receivers::Found>>;
 /// `Collector.defaults`: by position and by name.
 type Defaults = (Vec<(usize, ParamDefault)>, Vec<(String, ParamDefault)>);
 
@@ -85,6 +91,11 @@ pub struct Runner<'c, 'a> {
     store: &'c Store,
     state: RefCell<RunState>,
     file_states: RefCell<FileStates>,
+    /// `@record`: the receivers of the calls naming a reader.
+    record: RefCell<receivers::Record>,
+    /// `ConstructorBindingRegistry#used_names`: the readers whose receivers
+    /// the record keeps.
+    used_names: std::cell::OnceCell<BTreeSet<String>>,
     trace: Option<RefCell<Box<dyn Write + 'c>>>,
     project_dir: String,
     /// `definitions`: each method's file and `def`, in the order found.
@@ -147,6 +158,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             store,
             state: RefCell::new(RunState::default()),
             file_states: RefCell::new(FileStates::default()),
+            record: RefCell::new(receivers::Record::default()),
+            used_names: std::cell::OnceCell::new(),
             trace: trace.map(RefCell::new),
             project_dir: format!("{}/", project_dir.trim_end_matches('/')),
             definitions: RefCell::new(Vec::new()),
@@ -155,6 +168,23 @@ impl<'c, 'a> Runner<'c, 'a> {
             demanded_exits: RefCell::new(Vec::new()),
             demanded_sites: RefCell::new(Vec::new()),
         }
+    }
+
+    fn used_names(&self) -> &BTreeSet<String> {
+        self.used_names.get_or_init(|| {
+            let bindings = self.env.bindings.borrow();
+            bindings
+                .used_names()
+                .into_iter()
+                .map(|name| name.as_str().to_string())
+                .collect()
+        })
+    }
+
+    /// `Receivers::Record#receivers`, as the run's store reads them.
+    fn publish_receivers(&self) {
+        let receivers = self.record.borrow().receivers.clone();
+        self.state.borrow_mut().receivers = receivers.into_iter().collect();
     }
 
     fn traced(&self, line: &str) {
@@ -337,6 +367,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             // SAFETY: a node of the checked tree.
             let def_node = unsafe { &*def_node };
             let returned = self.returned_type(c, def_node, &node_key.key)?;
+            let found = receivers::collect(c, def_node, self.used_names(), &mut IndexMap::new());
+            outcome.receivers.push((node_key.key.clone(), found));
             let steep = &c.builder.factory.steep;
             self.traced(&format!(
                 "R {} {}",
@@ -444,7 +476,12 @@ impl<'c, 'a> Runner<'c, 'a> {
                     state.store_exit(&key, &argument_key, None);
                 }
             }
-            let (discovered, revealed) = self.specialize(builder, &found, &baselines, &tuples)?;
+            let (discovered, revealed, received) =
+                self.specialize(builder, &found, &baselines, &tuples)?;
+            let moved = self.record.borrow_mut().adopt(received);
+            if moved {
+                self.publish_receivers();
+            }
             let discovered = self.settle(
                 builder,
                 &found,
@@ -468,7 +505,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             self.traced("G");
             let exits_after = self.exits_snapshot(builder);
             let stale = self.file_states.borrow().stale_paths();
-            if discovered == found
+            if !moved
+                && discovered == found
                 && same_tuples(&grown, &tuples)
                 && exits_before == exits_after
                 && stale.is_empty()
@@ -477,11 +515,12 @@ impl<'c, 'a> Runner<'c, 'a> {
                 break;
             }
             let state_key = format!(
-                "{}|{}|{}|{}",
+                "{}|{}|{}|{}|{:?}",
                 found_key(builder, &discovered),
                 tuples_key(builder, &grown),
                 exits_after,
-                self.entering_key(builder)
+                self.entering_key(builder),
+                self.record.borrow().receivers
             );
             if !seen.insert(state_key) {
                 found = discovered;
@@ -594,6 +633,11 @@ impl<'c, 'a> Runner<'c, 'a> {
             let source = self.files[file].source;
             let definitions = collector::definitions(source.tree, &source.annotations);
             self.with_construction(builder, checked, |c| {
+                let names = self.used_names();
+                let mut record = self.record.borrow_mut();
+                let found = receivers::collect(c, source.tree, names, &mut record.unwritten);
+                record.record(found);
+                drop(record);
                 for (key, node) in &definitions {
                     // SAFETY: a node of the checked tree.
                     let node = unsafe { &**node };
@@ -615,6 +659,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 Ok(())
             })?;
         }
+        self.publish_receivers();
         *self.unread.borrow_mut() = collector::unread(&facts);
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread.borrow().clone();
@@ -645,6 +690,9 @@ impl<'c, 'a> Runner<'c, 'a> {
                     false,
                     unread.contains(&site.key),
                 );
+                if found.is_empty() {
+                    self.record.borrow_mut().untupled(&site.key);
+                }
                 let list = entry(&mut tuples, &site.key);
                 for tuple in found {
                     push_unique(list, tuple);
@@ -705,9 +753,10 @@ impl<'c, 'a> Runner<'c, 'a> {
         found: &Found,
         baselines: &[(String, String)],
         tuples: &Tuples,
-    ) -> Res<(Found, Tuples)> {
+    ) -> Res<(Found, Tuples, Received)> {
         self.set_typed(found);
         let mut discovered: Found = Vec::new();
+        let mut received = Received::new();
         let mut revealed: Tuples = Vec::new();
         for active in Self::rounds(tuples) {
             let mut by_file: Vec<(usize, Vec<(String, Arguments)>)> = Vec::new();
@@ -762,6 +811,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                 }
             }
             for (_, outcome) in &outcomes {
+                for (key, found) in &outcome.receivers {
+                    received.entry(key.clone()).or_default().push(found.clone());
+                }
+            }
+            for (_, outcome) in &outcomes {
                 for (key, list) in &outcome.sites {
                     if self.definition(key).is_some() {
                         let target = entry(&mut revealed, key);
@@ -780,7 +834,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 }
             }
         }
-        Ok((discovered, revealed))
+        Ok((discovered, revealed, received))
     }
 
     /// What `Runner#store` reads of the run: the entries found, and the
@@ -993,6 +1047,7 @@ struct Outcome {
     returns: Vec<(String, Option<TypeId>)>,
     exits: Vec<(String, Option<Exit>)>,
     sites: Tuples,
+    receivers: Vec<(String, receivers::Found)>,
 }
 
 fn sorted_states(

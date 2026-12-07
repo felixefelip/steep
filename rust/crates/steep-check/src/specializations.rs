@@ -578,6 +578,8 @@ pub struct RunState {
     /// the Runner last built one.
     pub loaded: Vec<(String, crate::type_env::ClassState)>,
     pub entering: HashMap<String, Vec<(String, crate::type_env::ClassState)>>,
+    /// `@receivers`: the types each call naming a reader was given, by site.
+    pub receivers: HashMap<String, Vec<String>>,
 }
 
 impl RunState {
@@ -873,9 +875,17 @@ impl<'s> Reader<'s> {
         if let Some(known) = self.receivers.borrow().get(site) {
             return Ok(*known);
         }
-        let answer = match self.store.receivers.get(site) {
+        let live = self
+            .live
+            .as_ref()
+            .map(|live| live.state.borrow().receivers.get(site).cloned());
+        let raws = match live {
+            Some(raws) => raws,
+            None => self.store.receivers.get(site).cloned(),
+        };
+        let answer = match raws {
             None => None,
-            Some(raws) => match (Parser { factory }).receiver_type(site, raws)? {
+            Some(raws) => match (Parser { factory }).receiver_type(site, &raws)? {
                 Some(Value::Type(ty)) => Some(ty),
                 Some(Value::Unrepresentable) => {
                     return Err(format!(
