@@ -70,8 +70,19 @@ impl Fields {
     }
 }
 
-/// The holder of a record a path reads by key: a local's name.
-type Holder = String;
+/// `HashMutation.holder_of`: what a followed record is read off.
+#[derive(Clone)]
+pub(crate) enum Holder<'t> {
+    /// A local nothing else names, or an ivar of `self` the body was
+    /// entered with.
+    Variable(String),
+    /// A reader off `object`, whose state keeps the record in `ivar`.
+    Read {
+        object: &'t Tree,
+        state: TypeId,
+        ivar: String,
+    },
+}
 
 impl Construction<'_, '_> {
     /// `CollectionMutation.only?`: every method a call may resolve to is one
@@ -402,7 +413,7 @@ impl Construction<'_, '_> {
             }
         }
         if self.only(&keys, WRITES) && self.is_kind(receiver_type, |k| k.record) {
-            if let Some(along) = self.path(&ctx, receiver, true) {
+            if let Some(along) = self.path(&ctx, receiver, true)? {
                 return self.written_along(ctx, node, along, receiver_type, &keys, arguments, ty);
             }
         }
@@ -847,15 +858,18 @@ impl Construction<'_, '_> {
         if key.is_some_and(|k| self.is_kind(k, |k| k.literal)) {
             return Ok((ty, ctx));
         }
-        let Some(holder) = self.holder_of(&ctx, receiver) else {
+        let Some(holder) = self.holder_of(&ctx, receiver)? else {
             return Ok((ty, ctx));
         };
-        let record = ctx.env.name(&holder).ok_or("a holder's record")?;
-        if !self.nested_in(record) {
+        if !self
+            .holder_record(&ctx, &holder)
+            .is_some_and(|record| self.nested_in(record))
+        {
             return Ok((ty, ctx));
         }
         let read = self.as_class(ty);
-        Ok((read, self.flattened(ctx, &holder)))
+        let ctx = self.flattened(ctx, &holder)?;
+        Ok((read, ctx))
     }
 
     /// `HashMutation.consumed`: a call on a record a followed local keeps,
@@ -867,22 +881,27 @@ impl Construction<'_, '_> {
         receiver: &Tree,
         receiver_type: TypeId,
         keys: &[String],
-    ) -> Option<(TypeId, Context)> {
-        let held = self.holder_of(ctx, receiver);
+    ) -> Res<Option<(TypeId, Context)>> {
+        let held = self.holder_of(ctx, receiver)?;
         let holder = match &held {
             Some(holder) => holder.clone(),
-            None => self.path(ctx, receiver, false)?.0,
+            None => match self.path(ctx, receiver, false)? {
+                Some((holder, _)) => holder,
+                None => return Ok(None),
+            },
         };
-        let record = ctx.env.name(&holder)?;
-        if !self.nested_in(record) || self.steps_only(keys) {
-            return None;
+        let nested = self
+            .holder_record(ctx, &holder)
+            .is_some_and(|record| self.nested_in(record));
+        if !nested || self.steps_only(keys) {
+            return Ok(None);
         }
         let flat = if held.is_some() {
             self.flatten(receiver_type)
         } else {
             self.storable_value(receiver_type).unwrap_or(receiver_type)
         };
-        Some((flat, self.flattened(ctx.clone(), &holder)))
+        Ok(Some((flat, self.flattened(ctx.clone(), &holder)?)))
     }
 
     fn steps_only(&self, keys: &[String]) -> bool {
@@ -929,12 +948,65 @@ impl Construction<'_, '_> {
         }
     }
 
-    fn flattened(&mut self, ctx: Context, holder: &str) -> Context {
-        let flat = match ctx.env.name(holder) {
+    fn flattened(&mut self, ctx: Context, holder: &Holder) -> Res<Context> {
+        let flat = match self.holder_record(&ctx, holder) {
             Some(record) => self.flatten(record),
             None => self.untyped_hash(),
         };
-        self.refine_local_to(ctx, holder, flat)
+        match holder {
+            Holder::Variable(name) => Ok(self.refine_holder(ctx, name, Some(flat))),
+            Holder::Read {
+                object,
+                state,
+                ivar,
+            } => self.left_holding(ctx, object, *state, ivar, Some(flat)),
+        }
+    }
+
+    /// `HashMutation.holder_record`: the record a holder keeps.
+    fn holder_record(&self, ctx: &Context, holder: &Holder) -> Option<TypeId> {
+        match holder {
+            Holder::Variable(name) => ctx.env.name(name),
+            Holder::Read { state, ivar, .. } => {
+                crate::types::state_ivars(&self.builder.factory.steep, *state)
+                    .into_iter()
+                    .find(|(name, _)| name == ivar)
+                    .map(|(_, value)| value)
+            }
+        }
+    }
+
+    /// `HashMutation.moved_holder`: `holder` keeping `record`, where it is
+    /// followed; what it keeps unknown otherwise, or where `record` is
+    /// none.
+    fn moved_holder(
+        &mut self,
+        ctx: Context,
+        holder: &Holder,
+        record: Option<TypeId>,
+    ) -> Res<Context> {
+        match holder {
+            Holder::Variable(name) => Ok(self.refine_holder(ctx, name, record)),
+            Holder::Read {
+                object,
+                state,
+                ivar,
+            } => {
+                let followed = self.followed_object(&ctx, object)?;
+                self.left_holding(ctx, object, *state, ivar, record.filter(|_| followed))
+            }
+        }
+    }
+
+    /// `HashMutation.refine_holder`: the variable `name` holding `ty`, or
+    /// what it is declared to hold where none.
+    fn refine_holder(&mut self, ctx: Context, name: &str, ty: Option<TypeId>) -> Context {
+        if name.starts_with('@') {
+            let ty = ty.unwrap_or_else(|| self.declared_hash(&ctx, name));
+            return self.refine_self_ivar(ctx, name, ty);
+        }
+        let ty = ty.unwrap_or_else(|| self.untyped_hash());
+        self.refine_local_to(ctx, name, ty)
     }
 
     /// `HashMutation.as_class`.
@@ -950,46 +1022,69 @@ impl Construction<'_, '_> {
         ty
     }
 
-    /// `HashMutation.holder_of`, with no object state and no ivar entered
-    /// with: a followed local holding a record.
-    fn holder_of(&mut self, ctx: &Context, node: &Tree) -> Option<Holder> {
-        if node.kind != "lvar" {
-            return None;
+    /// `HashMutation.holder_of`: what `node` reads a followed record off:
+    /// a reader off a state, or a local nothing else names or an ivar of
+    /// `self` the body was entered with.
+    fn holder_of<'t>(&mut self, ctx: &Context, node: &'t Tree) -> Res<Option<Holder<'t>>> {
+        if let Some((state, ivar)) = self.read_off_state(node)? {
+            let object = node.node(0).ok_or("an object")?;
+            return Ok(Some(Holder::Read {
+                object,
+                state,
+                ivar,
+            }));
         }
-        let name = sym(node.children.first())?;
+        let name = match node.kind {
+            "lvar" => sym(node.children.first()),
+            _ => self.self_ivar(ctx, node)?,
+        };
+        let Some(name) = name else { return Ok(None) };
+        let followed = match node.kind {
+            "lvar" => self.followed_local(ctx, &name),
+            _ => self.entered_ivar(ctx, &name),
+        };
         let holds_record = ctx
             .env
             .name(&name)
             .is_some_and(|t| self.is_kind(t, |k| k.record));
-        (holds_record && self.followed_local(ctx, &name)).then_some(name)
+        Ok((followed && holds_record).then_some(Holder::Variable(name)))
     }
 
     /// `HashMutation.path`: `[holder, key]` where `node` reads a symbol key
     /// off a held record.
-    pub(crate) fn path(
+    pub(crate) fn path<'t>(
         &mut self,
         ctx: &Context,
-        node: &Tree,
+        node: &'t Tree,
         writing: bool,
-    ) -> Option<(Holder, String)> {
+    ) -> Res<Option<(Holder<'t>, String)>> {
         if node.kind != "send" || node.children.len() != 3 {
-            return None;
+            return Ok(None);
         }
         if sym(node.children.get(1)).as_deref() != Some("[]") {
-            return None;
+            return Ok(None);
         }
-        let key = node.node(2).filter(|k| k.kind == "sym")?;
-        let key = crate::hash::record_key(key)?;
-        let holder_node = node.node(0)?;
-        let holder = match self.holder_of(ctx, holder_node) {
-            Some(holder) => holder,
-            None if writing => self.held_record_local(ctx, holder_node)?,
-            None => return None,
+        let Some(key) = node
+            .node(2)
+            .filter(|k| k.kind == "sym")
+            .and_then(crate::hash::record_key)
+        else {
+            return Ok(None);
         };
-        Some((holder, key))
+        let Some(holder_node) = node.node(0) else {
+            return Ok(None);
+        };
+        let holder = match self.holder_of(ctx, holder_node)? {
+            Some(holder) => Some(holder),
+            None if writing => self
+                .held_record_local(ctx, holder_node)
+                .map(Holder::Variable),
+            None => None,
+        };
+        Ok(holder.map(|holder| (holder, key)))
     }
 
-    fn held_record_local(&mut self, ctx: &Context, node: &Tree) -> Option<Holder> {
+    fn held_record_local(&mut self, ctx: &Context, node: &Tree) -> Option<String> {
         if node.kind != "lvar" {
             return None;
         }
@@ -1104,7 +1199,7 @@ impl Construction<'_, '_> {
         ty: TypeId,
     ) -> Res<Pair> {
         let (moved, answer) = self.moved(&ctx, record, keys, arguments, false)?;
-        let outer = ctx.env.name(&holder);
+        let outer = self.holder_record(&ctx, &holder);
         let placed = match (moved, outer) {
             (Some(moved), Some(outer)) if self.is_kind(outer, |k| k.record) => {
                 let fields = self.fields(outer);
@@ -1113,11 +1208,7 @@ impl Construction<'_, '_> {
             }
             _ => None,
         };
-        let left = match placed {
-            Some(placed) => placed,
-            None => self.untyped_hash(),
-        };
-        let ctx = self.refine_local_to(ctx, &holder, left);
+        let ctx = self.moved_holder(ctx, &holder, placed)?;
         Ok(self.answered(ctx, node, answer, ty))
     }
 
@@ -1306,6 +1397,17 @@ impl Construction<'_, '_> {
             None => ivars.retain(|(name, _)| name != ivar),
         }
         let left = crate::types::object_state(steep, back, None, ivars);
+        let left = match ctx.env.name(&variable) {
+            Some(current) if steep.kind(current) == steep.k.intersection => {
+                let members: Vec<TypeId> = steep
+                    .kids(current)
+                    .iter()
+                    .map(|&member| if member == state { left } else { member })
+                    .collect();
+                steep.intersection(&members)
+            }
+            _ => left,
+        };
         Ok(if object.kind == "lvar" {
             crate::object_states::refine_local(ctx, &variable, left, steep)
         } else {

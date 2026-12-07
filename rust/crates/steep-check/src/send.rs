@@ -306,6 +306,13 @@ impl Construction<'_, '_> {
             None => (constr, method_name, arguments, private),
         };
         let dispatched = dispatch.as_ref().map(|(_, name, _)| name.clone());
+        if block.is_none() {
+            if let Some(pair) =
+                self.ivar_set(&constr, node, receiver_type, &method_name, &arguments)?
+            {
+                return Ok(Sent::Inlined(pair));
+            }
+        }
         let constr = match block {
             Some(block) => self.widen_changed_in(&constr, &block)?,
             None => constr,
@@ -558,18 +565,89 @@ impl Construction<'_, '_> {
             }
             _ => return Ok(None),
         };
+        let core = self.core_send(ctx, receiver_type, method_name)?;
+        Ok(core.then_some((name_node, dispatched, reaches_private)))
+    }
+
+    /// `core_send?`: every method the call may run is the language's own.
+    fn core_send(&mut self, ctx: &Context, receiver_type: TypeId, method_name: &str) -> Res<bool> {
         let Some(shape) = self.calculate_interface(ctx, receiver_type, true)? else {
-            return Ok(None);
+            return Ok(false);
         };
         let Some(entry) = self.builder.entry(&shape.methods, method_name)? else {
-            return Ok(None);
+            return Ok(false);
         };
         let defs: Vec<&MethodDef> = entry.overloads.iter().flat_map(|o| o.defs.iter()).collect();
-        let core = !defs.is_empty()
+        Ok(!defs.is_empty()
             && defs
                 .iter()
-                .all(|d| matches!(&*d.defined_in, "::BasicObject" | "::Kernel" | "::Object"));
-        Ok(core.then_some((name_node, dispatched, reaches_private)))
+                .all(|d| matches!(&*d.defined_in, "::BasicObject" | "::Kernel" | "::Object")))
+    }
+
+    /// `IvarSet.typed`: `klass.instance_variable_set(:@x, value)`, the core
+    /// method called on a class object other than `self`, writes that
+    /// class's `@x`: where the checker follows the class's state, it holds
+    /// the value written.
+    fn ivar_set(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+        arguments: &[&Tree],
+    ) -> Res<Option<Pair>> {
+        let (&[ivar_node, value], "instance_variable_set", "send") =
+            (arguments, method_name, node.kind)
+        else {
+            return Ok(None);
+        };
+        let steep = &self.builder.factory.steep;
+        if steep.kind(receiver_type) != steep.k.singleton || receiver_type == ctx.self_type() {
+            return Ok(None);
+        }
+        let name = steep.types.text(steep.atom(receiver_type)).to_string();
+        let ivar = match (ivar_node.kind, ivar_node.children.first()) {
+            ("sym", Some(Child::Sym(ivar))) => String::from_utf8_lossy(ivar).into_owned(),
+            _ => return Ok(None),
+        };
+        if !(ivar.starts_with('@') && !ivar.starts_with("@@") && ivar.len() > 1)
+            || !self.core_send(ctx, receiver_type, method_name)?
+        {
+            return Ok(None);
+        }
+        let (ty, ctx) = self.synthesize(ctx, value, None, false)?;
+        let operand = match self.site_written_record(value, None)? {
+            Some(record) => Some(record),
+            None => self.site_written_array(value),
+        };
+        let operand = match operand {
+            Some(operand) => operand,
+            None => match self.born_state(&ctx, &name, &ivar, value, ty)? {
+                Some(state) => state,
+                None => self.literal_operand_type(&ctx, Some(value), ty)?,
+            },
+        };
+        let kept = self.state_value(operand)
+            || crate::types::state_in(&self.builder.factory.steep, operand).is_some();
+        let mut env = (*ctx.env).clone();
+        let mut ivars = env.class_states.remove(&name).unwrap_or_default();
+        ivars.retain(|(held, _)| *held != ivar);
+        if kept {
+            ivars.push((ivar.clone(), operand));
+            ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
+        }
+        if !ivars.is_empty() {
+            env.class_states.insert(name, ivars);
+        }
+        let symbol = {
+            let steep = &mut self.builder.factory.steep;
+            let atom = format!("y:{}", crate::literal::escape(ivar.as_bytes()));
+            steep.intern(steep.k.literal, &atom, &[])
+        };
+        let mut typing = self.typing.borrow_mut();
+        typing.add_typing(ivar_node, symbol);
+        typing.add_typing(node, ty);
+        Ok(Some((ty, ctx.with_env(env))))
     }
 
     /// `StringMutation.preserves?` of one key: an entry the project did not
@@ -668,7 +746,7 @@ impl Construction<'_, '_> {
         let k = self.builder.factory.steep.k.name_instance;
         let hash = self.builder.factory.steep.intern(k, "::Hash", &[any, any]);
         let keys = self.method_keys(ctx, hash, method_name, private)?;
-        let (receiver_type, consumed) = match self.consumed(ctx, receiver, receiver_type, &keys) {
+        let (receiver_type, consumed) = match self.consumed(ctx, receiver, receiver_type, &keys)? {
             Some((flat, consumed)) => (flat, Some(consumed)),
             None => (receiver_type, None),
         };
@@ -684,7 +762,7 @@ impl Construction<'_, '_> {
                 }
             }
             if self.only(&keys, crate::object_states::WRITES)
-                && self.path(ctx, receiver, true).is_some()
+                && self.path(ctx, receiver, true)?.is_some()
             {
                 return Ok((self.unknown_contents(ctx, receiver), ctx.clone()));
             }

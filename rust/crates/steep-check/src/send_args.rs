@@ -721,7 +721,7 @@ impl Construction<'_, '_> {
                     }
                     None => self.type_check_untyped_args(ctx, &arguments)?,
                 };
-                let returned = self.yielded_value(&constr, node, block.function.return_type)?;
+                let (returned, constr) = self.at_yield(constr, node, block.function.return_type)?;
                 self.typing.borrow_mut().add_typing(node, returned);
                 Ok((returned, constr))
             }
