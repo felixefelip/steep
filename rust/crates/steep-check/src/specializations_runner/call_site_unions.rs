@@ -38,6 +38,8 @@ pub(super) struct SiteReader<'r> {
     selves: RefCell<HashMap<String, Vec<Option<TypeId>>>>,
     framed: RefCell<HashMap<String, bool>>,
     checks: RefCell<Vec<BodyCheck>>,
+    /// Whether the store its checks read may demand an exit.
+    demands: bool,
 }
 
 /// The method name and separator of a key, which every namesake shares.
@@ -59,6 +61,7 @@ impl<'r> SiteReader<'r> {
     pub(super) fn new(
         typings: &'r [Checked],
         callees: &'r [(usize, BTreeSet<String>)],
+        demands: bool,
     ) -> SiteReader<'r> {
         SiteReader {
             typings,
@@ -68,6 +71,7 @@ impl<'r> SiteReader<'r> {
             selves: RefCell::new(HashMap::new()),
             framed: RefCell::new(HashMap::new()),
             checks: RefCell::new(Vec::new()),
+            demands,
         }
     }
 
@@ -272,6 +276,7 @@ impl<'r> SiteReader<'r> {
             builder,
             file,
             false,
+            self.demands,
             vec![(node_key, with, arguments.clone())],
             |_, _| Ok(()),
         )?;
