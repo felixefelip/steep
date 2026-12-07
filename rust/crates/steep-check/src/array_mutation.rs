@@ -10,13 +10,13 @@ use crate::blocks::BlockCall;
 use crate::construction::{sym, Construction, Context, Pair};
 use crate::object_states::ARRAY_READS;
 
-const IN_PLACE: &[&str] = &[
+pub(crate) const IN_PLACE: &[&str] = &[
     "::Array#prepend",
     "::Array#unshift",
     "::Array#push",
     "::Array#<<",
 ];
-const DELETE: &str = "::Array#delete";
+pub(crate) const DELETE: &str = "::Array#delete";
 
 impl Construction<'_, '_> {
     /// `CollectionMutation.entered_with?`: an ivar the body was entered

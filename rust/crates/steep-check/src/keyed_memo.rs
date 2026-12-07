@@ -161,9 +161,15 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         instance: &str,
+        singleton: bool,
         body: &Body,
     ) -> Res<Option<Effect>> {
-        let instance = self.instance(instance);
+        let instance = if singleton {
+            let k = self.builder.factory.steep.k.singleton;
+            self.builder.factory.steep.intern(k, instance, &[])
+        } else {
+            self.instance(instance)
+        };
         Ok(self.keyed_memo_reads(ctx, instance, body)?.then(|| Effect {
             bindings: Default::default(),
             writes: BTreeSet::new(),
