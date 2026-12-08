@@ -1,8 +1,8 @@
 //! `Steep::TypeInference::TypeEnv`: what a point of a method body knows
 //! about its locals, its instance variables and the pure calls it has made.
 //!
-//! The constant, global and gated-return tables Ruby also carries are not
-//! here: nothing that narrows a condition reads or writes them.
+//! The constant and gated-return tables Ruby also carries are not here:
+//! nothing that narrows a condition reads or writes them.
 
 use std::collections::BTreeMap;
 
@@ -82,6 +82,9 @@ pub struct TypeEnv {
     pub unconditional_method_returns: BTreeMap<String, TypeId>,
     /// `unconditional_const_returns`: a `Const.attr` path's type, outright.
     pub unconditional_const_returns: BTreeMap<String, TypeId>,
+    /// `global_types` over the declarations: what a pass of `String#scan`
+    /// sets `$~`'s readers to (`IterationIntrinsics.matches`).
+    pub globals: BTreeMap<String, TypeId>,
 }
 
 pub type Env = Rc<TypeEnv>;
@@ -132,7 +135,7 @@ impl TypeEnv {
         if name.starts_with('@') {
             self.ivars.get(name).copied()
         } else if name.starts_with('$') {
-            None
+            self.globals.get(name).copied()
         } else {
             self.locals.get(name).map(|entry| entry.0)
         }

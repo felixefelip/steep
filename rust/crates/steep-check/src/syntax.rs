@@ -55,7 +55,7 @@ impl Construction<'_, '_> {
         let name = sym(node.children.first()).ok_or("global name")?;
         let location = node.loc.as_ref().and_then(|loc| loc.expression);
         self.check_deprecation_global(&name, node, location);
-        match self.global_type(&name) {
+        match ctx.env.name(&name).or_else(|| self.global_type(&name)) {
             Some(ty) => {
                 self.typing.borrow_mut().add_typing(node, ty);
                 Ok((ty, ctx.clone()))
@@ -144,7 +144,8 @@ impl Construction<'_, '_> {
             Some(Child::Int(text)) => text.to_string(),
             _ => return Err("nth_ref index".to_string()),
         };
-        let ty = match self.global_type(&format!("${index}")) {
+        let name = format!("${index}");
+        let ty = match ctx.env.name(&name).or_else(|| self.global_type(&name)) {
             Some(ty) => ty,
             None => {
                 let string = self.instance("::String");

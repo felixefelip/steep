@@ -44,6 +44,13 @@ pub trait Folder {
     fn regexp_options(&mut self, source: &[u8], flags: u32) -> Option<u32> {
         Some(flags | if source.is_ascii() { 0 } else { FIXED_ENCODING })
     }
+
+    /// `string.scan(pattern)`, each match as `[pre_match, post_match,
+    /// *match.to_a]`, or `None` where Ruby gives up: a pattern that times
+    /// out, more matches than `MAX_COLLECTION_SIZE`, or no Ruby to run.
+    fn scan_matches(&mut self, _string: &Value, _pattern: &Value) -> Option<Vec<Value>> {
+        None
+    }
 }
 
 /// `Regexp::FIXEDENCODING`.

@@ -104,6 +104,23 @@ module SteepRustFold
     end
   end
 
+  def scan_matches(string, pattern)
+    string = decode(string.split(" "))
+    pattern = decode(pattern.split(" "))
+    found = []
+    string.scan(pattern) do
+      match = Regexp.last_match or raise
+      found << [match.pre_match, match.post_match, *match.to_a]
+    end
+    return "" if found.size > Steep::LiteralIntrinsics::MAX_COLLECTION_SIZE
+
+    out = []
+    encode(found, out)
+    "=" + out.join(" ")
+  rescue Regexp::TimeoutError
+    ""
+  end
+
   def self_independent(key)
     Steep::LiteralIntrinsics.self_independent?(key, override_registry: REGISTRY) ? "1" : ""
   end
@@ -397,6 +414,25 @@ impl Folder for RubyFolder {
             .funcall("regexp_options", (hex(source), flags.to_string()))
             .ok()?;
         answer.parse().ok()
+    }
+
+    fn scan_matches(&mut self, string: &Value, pattern: &Value) -> Option<Vec<Value>> {
+        let ruby = Ruby::get().ok()?;
+        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let (mut string_tokens, mut pattern_tokens) = (Vec::new(), Vec::new());
+        encode(string, &mut string_tokens);
+        encode(pattern, &mut pattern_tokens);
+        let answer: String = module
+            .funcall(
+                "scan_matches",
+                (string_tokens.join(" "), pattern_tokens.join(" ")),
+            )
+            .ok()?;
+        let encoded = answer.strip_prefix('=')?;
+        match decode(&mut encoded.split(' '))? {
+            Value::Array(found) => Some(found),
+            _ => None,
+        }
     }
 
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {
