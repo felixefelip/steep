@@ -1,0 +1,9 @@
+module Kw
+  class Owner
+    def self.mark: (Symbol name) -> Symbol
+  end
+  class Runner
+    def self.redefine: (singleton(Owner) owner, Symbol name, ?private: bool) -> Symbol?
+    def self.run: () -> Symbol?
+  end
+end

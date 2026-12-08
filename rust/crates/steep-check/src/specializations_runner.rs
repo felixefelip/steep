@@ -1588,8 +1588,8 @@ fn default_type(
     let node = node?;
     let steep = &mut builder.factory.steep;
     let ty = match node.kind {
-        "true" => steep.intern(steep.k.literal, "t", &[]),
-        "false" => steep.intern(steep.k.literal, "f", &[]),
+        "true" => steep.intern(steep.k.literal, "b:true", &[]),
+        "false" => steep.intern(steep.k.literal, "b:false", &[]),
         "nil" => steep.base(steep.k.nil),
         "sym" | "str" | "int" => {
             let atom = crate::construction::literal_atom(node)?;

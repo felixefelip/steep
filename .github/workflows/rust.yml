@@ -296,14 +296,14 @@ jobs:
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states; do
+        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states keyword_defaults; do
           (cd fixtures/$fixture &&
             bundle exec ruby -I ../../../lib ../../scripts/steep_specializations_trace.rb . ../../../tmp/differential/${fixture}_specializations_trace.txt ../../../tmp/differential/${fixture}_specializations &&
             bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_specializations_manifest.txt)
         done
     - name: steep_check's specializations Runner settles on the same entries, generation by generation, and writes the same sidecar
       run: |
-        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states; do
+        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states keyword_defaults; do
           (cd fixtures/$fixture &&
             rm -f ../../../tmp/differential/${fixture}_specializations_trace_rust.txt ../../../tmp/differential/${fixture}_specializations_rust.yml &&
             SPECIALIZATIONS_TRACE=../../../tmp/differential/${fixture}_specializations_trace_rust.txt SPECIALIZATIONS_SIDECAR=../../../tmp/differential/${fixture}_specializations_rust.yml ../../target/release/steep_check ../../../tmp/differential/${fixture}_specializations_manifest.txt /dev/null &&

@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::class_calls::{sole_key, typed, REFLECTIONS};
+use crate::class_calls::{sole_key, typed};
 use crate::construction::{sym, CallKind, CallRecord, Construction, Context, UNSUPPORTED};
 use crate::constructor_bindings::canon::Sym;
 use crate::type_env::{ClassState, PureReach};
@@ -110,7 +110,12 @@ impl Construction<'_, '_> {
                 let carried = carried.as_ref().is_some_and(|c| c.contains(name));
                 self.stored_through(&ctx, node, name, ivars, call.as_ref(), carried, &mut exit)?
             } else if (receiver.as_ref() == Some(name) && self.builds_only(call.as_ref()))
-                || self.reflects_only(call.as_ref())?
+                || self.reflects_only(
+                    &ctx,
+                    call.as_ref(),
+                    receiver_type,
+                    handed.contains(name).then_some(name),
+                )
             {
                 ivars.clone()
             } else {
@@ -148,20 +153,37 @@ impl Construction<'_, '_> {
         self.invalidate_reaching(ctx.with_env(env), &moved)
     }
 
-    /// `CollectionMutation.resolved?(call) && reflects_only?`: only a
-    /// reflection reaches no ivar, and `ReflectionIntrinsics.reaches_no_ivar?`
-    /// is not ported.
-    fn reflects_only(&mut self, call: Option<&CallRecord>) -> Res<bool> {
-        let Some(call) = call else { return Ok(false) };
+    /// `CollectionMutation.resolved?(call) && reflects_only?`: a reflection
+    /// that reaches no ivar of the class it runs on, nor of `handed`, a
+    /// class it was passed.
+    fn reflects_only(
+        &mut self,
+        ctx: &Context,
+        call: Option<&CallRecord>,
+        receiver_type: TypeId,
+        handed: Option<&String>,
+    ) -> bool {
+        let Some(call) = call else { return false };
         let resolved =
             matches!(call.kind, CallKind::Typed | CallKind::Error) && !call.decls.is_empty();
-        let key = call.key.clone().or_else(|| sole_key(&call.decl_names));
-        if resolved && key.as_deref().is_some_and(|key| REFLECTIONS.contains(&key)) {
-            return Err(format!(
-                "{UNSUPPORTED} `ReflectionIntrinsics.reaches_no_ivar?` {key:?}"
-            ));
+        let Some(key) = call.key.clone().or_else(|| sole_key(&call.decl_names)) else {
+            return false;
+        };
+        if !resolved {
+            return false;
         }
-        Ok(false)
+        let receiver = self.reflection_receiver_of(ctx, Some(&key), receiver_type);
+        let handed = handed.map(|name| {
+            let k = self.builder.factory.steep.k.singleton;
+            self.builder.factory.steep.intern(k, name, &[])
+        });
+        crate::reflection::reaches_no_ivar(
+            &mut self.builder.factory,
+            self.registry,
+            &key,
+            receiver,
+            handed,
+        )
     }
 
     /// `ClassMemos.stored_through`: an ivar the call may change holds what
