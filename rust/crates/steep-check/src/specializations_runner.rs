@@ -20,6 +20,7 @@ use crate::construction::{Construction, FileSource, Typing};
 use crate::local_assignments::expression_begin;
 use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, Reads, RunState, Store, Value};
 use crate::type_text::to_s;
+use crate::types::Steep;
 
 /// `WIDEN_AFTER`.
 mod call_site_unions;
@@ -160,12 +161,19 @@ pub struct Runner<'c, 'a> {
 /// `locations`: by method, the sites each set of arguments is passed at.
 type Locations = Vec<(String, Vec<(Arguments, Vec<String>)>)>;
 
-fn push_unique(list: &mut Vec<Arguments>, arguments: Arguments) -> bool {
-    if list.contains(&arguments) {
+fn push_unique(list: &mut Vec<Arguments>, arguments: Arguments, steep: &mut Steep) -> bool {
+    if arguments.position_in(list, steep).is_some() {
         return false;
     }
     list.push(arguments);
     true
+}
+
+fn same_nodes(a: &[(NodeKey, Arguments)], b: &[(NodeKey, Arguments)], steep: &mut Steep) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|((a_key, a), (b_key, b))| a_key == b_key && a.same(b, steep))
 }
 
 fn entry<'v, V: Default>(list: &'v mut Vec<(String, V)>, key: &str) -> &'v mut V {
@@ -433,6 +441,42 @@ impl<'c, 'a> Runner<'c, 'a> {
     /// What one check of a file came to, as the trace writes it and the
     /// Runner reads it: each substituted body's return and exit, and the
     /// tuples its call sites supply.
+    /// `Checks#outcome_of` for a body of the round whose `def` another one
+    /// substituted: what that def returns and leaves in this check, under
+    /// the arguments its own call sites passed.
+    fn shadowed_outcome(
+        &self,
+        c: &mut Construction,
+        checked: &Checked,
+        node_key: &NodeKey,
+        supplied: &Arguments,
+        outcome: &mut Outcome,
+    ) -> Res<()> {
+        let file = &self.files[checked.file];
+        let definitions = collector::definitions(file.source.tree, &file.source.annotations);
+        let def_node = match &node_key.harvested {
+            Some(key) => self.definition(key).map(|(_, block)| block),
+            None => definitions
+                .iter()
+                .find(|(_, node)| expression_begin(unsafe { &**node }) == Some(node_key.offset))
+                .map(|&(_, node)| node),
+        };
+        let Some(def_node) = def_node else {
+            return Ok(());
+        };
+        // SAFETY: a node of the checked tree.
+        let def_node = unsafe { &*def_node };
+        let returned = self.returned_type(c, def_node, &node_key.key)?;
+        let found = receivers::collect(c, def_node, self.used_names(), &mut IndexMap::new());
+        outcome.receivers.push((node_key.key.clone(), found));
+        outcome.returns.push((node_key.key.clone(), returned));
+        let exit = c.typing.borrow().exit_ivars_of(def_node).cloned();
+        if exit_kept(&c.builder.factory.steep, supplied, exit.as_ref()) {
+            outcome.exits.push((node_key.key.clone(), exit));
+        }
+        Ok(())
+    }
+
     fn outcome(&self, c: &mut Construction, checked: &Checked, asks: bool) -> Res<Outcome> {
         let file = &self.files[checked.file];
         let whole = checked.kept_defs.is_none();
@@ -579,7 +623,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut output = Output::default();
         if tuples.is_empty() {
             let defined = self.harvest_defines(builder)?;
-            self.adopt_harvested(&defined, &mut Vec::new());
+            self.adopt_harvested(&defined, &mut Vec::new(), &mut builder.factory.steep);
             output.defined_methods = self.signatures(&[]);
             self.harvest_evals(builder)?;
             self.write_evals(&mut output);
@@ -608,8 +652,10 @@ impl<'c, 'a> Runner<'c, 'a> {
             if moved {
                 self.publish_receivers();
             }
+            self.set_typed(&found);
             let defined = self.harvest_defines(builder)?;
-            let defining = self.adopt_harvested(&defined, &mut revealed);
+            let defining =
+                self.adopt_harvested(&defined, &mut revealed, &mut builder.factory.steep);
             let discovered = self.settle(
                 builder,
                 &found,
@@ -635,8 +681,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             let stale = self.file_states.borrow().stale_paths();
             if !moved
                 && defining.is_empty()
-                && discovered == found
-                && same_tuples(&grown, &tuples)
+                && same_found(&discovered, &found, &mut builder.factory.steep)
+                && same_tuples(&grown, &tuples, &mut builder.factory.steep)
                 && exits_before == exits_after
                 && stale.is_empty()
             {
@@ -656,7 +702,8 @@ impl<'c, 'a> Runner<'c, 'a> {
                 found = discovered;
                 break;
             }
-            let mut changed: BTreeSet<String> = changed_keys(&found, &discovered);
+            let mut changed: BTreeSet<String> =
+                changed_keys(&found, &discovered, &mut builder.factory.steep);
             changed.extend(changed_exit_keys(&exits_before, &exits_after));
             changed.extend(defining);
             let mut paths = affected_paths(&callees, &changed);
@@ -700,6 +747,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         drop(state);
+        self.set_typed(&found);
         self.harvest_evals(builder)?;
         self.write_evals(&mut output);
         self.write_loads(builder, &mut output);
@@ -862,15 +910,16 @@ impl<'c, 'a> Runner<'c, 'a> {
             let mut entries: Vec<&(String, Exit)> = state.exits[key].iter().collect();
             entries.sort_by(|a, b| a.0.cmp(&b.0));
             for (argument_key, exit) in entries {
+                let exit = exit_equality(steep, exit);
                 out.push_str(&format!(
                     "{key}\u{1}{argument_key}\u{1}{}\u{2}",
-                    raw_json(&sidecar_exit(steep, exit))
+                    raw_json(&sidecar_exit(steep, &exit))
                 ));
             }
         }
         for (name, ivars) in &state.class_exits {
             for (ivar, ty) in ivars {
-                let text = ty.map_or(String::new(), |ty| to_s(steep, ty));
+                let text = ty.map_or(String::new(), |ty| equality_text(steep, ty));
                 out.push_str(&format!("{name}\u{1}{ivar}\u{1}{text}\u{3}"));
             }
         }
@@ -878,13 +927,13 @@ impl<'c, 'a> Runner<'c, 'a> {
     }
 
     /// `@file_states.entering`, as the generations' `seen` key spells it.
-    fn entering_key(&self, builder: &Builder) -> String {
-        let steep = &builder.factory.steep;
+    fn entering_key(&self, builder: &mut Builder) -> String {
+        let steep = &mut builder.factory.steep;
         let mut out = String::new();
         for (path, states) in self.file_states.borrow().entering() {
             for (name, ivars) in states {
                 for (ivar, ty) in ivars {
-                    let text = to_s(steep, ty);
+                    let text = equality_text(steep, ty);
                     out.push_str(&format!("{path}\u{1}{name}\u{1}{ivar}\u{1}{text}\u{2}"));
                 }
                 out.push_str(&format!("{path}\u{1}{name}\u{3}"));
@@ -984,7 +1033,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 }
                 let list = entry(&mut tuples, &site.key);
                 for tuple in found {
-                    push_unique(list, tuple);
+                    push_unique(list, tuple, &mut builder.factory.steep);
                 }
                 if writers.contains(&site.key) {
                     located.push((site.key, arguments, site.node));
@@ -998,9 +1047,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                 Ok(())
             })?;
         }
-        self.harvested
-            .borrow_mut()
-            .remember(&tuples, &self.definitions.borrow());
+        self.harvested.borrow_mut().remember(
+            &tuples,
+            &self.definitions.borrow(),
+            &mut builder.factory.steep,
+        );
         let definitions = self.definitions.borrow();
         tuples.retain(|(key, _)| get(&definitions, key).is_some());
         drop(definitions);
@@ -1034,7 +1085,7 @@ impl<'c, 'a> Runner<'c, 'a> {
 
     /// `rounds`: one round per tuple position, each split so that a block
     /// is checked as one method at a time (`HarvestedMethods#separate`).
-    fn rounds(&self, tuples: &Tuples) -> Vec<Vec<(String, Arguments)>> {
+    fn rounds(&self, tuples: &Tuples, steep: &mut Steep) -> Vec<Vec<(String, Arguments)>> {
         let depth = tuples.iter().map(|(_, list)| list.len()).max().unwrap_or(0);
         let harvested = self.harvested.borrow();
         let definitions = self.definitions.borrow();
@@ -1044,7 +1095,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     .iter()
                     .filter_map(|(key, list)| list.get(index).map(|a| (key.clone(), a.clone())))
                     .collect();
-                harvested.separate(round, &definitions)
+                harvested.separate(round, &definitions, steep)
             })
             .collect()
     }
@@ -1094,7 +1145,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut discovered: Found = Vec::new();
         let mut received = Received::new();
         let mut revealed: Tuples = Vec::new();
-        for active in self.rounds(tuples) {
+        for active in self.rounds(tuples, &mut builder.factory.steep) {
             let mut by_file: Vec<(usize, Vec<(String, Arguments)>)> = Vec::new();
             for (key, arguments) in &active {
                 let (file, _) = self.definition(key).ok_or("a definition")?;
@@ -1102,19 +1153,28 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
             let mut outcomes: Vec<(usize, Outcome)> = Vec::new();
             for (file, entries) in &by_file {
-                let mut checked_active = Vec::new();
+                let mut checked_active: Vec<(NodeKey, Arguments, Arguments)> = Vec::new();
+                let mut shadowed: Vec<(NodeKey, Arguments)> = Vec::new();
                 for (key, arguments) in entries {
                     let (_, def_node) = self.definition(key).ok_or("a definition")?;
                     // SAFETY: a node of a source the run keeps.
                     let def_node = unsafe { &*def_node };
                     let node_key = self.node_key(*file, def_node, key);
                     let with = self.with_defaults(builder, key, arguments, def_node);
-                    checked_active.retain(|(known, _, _): &(NodeKey, Arguments, Arguments)| {
-                        known.path != node_key.path || known.offset != node_key.offset
+                    let body = (node_key, with, arguments.clone());
+                    let same_def = checked_active.iter().position(|(known, _, _)| {
+                        known.path == body.0.path && known.offset == body.0.offset
                     });
-                    checked_active.push((node_key, with, arguments.clone()));
+                    match same_def {
+                        Some(at) => {
+                            let (earlier, _, supplied) =
+                                std::mem::replace(&mut checked_active[at], body);
+                            shadowed.push((earlier, supplied));
+                        }
+                        None => checked_active.push(body),
+                    }
                 }
-                let outcome = self.specialized_check(builder, *file, checked_active)?;
+                let outcome = self.specialized_check(builder, *file, checked_active, shadowed)?;
                 outcomes.push((*file, outcome));
             }
             for (key, arguments) in &active {
@@ -1145,9 +1205,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                 }
             }
             for (_, outcome) in &outcomes {
-                self.harvested
-                    .borrow_mut()
-                    .remember(&outcome.sites, &self.definitions.borrow());
+                self.harvested.borrow_mut().remember(
+                    &outcome.sites,
+                    &self.definitions.borrow(),
+                    &mut builder.factory.steep,
+                );
             }
             for (_, outcome) in &outcomes {
                 for (key, found) in &outcome.receivers {
@@ -1159,7 +1221,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     if self.definition(key).is_some() {
                         let target = entry(&mut revealed, key);
                         for arguments in list {
-                            push_unique(target, arguments.clone());
+                            push_unique(target, arguments.clone(), &mut builder.factory.steep);
                         }
                     }
                 }
@@ -1168,7 +1230,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 if self.definition(&key).is_some() {
                     let target = entry(&mut revealed, &key);
                     for arguments in list {
-                        push_unique(target, arguments);
+                        push_unique(target, arguments, &mut builder.factory.steep);
                     }
                 }
             }
@@ -1184,6 +1246,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         builder: &mut Builder<'a>,
         file: usize,
         active: Vec<(NodeKey, Arguments, Arguments)>,
+        shadowed: Vec<(NodeKey, Arguments)>,
     ) -> Res<Outcome> {
         let by_node: Vec<(NodeKey, Arguments)> = active
             .iter()
@@ -1193,7 +1256,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             .checks
             .borrow()
             .iter()
-            .find(|(known, _, _)| *known == by_node)
+            .find(|(known, _, _)| same_nodes(known, &by_node, &mut builder.factory.steep))
             .map(|(_, reads, outcome)| (reads.clone(), outcome.clone()));
         if let Some((reads, outcome)) = previous {
             if self.answers_as_before(builder, file, &by_node, &reads)? {
@@ -1205,12 +1268,20 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         let (checked, outcome) = self.check(builder, file, true, true, active, |c, checked| {
-            self.outcome(c, checked, true)
+            let mut outcome = self.outcome(c, checked, true)?;
+            for (node_key, supplied) in &shadowed {
+                self.shadowed_outcome(c, checked, node_key, supplied, &mut outcome)?;
+            }
+            Ok(outcome)
         })?;
         let outcome = outcome.unwrap_or_default();
         let reads = checked.reads.into_inner();
         let mut checks = self.checks.borrow_mut();
-        match checks.iter_mut().find(|(known, _, _)| *known == by_node) {
+        let steep = &mut builder.factory.steep;
+        match checks
+            .iter_mut()
+            .find(|(known, _, _)| same_nodes(known, &by_node, steep))
+        {
             Some(slot) => *slot = (by_node, reads, outcome.clone()),
             None => checks.push((by_node, reads, outcome.clone())),
         }
@@ -1312,13 +1383,20 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut grown = tuples.clone();
         for (key, list) in collected {
             for arguments in list {
-                if get(tuples, key).is_some_and(|known| known.contains(arguments)) {
+                let steep = &mut builder.factory.steep;
+                if get(tuples, key)
+                    .is_some_and(|known| arguments.position_in(known, steep).is_some())
+                {
                     continue;
                 }
                 if widened(builder, growth, key, arguments, generation) {
                     continue;
                 }
-                push_unique(entry(&mut grown, key), arguments.clone());
+                push_unique(
+                    entry(&mut grown, key),
+                    arguments.clone(),
+                    &mut builder.factory.steep,
+                );
                 entry(growth, key).insert(generation);
             }
         }
@@ -1366,9 +1444,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                         true,
                         unread.contains(&key),
                     );
-                    self.harvested
-                        .borrow_mut()
-                        .remember(&[(key, found)], &self.definitions.borrow());
+                    self.harvested.borrow_mut().remember(
+                        &[(key, found)],
+                        &self.definitions.borrow(),
+                        &mut builder.factory.steep,
+                    );
                     continue;
                 }
                 let harvested = self.harvested.borrow().harvested(&key);
@@ -1381,7 +1461,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 );
                 let list = entry(&mut tuples, &key);
                 for tuple in found {
-                    push_unique(list, tuple);
+                    push_unique(list, tuple, &mut builder.factory.steep);
                 }
                 if writers.contains(&key) {
                     located.push((key, arguments, node));
@@ -1500,7 +1580,7 @@ impl<'a> Demand for Runner<'_, 'a> {
                 for (key, list) in sites {
                     let target = entry(&mut demanded_sites, &key);
                     for arguments in list {
-                        push_unique(target, arguments);
+                        push_unique(target, arguments, &mut builder.factory.steep);
                     }
                 }
                 (exit, returned)
@@ -2149,41 +2229,104 @@ fn sidecar_exit(steep: &mut crate::types::Steep, exit: &Exit) -> crate::postcond
     Raw::Hash(pairs)
 }
 
-fn same_tuples(a: &Tuples, b: &Tuples) -> bool {
+fn same_tuples(a: &Tuples, b: &Tuples, steep: &mut Steep) -> bool {
     a.len() == b.len()
         && a.iter().all(|(key, list)| {
             get(b, key).is_some_and(|other| {
-                other.len() == list.len() && list.iter().all(|t| other.contains(t))
+                other.len() == list.len()
+                    && list.iter().all(|t| t.position_in(other, steep).is_some())
             })
         })
 }
 
-fn found_key(builder: &Builder, found: &Found) -> String {
-    let steep = &builder.factory.steep;
-    let mut out = String::new();
+/// `found` as the generations' `seen` key spells it: a hash, so in no
+/// order, each type by Steep's `==`.
+fn found_key(builder: &mut Builder, found: &Found) -> String {
+    let steep = &mut builder.factory.steep;
+    let mut lines: Vec<String> = Vec::new();
     for (key, entries) in found {
         for (tuple, ty) in entries {
-            out.push_str(&format!("{key}\u{1}{tuple}\u{1}{}\u{2}", to_s(steep, *ty)));
+            lines.push(format!(
+                "{key}\u{1}{tuple}\u{1}{}\u{2}",
+                equality_text(steep, *ty)
+            ));
         }
     }
-    out
+    lines.sort();
+    lines.concat()
 }
 
-fn tuples_key(builder: &Builder, tuples: &Tuples) -> String {
-    let steep = &builder.factory.steep;
-    let mut out = String::new();
+/// `grown` as the `seen` key spells it: sets of tuples, each by `==`.
+fn tuples_key(builder: &mut Builder, tuples: &Tuples) -> String {
+    let steep = &mut builder.factory.steep;
+    let mut lines: Vec<String> = Vec::new();
     for (key, list) in tuples {
         for arguments in list {
-            out.push_str(&format!("{key}\u{1}{}\u{2}", arguments.key(steep)));
+            let arguments = arguments.equality(steep);
+            lines.push(format!("{key}\u{1}{}\u{2}", arguments.key(steep)));
         }
     }
-    out
+    lines.sort();
+    lines.concat()
 }
 
-fn changed_keys(before: &Found, after: &Found) -> BTreeSet<String> {
+fn equality_text(steep: &mut Steep, ty: TypeId) -> String {
+    let key = steep.equality_key(ty);
+    to_s(steep, key)
+}
+
+fn exit_equality(steep: &mut Steep, exit: &Exit) -> Exit {
+    let mut values = |values: &[(String, Value)]| -> Vec<(String, Value)> {
+        values
+            .iter()
+            .map(|(name, value)| {
+                let value = match value {
+                    Value::Type(ty) => Value::Type(steep.equality_key(*ty)),
+                    Value::Unrepresentable => Value::Unrepresentable,
+                };
+                (name.clone(), value)
+            })
+            .collect()
+    };
+    Exit {
+        ivars: values(&exit.ivars),
+        classes: exit
+            .classes
+            .iter()
+            .map(|(name, ivars)| (name.clone(), values(ivars)))
+            .collect(),
+        params: values(&exit.params),
+        ..exit.clone()
+    }
+}
+
+/// `Hash#==` of two entries of `found`: the same tuples, each with a type
+/// `same` as the other's.
+fn same_entries(
+    a: Option<&Vec<(String, TypeId)>>,
+    b: Option<&Vec<(String, TypeId)>>,
+    steep: &mut Steep,
+) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(tuple, ty)| get(b, tuple).is_some_and(|other| steep.same(*ty, *other)))
+        }
+        (a, b) => a.is_none() && b.is_none(),
+    }
+}
+
+fn same_found(a: &Found, b: &Found, steep: &mut Steep) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .all(|(key, entries)| same_entries(Some(entries), get(b, key), steep))
+}
+
+fn changed_keys(before: &Found, after: &Found, steep: &mut Steep) -> BTreeSet<String> {
     let mut keys = BTreeSet::new();
     for (key, _) in before.iter().chain(after) {
-        if get(before, key) != get(after, key) {
+        if !same_entries(get(before, key), get(after, key), steep) {
             keys.insert(key.clone());
         }
     }

@@ -60,31 +60,84 @@ pub struct Arguments {
     pub keyword_defaults: Vec<(String, ParamDefault)>,
 }
 
-/// `Arguments#==`: the block by its identity, the definition's defaults
-/// and how the classes narrow left out.
-impl PartialEq for Arguments {
-    fn eq(&self, other: &Arguments) -> bool {
-        self.positionals == other.positionals
-            && self.keywords == other.keywords
-            && self.keyword_rest == other.keyword_rest
-            && self.self_type == other.self_type
-            && same_entries(&self.self_ivars, &other.self_ivars, |a, b| a == b)
-            && self.self_contents == other.self_contents
-            && same_entries(&self.class_states, &other.class_states, |a, b| {
-                same_entries(a, b, |a, b| a == b)
+impl Arguments {
+    /// `Arguments#==`: each type by Steep's `==`, the block by its
+    /// identity, the definition's defaults and how the classes narrow left
+    /// out.
+    pub fn same(&self, other: &Arguments, steep: &mut Steep) -> bool {
+        self.positionals.len() == other.positionals.len()
+            && self
+                .positionals
+                .iter()
+                .zip(&other.positionals)
+                .all(|(&a, &b)| steep.same(a, b))
+            && same_ivars(&self.keywords, &other.keywords, steep)
+            && same_option(self.keyword_rest, other.keyword_rest, steep)
+            && same_option(self.self_type, other.self_type, steep)
+            && same_ivars(&self.self_ivars, &other.self_ivars, steep)
+            && same_option(self.self_contents, other.self_contents, steep)
+            && self.class_states.len() == other.class_states.len()
+            && self.class_states.iter().all(|(name, ivars)| {
+                other
+                    .class_states
+                    .iter()
+                    .any(|(other, others)| other == name && same_ivars(ivars, others, steep))
             })
             && self.block == other.block
-            && self.block_return == other.block_return
+            && same_option(self.block_return, other.block_return, steep)
+    }
+
+    /// This tuple with each type replaced by the one every type `same` as
+    /// it shares, for a key that spells Steep's `==`.
+    pub fn equality(&self, steep: &mut Steep) -> Arguments {
+        Arguments {
+            positionals: self
+                .positionals
+                .iter()
+                .map(|&ty| steep.equality_key(ty))
+                .collect(),
+            keywords: equality_ivars(&self.keywords, steep),
+            keyword_rest: self.keyword_rest.map(|ty| steep.equality_key(ty)),
+            self_type: self.self_type.map(|ty| steep.equality_key(ty)),
+            block_return: self.block_return.map(|ty| steep.equality_key(ty)),
+            self_ivars: equality_ivars(&self.self_ivars, steep),
+            self_contents: self.self_contents.map(|ty| steep.equality_key(ty)),
+            class_states: self
+                .class_states
+                .iter()
+                .map(|(name, state)| (name.clone(), equality_ivars(state, steep)))
+                .collect(),
+            ..self.clone()
+        }
+    }
+
+    /// Where `list` holds a tuple `same` as this one.
+    pub fn position_in(&self, list: &[Arguments], steep: &mut Steep) -> Option<usize> {
+        list.iter().position(|known| known.same(self, steep))
+    }
+}
+
+fn equality_ivars(ivars: &Ivars, steep: &mut Steep) -> Ivars {
+    ivars
+        .iter()
+        .map(|(name, ty)| (name.clone(), steep.equality_key(*ty)))
+        .collect()
+}
+
+fn same_option(a: Option<TypeId>, b: Option<TypeId>, steep: &mut Steep) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => steep.same(a, b),
+        (a, b) => a == b,
     }
 }
 
 /// `Hash#==` of two hashes kept as entry lists: the same keys, each with
 /// an equal value, in any order.
-fn same_entries<V>(a: &[(String, V)], b: &[(String, V)], equal: impl Fn(&V, &V) -> bool) -> bool {
+fn same_ivars(a: &Ivars, b: &Ivars, steep: &mut Steep) -> bool {
     a.len() == b.len()
         && a.iter().all(|(key, value)| {
             b.iter()
-                .any(|(other, other_value)| other == key && equal(value, other_value))
+                .any(|(other, other_value)| other == key && steep.same(*value, *other_value))
         })
 }
 

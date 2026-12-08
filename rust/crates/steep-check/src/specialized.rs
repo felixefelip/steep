@@ -24,7 +24,8 @@ impl Construction<'_, '_> {
         if is_setter_name(&call.method_name) {
             return Ok(None);
         }
-        let Some(runs) = self.runs(ctx, receiver, call.receiver_type, &call.decl_names)? else {
+        let Some(runs) = self.runs(ctx, node, receiver, call.receiver_type, &call.decl_names)?
+        else {
             return Ok(None);
         };
         if runs.len() > 1 {

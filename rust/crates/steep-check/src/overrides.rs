@@ -19,10 +19,16 @@ impl Construction<'_, '_> {
     pub(crate) fn runs(
         &mut self,
         ctx: &Context,
+        node: &Tree,
         receiver: Option<&Tree>,
         receiver_type: TypeId,
         decl_names: &[String],
     ) -> Res<Option<Vec<(String, TypeId)>>> {
+        if node.kind == "super" {
+            let [decl] = decl_names else { return Ok(None) };
+            let key = decl.trim_start_matches("::").to_string();
+            return Ok(Some(vec![(key, receiver_type)]));
+        }
         let exact_self = self.exact_self(ctx);
         self.runs_with(
             exact_self,

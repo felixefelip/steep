@@ -11,6 +11,7 @@ use steep_syntax::{Child, Tree};
 
 use crate::arguments::Arguments;
 use crate::local_assignments::expression_begin;
+use crate::types::Steep;
 
 /// `definitions`: each method's file and `def`, or block.
 pub(super) type Definitions = Vec<(String, (usize, *const Tree))>;
@@ -63,7 +64,12 @@ impl HarvestedMethods {
 
     /// `remember`: tuples for a method no body is known for yet, kept until
     /// one is.
-    pub fn remember(&mut self, tuples: &[(String, Vec<Arguments>)], definitions: &Definitions) {
+    pub fn remember(
+        &mut self,
+        tuples: &[(String, Vec<Arguments>)],
+        definitions: &Definitions,
+        steep: &mut Steep,
+    ) {
         for (key, list) in tuples {
             if definitions.iter().any(|(known, _)| known == key) {
                 continue;
@@ -76,7 +82,7 @@ impl HarvestedMethods {
                 }
             };
             for arguments in list {
-                if !pending.contains(arguments) {
+                if arguments.position_in(pending, steep).is_none() {
                     pending.push(arguments.clone());
                 }
             }
@@ -92,6 +98,7 @@ impl HarvestedMethods {
         definitions: &mut Definitions,
         tuples: &mut Vec<(String, Vec<Arguments>)>,
         enclosing: &dyn Fn(usize, &Tree) -> Option<*const Tree>,
+        steep: &mut Steep,
     ) {
         for (key, (file, block, _)) in found {
             if definitions.iter().any(|(known, _)| known == key) {
@@ -125,7 +132,7 @@ impl HarvestedMethods {
                 }
             };
             for arguments in pending {
-                if !list.contains(&arguments) {
+                if arguments.position_in(list, steep).is_none() {
                     list.push(arguments);
                 }
             }
@@ -199,13 +206,14 @@ impl HarvestedMethods {
         &self,
         round: Vec<(String, Arguments)>,
         definitions: &Definitions,
+        steep: &mut Steep,
     ) -> Vec<Vec<(String, Arguments)>> {
         let mut rounds: Vec<Vec<(String, Arguments)>> = vec![Vec::new()];
         for (key, arguments) in round {
             let entries = self.framed(&key, &arguments);
             let target = match rounds
                 .iter()
-                .position(|candidate| self.fits(candidate, &entries, definitions))
+                .position(|candidate| self.fits(candidate, &entries, definitions, steep))
             {
                 Some(at) => at,
                 None => {
@@ -230,6 +238,7 @@ impl HarvestedMethods {
         round: &[(String, Arguments)],
         entries: &[(String, Arguments)],
         definitions: &Definitions,
+        steep: &mut Steep,
     ) -> bool {
         let mut merged = round.to_vec();
         for (key, arguments) in entries {
@@ -241,24 +250,31 @@ impl HarvestedMethods {
         entries.iter().all(|(key, arguments)| {
             round.iter().all(|(other, other_arguments)| {
                 if other == key {
-                    return other_arguments == arguments;
+                    return other_arguments.same(arguments, steep);
                 }
                 !self.apart(key, other, definitions)
-                    || self.framed_in(key, other, &merged)
-                    || self.framed_in(other, key, &merged)
+                    || self.framed_in(key, other, &merged, steep)
+                    || self.framed_in(other, key, &merged, steep)
             })
         })
     }
 
     /// `framed?`: `frame` wrote `key`'s block under the arguments `round`
     /// checks it with.
-    fn framed_in(&self, key: &str, frame: &str, round: &[(String, Arguments)]) -> bool {
+    fn framed_in(
+        &self,
+        key: &str,
+        frame: &str,
+        round: &[(String, Arguments)],
+        steep: &mut Steep,
+    ) -> bool {
         let checked = round
             .iter()
             .find(|(known, _)| known == frame)
             .map(|(_, a)| a);
-        self.frame(key)
-            .is_some_and(|(writer, arguments)| writer == frame && Some(arguments) == checked)
+        self.frame(key).is_some_and(|(writer, arguments)| {
+            writer == frame && checked.is_some_and(|checked| checked.same(arguments, steep))
+        })
     }
 
     fn block_of(&self, key: &str) -> Option<(usize, u32)> {
@@ -441,9 +457,10 @@ impl<'a> Runner<'_, 'a> {
             sites.retain(|known| *known != site);
         }
         by_arguments.retain(|(_, sites)| !sites.is_empty());
+        let steep = &mut c.builder.factory.steep;
         match by_arguments
             .iter_mut()
-            .find(|(known, _)| *known == arguments)
+            .find(|(known, _)| known.same(&arguments, steep))
         {
             Some((_, sites)) => sites.push(site),
             None => by_arguments.push((arguments, vec![site])),
@@ -500,14 +517,17 @@ impl<'a> Runner<'_, 'a> {
         &self,
         found: &Found,
         revealed: &mut Vec<(String, Vec<Arguments>)>,
+        steep: &mut Steep,
     ) -> BTreeSet<String> {
         {
             let mut definitions = self.definitions.borrow_mut();
-            self.harvested
-                .borrow_mut()
-                .adopt(found, &mut definitions, revealed, &|file, block| {
-                    self.enclosing_def(file, block)
-                });
+            self.harvested.borrow_mut().adopt(
+                found,
+                &mut definitions,
+                revealed,
+                &|file, block| self.enclosing_def(file, block),
+                steep,
+            );
         }
         self.publish_bodies();
         let definers = self.definers.borrow().clone();
@@ -541,7 +561,7 @@ impl<'a> Runner<'_, 'a> {
             .collect();
         let mut found: Found = Vec::new();
         let mut frames: Vec<(String, Vec<(String, Arguments)>)> = Vec::new();
-        for active in self.rounds(&defining) {
+        for active in self.rounds(&defining, &mut builder.factory.steep) {
             let typings = self.check_definitions(builder, &active)?;
             let mut defined: Found = Vec::new();
             for (key, arguments) in &active {
@@ -567,7 +587,10 @@ impl<'a> Runner<'_, 'a> {
                 }
                 let list = entry(&mut frames, &key);
                 for writer in writers {
-                    if !list.contains(&writer) {
+                    let steep = &mut builder.factory.steep;
+                    if !list.iter().any(|(known, arguments)| {
+                        *known == writer.0 && arguments.same(&writer.1, steep)
+                    }) {
                         list.push(writer);
                     }
                 }
@@ -648,7 +671,9 @@ impl<'a> Runner<'_, 'a> {
         })?;
         for step in steps.into_iter().flatten() {
             match step {
-                Step::Define(key, block) => self.record(found, key, block, chain),
+                Step::Define(key, block) => {
+                    self.record(found, key, block, chain, &mut builder.factory.steep)
+                }
                 Step::Frame(callee, callee_arguments) => {
                     let callee_arguments = *callee_arguments;
                     let Some((file, callee_node)) = self.definition(&callee) else {
@@ -684,6 +709,7 @@ impl<'a> Runner<'_, 'a> {
         key: String,
         block: *const Tree,
         chain: &[(String, *const Tree, Arguments)],
+        steep: &mut Steep,
     ) {
         let Some((file, block)) = self.located(block) else {
             return;
@@ -704,9 +730,11 @@ impl<'a> Runner<'_, 'a> {
             .find(|(_, frame_def, _)| self.holds(*frame_def, file, block));
         if let Some((writer, _, arguments)) = writer {
             let writers = &mut found[at].1 .2;
-            let pair = (writer.clone(), arguments.clone());
-            if !writers.contains(&pair) {
-                writers.push(pair);
+            if !writers
+                .iter()
+                .any(|(known, other)| known == writer && other.same(arguments, steep))
+            {
+                writers.push((writer.clone(), arguments.clone()));
             }
         }
     }

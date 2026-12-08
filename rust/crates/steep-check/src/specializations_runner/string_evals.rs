@@ -67,7 +67,7 @@ impl<'a> Runner<'_, 'a> {
                 (key.clone(), arguments)
             })
             .collect();
-        for active in self.rounds(&tuples) {
+        for active in self.rounds(&tuples, &mut builder.factory.steep) {
             let typings = self.check_definitions(builder, &active)?;
             for (key, arguments) in &active {
                 let Some((file, def_node)) = self.definition(key) else {
@@ -88,11 +88,14 @@ impl<'a> Runner<'_, 'a> {
                 if sources.is_empty() {
                     continue;
                 }
+                let steep = &mut builder.factory.steep;
                 let sites = writing
                     .iter()
                     .find(|(known, _)| known == key)
                     .and_then(|(_, by_arguments)| {
-                        by_arguments.iter().find(|(known, _)| known == arguments)
+                        by_arguments
+                            .iter()
+                            .find(|(known, _)| known.same(arguments, steep))
                     })
                     .map(|(_, sites)| sites.clone())
                     .unwrap_or_default();

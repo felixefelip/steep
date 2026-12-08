@@ -123,13 +123,9 @@ impl<'r> SiteReader<'r> {
         let Some((_, def_node)) = runner.definition(key) else {
             return Ok(None);
         };
-        self.check(runner, builder, key, arguments)?;
+        let at = self.check(runner, builder, key, arguments)?;
         let checks = self.checks.borrow();
-        let Some(checked) = checks
-            .iter()
-            .find(|(at, _)| at.0 == key && at.1 == *arguments)
-            .and_then(|(_, checked)| checked.as_ref())
-        else {
+        let Some(checked) = checks[at].1.as_ref() else {
             return Ok(None);
         };
         // SAFETY: a node of a source the run keeps.
@@ -295,20 +291,16 @@ impl<'r> SiteReader<'r> {
                 );
                 match site.arguments {
                     Some(arguments) => {
-                        push_unique(&mut read, arguments);
+                        push_unique(&mut read, arguments, &mut builder.factory.steep);
                     }
                     None => return Ok(None),
                 }
                 continue;
             };
             for each in outer {
-                self.check(runner, builder, &enclosing, &each)?;
+                let at = self.check(runner, builder, &enclosing, &each)?;
                 let checks = self.checks.borrow();
-                let Some(checked) = checks
-                    .iter()
-                    .find(|(at, _)| at.0 == enclosing && at.1 == each)
-                    .and_then(|(_, checked)| checked.as_ref())
-                else {
+                let Some(checked) = checks[at].1.as_ref() else {
                     continue;
                 };
                 // SAFETY: a node of the source, or one its typing keeps.
@@ -340,7 +332,7 @@ impl<'r> SiteReader<'r> {
                     .with_construction(builder, checked, |c| c.recorded_arguments(node, &call))?
                 {
                     Some(arguments) => {
-                        push_unique(&mut read, arguments);
+                        push_unique(&mut read, arguments, &mut builder.factory.steep);
                     }
                     None => return Ok(None),
                 }
@@ -388,14 +380,15 @@ impl<'r> SiteReader<'r> {
         builder: &mut Builder<'a>,
         key: &str,
         arguments: &Arguments,
-    ) -> Res<()> {
+    ) -> Res<usize> {
+        let steep = &mut builder.factory.steep;
         let known = self
             .checks
             .borrow()
             .iter()
-            .any(|(at, _)| at.0 == key && at.1 == *arguments);
-        if known {
-            return Ok(());
+            .position(|(at, _)| at.0 == key && at.1.same(arguments, steep));
+        if let Some(at) = known {
+            return Ok(at);
         }
         let (file, def_node) = runner.definition(key).ok_or("a definition")?;
         // SAFETY: a node of a source the run keeps.
@@ -411,10 +404,9 @@ impl<'r> SiteReader<'r> {
             |c, checked| runner.outcome(c, checked, false).map(|_| ()),
         )?;
         let checked = read.map(|()| checked);
-        self.checks
-            .borrow_mut()
-            .push(((key.to_string(), arguments.clone()), checked));
-        Ok(())
+        let mut checks = self.checks.borrow_mut();
+        checks.push(((key.to_string(), arguments.clone()), checked));
+        Ok(checks.len() - 1)
     }
 
     /// Each call of `key` and of every method named as it is, with whether

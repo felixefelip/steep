@@ -324,7 +324,7 @@ pub fn tuples(
     let mut kept: Vec<crate::arguments::Arguments> = Vec::new();
     for tuple in tuples {
         let tuple = tuple.any_block(steep).unwrap_or(tuple);
-        if tuple.literal(steep) && !kept.contains(&tuple) {
+        if tuple.literal(steep) && tuple.position_in(&kept, steep).is_none() {
             kept.push(tuple);
         }
     }
@@ -500,7 +500,8 @@ impl crate::construction::Construction<'_, '_> {
                 }
             };
             for tuple in found {
-                if !result[index].1.contains(&tuple) {
+                let steep = &mut self.builder.factory.steep;
+                if tuple.position_in(&result[index].1, steep).is_none() {
                     result[index].1.push(tuple);
                 }
             }
