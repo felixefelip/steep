@@ -35,26 +35,6 @@ pub(crate) fn typed(call: Option<&CallRecord>) -> Option<&CallRecord> {
     call.filter(|call| call.kind == CallKind::Typed)
 }
 
-/// `ReflectionIntrinsics::ENTRIES`' keys.
-pub(crate) const REFLECTIONS: &[&str] = &[
-    "::Class#allocate",
-    "::Module#equal?",
-    "::Class.new",
-    "::Kernel#singleton_class",
-    "::Module#singleton_class?",
-    "::Module#instance_method",
-    "::Module#public_instance_method",
-    "::Kernel#method",
-    "::Method#parameters",
-    "::UnboundMethod#parameters",
-    "::Module#name",
-    "::Module#to_s",
-    "::Module#const_set",
-    "::Module#private_constant",
-    "::Module#const_get",
-    "::Kernel#respond_to?",
-];
-
 /// `MethodIdentity.key` of an error call: its one decl name.
 pub(crate) fn sole_key(decl_names: &[String]) -> Option<String> {
     let mut keys: Vec<String> = decl_names
@@ -359,7 +339,12 @@ impl Construction<'_, '_> {
     /// `ReflectionIntrinsics.receiver_of`: `self` as the call fixes it, the
     /// class itself for `allocate`, and the class or any subclass for a
     /// constant read or written on it.
-    fn reflection_receiver_of(&mut self, ctx: &Context, key: Option<&str>, ty: TypeId) -> TypeId {
+    pub(crate) fn reflection_receiver_of(
+        &mut self,
+        ctx: &Context,
+        key: Option<&str>,
+        ty: TypeId,
+    ) -> TypeId {
         if !self.is_kind(ty, |k| k.self_type) {
             return ty;
         }
