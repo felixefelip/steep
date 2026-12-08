@@ -21,7 +21,7 @@ use crate::subtyping::{Constraints, R};
 use crate::type_env::{Env, TypeEnv};
 use crate::types::Steep;
 
-type Id = *const Tree;
+pub(crate) type Id = *const Tree;
 
 /// The prefix of the error a node kind the port does not cover yet gives.
 pub const UNSUPPORTED: &str = "unsupported node";
@@ -789,6 +789,31 @@ impl Typing {
 
     pub(crate) fn restore_pass_typings(&mut self, passes: indexmap::IndexMap<Id, Vec<Layer>>) {
         self.top().pass_typings = passes;
+    }
+
+    /// `pass_typings_of`: takes the passes the iteration at `node` was
+    /// checked in, from the innermost layer that holds them, to read each
+    /// as a child of this typing; `restore_passes_of` puts them back.
+    pub(crate) fn take_passes_of(&mut self, node: &Tree) -> Option<Vec<Layer>> {
+        let id = node as Id;
+        let layer = self
+            .layers
+            .iter_mut()
+            .rev()
+            .find(|layer| layer.pass_typings.contains_key(&id))?;
+        layer.pass_typings.get_mut(&id).map(std::mem::take)
+    }
+
+    pub(crate) fn restore_passes_of(&mut self, node: &Tree, passes: Vec<Layer>) {
+        let id = node as Id;
+        if let Some(layer) = self
+            .layers
+            .iter_mut()
+            .rev()
+            .find(|layer| layer.pass_typings.contains_key(&id))
+        {
+            layer.pass_typings.insert(id, passes);
+        }
     }
 
     /// Opens `layer` as the innermost one, a child of this typing.
