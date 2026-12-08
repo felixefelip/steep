@@ -10,7 +10,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::accumulators::{Entries, Entry};
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 
 type Id = *const Tree;
 
@@ -245,7 +245,34 @@ impl Construction<'_, '_> {
         if self.is_kind(ty, |k| k.tuple) || node.kind != "send" {
             return Ok(ty);
         }
-        Err(format!("{UNSUPPORTED} `Contents.splatted_reader`"))
+        Ok(self.splatted_reader(ctx, node)?.unwrap_or(ty))
+    }
+
+    /// `Contents.splatted_reader`: the tuple a reader answers from the
+    /// state its receiver holds.
+    fn splatted_reader(&mut self, ctx: &Context, node: &Tree) -> Res<Option<TypeId>> {
+        let call = self.typing.borrow().call_of(node).cloned();
+        let Some(call) = call.filter(|call| call.kind == crate::construction::CallKind::Typed)
+        else {
+            return Ok(None);
+        };
+        let arguments: Vec<&Tree> = node
+            .children
+            .iter()
+            .skip(2)
+            .filter_map(|child| match child {
+                steep_syntax::Child::Node(node) => Some(node),
+                _ => None,
+            })
+            .collect();
+        let value = self.held_ivar_value(
+            ctx,
+            call.receiver_type,
+            &call.method_name,
+            call.backing_ivar.as_deref(),
+            &arguments,
+        )?;
+        Ok(value.filter(|&value| self.is_kind(value, |k| k.tuple)))
     }
 
     /// `Construction#built_types`: what a local born from a call holds.
@@ -262,10 +289,35 @@ impl Construction<'_, '_> {
             .borrow()
             .call_key(node)
             .is_some_and(|key| FRESH.contains(&key.as_str()));
-        if !fresh && !exposed.is_empty() {
-            return Err(format!("{UNSUPPORTED} `Accumulators::Noise.harmless?`"));
+        if !fresh && !self.harmless(exposed) {
+            return Ok(None);
         }
         Ok(self.fold_values(tuple))
+    }
+
+    /// `Accumulators::Noise.harmless?`: every point that exposed a local is
+    /// a call the checker resolved to a core read that runs no code of the
+    /// project's (`self.class`).
+    fn harmless(&self, points: &[&Tree]) -> bool {
+        points.iter().all(|point| {
+            let typing = self.typing.borrow();
+            let Some(call) = typing.call_of(point) else {
+                return false;
+            };
+            let mut keys: Vec<String> = Vec::new();
+            for name in &call.decl_names {
+                let key = if name.starts_with("::") {
+                    name.clone()
+                } else {
+                    format!("::{name}")
+                };
+                if !keys.contains(&key) {
+                    keys.push(key);
+                }
+            }
+            call.kind == crate::construction::CallKind::Typed
+                && self.only(&keys, crate::object_states::OBJECT_READS)
+        })
     }
 
     /// The elements of `tuple` where every one is a value the fold reads

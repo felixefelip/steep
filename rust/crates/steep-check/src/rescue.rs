@@ -4,16 +4,8 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::type_env::TypeEnv;
-
-/// `ReflectionIntrinsics::RAISING_KEYS` and `CONST_GET_KEY`: the calls
-/// `NameErrors.of_call` can tell raise or resolve.
-const NAME_ERROR_KEYS: &[&str] = &[
-    "::Module#instance_method",
-    "::Module#public_instance_method",
-    "::Module#const_get",
-];
 
 fn sym(child: Option<&Child>) -> Option<String> {
     match child {
@@ -61,15 +53,29 @@ impl Construction<'_, '_> {
             }
         }
 
-        if let (Some(body), Some(_)) = (body, &body_pair) {
-            self.reject_name_error_reflection(body)?;
+        let name_error = match (body, &body_pair) {
+            (Some(body), Some((body_type, _))) => self.name_error_of_call(ctx, body, *body_type)?,
+            _ => None,
+        };
+        if name_error.as_deref() == Some("resolves") {
+            reached.clear();
         }
+        let raises =
+            name_error.as_deref() == Some("raises") && self.rescues_name_error(ctx, &resbodies)?;
 
         let resbody_types: Vec<TypeId> = reached.iter().map(|p| p.0).collect();
         let resbody_envs: Vec<&TypeEnv> = reached.iter().map(|p| &*p.1.env).collect();
         let else_ctx = body_pair.as_ref().map_or(ctx, |p| &p.1).clone();
 
-        let (ty, constr) = if let Some(else_node) = else_node {
+        let (ty, constr) = if raises {
+            let joined = ctx.env.join(&resbody_envs, &mut self.builder.factory.steep);
+            let ty = if resbody_types.is_empty() {
+                bot
+            } else {
+                self.builder.factory.steep.union(&resbody_types)
+            };
+            (ty, ctx.with_env(joined))
+        } else if let Some(else_node) = else_node {
             let branch = self.for_branch(&else_ctx, else_node)?;
             let (else_type, after) = self.synthesize(&branch, else_node, hint, false)?;
             let mut envs = resbody_envs.clone();
@@ -162,17 +168,83 @@ impl Construction<'_, '_> {
         }
     }
 
-    /// `NameErrors.of_call` answers only for a reflection it can decide,
-    /// which the port does not have yet.
-    fn reject_name_error_reflection(&mut self, body: &Tree) -> Res<()> {
-        if body.kind != "send" {
-            return Ok(());
+    /// `rescues_name_error?`: whether one of these clauses catches a
+    /// `NameError`: a bare `rescue`, or one listing a class `::NameError`
+    /// descends from.
+    fn rescues_name_error(&mut self, ctx: &Context, resbodies: &[&Tree]) -> Res<bool> {
+        if !self
+            .builder
+            .factory
+            .builder
+            .env()
+            .declares_class("::NameError")
+        {
+            return Ok(false);
         }
-        let key = self.typing.borrow().call_key(body);
-        if key.is_some_and(|key| NAME_ERROR_KEYS.contains(&key.as_str())) {
-            return Err(format!("{UNSUPPORTED} `NameErrors.of_call`"));
+        let name_error = self.builder.factory.instance_type("::NameError");
+        for resbody in resbodies {
+            let Some(classes) = resbody.node(0) else {
+                return Ok(true);
+            };
+            for class in crate::local_assignments::nodes(classes) {
+                for rescued in self.rescued_classes(class)? {
+                    let name = {
+                        let steep = &self.builder.factory.steep;
+                        steep.types.text(steep.atom(rescued)).to_string()
+                    };
+                    let instance = self.builder.factory.instance_type(&name);
+                    if self.check_relation(ctx, name_error, instance)?.success() {
+                        return Ok(true);
+                    }
+                }
+            }
         }
-        Ok(())
+        Ok(false)
+    }
+
+    /// `rescued_classes`: the classes a listed node names, a splatted
+    /// list's included.
+    fn rescued_classes(&mut self, node: &Tree) -> Res<Vec<TypeId>> {
+        let types = if node.kind == "splat" {
+            let Some(inner) = node.node(0) else {
+                return Ok(Vec::new());
+            };
+            let Some(ty) = self.typing.borrow().type_of(inner) else {
+                return Ok(Vec::new());
+            };
+            let ty = self.builder.factory.expand_alias(ty)?;
+            let steep = &self.builder.factory.steep;
+            let array = steep.kind(ty) == steep.k.name_instance
+                && steep.types.text(steep.atom(ty)) == "::Array"
+                && steep.kids(ty).len() == 1;
+            let members: Vec<TypeId> = if steep.kind(ty) == steep.k.tuple || array {
+                steep.kids(ty).to_vec()
+            } else {
+                Vec::new()
+            };
+            let mut expanded = Vec::new();
+            for member in members {
+                expanded.push(self.builder.factory.expand_alias(member)?);
+            }
+            expanded
+        } else {
+            let Some(ty) = self.typing.borrow().type_of(node) else {
+                return Ok(Vec::new());
+            };
+            vec![self.builder.factory.expand_alias(ty)?]
+        };
+        let steep = &self.builder.factory.steep;
+        Ok(types
+            .into_iter()
+            .flat_map(|ty| {
+                if steep.kind(ty) == steep.k.union {
+                    steep.kids(ty).to_vec()
+                } else {
+                    vec![ty]
+                }
+            })
+            .filter(|&ty| steep.kind(ty) == steep.k.singleton)
+            .collect())
     }
 
     /// `when :resbody`.

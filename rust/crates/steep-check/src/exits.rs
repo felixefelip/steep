@@ -12,17 +12,10 @@ use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::arguments::Arguments;
-use crate::construction::{sym, CallKind, Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{sym, CallKind, Construction, Context, Pair};
 use crate::local_assignments::each_node;
 use crate::specializations::{Exit, Value};
 use crate::type_env::TypeEnv;
-
-/// `ReflectionIntrinsics::RAISING_KEYS` and `CONST_GET_KEY`.
-const NAME_ERROR_KEYS: &[&str] = &[
-    "::Module#instance_method",
-    "::Module#public_instance_method",
-    "::Module#const_get",
-];
 
 /// `TypeConstruction::READ_OPERANDS`.
 const READ_OPERANDS: &[&str] = &[
@@ -361,16 +354,13 @@ impl Construction<'_, '_> {
         let Some(call) = self.typing.borrow().call_of(node).cloned() else {
             return Ok(None);
         };
-        let key = self.typing.borrow().call_key(node);
-        if key
-            .as_deref()
-            .is_some_and(|key| NAME_ERROR_KEYS.contains(&key))
-        {
-            return Err(format!(
-                "{UNSUPPORTED} `NameErrors.of_call` of a reflection"
-            ));
-        }
-        let outcome = if self.is_kind(ty, |k| k.method_object) {
+        let resolved = self.is_kind(ty, |k| k.method_object)
+            || (self.is_kind(ty, |k| k.singleton)
+                && call.kind == CallKind::Typed
+                && call.key.as_deref() == Some("::Module#const_get"));
+        let outcome = if self.raising_reflection(ctx, node)? {
+            Some("raises".to_string())
+        } else if resolved {
             Some("resolves".to_string())
         } else {
             self.name_error_through_body(ctx, &call, node)?

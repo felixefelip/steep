@@ -144,7 +144,7 @@ impl Construction<'_, '_> {
     /// `ObjectStates.held_value`: what a reader on an object in a known
     /// state answers — the state the receiver is, or what `self`'s ivars
     /// hold (`EnteredSelf.state`).
-    fn held_ivar_value(
+    pub(crate) fn held_ivar_value(
         &mut self,
         ctx: &Context,
         receiver_type: TypeId,

@@ -216,7 +216,20 @@ impl Construction<'_, '_> {
         call: &CallRecord,
     ) -> Res<Option<Arguments>> {
         if node.kind == "zsuper" {
-            return Err(format!("{UNSUPPORTED} `Typing#explicit_super_of`"));
+            let explicit = self
+                .typing
+                .borrow()
+                .explicit_super_of(node)
+                .map(|explicit| explicit as *const Tree);
+            let Some(explicit) = explicit else {
+                return Ok(None);
+            };
+            // SAFETY: a node the typing keeps.
+            let explicit = unsafe { &*explicit };
+            let Some(call) = self.typing.borrow().call_of(explicit).cloned() else {
+                return Ok(None);
+            };
+            return self.recorded_arguments(explicit, &call);
         }
         let facts = self.typing.borrow().facts_of(node).cloned();
         let (self_ivars, class_states, self_type, exact_self, block_self) = match &facts {
