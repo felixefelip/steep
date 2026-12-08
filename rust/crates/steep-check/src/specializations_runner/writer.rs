@@ -31,6 +31,7 @@ impl Output {
         replace(&mut self.selves, other.selves);
         replace(&mut self.loaded, other.loaded);
         replace(&mut self.entering, other.entering);
+        replace(&mut self.defined_methods, other.defined_methods);
         for (site, types) in other.receivers {
             match self.receivers.iter_mut().find(|(known, _)| *known == site) {
                 Some((_, known)) if known.iter().any(|t| t == UNTYPED) => {}
@@ -116,6 +117,28 @@ pub fn dump(output: &Output) -> Option<String> {
         payload.push(("entering".into(), Value::Map(entering)));
     }
     Some(yaml_emit::dump(&Value::Map(payload)))
+}
+
+/// `HarvestedMethods.write`: the methods the run found defined, for the
+/// generator that declares them; `None` where it found none.
+pub fn dump_defined_methods(output: &Output) -> Option<String> {
+    if output.defined_methods.is_empty() {
+        return None;
+    }
+    let methods = sorted(&output.defined_methods)
+        .map(|(key, [params, returns, block])| {
+            let signature = Value::Map(vec![
+                ("params".into(), params.as_str().into()),
+                ("returns".into(), returns.as_str().into()),
+                ("block".into(), block.as_str().into()),
+            ]);
+            (key.as_str().into(), signature)
+        })
+        .collect();
+    Some(yaml_emit::dump(&Value::Map(vec![
+        ("version".into(), Value::Int(1)),
+        ("methods".into(), Value::Map(methods)),
+    ])))
 }
 
 fn sorted<T>(pairs: &[(String, T)]) -> impl Iterator<Item = &(String, T)> {

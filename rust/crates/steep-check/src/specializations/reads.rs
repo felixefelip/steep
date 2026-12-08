@@ -28,6 +28,8 @@ pub enum Question {
     ReceiverType(String),
     EnteredClasses(String, BTreeSet<String>),
     LoadedClasses(BTreeSet<String>),
+    Harvested(String),
+    BodyMethods(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -37,6 +39,7 @@ pub enum Answer {
     Types(Option<Vec<TypeId>>),
     Exit(Option<Exit>),
     States(Vec<(String, ClassState)>),
+    Keys(Option<Vec<String>>),
 }
 
 #[derive(Clone, Default)]

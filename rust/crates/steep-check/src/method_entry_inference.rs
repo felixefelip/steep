@@ -43,33 +43,7 @@ pub struct Sequence {
     pub owner: Option<String>,
 }
 
-/// `UnreachedDefinitions`' state of a definition.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum State {
-    Certain,
-    Unknown,
-    Dead,
-}
-
-impl State {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            State::Certain => "certain",
-            State::Unknown => "unknown",
-            State::Dead => "dead",
-        }
-    }
-
-    fn combine(self, inner: State) -> State {
-        if self == State::Dead || inner == State::Dead {
-            State::Dead
-        } else if self == State::Unknown || inner == State::Unknown {
-            State::Unknown
-        } else {
-            State::Certain
-        }
-    }
-}
+pub use crate::flow::State;
 
 /// What the Runner reads of one file.
 #[derive(Default)]
@@ -361,7 +335,7 @@ impl Reader<'_> {
             states.insert(node as Id, state);
             return;
         }
-        match self.branches(node, dead) {
+        match crate::flow::branches(self.typing, self.steep, node, dead) {
             Some(branches) => {
                 for (child, branch) in branches {
                     self.mark(child, state.combine(branch), dead, states);
@@ -374,106 +348,6 @@ impl Reader<'_> {
             }
         }
     }
-
-    fn flow_dead(dead: &[Id], node: Option<&Tree>) -> bool {
-        node.is_some_and(|node| crate::op_assignments::is_dead(dead, node))
-    }
-
-    /// `Specializations::Evals::Flow#branches`.
-    fn branches<'t>(&self, node: &'t Tree, dead: &[Id]) -> Option<Vec<(Option<&'t Tree>, State)>> {
-        let child = |index: usize| node.node(index);
-        Some(match node.kind {
-            "if" => {
-                let (predicate, then_clause, else_clause) = (child(0), child(1), child(2));
-                let taken = self.decide(predicate, then_clause, else_clause, dead);
-                let state_for = |branch: bool, clause: Option<&Tree>| {
-                    if Self::flow_dead(dead, clause) {
-                        State::Dead
-                    } else {
-                        match taken {
-                            None => State::Unknown,
-                            Some(taken) if taken == branch => State::Certain,
-                            Some(_) => State::Dead,
-                        }
-                    }
-                };
-                vec![
-                    (predicate, State::Certain),
-                    (then_clause, state_for(true, then_clause)),
-                    (else_clause, state_for(false, else_clause)),
-                ]
-            }
-            "or_asgn" => {
-                let arm = match self.typing.arm_of(node) {
-                    Some(crate::contents::Arm::Then) => State::Certain,
-                    Some(crate::contents::Arm::Else) => State::Dead,
-                    None => State::Unknown,
-                };
-                vec![(child(0), State::Certain), (child(1), arm)]
-            }
-            "case" => {
-                let rest = node.children.get(1..).unwrap_or(&[]);
-                let (else_clause, whens) = rest.split_last()?;
-                let whens: Vec<&Tree> = whens.iter().filter_map(child_node).collect();
-                let mut bodies: Vec<Option<&Tree>> = whens
-                    .iter()
-                    .map(|clause| clause.children.last().and_then(child_node))
-                    .collect();
-                bodies.push(child_node(else_clause));
-                let live = bodies
-                    .iter()
-                    .filter(|body| body.is_some() && !Self::flow_dead(dead, **body))
-                    .count();
-                let mut entries = vec![(child(0), State::Certain)];
-                for clause in &whens {
-                    let conditions = &clause.children[..clause.children.len().saturating_sub(1)];
-                    entries.extend(conditions.iter().map(|c| (child_node(c), State::Certain)));
-                }
-                for body in bodies.into_iter().flatten() {
-                    let state = if Self::flow_dead(dead, Some(body)) {
-                        State::Dead
-                    } else if live == 1 {
-                        State::Certain
-                    } else {
-                        State::Unknown
-                    };
-                    entries.push((Some(body), state));
-                }
-                entries
-            }
-            "case_match" => deferred_children(node, 1),
-            "and" | "or" | "while" | "until" | "while_post" | "until_post" => {
-                vec![(child(0), State::Certain), (child(1), State::Unknown)]
-            }
-            "for" => vec![(child(1), State::Certain), (child(2), State::Unknown)],
-            "rescue" | "ensure" => deferred_children(node, 1),
-            _ => return None,
-        })
-    }
-
-    /// `Flow#decide`: the branch an `if` takes, `true` for `then`.
-    fn decide(
-        &self,
-        predicate: Option<&Tree>,
-        then_clause: Option<&Tree>,
-        else_clause: Option<&Tree>,
-        dead: &[Id],
-    ) -> Option<bool> {
-        if Self::flow_dead(dead, else_clause) {
-            return Some(true);
-        }
-        if Self::flow_dead(dead, then_clause) {
-            return Some(false);
-        }
-        let ty = self.typing.type_of(predicate?)?;
-        if self.is(ty, |k| k.literal) {
-            return Some(self.atom(ty) != "b:false");
-        }
-        if self.is(ty, |k| k.nil) {
-            return Some(false);
-        }
-        None
-    }
 }
 
 fn child_node(child: &Child) -> Option<&Tree> {
@@ -481,21 +355,6 @@ fn child_node(child: &Child) -> Option<&Tree> {
         Child::Node(tree) => Some(tree),
         _ => None,
     }
-}
-
-fn deferred_children(node: &Tree, first: usize) -> Vec<(Option<&Tree>, State)> {
-    node.children
-        .iter()
-        .enumerate()
-        .map(|(index, child)| {
-            let state = if index < first {
-                State::Certain
-            } else {
-                State::Unknown
-            };
-            (child_node(child), state)
-        })
-        .collect()
 }
 
 fn last_node(node: &Tree) -> Option<&Tree> {

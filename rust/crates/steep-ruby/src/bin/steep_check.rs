@@ -17,7 +17,8 @@
 //! `SPECIALIZATIONS_TRACE=<path>`, also runs `Specializations::Runner` and
 //! appends there each check it makes and what each generation settles on,
 //! as `scripts/steep_specializations_trace.rb` traces the Ruby one; with
-//! `SPECIALIZATIONS_SIDECAR=<path>`, writes there the sidecar it leaves.
+//! `SPECIALIZATIONS_SIDECAR=<path>`, writes there the sidecar it leaves, and
+//! with `DEFINED_METHODS_SIDECAR=<path>` the methods it found defined.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -834,8 +835,12 @@ fn main() {
 
     let specializations_trace = std::env::var("SPECIALIZATIONS_TRACE").ok();
     let specializations_out = std::env::var("SPECIALIZATIONS_SIDECAR").ok();
+    let defined_methods_out = std::env::var("DEFINED_METHODS_SIDECAR").ok();
     let mut written = specializations_runner::Output::default();
-    if specializations_trace.is_some() || specializations_out.is_some() {
+    if specializations_trace.is_some()
+        || specializations_out.is_some()
+        || defined_methods_out.is_some()
+    {
         let runner_env = Env {
             absolute_paths: true,
             record_branch_envs: false,
@@ -899,8 +904,15 @@ fn main() {
         }
     }
 
-    if let Some(path) = specializations_out {
-        match specializations_runner::dump(&written) {
+    for (path, yaml) in [
+        (specializations_out, specializations_runner::dump(&written)),
+        (
+            defined_methods_out,
+            specializations_runner::dump_defined_methods(&written),
+        ),
+    ] {
+        let Some(path) = path else { continue };
+        match yaml {
             Some(yaml) => {
                 if let Some(dir) = Path::new(&path).parent() {
                     fs::create_dir_all(dir).expect("the specializations sidecar's directory");

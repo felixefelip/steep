@@ -88,11 +88,89 @@ impl Construction<'_, '_> {
             let Some(ran) = self.ran_key(&class, singleton, owner, method, &key) else {
                 return Ok(None);
             };
-            if !runs.iter().any(|(known, _)| *known == ran) {
-                runs.push((ran, ty));
+            for each_key in self.before_defined(&ran) {
+                if !runs.iter().any(|(known, _)| *known == each_key) {
+                    runs.push((each_key, ty));
+                }
             }
         }
         Ok(Some(runs))
+    }
+
+    /// `Overrides#defining_key`: the body the call runs, or, where it may
+    /// run a block's body or the ancestor's body it overrides, the
+    /// ancestor's: the one the call that defines the method runs.
+    pub(crate) fn defining_key(
+        &mut self,
+        exact_self: Option<TypeId>,
+        self_type: TypeId,
+        receiver: Option<&Tree>,
+        receiver_type: TypeId,
+        decl_names: &[String],
+    ) -> Res<Option<String>> {
+        let Some(runs) =
+            self.runs_with(exact_self, self_type, receiver, receiver_type, decl_names)?
+        else {
+            return Ok(None);
+        };
+        if let [(only, _)] = runs.as_slice() {
+            return Ok(Some(only.clone()));
+        }
+        if let [(first, _), (last, _)] = runs.as_slice() {
+            if self.before_defined(first) == [first.clone(), last.clone()] {
+                return Ok(Some(last.clone()));
+            }
+        }
+        Ok(None)
+    }
+
+    /// `before_defined`: a method a block defines may be called before the
+    /// `define_method` runs, which runs the nearest ancestor's body; one no
+    /// block of the run defines yet runs only that.
+    fn before_defined(&mut self, ran: &str) -> Vec<String> {
+        let Some((owner, name, singleton)) = key_parts(ran) else {
+            return vec![ran.to_string()];
+        };
+        let class = owner
+            .rsplit("::")
+            .next()
+            .is_some_and(|last| last.starts_with(|c: char| c.is_ascii_uppercase()));
+        if !class || self.source_body(ran, owner, name, singleton) {
+            return vec![ran.to_string()];
+        }
+        let Some(inherited) = self.inherited_body(owner, name, singleton) else {
+            return vec![ran.to_string()];
+        };
+        if self.specializations.harvested(ran) {
+            vec![ran.to_string(), inherited]
+        } else {
+            vec![inherited]
+        }
+    }
+
+    /// `source_body?`: the source defines `key`'s own body.
+    fn source_body(&mut self, key: &str, owner: &str, name: &str, singleton: bool) -> bool {
+        self.source_key(owner, singleton, name)
+            .flatten()
+            .is_some_and(|found| found == key)
+    }
+
+    /// `inherited_body`: the key of the nearest ancestor's `name` a block
+    /// defines, for a method declared on a class whose own body is not
+    /// defined yet.
+    fn inherited_body(&mut self, owner: &str, name: &str, singleton: bool) -> Option<String> {
+        let ancestors = self
+            .builder
+            .factory
+            .builder
+            .ancestor_chain(&format!("::{owner}"), singleton)?;
+        let separator = if singleton { "." } else { "#" };
+        ancestors.into_iter().skip(1).find_map(|(ancestor, _)| {
+            let candidate = format!("{}{separator}{name}", ancestor.trim_start_matches("::"));
+            self.specializations
+                .harvested(&candidate)
+                .then_some(candidate)
+        })
     }
 
     /// `Specializations.exact_self`: `self` where a class body runs on its
@@ -221,4 +299,17 @@ impl Construction<'_, '_> {
         }
         Ok(Some(self.builder.factory.steep.union(&returns)))
     }
+}
+
+/// `Specializations.method_key_parts`: owner, name and whether the method
+/// is the class object's.
+pub(crate) fn key_parts(key: &str) -> Option<(&str, &str, bool)> {
+    let at = key.rfind(['.', '#'])?;
+    Some((&key[..at], &key[at + 1..], &key[at..at + 1] == "."))
+}
+
+/// `Specializations.method_key`: the one decl's method, without `::`.
+pub(crate) fn specialization_key(decl_names: &[String]) -> Option<String> {
+    let [decl] = decl_names else { return None };
+    Some(decl.trim_start_matches("::").to_string())
 }
