@@ -1212,6 +1212,9 @@ impl Construction<'_, '_> {
             if let Some(built) = self.hash_built(&constr, node, &call)? {
                 call.return_type = built;
             }
+            let answered = answered
+                || call.return_type != declared
+                || self.fresh_returns(receiver_type, method_name);
             if answered && self.collection_value(call.return_type) {
                 let mut typing = self.typing.borrow_mut();
                 typing.add_vouched(node, call.return_type);
