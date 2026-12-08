@@ -194,6 +194,41 @@ impl Construction<'_, '_> {
         Ok((ty, ctx.clone()))
     }
 
+    /// `LiteralSyntax.range`: the integers an `a..b` written out runs
+    /// between.
+    pub(crate) fn literal_range(&mut self, node: &Tree) -> Option<TypeId> {
+        let mut bounds = Vec::new();
+        for bound in node.children.iter().take(2) {
+            let Child::Node(bound) = bound else {
+                bounds.push(None);
+                continue;
+            };
+            let value = match bound.children.first() {
+                Some(Child::Int(text)) if bound.kind == "int" => text.clone(),
+                _ => {
+                    let ty = self.typing.borrow().type_of(bound)?;
+                    let steep = &self.builder.factory.steep;
+                    if steep.kind(ty) != steep.k.literal {
+                        return None;
+                    }
+                    steep
+                        .types
+                        .text(steep.atom(ty))
+                        .strip_prefix("i:")?
+                        .to_string()
+                }
+            };
+            bounds.push(Some(value));
+        }
+        let [first, last] = <[Option<String>; 2]>::try_from(bounds).ok()?;
+        Some(crate::literal::range_literal(
+            &mut self.builder.factory.steep,
+            first.as_deref(),
+            last.as_deref(),
+            node.kind == "erange",
+        ))
+    }
+
     /// `LiteralSyntax.regexp`: the patterns a `/…/` may evaluate to.
     pub(crate) fn literal_regexp(&mut self, flags: &Tree, parts: &[&Tree]) -> Option<TypeId> {
         let mut options = 0;

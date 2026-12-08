@@ -1,0 +1,5 @@
+class Rules
+  def self.boot: () -> Rules
+  def irregular: (String singular, String plural) -> Array[Regexp | String]
+  def plural: ((Regexp | String) rule, String replacement) -> Array[Regexp | String]
+end

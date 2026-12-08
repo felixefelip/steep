@@ -1915,6 +1915,11 @@ impl Construction<'_, '_> {
             }
             return Ok(built_here_only(self));
         }
+        if matches!(node.kind, "irange" | "erange") {
+            return Ok(self
+                .literal_range(node)
+                .unwrap_or_else(|| built_here_only(self)));
+        }
         if node.kind == "regexp" {
             let parts: Vec<&Tree> = crate::local_assignments::nodes(node).collect();
             let regexp = match parts.split_last() {

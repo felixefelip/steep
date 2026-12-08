@@ -138,6 +138,7 @@ impl<'a> Builder<'a> {
             k.singleton,
             k.literal,
             k.regexp_literal,
+            k.range_literal,
             k.method_object,
             k.meta_class,
             k.finite_set,
