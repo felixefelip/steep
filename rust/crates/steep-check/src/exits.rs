@@ -417,7 +417,7 @@ impl Construction<'_, '_> {
         for call in calls {
             // SAFETY: a node of the body.
             let node = unsafe { &*call };
-            if self.flow_dead(node) {
+            if self.flow_dead(node) || self.typing.borrow().types_reaching(node).is_empty() {
                 narrowed = narrowed || self.exposed(ctx, node)?;
                 continue;
             }
