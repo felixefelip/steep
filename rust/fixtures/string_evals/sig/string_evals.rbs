@@ -1,0 +1,25 @@
+module StringEvals
+  module Tagging
+  end
+
+  class Base
+    def self.reader: (Symbol name) -> untyped
+    def self.flagged: (Symbol name, bool enabled) -> untyped
+    def self.build: (String name) -> untyped
+    def self.tag: () -> untyped
+    def self.on_module: (Symbol name) -> untyped
+    def self.handed: (Module owner, Symbol name) -> untyped
+    def self.counted: (Symbol name) -> untyped
+    def self.maybe: (Symbol name) -> untyped
+    def self.anonymous: (Symbol name) -> untyped
+    def self.on_self_of: (Symbol name) -> untyped
+  end
+
+  module Writer
+    def self.generate: (Module owner, Symbol name) -> untyped
+    def self.self_eval: (Symbol name) -> untyped
+  end
+
+  class Post < Base
+  end
+end

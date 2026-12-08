@@ -24,7 +24,7 @@ fn join_births(index: &mut BTreeMap<Sym, Sym>, ivar: Sym, how: Sym) {
 }
 
 pub struct Analyzer<'a> {
-    folded_evals: &'a HashSet<String>,
+    folded_evals: &'a crate::evals_folds::Assumed,
     source: &'a SourceText<'a>,
     elements: &'a ElementNames,
     scan: Scan,
@@ -35,7 +35,7 @@ pub struct Analyzer<'a> {
 /// builder writes it.
 pub fn scan(
     node: Option<&Tree>,
-    folded_evals: &HashSet<String>,
+    folded_evals: &crate::evals_folds::Assumed,
     source: &SourceText<'_>,
     elements: &ElementNames,
 ) -> Scan {

@@ -4,7 +4,6 @@
 //!
 //! usage: binding_scans_check <scans.txt> [path to print]
 
-use std::collections::HashSet;
 use std::fs;
 
 use steep_check::constructor_bindings::canon::Canon;
@@ -15,7 +14,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let print = args.get(2).cloned();
     let text = fs::read_to_string(&args[1]).expect("scans");
-    let mut folded = HashSet::new();
+    let mut folded = std::collections::BTreeSet::new();
     let mut elements = ElementNames::default();
     let mut files: Vec<(String, String)> = Vec::new();
     for line in text.lines() {
@@ -35,6 +34,7 @@ fn main() {
             _ => panic!("unexpected line: {line}"),
         }
     }
+    let folded = steep_check::evals_folds::Assumed::new(folded);
     let (mut checked, mut mismatches) = (0, 0);
     for (path, want) in &files {
         let bytes = fs::read(path).expect("source");

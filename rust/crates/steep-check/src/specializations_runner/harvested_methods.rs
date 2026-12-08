@@ -579,7 +579,7 @@ impl<'a> Runner<'_, 'a> {
 
     /// `check_definitions`: each file holding a body of `active`, checked
     /// with them substituted.
-    fn check_definitions(
+    pub(super) fn check_definitions(
         &self,
         builder: &mut Builder<'a>,
         active: &[(String, Arguments)],

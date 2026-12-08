@@ -128,7 +128,7 @@ type ParameterKey = (Sym, usize);
 
 #[derive(Default)]
 pub struct ConstructorBindingRegistry {
-    folded_evals: HashSet<String>,
+    folded_evals: crate::evals_folds::Assumed,
     elements: ElementNames,
     files: Vec<Parsed>,
     pub entries: BTreeMap<String, BTreeMap<Sym, usize>>,
@@ -226,14 +226,19 @@ pub(crate) fn frozen_strings(content: &[u8]) -> bool {
 
 impl ConstructorBindingRegistry {
     pub fn new(
-        folded_evals: HashSet<String>,
+        folded_evals: impl Into<crate::evals_folds::Assumed>,
         elements: ElementNames,
     ) -> ConstructorBindingRegistry {
         ConstructorBindingRegistry {
-            folded_evals,
+            folded_evals: folded_evals.into(),
             elements,
             ..ConstructorBindingRegistry::default()
         }
+    }
+
+    /// The string evals the registry takes as folded.
+    pub fn folded_evals(&self) -> &crate::evals_folds::Assumed {
+        &self.folded_evals
     }
 
     /// `build` over the sources, in the order the project lists them.
@@ -525,7 +530,7 @@ impl ConstructorBindingRegistry {
                 .and_then(|by_name| by_name.get(method))
                 .cloned()
                 .unwrap_or_default();
-            let empty = HashSet::new();
+            let empty = crate::evals_folds::Assumed::default();
             let elements = &self.elements;
             let mut found = Vec::new();
             for (file_index, def) in defs {

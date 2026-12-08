@@ -515,3 +515,197 @@ impl Construction<'_, '_> {
             .flatten()
     }
 }
+
+/// `Chunk`: a chunk of source, and the class it lands on, `None` for the
+/// class whose body holds the macro call. `kind` is `"module"` for a target
+/// declared as one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chunk {
+    pub source: String,
+    pub target: Option<String>,
+    pub kind: Option<&'static str>,
+}
+
+/// Where a write on `self` lands in the frame a walk reads.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum SelfTarget {
+    /// The macro call's own frame: the class that made the call.
+    Caller,
+    /// A frame entered on a receiver naming this class.
+    Named(String),
+    /// `UNNAMED_SELF`: a frame entered on a receiver naming no class.
+    Unnamed,
+}
+
+impl Construction<'_, '_> {
+    /// `Evals.chunk_of`: the chunk one write makes, `None` for a hole.
+    pub(crate) fn chunk_of(
+        &self,
+        kind: &Kind,
+        node: &Tree,
+        certain: bool,
+        self_target: &SelfTarget,
+    ) -> Option<Chunk> {
+        if !certain || (*self_target == SelfTarget::Unnamed && on_self(node)) {
+            return None;
+        }
+        let source = match kind {
+            Kind::Eval => self.literal_string(node),
+            Kind::ConstSet => self.constant_source(node),
+            Kind::Include => self.include_source(node),
+            _ => None,
+        }?;
+        let target = if on_self(node) {
+            match self_target {
+                SelfTarget::Named(name) => Some(name.clone()),
+                _ => None,
+            }
+        } else {
+            self.eval_target(node)
+        };
+        let kind = target
+            .as_deref()
+            .and_then(|target| self.module_kind(target));
+        Some(Chunk {
+            source,
+            target,
+            kind,
+        })
+    }
+
+    fn module_kind(&self, target: &str) -> Option<&'static str> {
+        let env = self.builder.factory.builder.env();
+        (env.declares_class(target) && env.is_module(target)).then_some("module")
+    }
+
+    /// The literal a typed node holds, by its prefix (`s:`, `y:`).
+    fn literal_text(&self, node: &Tree, prefix: &str) -> Option<String> {
+        let ty = self.typing.borrow().type_of(node)?;
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) != steep.k.literal {
+            return None;
+        }
+        let text = steep.types.text(steep.atom(ty)).strip_prefix(prefix)?;
+        Some(String::from_utf8_lossy(&crate::literal::unescape(text)).into_owned())
+    }
+
+    fn singleton_name(&self, node: &Tree) -> Option<String> {
+        let ty = self.typing.borrow().type_of(node)?;
+        let steep = &self.builder.factory.steep;
+        (steep.kind(ty) == steep.k.singleton).then(|| steep.types.text(steep.atom(ty)).to_string())
+    }
+
+    /// `literal_string`: the text an eval's argument folds to.
+    fn literal_string(&self, node: &Tree) -> Option<String> {
+        self.literal_text(node.node(2)?, "s:")
+    }
+
+    /// `Evals.literal_name`: a string or symbol, written or folded.
+    fn written_name(&self, node: &Tree) -> Option<String> {
+        if node.kind == "str" {
+            if let Some(Child::Str(text)) = node.children.first() {
+                return Some(String::from_utf8_lossy(text).into_owned());
+            }
+        }
+        self.literal_text(node, "s:")
+            .or_else(|| self.written_symbol(node))
+    }
+
+    fn written_symbol(&self, node: &Tree) -> Option<String> {
+        if node.kind == "sym" {
+            return crate::construction::sym(node.children.first());
+        }
+        self.literal_text(node, "y:")
+    }
+
+    /// `constant_source`: the module or class a `const_set` names, where
+    /// its value is built there.
+    fn constant_source(&self, node: &Tree) -> Option<String> {
+        let (name_node, value) = (node.node(2)?, node.node(3)?);
+        let name = self.written_name(name_node)?;
+        let mut chars = name.chars();
+        let constant = chars.next().is_some_and(|c| c.is_ascii_uppercase())
+            && chars.all(|c| c.is_alphanumeric() || c == '_');
+        if !constant {
+            return None;
+        }
+        let built = self.typing.borrow().type_of(value);
+        if let Some(built) = built {
+            let steep = &self.builder.factory.steep;
+            if steep.kind(built) == steep.k.anonymous_class {
+                let parent = steep.types.text(steep.atom(built));
+                let parent = if parent == "::Object" {
+                    String::new()
+                } else {
+                    format!(" < {parent}")
+                };
+                return Some(format!("class {name}{parent}\nend"));
+            }
+        }
+        if value.kind != "send"
+            || crate::construction::sym(value.children.get(1)).as_deref() != Some("new")
+        {
+            return None;
+        }
+        let constructor = self.singleton_name(value.node(0).unwrap_or(value))?;
+        let superclass = arguments(value);
+        match constructor.as_str() {
+            "::Module" => superclass.is_empty().then(|| format!("module {name}\nend")),
+            "::Class" => {
+                let parent = if superclass.is_empty() {
+                    String::new()
+                } else {
+                    match superclass.as_slice() {
+                        [argument] => format!(" < {}", self.singleton_name(argument)?),
+                        _ => return None,
+                    }
+                };
+                Some(format!("class {name}{parent}\nend"))
+            }
+            _ => None,
+        }
+    }
+
+    /// `include_source`: an `include` of modules every argument names.
+    fn include_source(&self, node: &Tree) -> Option<String> {
+        let names = arguments(node)
+            .into_iter()
+            .map(|argument| self.singleton_name(argument))
+            .collect::<Option<Vec<String>>>()?;
+        Some(format!("include {}", names.join(", ")))
+    }
+}
+
+impl Construction<'_, '_> {
+    /// `frame_sources`' callee: the arguments a call to a writer hands it,
+    /// under the `self` the call was made with, and where a write on `self`
+    /// lands in its body (`None` where that is the caller's).
+    pub(crate) fn eval_frame(
+        &mut self,
+        node: &Tree,
+    ) -> Res<Option<(crate::arguments::Arguments, Option<SelfTarget>)>> {
+        let call = self.typing.borrow().call_of(node).cloned();
+        let Some(call) = call else { return Ok(None) };
+        let Some(arguments) = self.recorded_arguments(node, &call)? else {
+            return Ok(None);
+        };
+        let frame_self = self
+            .typing
+            .borrow()
+            .facts_of(node)
+            .map(|facts| facts.self_type);
+        let Some(frame_self) = frame_self else {
+            return Ok(None);
+        };
+        let arguments = arguments.resolve_self(&mut self.builder.factory.steep, frame_self);
+        Ok(Some(if on_self(node) {
+            (arguments.with_self(Some(frame_self)), None)
+        } else {
+            let target = match self.eval_target(node) {
+                Some(name) => SelfTarget::Named(name),
+                None => SelfTarget::Unnamed,
+            };
+            (arguments, Some(target))
+        }))
+    }
+}
