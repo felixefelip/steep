@@ -42,6 +42,7 @@ pub mod differential;
 pub mod entered_self;
 pub mod exits;
 pub mod factory;
+pub mod flow;
 pub mod fold;
 mod harvested;
 mod hash;
