@@ -62,7 +62,7 @@ impl Construction<'_, '_> {
     pub(crate) fn held_local_record(&mut self, ctx: &Context, node: &Tree) -> Option<TypeId> {
         let name = crate::local_assignments::sym(node.children.first())?;
         let method = ctx.method.clone()?;
-        if !self.analyses(&method).held_locals.held(&name) {
+        if !self.held_local(ctx, &method, &name) {
             return None;
         }
         let ty = self.typing.borrow().type_of(node)?;
