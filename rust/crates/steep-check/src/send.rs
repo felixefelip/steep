@@ -1569,12 +1569,12 @@ impl Construction<'_, '_> {
                 return Ok(None);
             };
             let operand = self.literal_operand_type(ctx, Some(argument), ty)?;
-            argument_types.push(self.reflection_receiver(ctx, key.as_deref(), operand));
+            argument_types.push(self.reflection_receiver_of(ctx, key.as_deref(), operand));
         }
         let Some(key) = key else {
             return Ok(None);
         };
-        let receiver = self.reflection_receiver(ctx, Some(&key), receiver_type);
+        let receiver = self.reflection_receiver_of(ctx, Some(&key), receiver_type);
         let open =
             crate::reflection::open(&mut self.builder.factory, self.registry, &key, receiver);
         let folded = if !open {
@@ -1710,33 +1710,6 @@ impl Construction<'_, '_> {
             .check_relation(ctx, value, call.return_type)?
             .success()
             .then_some(value))
-    }
-
-    /// `ReflectionIntrinsics.receiver_of`, with no specialization running:
-    /// a class body runs on exactly its class (`exact_self`), `allocate` on `self` builds an object of the class the body is
-    /// written in, and a constant read or written on `self` is that class's
-    /// or any subclass's.
-    fn reflection_receiver(&mut self, ctx: &Context, key: Option<&str>, ty: TypeId) -> TypeId {
-        if !self.is_kind(ty, |k| k.self_type) {
-            return ty;
-        }
-        let self_type = ctx.self_type();
-        if ctx.method.is_none() && self.is_kind(self_type, |k| k.singleton) {
-            return self_type;
-        }
-        match key {
-            Some("::Class#allocate") => ctx.self_type(),
-            Some("::Module#const_get" | "::Module#const_set") => {
-                let self_type = ctx.self_type();
-                crate::reflection::self_and_descendants(
-                    &mut self.builder.factory,
-                    self.descendants,
-                    self_type,
-                )
-                .unwrap_or(ty)
-            }
-            _ => ty,
-        }
     }
 
     /// `StringEvalIntrinsics.fold`: `class_eval` of a source the call site
