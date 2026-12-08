@@ -522,14 +522,20 @@ impl<'c, 'a> Runner<'c, 'a> {
             let returned = self.returned_type(c, def_node, &node_key.key)?;
             let found = receivers::collect(c, def_node, self.used_names(), &mut IndexMap::new());
             outcome.receivers.push((node_key.key.clone(), found));
-            let steep = &mut c.builder.factory.steep;
             if traced {
+                let shown = if key == node_key.key {
+                    returned
+                } else {
+                    self.returned_type(c, def_node, &key)?
+                };
+                let steep = &mut c.builder.factory.steep;
                 self.traced(&format!(
                     "R {} {}",
                     offset,
-                    returned.map_or("-".to_string(), |ty| quote(&to_s(steep, ty)))
+                    shown.map_or("-".to_string(), |ty| quote(&to_s(steep, ty)))
                 ));
             }
+            let steep = &mut c.builder.factory.steep;
             let exit = c.typing.borrow().exit_ivars_of(def_node).cloned();
             if let Some(exit) = exit.as_ref().filter(|_| traced) {
                 let written = raw_json(&sidecar_exit(steep, exit));

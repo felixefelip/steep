@@ -1,0 +1,11 @@
+class Options
+  attr_reader options: { ?through: :taggings, ?marked: (true | :yes) }
+
+  def initialize: ({ ?through: :taggings } options) -> void
+  def mark: ((true | :yes) value) -> (true | :yes)
+end
+
+class Marks
+  def self.through: () -> (true | :yes)
+  def self.plain: () -> (true | :yes)
+end
