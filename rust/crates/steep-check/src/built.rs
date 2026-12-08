@@ -480,6 +480,20 @@ impl Construction<'_, '_> {
         Ok(keys.len() == 1 && self.self_independent(&keys[0]))
     }
 
+    /// `FreshReturns.of?`: whether the body `method_name` resolves to on a
+    /// class or an instance of one returns only values it builds.
+    pub(crate) fn fresh_returns(&mut self, receiver_type: TypeId, method_name: &str) -> bool {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(receiver_type);
+        let singleton = kind == steep.k.singleton;
+        if !singleton && kind != steep.k.name_instance {
+            return false;
+        }
+        let name = steep.types.text(steep.atom(receiver_type)).to_string();
+        self.resolved_body(&name, singleton, method_name)
+            .is_some_and(|(_, body)| body.fresh_returns == Some(true))
+    }
+
     /// `ObjectStates.resolved_body`: `[owner, body]` for the `method_name`
     /// an instance of `type_name`, or with `singleton` its class object,
     /// runs, as the RBS definition resolves it, down to the ancestor whose

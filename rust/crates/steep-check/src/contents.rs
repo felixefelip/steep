@@ -122,9 +122,10 @@ impl Construction<'_, '_> {
                 }
                 Ok(true)
             }
-            // No specialization runs while the oracle checks, so no parameter
-            // arrives holding anything (`arrived_types`, Phase 3).
-            Entry::Arrived { .. } => Ok(false),
+            Entry::Arrived { def_node, name } => {
+                let arrived = self.arrived_types(def_node, name);
+                Ok(concat(types, arrived))
+            }
             Entry::Built { node, exposed } => {
                 let built = self.built_types(node, exposed)?;
                 Ok(concat(types, built))
@@ -273,6 +274,14 @@ impl Construction<'_, '_> {
             &arguments,
         )?;
         Ok(value.filter(|&value| self.is_kind(value, |k| k.tuple)))
+    }
+
+    /// `Construction#arrived_types`: what a parameter was handed by the call
+    /// this body is being checked for, `None` in an ordinary check.
+    fn arrived_types(&mut self, def_node: &Tree, name: &str) -> Option<Vec<TypeId>> {
+        let arguments = self.specialization_arguments(def_node)?;
+        let tuple = arguments.arrived(&mut self.builder.factory.steep, def_node, name)?;
+        self.fold_values(tuple)
     }
 
     /// `Construction#built_types`: what a local born from a call holds.

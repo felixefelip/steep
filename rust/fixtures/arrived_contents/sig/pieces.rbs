@@ -1,0 +1,6 @@
+class Pieces
+  def joined: (*String pieces) -> String
+  def spread: (*String pieces) -> String
+  def listed: (Array[String] pieces) -> String
+  def calls: () -> Array[String]
+end

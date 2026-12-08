@@ -1,0 +1,12 @@
+class Backend
+  @store: Hash[untyped, untyped]
+  def initialize: () -> void
+  def first: (untyped key) -> (nil | Object)
+  def second: (untyped name) -> (Object | nil)
+end
+
+class Locked < Backend
+  @lock: Thread::Mutex
+  def first: (untyped key) -> (nil | Object)
+  def second: (untyped name) -> (Object | nil)
+end

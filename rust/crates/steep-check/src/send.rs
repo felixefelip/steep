@@ -91,7 +91,11 @@ impl Construction<'_, '_> {
     /// `record_vouched_arguments`: each record a held local hands on
     /// (`HashMutation.vouch_held_records`), and each array an accumulator
     /// built for an argument, as what the argument holds.
-    fn record_vouched_arguments(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<()> {
+    pub(crate) fn record_vouched_arguments(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+    ) -> Res<()> {
         for &argument in arguments {
             if argument.kind != "lvar" {
                 continue;
@@ -733,9 +737,7 @@ impl Construction<'_, '_> {
         ))
     }
 
-    /// `HashMutation.widen_record`, for a call with no block on a flat
-    /// record a local holds: a call that may change it leaves the local an
-    /// unknown hash.
+    /// `HashMutation.widen_record`, for a call with no block.
     fn widen_record(
         &mut self,
         ctx: &Context,
@@ -756,51 +758,35 @@ impl Construction<'_, '_> {
         if self.hash_reads(&keys) {
             return Ok((receiver_type, ctx.clone()));
         }
-        if receiver.kind != "lvar" {
+        if receiver.kind == "lvar" || self.entered_with(ctx, receiver) {
+            let hash = self.unknown_contents(ctx, receiver);
             if self.only(&keys, crate::object_states::WRITES) {
-                if let Some((state, ivar)) = self.read_off_state(receiver)? {
-                    let back = self.builder.factory.steep.kids(state)[0];
-                    return Ok((self.declared_on(back, &ivar), ctx.clone()));
-                }
+                return Ok((hash, ctx.clone()));
             }
-            if self.only(&keys, crate::object_states::WRITES)
-                && self.path(ctx, receiver, true)?.is_some()
-            {
-                return Ok((self.unknown_contents(ctx, receiver), ctx.clone()));
-            }
-            let Some(ivar) = self.memo_held_ivar(ctx, receiver, receiver_type)? else {
-                return Ok((receiver_type, ctx.clone()));
-            };
-            let declared = self.declared_hash(ctx, &ivar);
-            if self.only(&keys, crate::record_fold::STORES) {
-                return Ok((declared, ctx.clone()));
-            }
-            return Ok((
-                declared,
-                self.remembered_as(ctx.clone(), receiver, &ivar, declared),
-            ));
+            return Ok((hash, self.refined(ctx.clone(), receiver, hash)));
         }
         if self.only(&keys, crate::object_states::WRITES) {
-            return Ok((hash, ctx.clone()));
+            if let Some((state, ivar)) = self.read_off_state(receiver)? {
+                let back = self.builder.factory.steep.kids(state)[0];
+                return Ok((self.declared_on(back, &ivar), ctx.clone()));
+            }
         }
-        let name = sym(receiver.children.first()).ok_or("local name")?;
-        if ctx
-            .env
-            .name(&name)
-            .is_some_and(|current| self.builder.factory.steep.same(current, hash))
+        if self.only(&keys, crate::object_states::WRITES)
+            && self.path(ctx, receiver, true)?.is_some()
         {
-            return Ok((hash, ctx.clone()));
+            return Ok((self.unknown_contents(ctx, receiver), ctx.clone()));
         }
-        let lvar = Tree {
-            kind: "lvar",
-            children: vec![Child::Sym(name.as_bytes().to_vec())],
-            loc: None,
+        let Some(ivar) = self.memo_held_ivar(ctx, receiver, receiver_type)? else {
+            return Ok((receiver_type, ctx.clone()));
         };
-        let env = ctx
-            .env
-            .invalidate_pure_node(&lvar)
-            .refine_types(&[(name, hash)], &[], &[]);
-        Ok((hash, ctx.with_env(env)))
+        let declared = self.declared_hash(ctx, &ivar);
+        if self.only(&keys, crate::record_fold::STORES) {
+            return Ok((declared, ctx.clone()));
+        }
+        Ok((
+            declared,
+            self.remembered_as(ctx.clone(), receiver, &ivar, declared),
+        ))
     }
 
     /// `StringMutation.widen`: each `String` literal member to `String`.
@@ -1212,6 +1198,9 @@ impl Construction<'_, '_> {
             if let Some(built) = self.hash_built(&constr, node, &call)? {
                 call.return_type = built;
             }
+            let answered = answered
+                || call.return_type != declared
+                || self.fresh_returns(receiver_type, method_name);
             if answered && self.collection_value(call.return_type) {
                 let mut typing = self.typing.borrow_mut();
                 typing.add_vouched(node, call.return_type);
@@ -1584,12 +1573,12 @@ impl Construction<'_, '_> {
                 return Ok(None);
             };
             let operand = self.literal_operand_type(ctx, Some(argument), ty)?;
-            argument_types.push(self.reflection_receiver(ctx, key.as_deref(), operand));
+            argument_types.push(self.reflection_receiver_of(ctx, key.as_deref(), operand));
         }
         let Some(key) = key else {
             return Ok(None);
         };
-        let receiver = self.reflection_receiver(ctx, Some(&key), receiver_type);
+        let receiver = self.reflection_receiver_of(ctx, Some(&key), receiver_type);
         let open =
             crate::reflection::open(&mut self.builder.factory, self.registry, &key, receiver);
         let folded = if !open {
@@ -1725,33 +1714,6 @@ impl Construction<'_, '_> {
             .check_relation(ctx, value, call.return_type)?
             .success()
             .then_some(value))
-    }
-
-    /// `ReflectionIntrinsics.receiver_of`, with no specialization running:
-    /// a class body runs on exactly its class (`exact_self`), `allocate` on `self` builds an object of the class the body is
-    /// written in, and a constant read or written on `self` is that class's
-    /// or any subclass's.
-    fn reflection_receiver(&mut self, ctx: &Context, key: Option<&str>, ty: TypeId) -> TypeId {
-        if !self.is_kind(ty, |k| k.self_type) {
-            return ty;
-        }
-        let self_type = ctx.self_type();
-        if ctx.method.is_none() && self.is_kind(self_type, |k| k.singleton) {
-            return self_type;
-        }
-        match key {
-            Some("::Class#allocate") => ctx.self_type(),
-            Some("::Module#const_get" | "::Module#const_set") => {
-                let self_type = ctx.self_type();
-                crate::reflection::self_and_descendants(
-                    &mut self.builder.factory,
-                    self.descendants,
-                    self_type,
-                )
-                .unwrap_or(ty)
-            }
-            _ => ty,
-        }
     }
 
     /// `StringEvalIntrinsics.fold`: `class_eval` of a source the call site
@@ -1952,6 +1914,11 @@ impl Construction<'_, '_> {
                 }
             }
             return Ok(built_here_only(self));
+        }
+        if matches!(node.kind, "irange" | "erange") {
+            return Ok(self
+                .literal_range(node)
+                .unwrap_or_else(|| built_here_only(self)));
         }
         if node.kind == "regexp" {
             let parts: Vec<&Tree> = crate::local_assignments::nodes(node).collect();

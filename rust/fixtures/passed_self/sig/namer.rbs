@@ -1,0 +1,9 @@
+module Namer
+  extend Namer
+
+  def label: (untyped term, ?bool upper) -> String
+end
+
+class Tag
+  def title: () -> String
+end

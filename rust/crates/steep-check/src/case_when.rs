@@ -219,6 +219,11 @@ impl Construction<'_, '_> {
         let (subject_type, constr) = self.synthesize(ctx, subject, None, false)?;
         let variable = self.typing.borrow_mut().case_variable();
         let (value_node, assignment) = rewrite_condition_node(&variable, subject);
+        let assignment = Box::new(assignment);
+        let kept: *const Tree = &*assignment;
+        self.typing.borrow_mut().keep(assignment);
+        // SAFETY: the typing keeps the node for the rest of the check.
+        let assignment = unsafe { &*kept };
         let initial = constr.with_env(
             constr
                 .env
@@ -253,7 +258,7 @@ impl Construction<'_, '_> {
                     }
                     None => (clause_ctx.clone(), unreachable),
                 };
-                pattern_results.push(self.case_test(ctx, &latest_ctx, pattern, &assignment)?);
+                pattern_results.push(self.case_test(ctx, &latest_ctx, pattern, assignment)?);
             }
 
             let type_envs: Vec<&TypeEnv> = pattern_results.iter().map(|(t, _)| &*t.env).collect();
@@ -340,7 +345,8 @@ impl Construction<'_, '_> {
     }
 
     /// `WhenPatterns#add_pattern`: `pattern === subject`, typed in `ctx`
-    /// and narrowed by the interpreter.
+    /// and narrowed by the interpreter. Every test of a `case` reads the one
+    /// subject node, so what the last one typed it is what each one records.
     fn case_test(
         &mut self,
         outer: &Context,
@@ -359,6 +365,9 @@ impl Construction<'_, '_> {
         });
         let copy = test.node(0).expect("the pattern");
         self.typing.borrow().share(pattern, copy);
+        self.typing
+            .borrow()
+            .share(assignment, test.node(2).expect("the subject"));
         let result = self.synthesize(ctx, &test, None, false).and_then(|_| {
             let env = ctx.env.clone();
             self.logic_eval(outer, &env, &test, outer.self_type())

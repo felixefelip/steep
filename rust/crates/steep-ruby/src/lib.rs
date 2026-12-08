@@ -10,7 +10,7 @@ use steep_check::postconditions::{Parsed, Raw, Store, SIDECAR_NAME};
 
 /// Encodes values for the bridge, one space-separated token each: `i<n>`,
 /// `s<hex>`, `y<hex>`, `t`, `f`, `n`, `a<count>` followed by its elements,
-/// `m<module name>`.
+/// `m<module name>`, `g<first>_<last>_<exclusive>`.
 const BRIDGE: &str = r#"
 module SteepRustFold
   module_function
@@ -27,6 +27,9 @@ module SteepRustFold
     when "a" then Array.new(Integer(token[1..])) { decode(tokens) }
     when "e" then ::Set.new(Array.new(Integer(token[1..])) { decode(tokens) })
     when "m" then Object.const_get(token[1..])
+    when "g"
+      first, last, exclusive = token[1..].split("_", 3)
+      ::Range.new(first.empty? ? nil : Integer(first), last.empty? ? nil : Integer(last), exclusive == "1")
     when "r"
       options, source = token[1..].split("_", 2)
       ::Regexp.new([source].pack("H*").force_encoding(Encoding::UTF_8), Integer(options), timeout: Steep::LiteralIntrinsics::REGEXP_TIMEOUT)
@@ -104,6 +107,23 @@ module SteepRustFold
     end
   end
 
+  def scan_matches(string, pattern)
+    string = decode(string.split(" "))
+    pattern = decode(pattern.split(" "))
+    found = []
+    string.scan(pattern) do
+      match = Regexp.last_match or raise
+      found << [match.pre_match, match.post_match, *match.to_a]
+    end
+    return "" if found.size > Steep::LiteralIntrinsics::MAX_COLLECTION_SIZE
+
+    out = []
+    encode(found, out)
+    "=" + out.join(" ")
+  rescue Regexp::TimeoutError
+    ""
+  end
+
   def self_independent(key)
     Steep::LiteralIntrinsics.self_independent?(key, override_registry: REGISTRY) ? "1" : ""
   end
@@ -157,6 +177,12 @@ fn encode(value: &Value, out: &mut Vec<String>) {
         }
         Value::Module(name) => out.push(format!("m{}", name.trim_start_matches("::"))),
         Value::Regexp(source, options) => out.push(format!("r{options}_{}", hex(source))),
+        Value::Range(first, last, exclusive) => out.push(format!(
+            "g{}_{}_{}",
+            first.as_deref().unwrap_or(""),
+            last.as_deref().unwrap_or(""),
+            u8::from(*exclusive)
+        )),
         Value::Set(values) => {
             out.push(format!("e{}", values.len()));
             for v in values {
@@ -183,6 +209,16 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
         "e" => {
             let count: usize = rest.parse().ok()?;
             Value::Set((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
+        }
+        "g" => {
+            let mut bounds = rest.splitn(3, '_');
+            let mut bound = || {
+                bounds
+                    .next()
+                    .map(|b| (!b.is_empty()).then(|| b.to_string()))
+            };
+            let (first, last) = (bound()?, bound()?);
+            Value::Range(first, last, bounds.next()? == "1")
         }
         "r" => {
             let (options, source) = rest.split_once('_')?;
@@ -397,6 +433,25 @@ impl Folder for RubyFolder {
             .funcall("regexp_options", (hex(source), flags.to_string()))
             .ok()?;
         answer.parse().ok()
+    }
+
+    fn scan_matches(&mut self, string: &Value, pattern: &Value) -> Option<Vec<Value>> {
+        let ruby = Ruby::get().ok()?;
+        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let (mut string_tokens, mut pattern_tokens) = (Vec::new(), Vec::new());
+        encode(string, &mut string_tokens);
+        encode(pattern, &mut pattern_tokens);
+        let answer: String = module
+            .funcall(
+                "scan_matches",
+                (string_tokens.join(" "), pattern_tokens.join(" ")),
+            )
+            .ok()?;
+        let encoded = answer.strip_prefix('=')?;
+        match decode(&mut encoded.split(' '))? {
+            Value::Array(found) => Some(found),
+            _ => None,
+        }
     }
 
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {

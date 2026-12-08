@@ -117,7 +117,7 @@ impl Construction<'_, '_> {
         if held == "::Hash" {
             return Ok(uses
                 .iter()
-                .all(|usage| self.reading_use(usage, &BTreeSet::new())));
+                .all(|usage| self.reading_use(usage, &BTreeSet::new(), false)));
         }
         for usage in uses {
             let receiver = usage

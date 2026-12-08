@@ -62,7 +62,7 @@ impl Construction<'_, '_> {
     pub(crate) fn held_local_record(&mut self, ctx: &Context, node: &Tree) -> Option<TypeId> {
         let name = crate::local_assignments::sym(node.children.first())?;
         let method = ctx.method.clone()?;
-        if !self.analyses(&method).held_locals.held(&name) {
+        if !self.held_local(ctx, &method, &name) {
             return None;
         }
         let ty = self.typing.borrow().type_of(node)?;
@@ -117,7 +117,7 @@ impl Construction<'_, '_> {
         if !values.iter().all(|&value| self.record_value(value)) {
             return Ok(None);
         }
-        let Some(writes) = self.writes_to(ctx, instance, ivar)? else {
+        let Some(writes) = self.writes_to(ctx, instance, ivar, false)? else {
             return Ok(None);
         };
         let mut record = record;
@@ -157,6 +157,59 @@ impl Construction<'_, '_> {
         self.base_of(|k| k.any)
     }
 
+    /// `HashMutation.kept_in_ivar`: a record a local holds, kept in `ivar` of
+    /// `self` too by a call that answers it, as the writes any body may make
+    /// through the ivar leave it; `None` where one is not a literal-key write.
+    pub(crate) fn kept_in_ivar(
+        &mut self,
+        ctx: &Context,
+        ivar: &str,
+        record: TypeId,
+    ) -> Res<Option<TypeId>> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(record) != steep.k.record
+            || !steep
+                .kids(record)
+                .iter()
+                .all(|&field| self.record_value(steep.kids(field)[0]))
+        {
+            return Ok(None);
+        }
+        let mut instance = ctx.self_type();
+        if steep.kind(instance) == steep.k.object_state {
+            instance = steep.kids(instance)[0];
+        }
+        if steep.kind(instance) != steep.k.name_instance {
+            return Ok(None);
+        }
+        let instance = steep.types.text(steep.atom(instance)).to_string();
+        let Some(below) = self
+            .descendants
+            .descendants(&instance, crate::reflection::MAX_DESCENDANTS)
+        else {
+            return Ok(None);
+        };
+        let names: Vec<String> = std::iter::once(instance.clone())
+            .chain(below.iter().map(|name| name.to_string()))
+            .collect();
+        let mut writes = Vec::new();
+        for name in &names {
+            match self.writes_to(ctx, name, ivar, true)? {
+                Some(made) => writes.extend(made),
+                None => return Ok(None),
+            }
+        }
+        let value = self.declared_value(&instance, ivar);
+        let mut held = record;
+        for usage in &writes {
+            let Some(widened) = self.widened_by(held, usage, value) else {
+                return Ok(None);
+            };
+            held = widened;
+        }
+        Ok(Some(held))
+    }
+
     /// `HashMutation.built_only?`: a method that writes nothing on an object
     /// once it is built, running only while it is (`RunsWhileBuilt.only?`)
     /// or on no call the project makes (`UnreachedMethods.unreached?`).
@@ -167,15 +220,16 @@ impl Construction<'_, '_> {
         )
     }
 
-    /// `HashMutation.writes_to` with `kept: false`: the writes made to
-    /// `ivar`'s hash, where no method of `instance` but `initialize` assigns
-    /// `ivar` or lets its hash out, and every other use only reads it or
-    /// writes it by key.
+    /// `HashMutation.writes_to`: the writes made to `ivar`'s hash, where no
+    /// method of `instance` but `initialize` assigns `ivar` or lets its hash
+    /// out, and every other use only reads it or writes it by key. `kept`:
+    /// the writes a hash kept in the ivar meets, construction's included.
     pub(crate) fn writes_to(
         &mut self,
         ctx: &Context,
         instance: &str,
         ivar: &str,
+        kept: bool,
     ) -> Res<Option<Vec<Use>>> {
         let Some(ancestors) = self.builder.factory.builder.ancestor_chain(instance, false) else {
             return Ok(None);
@@ -190,20 +244,30 @@ impl Construction<'_, '_> {
             for (name, bodies) in bodies {
                 let initializing =
                     self.runs_while_built(ctx, instance, name.as_str(), &BTreeSet::new())?;
-                if initializing
+                if (initializing && !kept)
                     || self.copies_source_body(&ancestors[index..], name.as_str())
-                    || self.method_unreached(
-                        ctx,
-                        instance,
-                        false,
-                        name.as_str(),
-                        &BTreeSet::new(),
-                    )?
+                    || (!initializing
+                        && self.method_unreached(
+                            ctx,
+                            instance,
+                            false,
+                            name.as_str(),
+                            &BTreeSet::new(),
+                        )?)
                 {
                     continue;
                 }
                 for body in &bodies {
-                    match self.body_writes(ctx, instance, ivar, name.as_str(), body.as_ref())? {
+                    let made = self.body_writes(
+                        ctx,
+                        instance,
+                        ivar,
+                        name.as_str(),
+                        body.as_ref(),
+                        kept,
+                        initializing,
+                    )?;
+                    match made {
                         Some(made) => writes.extend(made),
                         None => return Ok(None),
                     }
@@ -213,7 +277,8 @@ impl Construction<'_, '_> {
         Ok(Some(writes))
     }
 
-    /// `HashMutation.body_writes` with `kept: false`, `assigns: false`.
+    /// `HashMutation.body_writes`.
+    #[allow(clippy::too_many_arguments)]
     fn body_writes(
         &mut self,
         ctx: &Context,
@@ -221,16 +286,23 @@ impl Construction<'_, '_> {
         ivar: &str,
         name: &str,
         body: Option<&Body>,
+        kept: bool,
+        assigns: bool,
     ) -> Res<Option<Vec<Use>>> {
         let Some(body) = body else {
             return Ok(None);
         };
         let ivar = Sym::new(ivar);
         if body.returns.as_ref() == Some(&ivar) {
-            let uses = self.uses_on(ctx, name, instance, false)?;
-            return Ok(self.reader_writes(&uses, name));
+            let uses = if kept {
+                let every = self.bindings.borrow().every_use_of(name).to_vec();
+                self.not_elsewhere(ctx, every, instance, false)?
+            } else {
+                self.uses_on(ctx, name, instance, false)?
+            };
+            return Ok(self.reader_writes(&uses, name, kept));
         }
-        if body.handed.contains(&ivar) || body.writes.contains(&ivar) {
+        if body.handed.contains(&ivar) || (body.writes.contains(&ivar) && !assigns) {
             return Ok(None);
         }
         let own = body.ivar_uses.get(&ivar).cloned().unwrap_or_default();
@@ -244,7 +316,7 @@ impl Construction<'_, '_> {
         if body.exposes_self_besides_return
             && !own
                 .iter()
-                .all(|usage| self.reading_use(usage, &BTreeSet::new()))
+                .all(|usage| self.reading_use(usage, &BTreeSet::new(), kept))
         {
             return Ok(None);
         }
@@ -257,39 +329,56 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.reader_writes`: the direct writes by key made on what
     /// the reader answers, where every other use of it only reads the hash.
-    fn reader_writes(&self, uses: &[Use], name: &str) -> Option<Vec<Use>> {
+    fn reader_writes(&self, uses: &[Use], name: &str, every: bool) -> Option<Vec<Use>> {
         let (writes, rest): (Vec<Use>, Vec<Use>) = uses.iter().cloned().partition(|usage| {
             usage.at.is_some()
                 && usage.direct == Some(true)
                 && self.use_within(usage, WRITES, false)
         });
-        self.reading_uses(&rest, name, &BTreeSet::new())
+        self.reading_uses(&rest, name, &BTreeSet::new(), every)
             .then_some(writes)
     }
 
     /// `HashMutation.reading_uses?`.
-    fn reading_uses(&self, uses: &[Use], name: &str, forwarders: &BTreeSet<String>) -> bool {
+    fn reading_uses(
+        &self,
+        uses: &[Use],
+        name: &str,
+        forwarders: &BTreeSet<String>,
+        every: bool,
+    ) -> bool {
         if forwarders.contains(name) {
             return true;
         }
         let mut forwarders = forwarders.clone();
         forwarders.insert(name.to_string());
         uses.iter()
-            .all(|usage| self.reading_use(usage, &forwarders))
+            .all(|usage| self.reading_use(usage, &forwarders, every))
     }
 
-    /// `HashMutation.reading_use?`, with `every: false`.
-    pub(crate) fn reading_use(&self, usage: &Use, forwarders: &BTreeSet<String>) -> bool {
+    /// `HashMutation.reading_use?`. `every`: a forwarder's uses include
+    /// those of a reader the registry does not index (`every_use_of`).
+    pub(crate) fn reading_use(
+        &self,
+        usage: &Use,
+        forwarders: &BTreeSet<String>,
+        every: bool,
+    ) -> bool {
         if let Some(forwarded_by) = &usage.forwarded_by {
-            let uses = self
-                .bindings
-                .borrow()
-                .uses_of(forwarded_by.as_str())
-                .to_vec();
-            return self.reading_uses(&uses, forwarded_by.as_str(), forwarders);
+            let bindings = self.bindings.borrow();
+            let uses = if every {
+                bindings.every_use_of(forwarded_by.as_str())
+            } else {
+                bindings.uses_of(forwarded_by.as_str())
+            }
+            .to_vec();
+            drop(bindings);
+            return self.reading_uses(&uses, forwarded_by.as_str(), forwarders, every);
         }
         if let Some(handed) = &usage.handed {
-            return handed.iter().all(|each| self.reading_use(each, forwarders));
+            return handed
+                .iter()
+                .all(|each| self.reading_use(each, forwarders, every));
         }
         !kind_is(usage, "yielded") && self.use_within(usage, READS, true)
     }
@@ -525,7 +614,7 @@ impl Construction<'_, '_> {
         self.not_elsewhere(ctx, calls, target, singleton)
     }
 
-    fn not_elsewhere(
+    pub(crate) fn not_elsewhere(
         &mut self,
         ctx: &Context,
         uses: Vec<Use>,

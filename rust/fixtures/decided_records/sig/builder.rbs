@@ -1,0 +1,5 @@
+class Builder
+  def self.build: (Symbol name, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+  def self.extensions_for: (Symbol name) -> nil
+  def self.take: (Symbol name, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+end

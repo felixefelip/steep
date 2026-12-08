@@ -3,7 +3,7 @@
 
 use steep_types::TypeId;
 
-use crate::literal::{regexp_atom, unescape};
+use crate::literal::{range_atom, regexp_atom, unescape};
 use crate::types::Steep;
 
 pub fn to_s(steep: &Steep, ty: TypeId) -> String {
@@ -46,6 +46,8 @@ fn write(steep: &Steep, ty: TypeId, out: &mut String) {
     } else if kind == k.regexp_literal {
         let (options, source) = regexp_atom(atom).unwrap_or_default();
         out.push_str(&regexp_inspect(&source, options));
+    } else if kind == k.range_literal {
+        out.push_str(&range_inspect(atom));
     } else if kind == k.union || kind == k.intersection {
         out.push('(');
         joined(
@@ -410,6 +412,20 @@ fn bare_symbol(name: &[u8]) -> bool {
 
 /// `Regexp#inspect`: the source between slashes, each `/` not already
 /// escaped escaped, then the options.
+/// `Range#inspect`, which leaves out an absent bound unless both are.
+fn range_inspect(atom: &str) -> String {
+    let (first, last, exclusive) = range_atom(atom).unwrap_or_default();
+    let dots = if exclusive { "..." } else { ".." };
+    match (first, last) {
+        (None, None) => format!("nil{dots}nil"),
+        (first, last) => format!(
+            "{}{dots}{}",
+            first.unwrap_or_default(),
+            last.unwrap_or_default()
+        ),
+    }
+}
+
 fn regexp_inspect(source: &[u8], options: u32) -> String {
     let mut bytes = vec![b'/'];
     let mut escaped = false;

@@ -55,7 +55,7 @@ impl Construction<'_, '_> {
         let name = sym(node.children.first()).ok_or("global name")?;
         let location = node.loc.as_ref().and_then(|loc| loc.expression);
         self.check_deprecation_global(&name, node, location);
-        match self.global_type(&name) {
+        match ctx.env.name(&name).or_else(|| self.global_type(&name)) {
             Some(ty) => {
                 self.typing.borrow_mut().add_typing(node, ty);
                 Ok((ty, ctx.clone()))
@@ -144,7 +144,8 @@ impl Construction<'_, '_> {
             Some(Child::Int(text)) => text.to_string(),
             _ => return Err("nth_ref index".to_string()),
         };
-        let ty = match self.global_type(&format!("${index}")) {
+        let name = format!("${index}");
+        let ty = match ctx.env.name(&name).or_else(|| self.global_type(&name)) {
             Some(ty) => ty,
             None => {
                 let string = self.instance("::String");
@@ -191,6 +192,41 @@ impl Construction<'_, '_> {
         };
         self.typing.borrow_mut().add_typing(node, ty);
         Ok((ty, ctx.clone()))
+    }
+
+    /// `LiteralSyntax.range`: the integers an `a..b` written out runs
+    /// between.
+    pub(crate) fn literal_range(&mut self, node: &Tree) -> Option<TypeId> {
+        let mut bounds = Vec::new();
+        for bound in node.children.iter().take(2) {
+            let Child::Node(bound) = bound else {
+                bounds.push(None);
+                continue;
+            };
+            let value = match bound.children.first() {
+                Some(Child::Int(text)) if bound.kind == "int" => text.clone(),
+                _ => {
+                    let ty = self.typing.borrow().type_of(bound)?;
+                    let steep = &self.builder.factory.steep;
+                    if steep.kind(ty) != steep.k.literal {
+                        return None;
+                    }
+                    steep
+                        .types
+                        .text(steep.atom(ty))
+                        .strip_prefix("i:")?
+                        .to_string()
+                }
+            };
+            bounds.push(Some(value));
+        }
+        let [first, last] = <[Option<String>; 2]>::try_from(bounds).ok()?;
+        Some(crate::literal::range_literal(
+            &mut self.builder.factory.steep,
+            first.as_deref(),
+            last.as_deref(),
+            node.kind == "erange",
+        ))
     }
 
     /// `LiteralSyntax.regexp`: the patterns a `/…/` may evaluate to.

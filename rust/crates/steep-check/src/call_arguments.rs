@@ -169,7 +169,8 @@ impl Construction<'_, '_> {
         } else {
             node.node(0)
         };
-        let Some(runs) = self.runs(ctx, receiver, call.receiver_type, &call.decl_names)? else {
+        let Some(runs) = self.runs(ctx, node, receiver, call.receiver_type, &call.decl_names)?
+        else {
             return Ok(None);
         };
         Ok((runs.len() == 1).then(|| runs[0].0.clone()))

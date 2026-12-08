@@ -1132,7 +1132,7 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.refined`: the variable `receiver` reads holding `ty`,
     /// put back into the state it held, and the name linked to it too.
-    fn refined(&mut self, ctx: Context, receiver: &Tree, ty: TypeId) -> Context {
+    pub(crate) fn refined(&mut self, ctx: Context, receiver: &Tree, ty: TypeId) -> Context {
         let Some(name) = sym(receiver.children.first()) else {
             return ctx;
         };

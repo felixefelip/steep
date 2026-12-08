@@ -1,0 +1,4 @@
+class Words
+  def self.parts: (String name) -> Array[String]
+  def self.pairs: (String word) -> Array[String]
+end

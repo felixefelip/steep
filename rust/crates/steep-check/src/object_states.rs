@@ -1258,9 +1258,10 @@ impl Construction<'_, '_> {
                 }
                 None => None,
             };
-            if left.is_some() && kept.is_some() {
-                return Err(format!("{UNSUPPORTED} `HashMutation.kept_in_ivar`"));
-            }
+            let left = match (left, &kept) {
+                (Some(left), Some(ivar)) => self.kept_in_ivar(&ctx, ivar, left)?,
+                _ => left,
+            };
             ctx = refine_local(
                 ctx,
                 &name,

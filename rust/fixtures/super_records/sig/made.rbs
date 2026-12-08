@@ -1,0 +1,15 @@
+class Base
+  @name: Symbol
+  @options: Hash[Symbol, untyped]
+
+  def initialize: (Symbol name, Hash[Symbol, untyped] options) -> void
+  def normalize: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+end
+
+class Child < Base
+  def initialize: (Symbol name, Hash[Symbol, untyped] options) -> void
+end
+
+class Maker
+  def self.create: (Symbol name, Hash[Symbol, untyped] options) -> (Child | :through)
+end

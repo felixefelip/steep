@@ -33,6 +33,9 @@ pub struct Kinds {
     pub literal: Symbol,
     /// `RegexpLiteral`: atom `<options>:<escaped source>`.
     pub regexp_literal: Symbol,
+    /// `RangeLiteral`: atom `<first>|<last>|<exclusive>`, an absent bound
+    /// empty and `exclusive` `0` or `1`.
+    pub range_literal: Symbol,
     /// `MethodObject`: atom `<unbound><singleton>|<type name>|<escaped
     /// method name>`, each flag `0` or `1`.
     pub method_object: Symbol,
@@ -97,6 +100,7 @@ impl Kinds {
             intersection: s("Intersection"),
             literal: s("Literal"),
             regexp_literal: s("RegexpLiteral"),
+            range_literal: s("RangeLiteral"),
             method_object: s("MethodObject"),
             meta_class: s("MetaClass"),
             finite_set: s("FiniteSet"),
@@ -841,7 +845,11 @@ impl Substitution {
 /// A leaf the fork's `NotInRBS` types answer as their `back_type` for, the
 /// way `raw_shape` reads a `Literal`.
 pub fn not_in_rbs_leaf(k: &Kinds, kind: Symbol) -> bool {
-    kind == k.literal || kind == k.regexp_literal || kind == k.method_object || kind == k.meta_class
+    kind == k.literal
+        || kind == k.regexp_literal
+        || kind == k.range_literal
+        || kind == k.method_object
+        || kind == k.meta_class
 }
 
 /// `NotInRBS#back_type` of the types that are not literals: the class RBS
@@ -851,6 +859,10 @@ pub fn not_in_rbs_back_type(steep: &mut Steep, ty: TypeId) -> Option<TypeId> {
     let k = steep.k.name_instance;
     if kind == steep.k.regexp_literal {
         return Some(steep.intern(k, "::Regexp", &[]));
+    }
+    if kind == steep.k.range_literal {
+        let integer = steep.intern(k, "::Integer", &[]);
+        return Some(steep.intern(k, "::Range", &[integer]));
     }
     if kind == steep.k.meta_class {
         return Some(steep.intern(k, "::Class", &[]));

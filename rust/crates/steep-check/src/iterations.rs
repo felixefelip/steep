@@ -8,7 +8,7 @@ use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::blocks::{BlockCall, BlockParamKind, BlockParams};
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 use crate::local_assignments::SCOPES;
 
 /// `LiteralIntrinsics::MAX_COLLECTION_SIZE`.
@@ -63,6 +63,18 @@ pub(crate) fn intrinsic(key: &str) -> Option<Intrinsic> {
     })
 }
 
+/// A pass's env: the block's, its parameters bound to the element and the
+/// globals the pass sets over the ones before it.
+fn entered_pass(
+    env: &crate::type_env::TypeEnv,
+    bindings: &[(String, TypeId)],
+    globals: Vec<(String, TypeId)>,
+) -> crate::type_env::TypeEnv {
+    let mut entered = env.refine_types(bindings, &[], &[]);
+    entered.globals.extend(globals);
+    entered
+}
+
 /// `jumps_out?`.
 fn jumps_out(node: &Tree) -> bool {
     JUMPS.contains(&node.kind) || children(node).any(jumps_out)
@@ -88,6 +100,13 @@ type Ran<'t> = (
 );
 
 /// What a pass did with the jumps of its body.
+/// `IterationIntrinsics::Pass`: what one pass hands the block, and the
+/// globals the call sets before handing it.
+struct Pass {
+    element: TypeId,
+    globals: Vec<(String, TypeId)>,
+}
+
 enum Taken<'t> {
     None,
     At(&'t Tree),
@@ -376,24 +395,21 @@ impl Construction<'_, '_> {
             return Ok(());
         }
         let send = node.node(0).ok_or("block call")?;
-        if intrinsic.over_matches {
-            return self.matches_gate(ctx, send, receiver_type);
-        }
-        let Some(elements) = self.iterated_collection(ctx, send, receiver_type)? else {
+        let Some(runs) = self.passes(ctx, send, receiver_type, intrinsic)? else {
             return Ok(());
         };
-        if elements.is_empty() {
+        if runs.is_empty() {
             self.typing.borrow_mut().expand(node);
         }
 
         let mut env = self.starting_env(ctx, entry, body);
         let carried: Vec<String> = env.locals.keys().cloned().collect();
         let mut passes = Vec::new();
-        for element in elements {
-            let Some(bindings) = self.element_bindings(params, element) else {
+        for run in runs {
+            let Some(bindings) = self.element_bindings(params, run.element) else {
                 return Ok(());
             };
-            let pass = entry.with_env(env.refine_types(&bindings, &[], &[]));
+            let pass = entry.with_env(entered_pass(&env, &bindings, run.globals));
             self.typing.borrow_mut().new_child();
             let result =
                 self.pass_body(&pass, body, Some(block_type_hint))
@@ -603,20 +619,16 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let send = block.node.node(0).ok_or("block call")?;
-        if intrinsic.over_matches {
-            self.matches_gate(ctx, send, receiver_type)?;
-            return Ok(None);
-        }
-        let Some(elements) = self.iterated_collection(ctx, send, receiver_type)? else {
+        let Some(runs) = self.passes(ctx, send, receiver_type, intrinsic)? else {
             return Ok(None);
         };
         let mut env = self.starting_env(ctx, entry, body);
         let carried: Vec<String> = env.locals.keys().cloned().collect();
-        for element in elements {
-            let Some(bindings) = self.element_bindings(params, element) else {
+        for run in runs {
+            let Some(bindings) = self.element_bindings(params, run.element) else {
                 return Ok(None);
             };
-            let pass = entry.with_env(env.refine_types(&bindings, &[], &[]));
+            let pass = entry.with_env(entered_pass(&env, &bindings, run.globals));
             self.typing.borrow_mut().new_child();
             let result =
                 self.pass_body(&pass, body, Some(block_type_hint))
@@ -694,17 +706,48 @@ impl Construction<'_, '_> {
         Ok(())
     }
 
+    /// `IterationIntrinsics.passes`: the receiver's elements, or, for an
+    /// entry over matches, the matches of a literal pattern in a literal
+    /// string, each setting the globals a match sets.
+    fn passes(
+        &mut self,
+        ctx: &Context,
+        send: &Tree,
+        receiver_type: TypeId,
+        intrinsic: Intrinsic,
+    ) -> Res<Option<Vec<Pass>>> {
+        if intrinsic.over_matches {
+            return self.matches(ctx, send, receiver_type);
+        }
+        Ok(self
+            .iterated_collection(ctx, send, receiver_type)?
+            .map(|elements| {
+                elements
+                    .into_iter()
+                    .map(|element| Pass {
+                        element,
+                        globals: Vec::new(),
+                    })
+                    .collect()
+            }))
+    }
+
     /// `IterationIntrinsics.matches`: the passes of a literal pattern over a
-    /// literal string, which the port does not run yet.
-    fn matches_gate(&mut self, ctx: &Context, send: &Tree, receiver_type: TypeId) -> Res<()> {
+    /// literal string, as Ruby's `scan` finds them.
+    fn matches(
+        &mut self,
+        ctx: &Context,
+        send: &Tree,
+        receiver_type: TypeId,
+    ) -> Res<Option<Vec<Pass>>> {
         let mut arguments = children(send).skip(1);
         let (Some(receiver), Some(pattern), None) =
             (send.node(0), arguments.next(), arguments.next())
         else {
-            return Ok(());
+            return Ok(None);
         };
         let Some(pattern_type) = self.typing.borrow().type_of(pattern) else {
-            return Ok(());
+            return Ok(None);
         };
         let recorded = self
             .typing
@@ -712,16 +755,62 @@ impl Construction<'_, '_> {
             .type_of(receiver)
             .unwrap_or(receiver_type);
         let string = self.literal_operand_type(ctx, Some(receiver), recorded)?;
+        let pattern_type = self.literal_operand_type(ctx, Some(pattern), pattern_type)?;
         let literal_string =
             self.is_kind(string, |k| k.literal) && self.atom_text(string).starts_with("s:");
-        let pattern_type = self.literal_operand_type(ctx, Some(pattern), pattern_type)?;
         let literal_pattern = self.is_kind(pattern_type, |k| k.regexp_literal)
             || (self.is_kind(pattern_type, |k| k.literal)
                 && self.atom_text(pattern_type).starts_with("s:"));
-        if literal_string && literal_pattern {
-            return Err(format!("{UNSUPPORTED} `IterationIntrinsics.matches`"));
+        if !literal_string || !literal_pattern {
+            return Ok(None);
         }
-        Ok(())
+        let steep = &self.builder.factory.steep;
+        let (Some(string), Some(pattern)) = (
+            crate::literal::operand_value(steep, string),
+            crate::literal::operand_value(steep, pattern_type),
+        ) else {
+            return Ok(None);
+        };
+        let Some(found) = self.folder.borrow_mut().scan_matches(&string, &pattern) else {
+            return Ok(None);
+        };
+        found
+            .iter()
+            .map(|matched| self.match_pass(matched))
+            .collect::<Option<Vec<_>>>()
+            .map_or(Err("a match `scan` handed back".to_string()), |passes| {
+                Ok(Some(passes))
+            })
+    }
+
+    /// `IterationIntrinsics.match_pass`: what one match hands the block, and
+    /// the globals it sets.
+    fn match_pass(&mut self, matched: &crate::literal::Value) -> Option<Pass> {
+        let crate::literal::Value::Array(parts) = matched else {
+            return None;
+        };
+        let steep = &mut self.builder.factory.steep;
+        let types = parts
+            .iter()
+            .map(|part| crate::literal::folded_type(steep, part))
+            .collect::<Option<Vec<_>>>()?;
+        let [pre, post, whole, captures @ ..] = types.as_slice() else {
+            return None;
+        };
+        let mut globals = vec![
+            ("$`".to_string(), *pre),
+            ("$'".to_string(), *post),
+            ("$&".to_string(), *whole),
+        ];
+        for (index, &capture) in captures.iter().enumerate() {
+            globals.push((format!("${}", index + 1), capture));
+        }
+        let element = if captures.is_empty() {
+            *whole
+        } else {
+            steep.intern(steep.k.tuple, "", captures)
+        };
+        Some(Pass { element, globals })
     }
 
     fn truthiness(&self, ty: TypeId) -> Option<Truthiness> {
