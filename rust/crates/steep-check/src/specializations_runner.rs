@@ -26,12 +26,13 @@ mod call_site_unions;
 mod file_states;
 mod harvested_methods;
 mod receivers;
+mod string_evals;
 mod writer;
 
 use call_site_unions::SiteReader;
 use file_states::{FileStates, States, TopLevel};
 use harvested_methods::HarvestedMethods;
-pub use writer::{dump, dump_defined_methods};
+pub use writer::{dump, dump_defined_methods, dump_string_evals};
 
 const WIDEN_AFTER: usize = 3;
 /// `LITERAL_WIDTH`.
@@ -82,6 +83,10 @@ pub struct Output {
     /// `HarvestedMethods#signatures`: each method a block was found to
     /// define, as `[params, returns, block site]`.
     pub defined_methods: Vec<(String, [String; 3])>,
+    /// `@evals`: by call site, relative to the project, what a writer's
+    /// call writes there, `None` for a hole.
+    pub evals: Vec<(String, Vec<Option<crate::evals::Chunk>>)>,
+    pub folds: crate::evals_folds::Folds,
     /// `entering`: by path, the files whose top level starts with any.
     pub entering: Vec<(String, WrittenClasses)>,
 }
@@ -141,9 +146,15 @@ pub struct Runner<'c, 'a> {
     harvested: RefCell<HarvestedMethods>,
     /// `@definers`: the methods that define methods with `define_method`.
     definers: RefCell<BTreeSet<String>>,
-    /// `locations`: the sites each call of a definer is made at, by the
-    /// arguments it passes there.
+    /// `locations`: the sites each call of a writer or a definer is made
+    /// at, by the arguments it passes there.
     locations: RefCell<Locations>,
+    /// `writers`: the methods that write code with a string eval, a
+    /// `const_set` or an `include`.
+    writers: RefCell<BTreeSet<String>>,
+    /// `@evals`: by call site, what a writer's call writes there.
+    evals: RefCell<Vec<(String, Vec<Option<crate::evals::Chunk>>)>>,
+    folds: RefCell<crate::evals_folds::Folds>,
 }
 
 /// `locations`: by method, the sites each set of arguments is passed at.
@@ -215,6 +226,9 @@ impl<'c, 'a> Runner<'c, 'a> {
             harvested: RefCell::new(HarvestedMethods::default()),
             definers: RefCell::new(BTreeSet::new()),
             locations: RefCell::new(Vec::new()),
+            writers: RefCell::new(BTreeSet::new()),
+            evals: RefCell::new(Vec::new()),
+            folds: RefCell::new(crate::evals_folds::Folds::default()),
         }
     }
 
@@ -557,6 +571,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     /// `Runner#run` for one target: the entries found, the declarations and
     /// the `self`s they run on, and the exits.
     pub fn run(&self, builder: &mut Builder<'a>) -> Res<Output> {
+        self.find_writers();
         self.find_definers();
         let (baselines, callees, typings) = self.collect(builder)?;
         let framing = SiteReader::new(&typings, &callees, false);
@@ -566,6 +581,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             let defined = self.harvest_defines(builder)?;
             self.adopt_harvested(&defined, &mut Vec::new());
             output.defined_methods = self.signatures(&[]);
+            self.harvest_evals(builder)?;
+            self.write_evals(&mut output);
             self.write_loads(builder, &mut output);
             return Ok(output);
         }
@@ -683,8 +700,15 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         drop(state);
+        self.harvest_evals(builder)?;
+        self.write_evals(&mut output);
         self.write_loads(builder, &mut output);
         Ok(output)
+    }
+
+    fn write_evals(&self, output: &mut Output) {
+        output.evals = self.evals.borrow().clone();
+        output.folds = self.folds.borrow().clone();
     }
 
     /// What `write` reads besides the generations' entries: the receivers
@@ -936,7 +960,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     ) -> Res<Tuples> {
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread();
-        let definers = self.definers.borrow().clone();
+        let writers = self.located_keys();
         for (file, checked) in checks.iter().enumerate() {
             let sites = self.with_construction(builder, checked, |c| c.each_call_site(false))?;
             let mut located = Vec::new();
@@ -962,7 +986,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 for tuple in found {
                     push_unique(list, tuple);
                 }
-                if definers.contains(&site.key) {
+                if writers.contains(&site.key) {
                     located.push((site.key, arguments, site.node));
                 }
             }
@@ -1328,7 +1352,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     Ok(sites)
                 })?;
             let kept = sites.is_some().then_some(checked);
-            let definers = self.definers.borrow().clone();
+            let writers = self.located_keys();
             let mut located = Vec::new();
             for (key, arguments, node) in sites.unwrap_or_default() {
                 if self.framed(builder, framing, file, node)? {
@@ -1359,7 +1383,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 for tuple in found {
                     push_unique(list, tuple);
                 }
-                if definers.contains(&key) {
+                if writers.contains(&key) {
                     located.push((key, arguments, node));
                 }
             }

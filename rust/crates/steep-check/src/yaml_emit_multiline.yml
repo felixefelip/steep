@@ -1,0 +1,34 @@
+---
+seq:
+-
+- |
+  def a
+    1
+  end
+- |-
+  x
+  y
+- |2-
+   lead
+  b
+- "a\n\n"
+- |
+  a
+
+  b
+- |+
+  a
+
+
+- "\n"
+- "tail \nx"
+- |-
+  end
+
+
+  x
+k:
+m:
+  s: |-
+    one
+    two

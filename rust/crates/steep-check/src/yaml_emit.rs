@@ -10,6 +10,7 @@ pub enum Value {
     Str(String),
     Int(i64),
     Bool(bool),
+    Nil,
     Map(Vec<(Value, Value)>),
     Seq(Vec<Value>),
 }
@@ -31,6 +32,7 @@ enum Style {
     Plain,
     Single,
     Double,
+    Literal,
 }
 
 const BEST_WIDTH: usize = 80;
@@ -120,6 +122,7 @@ impl Emitter {
             Value::Str(text) => self.scalar(text, psych_style(text), simple_key),
             Value::Int(i) => self.scalar(&i.to_string(), Style::Plain, simple_key),
             Value::Bool(b) => self.scalar(&b.to_string(), Style::Plain, simple_key),
+            Value::Nil => self.scalar("", Style::Plain, simple_key),
             Value::Map(pairs) if pairs.is_empty() => self.write_indicator("{}", true, false, false),
             Value::Seq(items) if items.is_empty() => self.write_indicator("[]", true, false, false),
             Value::Map(pairs) => {
@@ -168,6 +171,9 @@ impl Emitter {
         if style == Style::Single && !analysis.single_quoted_allowed {
             style = Style::Double;
         }
+        if style == Style::Literal && (!analysis.block_allowed || simple_key) {
+            style = Style::Double;
+        }
         let saved = self.indent;
         self.increase_indent(true, false);
         let allow_breaks = !simple_key;
@@ -175,12 +181,13 @@ impl Emitter {
             Style::Plain => self.write_plain(text, allow_breaks),
             Style::Single => self.write_single(text, allow_breaks),
             Style::Double => self.write_double(text, allow_breaks),
+            Style::Literal => self.write_literal(text),
         }
         self.indent = saved;
     }
 
     fn write_plain(&mut self, text: &str, allow_breaks: bool) {
-        if !self.whitespace {
+        if !self.whitespace && !text.is_empty() {
             self.put(' ');
         }
         let chars: Vec<char> = text.chars().collect();
@@ -205,6 +212,42 @@ impl Emitter {
         }
         self.whitespace = false;
         self.indention = false;
+    }
+
+    fn write_literal(&mut self, text: &str) {
+        self.write_indicator("|", true, false, false);
+        if text.starts_with(' ') || text.starts_with(is_break) {
+            self.write_indicator(&BEST_INDENT.to_string(), false, false, false);
+        }
+        let mut last_two = text.chars().rev();
+        let chomp = match (last_two.next(), last_two.next()) {
+            (Some(last), _) if !is_break(last) => Some("-"),
+            (None, _) => Some("-"),
+            (Some(_), None) => Some("+"),
+            (Some(_), Some(before)) if is_break(before) => Some("+"),
+            _ => None,
+        };
+        if let Some(chomp) = chomp {
+            self.write_indicator(chomp, false, false, false);
+        }
+        self.put_break();
+        self.indention = true;
+        self.whitespace = true;
+        let mut breaks = true;
+        for c in text.chars() {
+            if is_break(c) {
+                self.put_break();
+                self.indention = true;
+                breaks = true;
+            } else {
+                if breaks {
+                    self.write_indent();
+                }
+                self.put(c);
+                self.indention = false;
+                breaks = false;
+            }
+        }
     }
 
     fn write_single(&mut self, text: &str, allow_breaks: bool) {
@@ -304,7 +347,7 @@ fn simple(key: &Value) -> bool {
     let (length, text) = match key {
         Value::Str(text) if text == "<<" => (text.len() + "!!str".len(), text),
         Value::Str(text) => (text.len(), text),
-        Value::Int(_) | Value::Bool(_) => return true,
+        Value::Int(_) | Value::Bool(_) | Value::Nil => return true,
         Value::Map(_) | Value::Seq(_) => return false,
     };
     length <= 128 && !text.chars().any(is_break)
@@ -332,6 +375,7 @@ fn blankz(c: Option<char>) -> bool {
 
 struct Analysis {
     multiline: bool,
+    block_allowed: bool,
     block_plain_allowed: bool,
     single_quoted_allowed: bool,
 }
@@ -341,6 +385,7 @@ fn analyze(text: &str) -> Analysis {
     if text.is_empty() {
         return Analysis {
             multiline: false,
+            block_allowed: true,
             block_plain_allowed: true,
             single_quoted_allowed: true,
         };
@@ -419,24 +464,32 @@ fn analyze(text: &str) -> Analysis {
     }
     Analysis {
         multiline: line_breaks,
+        block_allowed: !(trailing_space || space_break || special),
         block_plain_allowed,
         single_quoted_allowed,
     }
 }
 
-/// `Psych::Visitors::YAMLTree#visit_String`'s style, for a string without
-/// line breaks.
+/// `Psych::Visitors::YAMLTree#visit_String`'s style.
 fn psych_style(text: &str) -> Style {
     static NON_WORD_FIRST: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r#"(?m)^[^\w][^"]*$"#).unwrap());
     static OCTAL_LIKE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A0[0-7]*[89]").unwrap());
-    if matches!(text, "y" | "Y" | "n" | "N") || NON_WORD_FIRST.is_match(text) {
+    if inner_line_break(text) {
+        Style::Literal
+    } else if matches!(text, "y" | "Y" | "n" | "N") || NON_WORD_FIRST.is_match(text) {
         Style::Double
     } else if !tokenizes_to_string(text) || OCTAL_LIKE.is_match(text) {
         Style::Single
     } else {
         Style::Plain
     }
+}
+
+/// `/\n(?!\Z)/`: a line break that does not end the text.
+fn inner_line_break(text: &str) -> bool {
+    text.match_indices('\n')
+        .any(|(at, _)| !matches!(&text[at + 1..], "" | "\n"))
 }
 
 /// Whether `Psych::ScalarScanner#tokenize` (legacy integers) reads `text`
@@ -558,5 +611,31 @@ mod tests {
             ("nested".into(), nested),
         ]);
         assert_eq!(dump(&document), EXPECTED);
+    }
+
+    #[test]
+    fn dumps_line_breaks_and_nil_as_psych_does() {
+        let texts = [
+            "def a\n  1\nend\n",
+            "x\ny",
+            " lead\nb",
+            "a\n\n",
+            "a\n\nb\n",
+            "a\n\n\n",
+            "\n",
+            "tail \nx",
+            "end\n\n\nx",
+        ];
+        let mut seq = vec![Value::Nil];
+        seq.extend(texts.iter().map(|text| Value::from(*text)));
+        let document = Value::Map(vec![
+            ("seq".into(), Value::Seq(seq)),
+            ("k".into(), Value::Nil),
+            (
+                "m".into(),
+                Value::Map(vec![("s".into(), "one\ntwo".into())]),
+            ),
+        ]);
+        assert_eq!(dump(&document), include_str!("yaml_emit_multiline.yml"));
     }
 }

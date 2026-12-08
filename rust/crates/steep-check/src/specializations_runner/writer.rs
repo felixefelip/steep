@@ -32,6 +32,8 @@ impl Output {
         replace(&mut self.loaded, other.loaded);
         replace(&mut self.entering, other.entering);
         replace(&mut self.defined_methods, other.defined_methods);
+        replace(&mut self.evals, other.evals);
+        self.folds.absorb(other.folds);
         for (site, types) in other.receivers {
             match self.receivers.iter_mut().find(|(known, _)| *known == site) {
                 Some((_, known)) if known.iter().any(|t| t == UNTYPED) => {}
@@ -139,6 +141,53 @@ pub fn dump_defined_methods(output: &Output) -> Option<String> {
         ("version".into(), Value::Int(1)),
         ("methods".into(), Value::Map(methods)),
     ])))
+}
+
+/// `Evals::Writer`: what each call site of a code-writing method writes
+/// there, and the evals that folded at every one; `None` where no call site
+/// writes any.
+pub fn dump_string_evals(output: &Output, base_dir: &str) -> Option<String> {
+    if output.evals.is_empty() {
+        return None;
+    }
+    let call_sites = sorted(&output.evals)
+        .map(|(site, chunks)| {
+            let entries = chunks.iter().map(chunk_entry).collect();
+            (site.as_str().into(), Value::Seq(entries))
+        })
+        .collect();
+    let folded = output
+        .folds
+        .sites(base_dir)
+        .into_iter()
+        .map(Value::from)
+        .collect();
+    Some(yaml_emit::dump(&Value::Map(vec![
+        (
+            "version".into(),
+            Value::Int(crate::evals_folds::SCHEMA_VERSION),
+        ),
+        ("call_sites".into(), Value::Map(call_sites)),
+        ("folded".into(), Value::Seq(folded)),
+    ])))
+}
+
+/// `Writer#entry`: a chunk on the caller's own class stays a bare string.
+fn chunk_entry(chunk: &Option<crate::evals::Chunk>) -> Value {
+    let Some(chunk) = chunk else {
+        return Value::Nil;
+    };
+    let Some(target) = &chunk.target else {
+        return chunk.source.as_str().into();
+    };
+    let mut entry = vec![
+        ("source".into(), chunk.source.as_str().into()),
+        ("target".into(), target.as_str().into()),
+    ];
+    if let Some(kind) = chunk.kind {
+        entry.push(("kind".into(), kind.into()));
+    }
+    Value::Map(entry)
 }
 
 fn sorted<T>(pairs: &[(String, T)]) -> impl Iterator<Item = &(String, T)> {

@@ -59,7 +59,7 @@ pub fn block_element_calls(
     elements: &ElementNames,
     block: &Tree,
 ) -> Option<BTreeSet<Sym>> {
-    let empty = HashSet::new();
+    let empty = crate::evals_folds::Assumed::default();
     let mut analyzer = Analyzer::new(HashSet::new(), &empty, Mode::Uses, source, elements);
     let mut names = HashSet::new();
     match block.children.get(1) {
@@ -85,7 +85,7 @@ pub enum Mode {
 
 pub struct Analyzer<'a, 't> {
     names: HashSet<Sym>,
-    folded_evals: &'a HashSet<String>,
+    folded_evals: &'a crate::evals_folds::Assumed,
     instance: bool,
     calls: bool,
     source: &'a SourceText<'a>,
@@ -111,7 +111,7 @@ fn method_name(node: &Tree) -> Option<Sym> {
 impl<'a, 't> Analyzer<'a, 't> {
     pub fn new(
         names: HashSet<Sym>,
-        folded_evals: &'a HashSet<String>,
+        folded_evals: &'a crate::evals_folds::Assumed,
         mode: Mode,
         source: &'a SourceText<'a>,
         elements: &'a ElementNames,

@@ -81,6 +81,9 @@ struct Manifest {
     registry_sources: Vec<String>,
     literal_sources: Vec<String>,
     folded: HashSet<String>,
+    /// No string evals sidecar: the specializations run starts taking every
+    /// eval as folded.
+    no_folds: bool,
     elements: ElementNames,
     /// Each ERB template's Ruby, as Herb extracts it.
     erb: HashMap<String, Vec<u8>>,
@@ -94,6 +97,23 @@ fn unhex(text: &str) -> Vec<u8> {
         .step_by(2)
         .map(|i| u8::from_str_radix(&text[i..i + 2], 16).expect("hex"))
         .collect()
+}
+
+/// The constructor binding registry and the registries built on it, taking
+/// `folded` as the string evals placed in the program.
+fn build_bindings(
+    manifest: &Manifest,
+    folded: steep_check::evals_folds::Assumed,
+    postconditions: &steep_check::postconditions::Store,
+) -> (RefCell<ConstructorBindingRegistry>, Registries) {
+    let mut bindings = ConstructorBindingRegistry::new(folded, manifest.elements.clone());
+    bindings.build(&manifest.registry_sources);
+    let registries = Registries::build(&manifest.registry_sources, &bindings);
+    bindings.set_definitions(
+        postconditions.unreached_definitions.clone(),
+        postconditions.conditional_definitions.clone(),
+    );
+    (RefCell::new(bindings), registries)
 }
 
 fn read_manifest(text: &str) -> Manifest {
@@ -135,6 +155,7 @@ fn read_manifest(text: &str) -> Manifest {
             "BE" => {
                 manifest.folded.insert(rest.to_string());
             }
+            "BA" => manifest.no_folds = true,
             "BN" => {
                 manifest.elements.names.insert(rest.to_string());
             }
@@ -572,6 +593,73 @@ fn load_target(
     }
 }
 
+/// One `Specializations::Runner` run over every target, its checks traced
+/// to `trace` where given.
+fn run_specializations(
+    env: &Env,
+    manifest: &Manifest,
+    contracts: &contracts::Store,
+    trace: Option<&str>,
+) -> specializations_runner::Output {
+    let mut written = specializations_runner::Output::default();
+    let empty_store = steep_check::specializations::Store::default();
+    for target in manifest
+        .targets
+        .iter()
+        .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
+    {
+        let mut trace: Option<Box<dyn Write>> = trace.map(|path| {
+            Box::new(std::io::BufWriter::new(
+                fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(path)
+                    .expect("the specializations trace"),
+            )) as Box<dyn Write>
+        });
+        load_target(
+            env,
+            target,
+            contracts,
+            &mut |_| {},
+            Some(&mut |loaded: Loaded| {
+                let files = loaded
+                    .files
+                    .iter()
+                    .map(|(path, source)| specializations_runner::File {
+                        path: path.clone(),
+                        source,
+                    })
+                    .collect();
+                let check_env = specializations_runner::CheckEnv {
+                    resolver: loaded.resolver,
+                    folder: env.folder,
+                    registry: env.registry,
+                    bindings: env.bindings,
+                    descendants: loaded.descendants,
+                    postconditions: env.postconditions,
+                    contracts,
+                    registries: env.registries,
+                    callbacks: env.callbacks,
+                    underscore_casts: target.underscore_casts,
+                };
+                let runner = specializations_runner::Runner::new(
+                    check_env,
+                    files,
+                    &empty_store,
+                    env.cwd,
+                    trace.take(),
+                );
+                match runner.run(loaded.builder) {
+                    Ok(output) => written.absorb(output),
+                    Err(error) => eprintln!("specializations: {error}"),
+                }
+            }),
+        );
+    }
+    written
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let manifest = read_manifest(&fs::read_to_string(&args[1]).expect("the manifest"));
@@ -601,15 +689,8 @@ fn main() {
     };
     let cwd = project_dir.to_string_lossy().into_owned();
 
-    let mut bindings =
-        ConstructorBindingRegistry::new(manifest.folded.clone(), manifest.elements.clone());
-    bindings.build(&manifest.registry_sources);
-    let registries = Registries::build(&manifest.registry_sources, &bindings);
-    bindings.set_definitions(
-        postconditions.unreached_definitions.clone(),
-        postconditions.conditional_definitions.clone(),
-    );
-    let bindings = RefCell::new(bindings);
+    let (bindings, registries) =
+        build_bindings(&manifest, manifest.folded.clone().into(), &postconditions);
 
     let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
     let mut registry = LiteralMethodRegistry::new(tables);
@@ -836,71 +917,43 @@ fn main() {
     let specializations_trace = std::env::var("SPECIALIZATIONS_TRACE").ok();
     let specializations_out = std::env::var("SPECIALIZATIONS_SIDECAR").ok();
     let defined_methods_out = std::env::var("DEFINED_METHODS_SIDECAR").ok();
+    let string_evals_out = std::env::var("STRING_EVALS_SIDECAR").ok();
     let mut written = specializations_runner::Output::default();
     if specializations_trace.is_some()
         || specializations_out.is_some()
         || defined_methods_out.is_some()
+        || string_evals_out.is_some()
     {
-        let runner_env = Env {
-            absolute_paths: true,
-            record_branch_envs: false,
-            rb_only: true,
-            ..env
+        // `Runner#run`: each run takes some string evals as folded, and runs
+        // again under what it folded until the two agree.
+        let mut assumed = if manifest.no_folds {
+            steep_check::evals_folds::Assumed::all()
+        } else {
+            manifest.folded.clone().into()
         };
-        let empty_store = steep_check::specializations::Store::default();
-        for target in manifest
-            .targets
-            .iter()
-            .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
-        {
-            let mut trace: Option<Box<dyn Write>> = specializations_trace.as_ref().map(|path| {
-                Box::new(std::io::BufWriter::new(
-                    fs::OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(path)
-                        .expect("the specializations trace"),
-                )) as Box<dyn Write>
-            });
-            load_target(
+        let mut seen = HashSet::from([assumed.state()]);
+        loop {
+            let (bindings, registries) = build_bindings(&manifest, assumed, &postconditions);
+            let runner_env = Env {
+                absolute_paths: true,
+                record_branch_envs: false,
+                rb_only: true,
+                bindings: &bindings,
+                registries: &registries,
+                ..env
+            };
+            written = run_specializations(
                 &runner_env,
-                target,
+                &manifest,
                 &contracts,
-                &mut |_| {},
-                Some(&mut |loaded: Loaded| {
-                    let files = loaded
-                        .files
-                        .iter()
-                        .map(|(path, source)| specializations_runner::File {
-                            path: path.clone(),
-                            source,
-                        })
-                        .collect();
-                    let check_env = specializations_runner::CheckEnv {
-                        resolver: loaded.resolver,
-                        folder: &folder,
-                        registry: &registry,
-                        bindings: &bindings,
-                        descendants: loaded.descendants,
-                        postconditions: &postconditions,
-                        contracts: &contracts,
-                        registries: &registries,
-                        callbacks: &callbacks,
-                        underscore_casts: target.underscore_casts,
-                    };
-                    let runner = specializations_runner::Runner::new(
-                        check_env,
-                        files,
-                        &empty_store,
-                        &cwd,
-                        trace.take(),
-                    );
-                    match runner.run(loaded.builder) {
-                        Ok(output) => written.absorb(output),
-                        Err(error) => eprintln!("specializations: {error}"),
-                    }
-                }),
+                specializations_trace.as_deref(),
             );
+            let folded = written.folds.folded();
+            let following = bindings.borrow().folded_evals().next_from(&folded);
+            match following {
+                Some(following) if seen.insert(following.state()) => assumed = following,
+                _ => break,
+            }
         }
     }
 
@@ -909,6 +962,10 @@ fn main() {
         (
             defined_methods_out,
             specializations_runner::dump_defined_methods(&written),
+        ),
+        (
+            string_evals_out,
+            specializations_runner::dump_string_evals(&written, &cwd),
         ),
     ] {
         let Some(path) = path else { continue };

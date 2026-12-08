@@ -41,6 +41,7 @@ pub mod diagnostics;
 pub mod differential;
 pub mod entered_self;
 pub mod evals;
+pub mod evals_folds;
 pub mod exits;
 pub mod factory;
 pub mod flow;
