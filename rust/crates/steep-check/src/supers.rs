@@ -189,6 +189,7 @@ impl Construction<'_, '_> {
             Some((call, constr)) => {
                 let (ty, constr) =
                     self.record_super_call(node, &method_name, self_type, call, constr)?;
+                self.record_vouched_arguments(&constr, &arguments)?;
                 let constr = self.after_call(constr, node, None, self_type, &arguments)?;
                 Ok((ty, constr))
             }

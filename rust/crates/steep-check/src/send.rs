@@ -91,7 +91,11 @@ impl Construction<'_, '_> {
     /// `record_vouched_arguments`: each record a held local hands on
     /// (`HashMutation.vouch_held_records`), and each array an accumulator
     /// built for an argument, as what the argument holds.
-    fn record_vouched_arguments(&mut self, ctx: &Context, arguments: &[&Tree]) -> Res<()> {
+    pub(crate) fn record_vouched_arguments(
+        &mut self,
+        ctx: &Context,
+        arguments: &[&Tree],
+    ) -> Res<()> {
         for &argument in arguments {
             if argument.kind != "lvar" {
                 continue;
