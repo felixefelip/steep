@@ -1,0 +1,12 @@
+class Reflection
+  @options: Hash[Symbol, untyped]
+  @klass: untyped
+
+  def initialize: (Hash[Symbol, untyped] options) -> void
+  def normalize: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+  def mark: () -> true
+end
+
+class Builds
+  def self.build: (Hash[Symbol, untyped] options) -> Reflection
+end
