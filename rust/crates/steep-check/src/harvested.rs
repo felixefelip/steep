@@ -11,19 +11,40 @@ use steep_types::{Symbol, TypeId};
 use crate::construction::{Construction, Context, Pair};
 
 impl Construction<'_, '_> {
-    /// `harvested_check` of a block call checked under its frame's
-    /// declaration.
+    /// `harvested_check`: a block a run found to be a method's body,
+    /// checked after the call it is written at as that method: under the
+    /// arguments a run checks it with, or, where its frame is checked under
+    /// its declaration, as each method it was found to be the body of.
     pub(crate) fn harvested_check(&mut self, ctx: &Context, node: &Tree, pair: Pair) -> Res<Pair> {
-        if node.kind != "block" || self.specializations.store.bodies.is_empty() {
+        if node.kind != "block" {
+            return Ok(pair);
+        }
+        if let Some(arguments) = self.specialization_arguments(node) {
+            let offset = crate::local_assignments::expression_begin(node).unwrap_or(0);
+            let Some(key) = self
+                .specializations
+                .defined_method(&self.source.path, offset)
+                .map(str::to_string)
+            else {
+                return Ok(pair);
+            };
+            return self.check_as(ctx, node, pair, &[key], arguments.self_type);
+        }
+        let frame = ctx
+            .method
+            .as_ref()
+            .map(|method| method.def_node() as *const Tree);
+        // SAFETY: the method context's node is a node of the tree being checked.
+        if frame.is_some_and(|frame| self.specialization_arguments(unsafe { &*frame }).is_some()) {
             return Ok(pair);
         }
         let Some(site) = self.block_site(node) else {
             return Ok(pair);
         };
-        let Some(keys) = self.specializations.store.bodies.get(&site).cloned() else {
+        let Some(keys) = self.specializations.body_methods(&site) else {
             return Ok(pair);
         };
-        self.check_as(ctx, node, pair, &keys)
+        self.check_as(ctx, node, pair, &keys, None)
     }
 
     /// `expression.source_buffer.name` expanded, with the block's line and
@@ -41,7 +62,14 @@ impl Construction<'_, '_> {
     }
 
     /// `check_as`: the frame's check of the block gives way to each method's.
-    fn check_as(&mut self, ctx: &Context, node: &Tree, pair: Pair, keys: &[String]) -> Res<Pair> {
+    fn check_as(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        pair: Pair,
+        keys: &[String],
+        self_type: Option<TypeId>,
+    ) -> Res<Pair> {
         let mut methods = Vec::new();
         for key in keys {
             let Some(at) = key.rfind(['.', '#']) else {
@@ -81,7 +109,7 @@ impl Construction<'_, '_> {
             !begin.is_some_and(|begin| inside.contains(&begin))
         });
         for (owner, name, singleton, definition) in methods {
-            self.check_method(ctx, node, &owner, &name, singleton, definition)?;
+            self.check_method(ctx, node, &owner, &name, singleton, definition, self_type)?;
         }
         Ok(pair)
     }
@@ -95,8 +123,11 @@ impl Construction<'_, '_> {
         name: &str,
         singleton: bool,
         definition: std::rc::Rc<steep_rbs::definition::Definition>,
+        self_type: Option<TypeId>,
     ) -> Res<()> {
-        let self_type = if singleton {
+        let self_type = if let Some(self_type) = self_type {
+            self_type
+        } else if singleton {
             let k = self.builder.factory.steep.k.singleton;
             self.builder.factory.steep.intern(k, owner, &[])
         } else {
@@ -203,6 +234,194 @@ fn assigned_names(node: Option<&Tree>, shadowed: &[String], names: &mut BTreeSet
     for child in node.children.iter() {
         if let Child::Node(child) = child {
             assigned_names(Some(child), shadowed, names);
+        }
+    }
+}
+
+impl Construction<'_, '_> {
+    /// `DefinedMethods.definition`: the key of the method a `define_method`
+    /// at `node` defines in a body checked under `arguments`, and its block,
+    /// where its receiver's type names a class, its name is a literal there,
+    /// and its block is written there, is the block the call handed the
+    /// body, or is a proc a local holds.
+    pub(crate) fn defined_by(
+        &mut self,
+        node: &Tree,
+        def_node: &Tree,
+        arguments: &crate::arguments::Arguments,
+    ) -> Option<(String, *const Tree)> {
+        let send = if node.kind == "block" {
+            node.node(0)?
+        } else {
+            node
+        };
+        let block: *const Tree = if node.kind == "block" {
+            node
+        } else {
+            let handed = match send.children.last() {
+                Some(Child::Node(last)) => last,
+                _ => return None,
+            };
+            handed_block(handed, def_node, arguments)?
+        };
+        let name = self.literal_name(send.node(2)?)?;
+        let (owner, singleton) = self.definee(node, send.node(0))?;
+        if !self.module_call(node) {
+            return None;
+        }
+        let separator = if singleton { "." } else { "#" };
+        Some((
+            format!("{}{separator}{name}", owner.trim_start_matches("::")),
+            block,
+        ))
+    }
+
+    /// `literal_name`: a symbol or string literal's text.
+    fn literal_name(&self, node: &Tree) -> Option<String> {
+        let ty = self.typing.borrow().type_of(node)?;
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) != steep.k.literal {
+            return None;
+        }
+        let atom = steep.types.text(steep.atom(ty));
+        let text = atom
+            .strip_prefix("y:")
+            .or_else(|| atom.strip_prefix("s:"))?;
+        Some(String::from_utf8_lossy(&crate::literal::unescape(text)).into_owned())
+    }
+
+    /// `definee`: the class a method is defined on, and whether on its
+    /// class object.
+    fn definee(&self, node: &Tree, receiver: Option<&Tree>) -> Option<(String, bool)> {
+        let typing = self.typing.borrow();
+        let ty = match receiver {
+            Some(receiver) => typing.type_of(receiver)?,
+            None => typing.facts_of(node)?.self_type,
+        };
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(ty);
+        let name = steep.types.text(steep.atom(ty)).to_string();
+        if kind == steep.k.meta_class {
+            Some((name, true))
+        } else if kind == steep.k.singleton {
+            Some((name, false))
+        } else {
+            None
+        }
+    }
+
+    /// `module_call?`: resolved to `Module#define_method`, whether or not
+    /// its arguments check.
+    fn module_call(&self, node: &Tree) -> bool {
+        let typing = self.typing.borrow();
+        let Some(call) = typing.call_of(node) else {
+            return false;
+        };
+        matches!(
+            call.kind,
+            crate::construction::CallKind::Typed | crate::construction::CallKind::Error
+        ) && matches!(call.decl_names.as_slice(), [decl] if decl.trim_start_matches("::") == "Module#define_method")
+    }
+
+    /// `HarvestedMethods::Walk#entered`'s callee: the arguments a call to a
+    /// writer passes, under the `self` it was made with, run on the `self`
+    /// the callee's body runs on.
+    pub(crate) fn frame_callee(&mut self, node: &Tree) -> Res<Option<crate::arguments::Arguments>> {
+        let call = self.typing.borrow().call_of(node).cloned();
+        let Some(call) = call else { return Ok(None) };
+        let Some(callee) = self.recorded_arguments(node, &call)? else {
+            return Ok(None);
+        };
+        let frame_self = self
+            .typing
+            .borrow()
+            .facts_of(node)
+            .map(|facts| facts.self_type);
+        let Some(frame_self) = frame_self else {
+            return Ok(None);
+        };
+        let mut callee = callee.resolve_self(&mut self.builder.factory.steep, frame_self);
+        let send = if node.kind == "block" {
+            node.node(0).unwrap_or(node)
+        } else {
+            node
+        };
+        let callee_self = if crate::evals::on_self(send) {
+            Some(frame_self)
+        } else {
+            self.callee_self(send)
+        };
+        if callee_self.is_some() {
+            callee = callee.with_self(callee_self);
+        }
+        Ok(Some(callee))
+    }
+}
+
+/// `handed_block`: the block a `&value` hands on: the frame's own block,
+/// which the call's arguments hold, or a proc the frame assigns to a local
+/// once.
+fn handed_block(
+    handed: &Tree,
+    def_node: &Tree,
+    arguments: &crate::arguments::Arguments,
+) -> Option<*const Tree> {
+    if handed.kind != "block_pass" {
+        return None;
+    }
+    let local = handed.node(0);
+    let local_name = local
+        .filter(|local| local.kind == "lvar")
+        .and_then(|local| crate::construction::sym(local.children.first()));
+    if local.is_none() || (local_name.is_some() && local_name == block_param(def_node)) {
+        // SAFETY: a block node of a source the run keeps.
+        return arguments
+            .block_node
+            .filter(|&block| unsafe { &*block }.kind == "block");
+    }
+    assigned_proc(crate::accumulators::body_of(def_node)?, &local_name?)
+}
+
+fn block_param(def_node: &Tree) -> Option<String> {
+    let args = def_node.node(if def_node.kind == "defs" { 2 } else { 1 })?;
+    crate::local_assignments::nodes(args)
+        .find(|arg| arg.kind == "blockarg")
+        .and_then(|arg| crate::construction::sym(arg.children.first()))
+}
+
+/// `assigned_proc`: the proc `local` is assigned once in `body`.
+fn assigned_proc(body: &Tree, local: &str) -> Option<*const Tree> {
+    let mut assignments: Vec<Option<&Tree>> = Vec::new();
+    crate::local_assignments::each_node(body, &mut |node| {
+        if node.kind == "lvasgn"
+            && crate::construction::sym(node.children.first()).as_deref() == Some(local)
+        {
+            assignments.push(node.node(1));
+        }
+    });
+    let [Some(value)] = assignments.as_slice() else {
+        return None;
+    };
+    (value.kind == "block" && value.node(0).is_some_and(proc_maker))
+        .then_some(*value as *const Tree)
+}
+
+/// `proc_maker?`: `proc`, `lambda`, `->` or `Proc.new`.
+fn proc_maker(send: &Tree) -> bool {
+    if send.kind == "lambda" {
+        return true;
+    }
+    if send.kind != "send" {
+        return false;
+    }
+    let name = crate::construction::sym(send.children.get(1));
+    match send.node(0) {
+        None => matches!(name.as_deref(), Some("proc" | "lambda")),
+        Some(receiver) => {
+            name.as_deref() == Some("new")
+                && receiver.kind == "const"
+                && receiver.node(0).is_none()
+                && crate::construction::sym(receiver.children.get(1)).as_deref() == Some("Proc")
         }
     }
 }

@@ -24,12 +24,14 @@ use crate::type_text::to_s;
 /// `WIDEN_AFTER`.
 mod call_site_unions;
 mod file_states;
+mod harvested_methods;
 mod receivers;
 mod writer;
 
 use call_site_unions::SiteReader;
 use file_states::{FileStates, States, TopLevel};
-pub use writer::dump;
+use harvested_methods::HarvestedMethods;
+pub use writer::{dump, dump_defined_methods};
 
 const WIDEN_AFTER: usize = 3;
 /// `LITERAL_WIDTH`.
@@ -77,6 +79,9 @@ pub struct Output {
     pub receivers: Vec<(String, Vec<String>)>,
     pub exits: Vec<(String, Vec<(String, crate::postconditions::Raw)>)>,
     pub loaded: WrittenClasses,
+    /// `HarvestedMethods#signatures`: each method a block was found to
+    /// define, as `[params, returns, block site]`.
+    pub defined_methods: Vec<(String, [String; 3])>,
     /// `entering`: by path, the files whose top level starts with any.
     pub entering: Vec<(String, WrittenClasses)>,
 }
@@ -132,7 +137,17 @@ pub struct Runner<'c, 'a> {
     checks: RefCell<Vec<KeptCheck>>,
     /// `@demands`: what each demanded check came to, likewise.
     demands: RefCell<HashMap<String, (Reads, DemandRead)>>,
+    /// `@harvested`: the methods `define_method` blocks were found to be.
+    harvested: RefCell<HarvestedMethods>,
+    /// `@definers`: the methods that define methods with `define_method`.
+    definers: RefCell<BTreeSet<String>>,
+    /// `locations`: the sites each call of a definer is made at, by the
+    /// arguments it passes there.
+    locations: RefCell<Locations>,
 }
+
+/// `locations`: by method, the sites each set of arguments is passed at.
+type Locations = Vec<(String, Vec<(Arguments, Vec<String>)>)>;
 
 fn push_unique(list: &mut Vec<Arguments>, arguments: Arguments) -> bool {
     if list.contains(&arguments) {
@@ -197,6 +212,9 @@ impl<'c, 'a> Runner<'c, 'a> {
             demanded_sites: RefCell::new(Vec::new()),
             checks: RefCell::new(Vec::new()),
             demands: RefCell::new(HashMap::new()),
+            harvested: RefCell::new(HarvestedMethods::default()),
+            definers: RefCell::new(BTreeSet::new()),
+            locations: RefCell::new(Vec::new()),
         }
     }
 
@@ -254,10 +272,17 @@ impl<'c, 'a> Runner<'c, 'a> {
         if offsets.is_empty() {
             return None;
         }
+        let harvested = self.harvested.borrow();
+        let mut positions = offsets.to_vec();
+        positions.extend(
+            offsets
+                .iter()
+                .filter_map(|&offset| harvested.kept_def(file, offset)),
+        );
         let mut kept = HashSet::new();
         enclosing_defs(
             self.files[file].source.tree,
-            offsets,
+            &positions,
             &mut Vec::new(),
             &mut kept,
         );
@@ -425,25 +450,30 @@ impl<'c, 'a> Runner<'c, 'a> {
                 quote(&self.relative(&key)),
                 quote(&self.relative(&checked_arguments.key(steep)))
             ));
-            let Some(&(_, def_node)) = definitions
-                .iter()
-                .find(|(_, node)| expression_begin(unsafe { &**node }) == Some(node_key.offset))
-            else {
-                continue;
+            let def_node = match &node_key.harvested {
+                Some(key) => self.definition(key).map(|(_, block)| block),
+                None => definitions
+                    .iter()
+                    .find(|(_, node)| expression_begin(unsafe { &**node }) == Some(node_key.offset))
+                    .map(|&(_, node)| node),
             };
+            let Some(def_node) = def_node else { continue };
             // SAFETY: a node of the checked tree.
             let def_node = unsafe { &*def_node };
+            let traced = node_key.harvested.is_none();
             let returned = self.returned_type(c, def_node, &node_key.key)?;
             let found = receivers::collect(c, def_node, self.used_names(), &mut IndexMap::new());
             outcome.receivers.push((node_key.key.clone(), found));
             let steep = &mut c.builder.factory.steep;
-            self.traced(&format!(
-                "R {} {}",
-                offset,
-                returned.map_or("-".to_string(), |ty| quote(&to_s(steep, ty)))
-            ));
+            if traced {
+                self.traced(&format!(
+                    "R {} {}",
+                    offset,
+                    returned.map_or("-".to_string(), |ty| quote(&to_s(steep, ty)))
+                ));
+            }
             let exit = c.typing.borrow().exit_ivars_of(def_node).cloned();
-            if let Some(exit) = &exit {
+            if let Some(exit) = exit.as_ref().filter(|_| traced) {
                 let written = raw_json(&sidecar_exit(steep, exit));
                 self.traced(&format!("E {offset} {written}"));
             }
@@ -527,11 +557,15 @@ impl<'c, 'a> Runner<'c, 'a> {
     /// `Runner#run` for one target: the entries found, the declarations and
     /// the `self`s they run on, and the exits.
     pub fn run(&self, builder: &mut Builder<'a>) -> Res<Output> {
+        self.find_definers();
         let (baselines, callees, typings) = self.collect(builder)?;
         let framing = SiteReader::new(&typings, &callees, false);
         let mut tuples = self.collect_tuples(builder, &typings, &framing)?;
         let mut output = Output::default();
         if tuples.is_empty() {
+            let defined = self.harvest_defines(builder)?;
+            self.adopt_harvested(&defined, &mut Vec::new());
+            output.defined_methods = self.signatures(&[]);
             self.write_loads(builder, &mut output);
             return Ok(output);
         }
@@ -551,12 +585,14 @@ impl<'c, 'a> Runner<'c, 'a> {
                     state.store_exit(&key, &argument_key, None);
                 }
             }
-            let (discovered, revealed, received) =
+            let (discovered, mut revealed, received) =
                 self.specialize(builder, &found, &baselines, &tuples)?;
             let moved = self.record.borrow_mut().adopt(received);
             if moved {
                 self.publish_receivers();
             }
+            let defined = self.harvest_defines(builder)?;
+            let defining = self.adopt_harvested(&defined, &mut revealed);
             let discovered = self.settle(
                 builder,
                 &found,
@@ -581,6 +617,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             let exits_after = self.exits_snapshot(builder);
             let stale = self.file_states.borrow().stale_paths();
             if !moved
+                && defining.is_empty()
                 && discovered == found
                 && same_tuples(&grown, &tuples)
                 && exits_before == exits_after
@@ -590,12 +627,13 @@ impl<'c, 'a> Runner<'c, 'a> {
                 break;
             }
             let state_key = format!(
-                "{}|{}|{}|{}|{:?}",
+                "{}|{}|{}|{}|{:?}|{:?}",
                 found_key(builder, &discovered),
                 tuples_key(builder, &grown),
                 exits_after,
                 self.entering_key(builder),
-                self.record.borrow().receivers
+                self.record.borrow().receivers,
+                self.definers.borrow()
             );
             if !seen.insert(state_key) {
                 found = discovered;
@@ -603,6 +641,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
             let mut changed: BTreeSet<String> = changed_keys(&found, &discovered);
             changed.extend(changed_exit_keys(&exits_before, &exits_after));
+            changed.extend(defining);
             let mut paths = affected_paths(&callees, &changed);
             for path in stale {
                 let file = self.files.iter().position(|file| file.path == path);
@@ -617,6 +656,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             generation += 1;
         }
         self.call_site_unions(builder, &found, &tuples, &baselines, &callees, &mut output)?;
+        output.defined_methods = self.signatures(&output.declarations);
         let steep = &mut builder.factory.steep;
         for (key, entries) in &found {
             let writable: Vec<(String, crate::postconditions::Raw)> = entries
@@ -896,8 +936,10 @@ impl<'c, 'a> Runner<'c, 'a> {
     ) -> Res<Tuples> {
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread();
+        let definers = self.definers.borrow().clone();
         for (file, checked) in checks.iter().enumerate() {
             let sites = self.with_construction(builder, checked, |c| c.each_call_site(false))?;
+            let mut located = Vec::new();
             for site in sites {
                 let Some(arguments) = site.arguments else {
                     continue;
@@ -905,11 +947,12 @@ impl<'c, 'a> Runner<'c, 'a> {
                 if self.framed(builder, framing, file, site.node)? {
                     continue;
                 }
+                let harvested = self.harvested.borrow().harvested(&site.key);
                 let found = collector::tuples(
                     &mut builder.factory.steep,
                     &site.key,
                     &arguments,
-                    false,
+                    harvested,
                     unread.contains(&site.key),
                 );
                 if found.is_empty() {
@@ -919,10 +962,25 @@ impl<'c, 'a> Runner<'c, 'a> {
                 for tuple in found {
                     push_unique(list, tuple);
                 }
+                if definers.contains(&site.key) {
+                    located.push((site.key, arguments, site.node));
+                }
             }
+            self.with_construction(builder, checked, |c| {
+                for (key, arguments, node) in &located {
+                    // SAFETY: a node of the checked tree.
+                    self.record_location(c, key, arguments, file, unsafe { &**node });
+                }
+                Ok(())
+            })?;
         }
+        self.harvested
+            .borrow_mut()
+            .remember(&tuples, &self.definitions.borrow());
         let definitions = self.definitions.borrow();
         tuples.retain(|(key, _)| get(&definitions, key).is_some());
+        drop(definitions);
+        self.keep_defined_locations();
         Ok(tuples)
     }
 
@@ -942,7 +1000,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 &mut builder.factory.steep,
                 key,
                 arguments,
-                false,
+                self.harvested.borrow().harvested(key),
                 unread.contains(key),
             )
             .is_empty()
@@ -950,15 +1008,19 @@ impl<'c, 'a> Runner<'c, 'a> {
         framing.framed(self, builder, file, node, &specialized)
     }
 
-    /// `rounds`: one round per tuple position.
-    fn rounds(tuples: &Tuples) -> Vec<Vec<(String, Arguments)>> {
+    /// `rounds`: one round per tuple position, each split so that a block
+    /// is checked as one method at a time (`HarvestedMethods#separate`).
+    fn rounds(&self, tuples: &Tuples) -> Vec<Vec<(String, Arguments)>> {
         let depth = tuples.iter().map(|(_, list)| list.len()).max().unwrap_or(0);
+        let harvested = self.harvested.borrow();
+        let definitions = self.definitions.borrow();
         (0..depth)
-            .map(|index| {
-                tuples
+            .flat_map(|index| {
+                let round = tuples
                     .iter()
                     .filter_map(|(key, list)| list.get(index).map(|a| (key.clone(), a.clone())))
-                    .collect()
+                    .collect();
+                harvested.separate(round, &definitions)
             })
             .collect()
     }
@@ -986,7 +1048,11 @@ impl<'c, 'a> Runner<'c, 'a> {
         NodeKey {
             path: self.files[file].source.path.clone(),
             offset: expression_begin(def_node).unwrap_or(0),
-            harvested: None,
+            harvested: self
+                .harvested
+                .borrow()
+                .harvested(key)
+                .then(|| key.to_string()),
             key: key.to_string(),
         }
     }
@@ -1004,7 +1070,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut discovered: Found = Vec::new();
         let mut received = Received::new();
         let mut revealed: Tuples = Vec::new();
-        for active in Self::rounds(tuples) {
+        for active in self.rounds(tuples) {
             let mut by_file: Vec<(usize, Vec<(String, Arguments)>)> = Vec::new();
             for (key, arguments) in &active {
                 let (file, _) = self.definition(key).ok_or("a definition")?;
@@ -1053,6 +1119,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                     }
                     entry(&mut discovered, key).push((argument_key, ty));
                 }
+            }
+            for (_, outcome) in &outcomes {
+                self.harvested
+                    .borrow_mut()
+                    .remember(&outcome.sites, &self.definitions.borrow());
             }
             for (_, outcome) in &outcomes {
                 for (key, found) in &outcome.receivers {
@@ -1243,32 +1314,64 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut tuples: Tuples = Vec::new();
         let unread = self.unread();
         for &file in paths {
-            let (_, sites) = self.check(builder, file, true, true, Vec::new(), |c, checked| {
-                let outcome = self.outcome(c, checked, false)?;
-                let _ = outcome;
-                let mut sites = Vec::new();
-                for site in c.each_call_site(false)? {
-                    let Some(arguments) = site.arguments else {
-                        continue;
-                    };
-                    sites.push((site.key, arguments, site.node));
-                }
-                Ok(sites)
-            })?;
+            let (checked, sites) =
+                self.check(builder, file, true, true, Vec::new(), |c, checked| {
+                    let outcome = self.outcome(c, checked, false)?;
+                    let _ = outcome;
+                    let mut sites = Vec::new();
+                    for site in c.each_call_site(false)? {
+                        let Some(arguments) = site.arguments else {
+                            continue;
+                        };
+                        sites.push((site.key, arguments, site.node));
+                    }
+                    Ok(sites)
+                })?;
+            let kept = sites.is_some().then_some(checked);
+            let definers = self.definers.borrow().clone();
+            let mut located = Vec::new();
             for (key, arguments, node) in sites.unwrap_or_default() {
-                if self.framed(builder, framing, file, node)? || self.definition(&key).is_none() {
+                if self.framed(builder, framing, file, node)? {
                     continue;
                 }
+                if self.definition(&key).is_none() {
+                    let found = collector::tuples(
+                        &mut builder.factory.steep,
+                        &key,
+                        &arguments,
+                        true,
+                        unread.contains(&key),
+                    );
+                    self.harvested
+                        .borrow_mut()
+                        .remember(&[(key, found)], &self.definitions.borrow());
+                    continue;
+                }
+                let harvested = self.harvested.borrow().harvested(&key);
                 let found = collector::tuples(
                     &mut builder.factory.steep,
                     &key,
                     &arguments,
-                    false,
+                    harvested,
                     unread.contains(&key),
                 );
                 let list = entry(&mut tuples, &key);
                 for tuple in found {
                     push_unique(list, tuple);
+                }
+                if definers.contains(&key) {
+                    located.push((key, arguments, node));
+                }
+            }
+            if !located.is_empty() {
+                if let Some(checked) = &kept {
+                    self.with_construction(builder, checked, |c| {
+                        for (key, arguments, node) in &located {
+                            // SAFETY: a node of the checked tree.
+                            self.record_location(c, key, arguments, file, unsafe { &**node });
+                        }
+                        Ok(())
+                    })?;
                 }
             }
         }

@@ -584,6 +584,9 @@ pub struct RunState {
     pub entering: HashMap<String, Vec<(String, crate::type_env::ClassState)>>,
     /// `@receivers`: the types each call naming a reader was given, by site.
     pub receivers: HashMap<String, Vec<String>>,
+    /// `HarvestedMethods#bodies`: the methods each adopted block is the
+    /// body of, by the block's site.
+    pub bodies: Vec<(String, Vec<String>)>,
 }
 
 impl RunState {
@@ -807,7 +810,60 @@ impl<'s> Reader<'s> {
             Question::LoadedClasses(names) => {
                 Answer::States(reads::among(&self.loaded(factory)?, names))
             }
+            Question::Harvested(key) => Answer::Bool(self.is_harvested(key)),
+            Question::BodyMethods(site) => Answer::Keys(self.bodies_at(site)),
         })
+    }
+
+    /// `Store#body_methods`: the methods the block at `site` is the body
+    /// of, sorted.
+    pub fn body_methods(&self, site: &str) -> Option<Vec<String>> {
+        let keys = self.bodies_at(site);
+        self.record(
+            Question::BodyMethods(site.to_string()),
+            Answer::Keys(keys.clone()),
+        );
+        keys
+    }
+
+    fn bodies_at(&self, site: &str) -> Option<Vec<String>> {
+        match &self.live {
+            Some(live) => live
+                .state
+                .borrow()
+                .bodies
+                .iter()
+                .find(|(known, _)| known == site)
+                .map(|(_, keys)| keys.clone()),
+            None => self.store.bodies.get(site).cloned(),
+        }
+    }
+
+    /// `Store#harvested?`: whether a block is the body of `key`.
+    pub fn harvested(&self, key: &str) -> bool {
+        let harvested = self.is_harvested(key);
+        self.record(
+            Question::Harvested(key.to_string()),
+            Answer::Bool(harvested),
+        );
+        harvested
+    }
+
+    fn is_harvested(&self, key: &str) -> bool {
+        match &self.live {
+            Some(live) => live
+                .state
+                .borrow()
+                .bodies
+                .iter()
+                .any(|(_, keys)| keys.iter().any(|known| known == key)),
+            None => self
+                .store
+                .bodies
+                .entries
+                .iter()
+                .any(|(_, keys)| keys.iter().any(|known| known == key)),
+        }
     }
 
     /// `Store#keeps_self?`: the body `key` checked under `argument_key` kept
