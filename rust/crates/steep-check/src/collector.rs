@@ -406,6 +406,7 @@ impl crate::construction::Construction<'_, '_> {
                 Some(_) if call_node(node) => self.recorded_arguments(node, &call)?,
                 _ => None,
             };
+            let id = self.typing.borrow().written_super(id);
             if let (Some(runs), Some(arguments)) = (&runs, &arguments) {
                 for (key, _) in runs {
                     sites.push(CallSite {
@@ -579,6 +580,8 @@ impl crate::construction::Construction<'_, '_> {
     /// `BlockReads.handed_to`.
     fn handed_to(&self, call: &Tree) -> (Option<String>, bool) {
         let typing = self.typing.borrow();
+        // SAFETY: a node of the checked tree, or one the typing keeps.
+        let call = unsafe { &*typing.checked_call_node(call) };
         let Some(record) = typing.call_of(call) else {
             return (None, false);
         };

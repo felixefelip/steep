@@ -1,0 +1,34 @@
+module Reflections
+  class Box
+    attr_reader items: Array[Symbol]
+    def initialize: () -> void
+  end
+
+  class Listing
+    def self.all: (Box box) -> Array[Symbol]
+    def self.everything: () -> Array[Symbol]
+    def self.spliced: () -> Array[Symbol]
+    def self.listed: () -> Array[Symbol]
+  end
+
+  class Post
+    def self.human_name: (Integer index) -> String
+  end
+
+  class Probe
+    def self.parameters_of: (Module klass, Symbol name) -> Symbol
+    def self.constant_of: (Symbol name) -> untyped
+    def self.found: () -> Symbol
+    def self.missing: () -> Symbol
+    def self.known_constant: () -> untyped
+    def self.unknown_constant: () -> untyped
+  end
+
+  class Base
+    def self.reader: (Symbol name) -> untyped
+  end
+
+  class Child < Base
+    def self.reader: (Symbol name) -> untyped
+  end
+end

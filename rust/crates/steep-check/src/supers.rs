@@ -235,6 +235,9 @@ impl Construction<'_, '_> {
         if let Some(explicit) = explicit_super(node, def_node) {
             let explicit = Box::new(explicit);
             let result = self.synthesize(ctx, &explicit, hint, false);
+            if result.is_ok() {
+                self.typing.borrow_mut().add_explicit_super(node, &explicit);
+            }
             self.typing.borrow_mut().keep(explicit);
             let (ty, constr) = result?;
             let ty = self

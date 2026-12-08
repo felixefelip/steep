@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use steep_rbs::definition::Name;
+use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::factory::Factory;
@@ -1045,5 +1046,172 @@ fn subclass(factory: &mut Factory, arguments: &[TypeId]) -> Option<TypeId> {
                 .then(|| factory.steep.intern(k, &name, &[]))
         }),
         _ => None,
+    }
+}
+
+impl MethodObject {
+    /// `declares?`: whether the module has the method (publicly, where
+    /// asked), `None` where the module cannot be built.
+    fn declares(&self, factory: &mut Factory, public_only: bool) -> Option<bool> {
+        let name: Name = self.type_name.as_str().into();
+        let builder = &mut factory.builder;
+        let definition = if self.singleton {
+            builder.build_singleton(&name).ok()?
+        } else {
+            builder.build_instance(&name).ok()?
+        };
+        Some(
+            definition
+                .method(&self.method_name)
+                .is_some_and(|method| !public_only || method.is_public()),
+        )
+    }
+}
+
+/// `ReflectionIntrinsics::RAISING_KEYS`: the reflections that raise
+/// `NameError` for a missing method, with whether a private one counts as
+/// missing, and `const_get`, for a missing constant.
+fn raising_public_only(key: &str) -> Option<Option<bool>> {
+    match key {
+        "::Module#instance_method" => Some(Some(false)),
+        "::Module#public_instance_method" => Some(Some(true)),
+        "::Module#const_get" => Some(None),
+        _ => None,
+    }
+}
+
+impl crate::construction::Construction<'_, '_> {
+    /// `TypeConstruction#raising_reflection?`: a reflection that certainly
+    /// raises `NameError`.
+    pub(crate) fn raising_reflection(
+        &mut self,
+        ctx: &crate::construction::Context,
+        node: &Tree,
+    ) -> steep_rbs::definition::Res<bool> {
+        if node.kind != "send" {
+            return Ok(false);
+        }
+        let call = self.typing.borrow().call_of(node).cloned();
+        let Some(call) = call.filter(|call| call.kind == crate::construction::CallKind::Typed)
+        else {
+            return Ok(false);
+        };
+        let Some(receiver) = node.node(0) else {
+            return Ok(false);
+        };
+        let mut argument_types = Vec::new();
+        for argument in crate::local_assignments::nodes(node).skip(1) {
+            let Some(ty) = self.typing.borrow().type_of(argument) else {
+                return Ok(false);
+            };
+            argument_types.push(self.literal_operand_type(ctx, Some(argument), ty)?);
+        }
+        let Some(receiver_type) = self.typing.borrow().type_of(receiver) else {
+            return Ok(false);
+        };
+        let Some(key) = call.key.as_deref() else {
+            return Ok(false);
+        };
+        self.raises_name_error(key, receiver_type, &argument_types)
+    }
+
+    /// `ReflectionIntrinsics.raises_name_error?`.
+    fn raises_name_error(
+        &mut self,
+        key: &str,
+        receiver_type: TypeId,
+        argument_types: &[TypeId],
+    ) -> steep_rbs::definition::Res<bool> {
+        let Some(public_only) = raising_public_only(key) else {
+            return Ok(false);
+        };
+        let factory = &mut self.builder.factory;
+        if self.registry.blocked(key) || shadowed(factory, self.registry, receiver_type, key) {
+            return Ok(false);
+        }
+        let Some(public_only) = public_only else {
+            return self.missing_constant(receiver_type, argument_types);
+        };
+        let Some((type_name, singleton)) = reflected_target(factory, receiver_type) else {
+            return Ok(false);
+        };
+        let Some(method_name) = literal_method_name(factory, argument_types) else {
+            return Ok(false);
+        };
+        let object = MethodObject {
+            type_name,
+            method_name,
+            singleton,
+            unbound: true,
+        };
+        let Some(subjects) = object.across_descendants(self.descendants) else {
+            return Ok(false);
+        };
+        Ok(std::iter::once(&object)
+            .chain(&subjects)
+            .all(|subject| subject.declares(factory, public_only) == Some(false)))
+    }
+
+    /// `missing_constant?`: a literal path whose segments all resolve to
+    /// modules but one, which nothing declares where Ruby looks for it, and
+    /// no `const_missing` of the project's answers in its place.
+    fn missing_constant(
+        &mut self,
+        receiver: TypeId,
+        argument_types: &[TypeId],
+    ) -> steep_rbs::definition::Res<bool> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(receiver) != steep.k.singleton || !(1..=2).contains(&argument_types.len()) {
+            return Ok(false);
+        }
+        if steep.kind(argument_types[0]) != steep.k.literal {
+            return Ok(false);
+        }
+        let inherit = match argument_types.get(1) {
+            None => true,
+            Some(&flag) if steep.kind(flag) == steep.k.literal => {
+                steep.types.text(steep.atom(flag)) != "b:false"
+            }
+            Some(&flag) if steep.kind(flag) == steep.k.nil => false,
+            Some(_) => return Ok(false),
+        };
+        let mut owner = steep.types.text(steep.atom(receiver)).to_string();
+        let segments: Vec<String> = match symbol_or_string(&self.builder.factory, argument_types[0])
+        {
+            Some(('y', name)) => vec![name],
+            Some((_, path)) => {
+                if path.starts_with("::") {
+                    owner = "::Object".to_string();
+                }
+                path.trim_start_matches("::")
+                    .split("::")
+                    .map(str::to_string)
+                    .collect()
+            }
+            None => return Ok(false),
+        };
+        if !segments.iter().all(|segment| constant_name(segment)) {
+            return Ok(false);
+        }
+        for (index, segment) in segments.iter().enumerate() {
+            let Some(constant) = self.child_constant(&owner, segment, Some(inherit), index == 0)?
+            else {
+                let k = self.builder.factory.steep.k.singleton;
+                let owner_type = self.builder.factory.steep.intern(k, &owner, &[]);
+                return Ok(!hooked(
+                    &mut self.builder.factory,
+                    self.registry,
+                    owner_type,
+                    "::Module#const_missing",
+                ));
+            };
+            let ty = self.builder.factory.ty(constant.ty);
+            let steep = &self.builder.factory.steep;
+            if steep.kind(ty) != steep.k.singleton {
+                return Ok(false);
+            }
+            owner = steep.types.text(steep.atom(ty)).to_string();
+        }
+        Ok(false)
     }
 }

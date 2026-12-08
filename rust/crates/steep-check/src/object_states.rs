@@ -69,6 +69,26 @@ pub(crate) const READS: &[&str] = &[
     "::BasicObject#equal?",
     "::BasicObject#__id__",
 ];
+/// `CollectionMutation::OBJECT_READS`.
+pub(crate) const OBJECT_READS: &[&str] = &[
+    "::Kernel#!~",
+    "::Kernel#class",
+    "::Kernel#clone",
+    "::Kernel#dup",
+    "::Kernel#frozen?",
+    "::Kernel#instance_of?",
+    "::Kernel#is_a?",
+    "::Kernel#itself",
+    "::Kernel#kind_of?",
+    "::Kernel#nil?",
+    "::Kernel#object_id",
+    "::Kernel#respond_to?",
+    "::BasicObject#!",
+    "::BasicObject#!=",
+    "::BasicObject#equal?",
+    "::BasicObject#__id__",
+];
+
 /// `ArrayMutation::ENTRIES`' keys: reads that answer no element.
 pub(crate) const ARRAY_READS: &[&str] = &[
     "::Array#<=>",

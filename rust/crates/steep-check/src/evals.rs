@@ -320,6 +320,8 @@ impl Construction<'_, '_> {
                         self.each_effect(Some(child), dead, certain, walk, resolve, out)?;
                     }
                 }
+                // SAFETY: the node walked, or one the typing keeps.
+                let node = unsafe { &*self.explicit_node(node) };
                 out.push(resolve(
                     self,
                     &Effect {
@@ -339,6 +341,8 @@ impl Construction<'_, '_> {
             for child in children(node) {
                 self.each_effect(Some(child), dead, certain, walk, resolve, out)?;
             }
+            // SAFETY: the node walked, or one the typing keeps.
+            let node = unsafe { &*self.explicit_node(node) };
             out.push(resolve(
                 self,
                 &Effect {
@@ -422,12 +426,9 @@ impl Construction<'_, '_> {
 
     /// `write_at`.
     fn write_at(&mut self, node: &Tree, walk: &Walk) -> Res<Option<Kind>> {
-        if node.kind == "zsuper" && !walk.writers.is_empty() {
-            return Err(format!(
-                "{} `Typing#explicit_super_of` in a writer's walk",
-                crate::construction::UNSUPPORTED
-            ));
-        }
+        let explicit = self.explicit_node(node);
+        // SAFETY: the node walked, or one the typing keeps.
+        let node = unsafe { &*explicit };
         if walk.defines && define_call(node) {
             return Ok(Some(Kind::Define));
         }
@@ -435,6 +436,18 @@ impl Construction<'_, '_> {
             return Ok(Some(kind));
         }
         Ok(self.called_writer(node, walk)?.map(Kind::Frame))
+    }
+
+    /// `write_at`'s node: the `super(...)` a bare `super` was checked as,
+    /// where it was.
+    fn explicit_node(&self, node: &Tree) -> *const Tree {
+        if node.kind != "zsuper" {
+            return node;
+        }
+        self.typing
+            .borrow()
+            .explicit_super_of(node)
+            .map_or(node as *const Tree, |explicit| explicit as *const Tree)
     }
 
     /// `accepted_receiver?`: `self`, or a receiver whose type names a class.

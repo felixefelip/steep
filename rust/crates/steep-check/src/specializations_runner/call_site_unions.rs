@@ -288,6 +288,8 @@ impl<'r> SiteReader<'r> {
                     continue;
                 }
                 let checked = self.typing(runner, builder, site.file)?.ok_or("a typing")?;
+                // SAFETY: a node of the source, or one its typing keeps.
+                let node = unsafe { &*checked.typing.borrow().checked_call_node(node) };
                 selves.push(
                     runner.with_construction(builder, &checked, |c| Ok(c.callee_self(node)))?,
                 );
@@ -309,6 +311,8 @@ impl<'r> SiteReader<'r> {
                 else {
                     continue;
                 };
+                // SAFETY: a node of the source, or one its typing keeps.
+                let node = unsafe { &*checked.typing.borrow().checked_call_node(node) };
                 let call = checked.typing.borrow().call_of(node).cloned();
                 if call
                     .as_ref()

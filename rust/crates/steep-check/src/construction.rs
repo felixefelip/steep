@@ -209,6 +209,9 @@ pub(crate) struct Layer {
     rebinding: std::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
     jump_envs: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
+    /// `explicit_supers`: the `super(...)` each bare `super` was checked
+    /// as, a node `keep` holds.
+    explicit_supers: HashMap<Id, Id>,
     branch_envs: HashMap<Id, BranchEnvs>,
     /// `contract_call_sites`: each contracted call and whether it satisfied
     /// the contract.
@@ -397,6 +400,7 @@ impl Typing {
         below.started_loaded |= layer.started_loaded;
         below.rebinding.extend(layer.rebinding);
         below.jump_envs.extend(layer.jump_envs);
+        below.explicit_supers.extend(layer.explicit_supers);
         below.branch_envs.extend(layer.branch_envs);
         below.contract_call_sites.extend(layer.contract_call_sites);
         below
@@ -511,6 +515,50 @@ impl Typing {
     pub(crate) fn add_block_exit(&mut self, node: &Tree, env: Rc<crate::type_env::TypeEnv>) {
         let id = self.original(node);
         self.top().block_exits.insert(id, env);
+    }
+
+    /// `add_explicit_super`.
+    pub(crate) fn add_explicit_super(&mut self, zsuper: &Tree, super_node: &Tree) {
+        let id = self.original(zsuper);
+        self.top().explicit_supers.insert(id, super_node as Id);
+    }
+
+    /// `explicit_super_of`: the `super(...)` a bare `super` was checked as.
+    pub(crate) fn explicit_super_of(&self, node: &Tree) -> Option<&Tree> {
+        let id = self.resolved(node);
+        let found = self
+            .layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.explicit_supers.get(&id).copied())?;
+        // SAFETY: a node `keep` holds for as long as the typing lives.
+        Some(unsafe { &*found })
+    }
+
+    /// `Collector.written_super`: the bare `super` the source writes, for
+    /// the `super(...)` it was checked as.
+    pub(crate) fn written_super(&self, node: Id) -> Id {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| {
+                layer
+                    .explicit_supers
+                    .iter()
+                    .find(|(_, explicit)| **explicit == node)
+                    .map(|(zsuper, _)| *zsuper)
+            })
+            .unwrap_or(node)
+    }
+
+    /// The node a call recorded at `node` was checked as: the `super(...)`
+    /// a bare `super` stands for, where it was.
+    pub(crate) fn checked_call_node(&self, node: &Tree) -> *const Tree {
+        if node.kind != "zsuper" {
+            return node;
+        }
+        self.explicit_super_of(node)
+            .map_or(node as *const Tree, |explicit| explicit as *const Tree)
     }
 
     pub(crate) fn block_exit_of(&self, node: &Tree) -> Option<Rc<crate::type_env::TypeEnv>> {
