@@ -408,7 +408,7 @@ impl Construction<'_, '_> {
         ask: bool,
     ) -> BTreeSet<String> {
         let reach = self.pure_reach(
-            true,
+            call.kind == CallKind::Typed,
             &call.decl_names,
             call.receiver_type,
             node,
