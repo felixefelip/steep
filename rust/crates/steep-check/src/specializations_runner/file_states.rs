@@ -35,13 +35,31 @@ fn among<'s>(states: &'s States, names: &BTreeSet<String>) -> BTreeMap<&'s str, 
         .collect()
 }
 
+/// `Hash#==` of two classes' ivars, which holds whatever order each was
+/// written in.
+pub fn same_ivars(left: Option<&ClassState>, right: Option<&ClassState>) -> bool {
+    match (left, right) {
+        (Some(left), Some(right)) => {
+            left.len() == right.len() && left.iter().all(|pair| right.contains(pair))
+        }
+        (left, right) => left.is_none() && right.is_none(),
+    }
+}
+
+fn same_among(left: &BTreeMap<&str, &ClassState>, right: &BTreeMap<&str, &ClassState>) -> bool {
+    left.len() == right.len()
+        && left
+            .iter()
+            .all(|(name, &ivars)| same_ivars(Some(ivars), right.get(name).copied()))
+}
+
 impl FileStates {
     /// A check of only some of a file's bodies skips the ones no call
     /// specializes, which enter with the file's states too: the file stays
     /// recorded as entered by the last check that ran them all.
     pub fn record(&mut self, path: &str, mut top: TopLevel, whole: bool) {
         for (name, ivars) in &top.entered {
-            if top.left.get(name) != Some(ivars) {
+            if !same_ivars(top.left.get(name), Some(ivars)) {
                 self.rewritten_elsewhere.insert(name.clone());
             }
         }
@@ -108,8 +126,13 @@ impl FileStates {
             .filter_map(|(path, states)| {
                 let top = &self.by_path[&path];
                 let states: States = states.into_iter().collect();
-                let same = among(&top.entered, &top.observed) == among(&states, &top.observed)
-                    && among(&top.loaded, &top.observed) == among(&loaded, &top.observed);
+                let same = same_among(
+                    &among(&top.entered, &top.observed),
+                    &among(&states, &top.observed),
+                ) && same_among(
+                    &among(&top.loaded, &top.observed),
+                    &among(&loaded, &top.observed),
+                );
                 (!same).then_some(path)
             })
             .collect()

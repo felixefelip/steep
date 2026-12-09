@@ -1,0 +1,8 @@
+---
+postconditions:
+- class: Infl
+  method: initialize
+  effects:
+    may_write:
+    - "@plurals"
+    - "@acronyms"
