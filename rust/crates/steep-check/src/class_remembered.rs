@@ -489,8 +489,10 @@ impl Construction<'_, '_> {
         let steep = &self.builder.factory.steep;
         let exact = match receiver {
             Some(receiver) => Some(receiver.to_string()),
-            None => (ctx.method.is_none() && steep.kind(ctx.self_type()) == steep.k.singleton)
-                .then(|| steep.types.text(steep.atom(ctx.self_type())).to_string()),
+            None => self
+                .exact_self(ctx)
+                .filter(|&ty| steep.kind(ty) == steep.k.singleton)
+                .map(|ty| steep.types.text(steep.atom(ty)).to_string()),
         };
         exact.is_some_and(|name| name == owner)
     }

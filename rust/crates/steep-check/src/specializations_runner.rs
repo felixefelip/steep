@@ -351,8 +351,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             let tree = construction.source.tree;
             let (context, _) = construction.file_context(tree, &self.files[file].path)?;
             let (_, left) = construction.synthesize(&context, tree, None, false)?;
-            let entered = sorted_states(context.env.class_states.clone());
-            let left = sorted_states(left.env.class_states.clone());
+            let entered = states_of(context.env.class_states.clone());
+            let left = states_of(left.env.class_states.clone());
             let typing = construction.typing.borrow();
             let observed = observed(construction.builder, &typing, &entered, &left);
             let started_loaded = typing.started_loaded();
@@ -374,7 +374,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     for (name, ivars) in typing.class_exits() {
                         state.class_exits.insert(name.clone(), ivars.clone());
                     }
-                    let loaded = sorted_states(state.loaded.iter().cloned());
+                    let loaded = states_of(state.loaded.iter().cloned());
                     let top_level = TopLevel {
                         entered,
                         left,
@@ -937,7 +937,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         let steep = &mut builder.factory.steep;
         let mut out = String::new();
         for (path, states) in self.file_states.borrow().entering() {
-            for (name, ivars) in states {
+            for (name, mut ivars) in states {
+                ivars.sort_by(|a, b| a.0.cmp(&b.0));
                 for (ivar, ty) in ivars {
                     let text = equality_text(steep, ty);
                     out.push_str(&format!("{path}\u{1}{name}\u{1}{ivar}\u{1}{text}\u{2}"));
@@ -1613,16 +1614,8 @@ struct Outcome {
     class_exits: crate::specializations::ClassExits,
 }
 
-fn sorted_states(
-    states: impl IntoIterator<Item = (String, crate::type_env::ClassState)>,
-) -> States {
-    states
-        .into_iter()
-        .map(|(name, mut ivars)| {
-            ivars.sort_by(|a, b| a.0.cmp(&b.0));
-            (name, ivars)
-        })
-        .collect()
+fn states_of(states: impl IntoIterator<Item = (String, crate::type_env::ClassState)>) -> States {
+    states.into_iter().collect()
 }
 
 /// `ObjectStates::ClassStates.observed`: the classes whose entering state
@@ -1639,7 +1632,7 @@ fn observed(
         singletons(steep, ty, &mut observed);
     }
     for (name, ivars) in entered {
-        if left.get(name) != Some(ivars) {
+        if !file_states::same_ivars(left.get(name), Some(ivars)) {
             observed.insert(name.trim_start_matches("::").to_string());
         }
     }

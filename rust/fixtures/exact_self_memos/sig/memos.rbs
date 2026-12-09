@@ -1,0 +1,10 @@
+class Infl
+  self.@__instance__: Hash[Symbol, untyped]
+  @plurals: Array[untyped]
+  @acronyms: Hash[untyped, untyped]
+  def initialize: () -> void
+  def self.instance: (?Symbol locale) -> untyped
+  def self.instance_or_fallback: (Symbol locale) -> untyped
+  def plurals: () -> untyped
+  def plural: (String rule) -> untyped
+end

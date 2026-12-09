@@ -131,7 +131,6 @@ impl Construction<'_, '_> {
                         }
                     }
                 }
-                moved.sort_by(|a, b| a.0.cmp(&b.0));
                 moved
             };
             left.insert(name.clone(), kept);
