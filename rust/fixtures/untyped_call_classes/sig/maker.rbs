@@ -1,0 +1,9 @@
+class Registry
+  self.@current: Registry?
+  def self.current: () -> Registry
+end
+
+class Maker
+  def self.create: (Integer model) -> untyped
+  def self.build: (singleton(Maker) model) -> untyped
+end

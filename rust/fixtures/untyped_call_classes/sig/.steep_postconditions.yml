@@ -1,0 +1,7 @@
+---
+postconditions:
+- class: Registry
+  method: current
+  effects:
+    may_write:
+    - "@current"
