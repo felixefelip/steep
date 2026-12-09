@@ -65,6 +65,20 @@ impl Reads {
             .or_insert_with(|| arguments.clone());
     }
 
+    /// `merge`: `other`'s questions recorded as asked here too.
+    pub fn merge(&mut self, other: &Reads) {
+        for (question, answer) in &other.entries {
+            self.record(question.clone(), answer.clone());
+        }
+        for (argument_key, arguments) in &other.handed {
+            self.hand(argument_key, arguments);
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     /// `same?`: whether `reader` answers every question as it was answered.
     pub fn same(&self, reader: &Reader, builder: &mut Builder<'_>) -> Res<bool> {
         for (question, answer) in &self.entries {

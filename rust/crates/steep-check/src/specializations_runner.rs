@@ -145,6 +145,8 @@ pub struct Runner<'c, 'a> {
     demands: RefCell<HashMap<String, (Reads, DemandRead)>>,
     /// `@harvested`: the methods `define_method` blocks were found to be.
     harvested: RefCell<HarvestedMethods>,
+    /// `HarvestedMethods`' `@rounds` and `@checks`.
+    harvest_kept: RefCell<harvested_methods::HarvestKept>,
     /// `@definers`: the methods that define methods with `define_method`.
     definers: RefCell<BTreeSet<String>>,
     /// `locations`: the sites each call of a writer or a definer is made
@@ -232,6 +234,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             checks: RefCell::new(Vec::new()),
             demands: RefCell::new(HashMap::new()),
             harvested: RefCell::new(HarvestedMethods::default()),
+            harvest_kept: RefCell::new(harvested_methods::HarvestKept::default()),
             definers: RefCell::new(BTreeSet::new()),
             locations: RefCell::new(Vec::new()),
             writers: RefCell::new(BTreeSet::new()),

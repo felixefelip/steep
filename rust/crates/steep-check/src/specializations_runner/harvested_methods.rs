@@ -384,14 +384,51 @@ use std::rc::Rc;
 
 use steep_rbs::definition::Res;
 
-use super::{entry, Checked, Runner};
+use super::{entry, same_nodes, Checked, Runner};
 use crate::builder::Builder;
 use crate::evals::Kind;
+use crate::specializations::{NodeKey, Reads};
 
 /// What a walk resolves of one write it reaches, in the typing that typed it.
 enum Step {
     Define(String, *const Tree),
     Frame(String, Box<Arguments>),
+}
+
+type Typings = Vec<(usize, Rc<Checked>)>;
+
+fn same_active(a: &[(String, Arguments)], b: &[(String, Arguments)], steep: &mut Steep) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|((a_key, a), (b_key, b))| a_key == b_key && a.same(b, steep))
+}
+
+/// `HarvestedMethods`' `@rounds` and `@checks`: what a harvest round, and
+/// each check its walk makes, came to, handed back while the store answers
+/// what it asked as before. Both are keyed by how many definitions there
+/// were, since a harvest that adds one can reach a body it could not.
+#[derive(Default)]
+pub(super) struct HarvestKept {
+    rounds: Vec<KeptRound>,
+    checks: Vec<KeptDefinitions>,
+    /// The reads and checks of the round being walked.
+    round: Option<(Reads, Vec<Rc<Checked>>)>,
+}
+
+struct KeptRound {
+    active: Vec<(String, Arguments)>,
+    definitions: usize,
+    reads: Reads,
+    defined: Found,
+    checks: Vec<Rc<Checked>>,
+}
+
+struct KeptDefinitions {
+    by_node: Vec<(NodeKey, Arguments)>,
+    definitions: usize,
+    reads: Reads,
+    typings: Typings,
 }
 
 impl<'a> Runner<'_, 'a> {
@@ -562,26 +599,7 @@ impl<'a> Runner<'_, 'a> {
         let mut found: Found = Vec::new();
         let mut frames: Vec<(String, Vec<(String, Arguments)>)> = Vec::new();
         for active in self.rounds(&defining, &mut builder.factory.steep) {
-            let typings = self.check_definitions(builder, &active)?;
-            let mut defined: Found = Vec::new();
-            for (key, arguments) in &active {
-                let Some((file, def_node)) = self.definition(key) else {
-                    continue;
-                };
-                let Some((_, checked)) = typings.iter().find(|(f, _)| *f == file) else {
-                    continue;
-                };
-                let mut chain = vec![(key.clone(), def_node, arguments.clone())];
-                self.defined_in(
-                    builder,
-                    checked,
-                    def_node,
-                    arguments,
-                    &mut chain,
-                    &mut defined,
-                )?;
-            }
-            for (key, (file, block, writers)) in defined {
+            for (key, (file, block, writers)) in self.kept_round(builder, &active)? {
                 if !found.iter().any(|(known, _)| *known == key) {
                     found.push((key.clone(), (file, block, Vec::new())));
                 }
@@ -600,39 +618,219 @@ impl<'a> Runner<'_, 'a> {
         Ok(found)
     }
 
+    /// `@rounds.value`: what the bodies of `active` define, walked again
+    /// only where the store answers a question the round's checks asked
+    /// differently.
+    fn kept_round(&self, builder: &mut Builder<'a>, active: &[(String, Arguments)]) -> Res<Found> {
+        let definitions = self.definitions.borrow().len();
+        let previous = {
+            let kept = self.harvest_kept.borrow();
+            let steep = &mut builder.factory.steep;
+            kept.rounds.iter().position(|round| {
+                round.definitions == definitions && same_active(&round.active, active, steep)
+            })
+        };
+        if let Some(at) = previous {
+            let reads = self.harvest_kept.borrow().rounds[at].reads.clone();
+            if self.answers_as_kept(builder, 0, &[], &reads)? {
+                let kept = self.harvest_kept.borrow();
+                let round = &kept.rounds[at];
+                self.left_again(&round.checks);
+                return Ok(round.defined.clone());
+            }
+        }
+        let outer = self
+            .harvest_kept
+            .borrow_mut()
+            .round
+            .replace((Reads::default(), Vec::new()));
+        let defined = self.walk_round(builder, active);
+        let (reads, checks) =
+            std::mem::replace(&mut self.harvest_kept.borrow_mut().round, outer).unwrap_or_default();
+        let defined = defined?;
+        let round = KeptRound {
+            active: active.to_vec(),
+            definitions,
+            reads,
+            defined: defined.clone(),
+            checks,
+        };
+        let mut kept = self.harvest_kept.borrow_mut();
+        match previous {
+            Some(at) => kept.rounds[at] = round,
+            None => kept.rounds.push(round),
+        }
+        Ok(defined)
+    }
+
+    /// `defined_in_round`.
+    fn walk_round(&self, builder: &mut Builder<'a>, active: &[(String, Arguments)]) -> Res<Found> {
+        let typings = self.kept_definitions(builder, active)?;
+        let mut defined: Found = Vec::new();
+        for (key, arguments) in active {
+            let Some((file, def_node)) = self.definition(key) else {
+                continue;
+            };
+            let Some((_, checked)) = typings.iter().find(|(f, _)| *f == file) else {
+                continue;
+            };
+            let mut chain = vec![(key.clone(), def_node, arguments.clone())];
+            self.defined_in(
+                builder,
+                checked,
+                def_node,
+                arguments,
+                &mut chain,
+                &mut defined,
+            )?;
+        }
+        Ok(defined)
+    }
+
+    /// `kept_check`: `check_definitions`, checked again only where the
+    /// store answers a question the check asked differently. Either way its
+    /// questions count as asked by the round being walked.
+    fn kept_definitions(
+        &self,
+        builder: &mut Builder<'a>,
+        active: &[(String, Arguments)],
+    ) -> Res<Typings> {
+        let definitions = self.definitions.borrow().len();
+        let nodes = self.definition_nodes(builder, active);
+        let file = nodes.first().map_or(0, |(file, ..)| *file);
+        let by_node: Vec<(NodeKey, Arguments)> = nodes
+            .into_iter()
+            .map(|(_, node_key, with, _)| (node_key, with))
+            .collect();
+        let previous = {
+            let kept = self.harvest_kept.borrow();
+            let steep = &mut builder.factory.steep;
+            kept.checks.iter().position(|check| {
+                check.definitions == definitions && same_nodes(&check.by_node, &by_node, steep)
+            })
+        };
+        let mut reused = None;
+        if let Some(at) = previous {
+            let reads = self.harvest_kept.borrow().checks[at].reads.clone();
+            if self.answers_as_kept(builder, file, &by_node, &reads)? {
+                let typings = self.harvest_kept.borrow().checks[at].typings.clone();
+                let checks: Vec<Rc<Checked>> =
+                    typings.iter().map(|(_, checked)| checked.clone()).collect();
+                self.left_again(&checks);
+                reused = Some((reads, typings));
+            }
+        }
+        let (reads, typings) = match reused {
+            Some(reused) => reused,
+            None => {
+                let (typings, reads) = self.checked_definitions(builder, active)?;
+                let check = KeptDefinitions {
+                    by_node,
+                    definitions,
+                    reads: reads.clone(),
+                    typings: typings.clone(),
+                };
+                let mut kept = self.harvest_kept.borrow_mut();
+                match previous {
+                    Some(at) => kept.checks[at] = check,
+                    None => kept.checks.push(check),
+                }
+                (reads, typings)
+            }
+        };
+        if let Some((round_reads, checks)) = self.harvest_kept.borrow_mut().round.as_mut() {
+            round_reads.merge(&reads);
+            checks.extend(typings.iter().map(|(_, checked)| checked.clone()));
+        }
+        Ok(typings)
+    }
+
+    /// `Reads#same?` under the run's store with `active` substituted.
+    fn answers_as_kept(
+        &self,
+        builder: &mut Builder<'a>,
+        file: usize,
+        active: &[(NodeKey, Arguments)],
+        reads: &Reads,
+    ) -> Res<bool> {
+        if reads.is_empty() {
+            return Ok(true);
+        }
+        self.answers_as_before(builder, file, active, reads)
+    }
+
+    /// The class exits kept checks left, merged again.
+    fn left_again(&self, checks: &[Rc<Checked>]) {
+        let mut state = self.state.borrow_mut();
+        for checked in checks {
+            for (name, ivars) in checked.typing.borrow().class_exits() {
+                state.class_exits.insert(name.clone(), ivars.clone());
+            }
+        }
+    }
+
+    /// Each body of `active` with a definition: its file, what the checker
+    /// matches it by, and its arguments with and without the defaults.
+    fn definition_nodes(
+        &self,
+        builder: &mut Builder<'a>,
+        active: &[(String, Arguments)],
+    ) -> Vec<(usize, NodeKey, Arguments, Arguments)> {
+        let mut nodes = Vec::new();
+        for (key, arguments) in active {
+            let Some((file, def_node)) = self.definition(key) else {
+                continue;
+            };
+            // SAFETY: a node of a source the run keeps.
+            let def_node = unsafe { &*def_node };
+            let node_key = self.node_key(file, def_node, key);
+            let with = self.with_defaults(builder, key, arguments, def_node);
+            nodes.push((file, node_key, with, arguments.clone()));
+        }
+        nodes
+    }
+
     /// `check_definitions`: each file holding a body of `active`, checked
     /// with them substituted.
     pub(super) fn check_definitions(
         &self,
         builder: &mut Builder<'a>,
         active: &[(String, Arguments)],
-    ) -> Res<Vec<(usize, Rc<Checked>)>> {
+    ) -> Res<Typings> {
+        Ok(self.checked_definitions(builder, active)?.0)
+    }
+
+    /// `check_definitions`, with the questions every check asked, the ones
+    /// that failed included.
+    fn checked_definitions(
+        &self,
+        builder: &mut Builder<'a>,
+        active: &[(String, Arguments)],
+    ) -> Res<(Typings, Reads)> {
+        let nodes = self.definition_nodes(builder, active);
         let mut files: Vec<usize> = Vec::new();
-        let mut nodes = Vec::new();
-        for (key, arguments) in active {
-            let Some((file, def_node)) = self.definition(key) else {
-                continue;
-            };
-            if !files.contains(&file) {
-                files.push(file);
+        for (file, ..) in &nodes {
+            if !files.contains(file) {
+                files.push(*file);
             }
-            // SAFETY: a node of a source the run keeps.
-            let def_node = unsafe { &*def_node };
-            let node_key = self.node_key(file, def_node, key);
-            let with = self.with_defaults(builder, key, arguments, def_node);
-            nodes.push((node_key, with, arguments.clone()));
         }
+        let nodes: Vec<(NodeKey, Arguments, Arguments)> = nodes
+            .into_iter()
+            .map(|(_, node_key, with, supplied)| (node_key, with, supplied))
+            .collect();
         let mut typings = Vec::new();
+        let mut reads = Reads::default();
         for file in files {
             let (checked, read) =
                 self.check(builder, file, true, true, nodes.clone(), |c, checked| {
                     self.outcome(c, checked, true).map(|_| ())
                 })?;
+            reads.merge(&checked.reads.borrow());
             if read.is_some() {
                 typings.push((file, Rc::new(checked)));
             }
         }
-        Ok(typings)
+        Ok((typings, reads))
     }
 
     /// `Walk#defined_in`: what `def_node`'s body, checked under `arguments`,
@@ -680,7 +878,7 @@ impl<'a> Runner<'_, 'a> {
                         continue;
                     };
                     let active = self.harvested.borrow().framed(&callee, &callee_arguments);
-                    let typings = self.check_definitions(builder, &active)?;
+                    let typings = self.kept_definitions(builder, &active)?;
                     let Some((_, inner)) = typings.into_iter().find(|(f, _)| *f == file) else {
                         continue;
                     };
