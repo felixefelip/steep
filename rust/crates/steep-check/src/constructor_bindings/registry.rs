@@ -126,6 +126,9 @@ pub type Reaching<'r> = &'r dyn Fn(&Use, &Owners) -> bool;
 /// A key `handed_uses` keeps per parameter: a method name and a position.
 type ParameterKey = (Sym, usize);
 
+/// `[owner, method name, body]` of a body on a class object's side.
+pub type ClassSideBody = (String, Sym, Option<Body>);
+
 #[derive(Default)]
 pub struct ConstructorBindingRegistry {
     folded_evals: crate::evals_folds::Assumed,
@@ -159,6 +162,9 @@ pub struct ConstructorBindingRegistry {
     pub initializing: BTreeSet<Sym>,
     pub block_calls: BTreeMap<Sym, Vec<Sym>>,
     handed_by_parameter: HashMap<ParameterKey, Option<Rc<Vec<Use>>>>,
+    /// `ObjectStates::CLASS_SIDE_BODIES`: `class_side_bodies` by singleton,
+    /// fixed by the environment and these bindings.
+    pub class_side_bodies: std::cell::RefCell<HashMap<String, Rc<[ClassSideBody]>>>,
     /// `defs_named`: each `def` and `defs` of the sources, by name, with
     /// the file it is in; built once, while the files are kept.
     defs_by_name: Option<HashMap<Sym, Vec<(usize, *const Tree)>>>,

@@ -284,7 +284,7 @@ impl Construction<'_, '_> {
         let Some(call) = typed(call) else {
             return Ok(true);
         };
-        for (_, writer, body) in self.class_side_bodies(singleton) {
+        for (_, writer, body) in self.class_side_bodies(singleton).iter() {
             if body
                 .as_ref()
                 .is_some_and(|body| !body.writes.contains(&Sym::new(ivar)))

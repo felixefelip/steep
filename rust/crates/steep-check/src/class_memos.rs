@@ -12,6 +12,7 @@
 //! `yield` checks in place.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use steep_rbs::definition::Res;
 use steep_types::TypeId;
@@ -21,7 +22,7 @@ use steep_syntax::Tree;
 use crate::construction::{Construction, Context, Pair};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::helpers::fresh_object;
-use crate::constructor_bindings::registry::INITIALIZERS;
+use crate::constructor_bindings::registry::{ClassSideBody, INITIALIZERS};
 use crate::constructor_bindings::Body;
 use crate::object_states::READS;
 use crate::record_fold::STORES as HASH_STORES;
@@ -33,13 +34,22 @@ pub(crate) type ValueMemo = (Sym, Option<String>, Sym);
 impl Construction<'_, '_> {
     /// `ObjectStates.class_side_bodies`: `[owner, method name, body]` for
     /// every body on the class object's side of `singleton`'s ancestors.
-    pub(crate) fn class_side_bodies(
-        &mut self,
-        singleton: &str,
-    ) -> Vec<(String, Sym, Option<Body>)> {
-        let Some(ancestors) = self.builder.factory.builder.ancestor_chain(singleton, true) else {
-            return Vec::new();
-        };
+    pub(crate) fn class_side_bodies(&mut self, singleton: &str) -> Rc<[ClassSideBody]> {
+        if let Some(found) = self
+            .bindings
+            .borrow()
+            .class_side_bodies
+            .borrow()
+            .get(singleton)
+        {
+            return found.clone();
+        }
+        let ancestors = self
+            .builder
+            .factory
+            .builder
+            .ancestor_chain(singleton, true)
+            .unwrap_or_default();
         let bindings = self.bindings.borrow();
         let mut bodies = Vec::new();
         for (name, on_class) in ancestors {
@@ -54,23 +64,46 @@ impl Construction<'_, '_> {
                 }
             }
         }
+        let bodies: Rc<[ClassSideBody]> = bodies.into();
+        bindings
+            .class_side_bodies
+            .borrow_mut()
+            .insert(singleton.to_string(), bodies.clone());
         bodies
     }
 
     /// `ClassStates.memo_ivars`: the ivars the memos of `singleton` keep.
     pub(crate) fn memo_ivars(&mut self, singleton: &str) -> BTreeSet<Sym> {
         self.class_side_bodies(singleton)
-            .into_iter()
-            .filter_map(|(_, _, body)| body?.memo.map(|memo| memo.ivar))
+            .iter()
+            .filter_map(|(_, _, body)| body.as_ref()?.memo.as_ref().map(|memo| memo.ivar.clone()))
             .collect()
     }
 
-    /// `ClassMemos.value_memos`.
+    /// `ClassMemos.value_memos`, memoized for the check (`Store#memoize`).
     pub(crate) fn value_memos(&mut self, ctx: &Context, singleton: &str) -> Res<Vec<ValueMemo>> {
+        if let Some(found) = self.specializations.value_memos.borrow().get(singleton) {
+            return Ok(found.clone());
+        }
+        let memos = self.computed_value_memos(ctx, singleton)?;
+        self.specializations
+            .value_memos
+            .borrow_mut()
+            .insert(singleton.to_string(), memos.clone());
+        Ok(memos)
+    }
+
+    fn computed_value_memos(&mut self, ctx: &Context, singleton: &str) -> Res<Vec<ValueMemo>> {
         let mut memos: Vec<ValueMemo> = self
             .class_side_bodies(singleton)
-            .into_iter()
-            .filter_map(|(owner, method, body)| Some((body?.memoizes?, Some(owner), method)))
+            .iter()
+            .filter_map(|(owner, method, body)| {
+                Some((
+                    body.as_ref()?.memoizes.clone()?,
+                    Some(owner.clone()),
+                    method.clone(),
+                ))
+            })
             .collect();
         let mut born: Vec<Sym> = Vec::new();
         {
@@ -102,7 +135,7 @@ impl Construction<'_, '_> {
     /// class is created writes.
     pub(crate) fn inherited_births(&mut self, ctx: &Context, singleton: &str) -> Res<Vec<Sym>> {
         let mut births: Vec<Sym> = Vec::new();
-        for (_, name, body) in self.class_side_bodies(singleton) {
+        for (_, name, body) in self.class_side_bodies(singleton).iter() {
             let Some(body) = body else { continue };
             let mut found: Vec<Sym> = Vec::new();
             if name.as_str() == "inherited" {
@@ -666,8 +699,8 @@ impl Construction<'_, '_> {
         }
         let mut memos: Vec<Sym> = self
             .class_side_bodies(&singleton)
-            .into_iter()
-            .filter_map(|(_, _, body)| body?.memoizes)
+            .iter()
+            .filter_map(|(_, _, body)| body.as_ref()?.memoizes.clone())
             .collect();
         {
             let bindings = self.bindings.borrow();
