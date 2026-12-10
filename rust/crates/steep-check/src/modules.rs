@@ -613,8 +613,8 @@ impl Construction<'_, '_> {
         }
         let singleton = steep.types.text(steep.atom(exit.self_type)).to_string();
         let mut ivars: Vec<String> = Vec::new();
-        for (_, _, body) in self.class_side_bodies(&singleton) {
-            if let Some(ivar) = body.and_then(|body| body.memoized_hash) {
+        for (_, _, body) in self.class_side_bodies(&singleton).iter() {
+            if let Some(ivar) = body.as_ref().and_then(|body| body.memoized_hash.clone()) {
                 if !ivars.contains(&ivar.0) {
                     ivars.push(ivar.0);
                 }

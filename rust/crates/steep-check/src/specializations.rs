@@ -652,6 +652,8 @@ pub struct Reader<'s> {
     selves: std::cell::RefCell<HashMap<String, Option<Vec<TypeId>>>>,
     /// `BlockRun.runs_in_place?` of each call site and method asked.
     pub in_place: std::cell::RefCell<HashMap<(String, String), bool>>,
+    /// `Store#memoize` of `ClassMemos.value_memos`, by singleton.
+    pub(crate) value_memos: std::cell::RefCell<HashMap<String, Vec<crate::class_memos::ValueMemo>>>,
 }
 
 impl<'s> Reader<'s> {
@@ -665,6 +667,7 @@ impl<'s> Reader<'s> {
             declarations: std::cell::RefCell::new(HashMap::new()),
             selves: std::cell::RefCell::new(HashMap::new()),
             in_place: std::cell::RefCell::new(HashMap::new()),
+            value_memos: std::cell::RefCell::new(HashMap::new()),
         }
     }
 

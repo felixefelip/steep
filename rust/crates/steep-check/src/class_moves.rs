@@ -284,7 +284,7 @@ impl Construction<'_, '_> {
         let Some(call) = typed(call) else {
             return Ok(true);
         };
-        for (_, writer, body) in self.class_side_bodies(singleton) {
+        for (_, writer, body) in self.class_side_bodies(singleton).iter() {
             if body
                 .as_ref()
                 .is_some_and(|body| !body.writes.contains(&Sym::new(ivar)))
@@ -295,7 +295,7 @@ impl Construction<'_, '_> {
                 continue;
             }
             let closure = self.with_closures(ctx, |registry, reaching, in_place| {
-                registry.running_closure(&writer, reaching, in_place)
+                registry.running_closure(writer, reaching, in_place)
             })?;
             if self.closure_runs(call, closure.as_ref()) {
                 return Ok(true);
@@ -620,13 +620,16 @@ impl Construction<'_, '_> {
         let Some((owner, method_name, singleton)) = decl_method(&decl_names[0]) else {
             return names;
         };
-        self.visit_named(
-            &owner,
-            &method_name,
-            singleton,
-            &mut names,
-            &mut BTreeSet::new(),
-        );
+        let key = (owner, method_name, singleton);
+        if let Some(found) = self.bindings.borrow().named_classes.borrow().get(&key) {
+            return found.clone();
+        }
+        self.visit_named(&key.0, &key.1, singleton, &mut names, &mut BTreeSet::new());
+        self.bindings
+            .borrow()
+            .named_classes
+            .borrow_mut()
+            .insert(key, names.clone());
         names
     }
 
