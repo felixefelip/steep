@@ -295,7 +295,7 @@ impl Construction<'_, '_> {
                 continue;
             }
             let closure = self.with_closures(ctx, |registry, reaching, in_place| {
-                registry.running_closure(&writer, reaching, in_place)
+                registry.running_closure(writer, reaching, in_place)
             })?;
             if self.closure_runs(call, closure.as_ref()) {
                 return Ok(true);
