@@ -165,6 +165,9 @@ pub struct ConstructorBindingRegistry {
     /// `ObjectStates::CLASS_SIDE_BODIES`: `class_side_bodies` by singleton,
     /// fixed by the environment and these bindings.
     pub class_side_bodies: std::cell::RefCell<HashMap<String, Rc<[ClassSideBody]>>>,
+    /// `ClassStates::NAMED_CLASSES`: `named_classes` by owner, method name
+    /// and side, fixed by the environment and these bindings.
+    pub named_classes: std::cell::RefCell<HashMap<(String, String, bool), BTreeSet<String>>>,
     /// `defs_named`: each `def` and `defs` of the sources, by name, with
     /// the file it is in; built once, while the files are kept.
     defs_by_name: Option<HashMap<Sym, Vec<(usize, *const Tree)>>>,
