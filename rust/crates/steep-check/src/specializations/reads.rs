@@ -5,6 +5,10 @@
 //! check comes out the same.
 
 use std::collections::{BTreeSet, HashMap};
+use std::hash::{Hash, Hasher};
+use std::rc::Rc;
+
+use indexmap::IndexSet;
 
 use steep_rbs::definition::Res;
 use steep_types::TypeId;
@@ -32,31 +36,38 @@ pub enum Question {
     BodyMethods(String),
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Bool(bool),
     Type(Option<TypeId>),
     Types(Option<Vec<TypeId>>),
-    Exit(Option<Exit>),
+    Exit(Option<Box<Exit>>),
     States(Vec<(String, ClassState)>),
     Keys(Option<Vec<String>>),
 }
 
-#[derive(Clone, Default)]
+/// A question with one answer it got, hashed by the question alone.
+#[derive(Clone, PartialEq, Eq)]
+struct Asked {
+    question: Question,
+    answer: Answer,
+}
+
+impl Hash for Asked {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.question.hash(state);
+    }
+}
+
+#[derive(Default)]
 pub struct Reads {
-    entries: Vec<(Question, Answer)>,
-    answers: HashMap<Question, Vec<Answer>>,
+    asked: IndexSet<Asked>,
     handed: HashMap<String, Arguments>,
 }
 
 impl Reads {
     pub fn record(&mut self, question: Question, answer: Answer) {
-        let seen = self.answers.entry(question.clone()).or_default();
-        if seen.contains(&answer) {
-            return;
-        }
-        seen.push(answer.clone());
-        self.entries.push((question, answer));
+        self.asked.insert(Asked { question, answer });
     }
 
     pub fn hand(&mut self, argument_key: &str, arguments: &Arguments) {
@@ -67,8 +78,10 @@ impl Reads {
 
     /// `merge`: `other`'s questions recorded as asked here too.
     pub fn merge(&mut self, other: &Reads) {
-        for (question, answer) in &other.entries {
-            self.record(question.clone(), answer.clone());
+        for asked in &other.asked {
+            if !self.asked.contains(asked) {
+                self.asked.insert(asked.clone());
+            }
         }
         for (argument_key, arguments) in &other.handed {
             self.hand(argument_key, arguments);
@@ -76,12 +89,20 @@ impl Reads {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.asked.is_empty()
+    }
+
+    /// These reads for a check the run keeps, without the room they grew
+    /// with.
+    pub fn kept(mut self) -> Rc<Reads> {
+        self.asked.shrink_to_fit();
+        self.handed.shrink_to_fit();
+        Rc::new(self)
     }
 
     /// `same?`: whether `reader` answers every question as it was answered.
     pub fn same(&self, reader: &Reader, builder: &mut Builder<'_>) -> Res<bool> {
-        for (question, answer) in &self.entries {
+        for Asked { question, answer } in &self.asked {
             if reader.answer(question, &self.handed, builder)? != *answer {
                 return Ok(false);
             }

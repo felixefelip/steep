@@ -387,7 +387,7 @@ use steep_rbs::definition::Res;
 use super::{entry, same_nodes, Checked, Runner};
 use crate::builder::Builder;
 use crate::evals::Kind;
-use crate::specializations::{NodeKey, Reads};
+use crate::specializations::{ClassExits, NodeKey, Reads};
 
 /// What a walk resolves of one write it reaches, in the typing that typed it.
 enum Step {
@@ -406,28 +406,27 @@ fn same_active(a: &[(String, Arguments)], b: &[(String, Arguments)], steep: &mut
 
 /// `HarvestedMethods`' `@rounds` and `@checks`: what a harvest round, and
 /// each check its walk makes, came to, handed back while the store answers
-/// what it asked as before. Both are keyed by how many definitions there
-/// were, since a harvest that adds one can reach a body it could not.
+/// what it asked as before. Emptied when a harvest adds a definition, since
+/// a walk can then reach a body it could not.
 #[derive(Default)]
 pub(super) struct HarvestKept {
     rounds: Vec<KeptRound>,
     checks: Vec<KeptDefinitions>,
-    /// The reads and checks of the round being walked.
-    round: Option<(Reads, Vec<Rc<Checked>>)>,
+    /// The reads of the round being walked, and the class exits its checks
+    /// left.
+    round: Option<(Reads, ClassExits)>,
 }
 
 struct KeptRound {
     active: Vec<(String, Arguments)>,
-    definitions: usize,
-    reads: Reads,
+    reads: Rc<Reads>,
     defined: Found,
-    checks: Vec<Rc<Checked>>,
+    left: ClassExits,
 }
 
 struct KeptDefinitions {
     by_node: Vec<(NodeKey, Arguments)>,
-    definitions: usize,
-    reads: Reads,
+    reads: Rc<Reads>,
     typings: Typings,
 }
 
@@ -558,6 +557,7 @@ impl<'a> Runner<'_, 'a> {
     ) -> BTreeSet<String> {
         {
             let mut definitions = self.definitions.borrow_mut();
+            let known = definitions.len();
             self.harvested.borrow_mut().adopt(
                 found,
                 &mut definitions,
@@ -565,6 +565,9 @@ impl<'a> Runner<'_, 'a> {
                 &|file, block| self.enclosing_def(file, block),
                 steep,
             );
+            if definitions.len() > known {
+                *self.harvest_kept.borrow_mut() = HarvestKept::default();
+            }
         }
         self.publish_bodies();
         let definers = self.definers.borrow().clone();
@@ -622,20 +625,19 @@ impl<'a> Runner<'_, 'a> {
     /// only where the store answers a question the round's checks asked
     /// differently.
     fn kept_round(&self, builder: &mut Builder<'a>, active: &[(String, Arguments)]) -> Res<Found> {
-        let definitions = self.definitions.borrow().len();
         let previous = {
             let kept = self.harvest_kept.borrow();
             let steep = &mut builder.factory.steep;
-            kept.rounds.iter().position(|round| {
-                round.definitions == definitions && same_active(&round.active, active, steep)
-            })
+            kept.rounds
+                .iter()
+                .position(|round| same_active(&round.active, active, steep))
         };
         if let Some(at) = previous {
             let reads = self.harvest_kept.borrow().rounds[at].reads.clone();
             if self.answers_as_kept(builder, 0, &[], &reads)? {
                 let kept = self.harvest_kept.borrow();
                 let round = &kept.rounds[at];
-                self.left_again(&round.checks);
+                self.left_again(&round.left);
                 return Ok(round.defined.clone());
             }
         }
@@ -643,17 +645,16 @@ impl<'a> Runner<'_, 'a> {
             .harvest_kept
             .borrow_mut()
             .round
-            .replace((Reads::default(), Vec::new()));
+            .replace((Reads::default(), ClassExits::default()));
         let defined = self.walk_round(builder, active);
-        let (reads, checks) =
+        let (reads, left) =
             std::mem::replace(&mut self.harvest_kept.borrow_mut().round, outer).unwrap_or_default();
         let defined = defined?;
         let round = KeptRound {
             active: active.to_vec(),
-            definitions,
-            reads,
+            reads: reads.kept(),
             defined: defined.clone(),
-            checks,
+            left,
         };
         let mut kept = self.harvest_kept.borrow_mut();
         match previous {
@@ -695,7 +696,6 @@ impl<'a> Runner<'_, 'a> {
         builder: &mut Builder<'a>,
         active: &[(String, Arguments)],
     ) -> Res<Typings> {
-        let definitions = self.definitions.borrow().len();
         let nodes = self.definition_nodes(builder, active);
         let file = nodes.first().map_or(0, |(file, ..)| *file);
         let by_node: Vec<(NodeKey, Arguments)> = nodes
@@ -705,18 +705,18 @@ impl<'a> Runner<'_, 'a> {
         let previous = {
             let kept = self.harvest_kept.borrow();
             let steep = &mut builder.factory.steep;
-            kept.checks.iter().position(|check| {
-                check.definitions == definitions && same_nodes(&check.by_node, &by_node, steep)
-            })
+            kept.checks
+                .iter()
+                .position(|check| same_nodes(&check.by_node, &by_node, steep))
         };
         let mut reused = None;
         if let Some(at) = previous {
             let reads = self.harvest_kept.borrow().checks[at].reads.clone();
             if self.answers_as_kept(builder, file, &by_node, &reads)? {
                 let typings = self.harvest_kept.borrow().checks[at].typings.clone();
-                let checks: Vec<Rc<Checked>> =
-                    typings.iter().map(|(_, checked)| checked.clone()).collect();
-                self.left_again(&checks);
+                for (_, checked) in &typings {
+                    self.left_again(checked.typing.borrow().class_exits());
+                }
                 reused = Some((reads, typings));
             }
         }
@@ -724,9 +724,9 @@ impl<'a> Runner<'_, 'a> {
             Some(reused) => reused,
             None => {
                 let (typings, reads) = self.checked_definitions(builder, active)?;
+                let reads = reads.kept();
                 let check = KeptDefinitions {
                     by_node,
-                    definitions,
                     reads: reads.clone(),
                     typings: typings.clone(),
                 };
@@ -738,9 +738,11 @@ impl<'a> Runner<'_, 'a> {
                 (reads, typings)
             }
         };
-        if let Some((round_reads, checks)) = self.harvest_kept.borrow_mut().round.as_mut() {
+        if let Some((round_reads, left)) = self.harvest_kept.borrow_mut().round.as_mut() {
             round_reads.merge(&reads);
-            checks.extend(typings.iter().map(|(_, checked)| checked.clone()));
+            for (_, checked) in &typings {
+                left.extend(checked.typing.borrow().class_exits().clone());
+            }
         }
         Ok(typings)
     }
@@ -759,13 +761,11 @@ impl<'a> Runner<'_, 'a> {
         self.answers_as_before(builder, file, active, reads)
     }
 
-    /// The class exits kept checks left, merged again.
-    fn left_again(&self, checks: &[Rc<Checked>]) {
+    /// The class exits a kept check or round left, merged again.
+    fn left_again(&self, left: &ClassExits) {
         let mut state = self.state.borrow_mut();
-        for checked in checks {
-            for (name, ivars) in checked.typing.borrow().class_exits() {
-                state.class_exits.insert(name.clone(), ivars.clone());
-            }
+        for (name, ivars) in left {
+            state.class_exits.insert(name.clone(), ivars.clone());
         }
     }
 

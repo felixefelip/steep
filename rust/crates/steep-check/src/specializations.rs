@@ -84,7 +84,7 @@ pub struct Store {
 pub type ClassStates = Vec<(String, Vec<(String, Value)>)>;
 
 /// `ObjectStates::Exit`, as `parse_exit` reads one.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Exit {
     pub ivars: Vec<(String, Value)>,
     pub classes: ClassStates,
@@ -95,7 +95,7 @@ pub struct Exit {
 
 /// A type a sidecar holds: one the port has, or one it has no form for
 /// (a `ClosedProc`, a class as a record key).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Value {
     Type(TypeId),
     Unrepresentable,
@@ -804,7 +804,10 @@ impl<'s> Reader<'s> {
             Question::ClassExit(name, ivar) => Answer::Type(self.class_left(name, ivar)),
             Question::ExitIvars(key, argument_key, in_checked_body) => {
                 let arguments = handed.get(argument_key).ok_or("the arguments of a read")?;
-                Answer::Exit(self.exit_or_demanded(builder, key, arguments, *in_checked_body)?)
+                Answer::Exit(
+                    self.exit_or_demanded(builder, key, arguments, *in_checked_body)?
+                        .map(Box::new),
+                )
             }
             Question::ReceiverType(site) => Answer::Type(self.received(site, factory)?),
             Question::EnteredClasses(path, names) => {
@@ -1069,7 +1072,7 @@ impl<'s> Reader<'s> {
             reads.hand(&argument_key, arguments);
             reads.record(
                 Question::ExitIvars(key.to_string(), argument_key, in_checked_body),
-                Answer::Exit(exit.clone()),
+                Answer::Exit(exit.clone().map(Box::new)),
             );
         }
         Ok(exit)

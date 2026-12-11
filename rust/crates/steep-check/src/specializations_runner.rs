@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::Write;
+use std::rc::Rc;
 
 use indexmap::IndexMap;
 
@@ -114,7 +115,7 @@ struct Checked {
 type DemandRead = Option<(Option<Exit>, Option<TypeId>, Tuples)>;
 /// A specialized check kept: the bodies it substituted, the questions it
 /// asked and what it came to.
-type KeptCheck = (Vec<(NodeKey, Arguments)>, Reads, Outcome);
+type KeptCheck = (Vec<(NodeKey, Arguments)>, Rc<Reads>, Outcome);
 
 pub struct Runner<'c, 'a> {
     env: CheckEnv<'c, 'a>,
@@ -142,7 +143,7 @@ pub struct Runner<'c, 'a> {
     /// substituted, with the questions it asked.
     checks: RefCell<Vec<KeptCheck>>,
     /// `@demands`: what each demanded check came to, likewise.
-    demands: RefCell<HashMap<String, (Reads, DemandRead)>>,
+    demands: RefCell<HashMap<String, (Rc<Reads>, DemandRead)>>,
     /// `@harvested`: the methods `define_method` blocks were found to be.
     harvested: RefCell<HarvestedMethods>,
     /// `HarvestedMethods`' `@rounds` and `@checks`.
@@ -961,7 +962,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     ) -> Res<(
         Vec<(String, String)>,
         Vec<(usize, BTreeSet<String>)>,
-        Vec<std::rc::Rc<Checked>>,
+        Vec<Rc<Checked>>,
     )> {
         let mut baselines: Vec<(String, String)> = Vec::new();
         let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
@@ -1014,7 +1015,7 @@ impl<'c, 'a> Runner<'c, 'a> {
     fn collect_tuples(
         &self,
         builder: &mut Builder<'a>,
-        checks: &[std::rc::Rc<Checked>],
+        checks: &[Rc<Checked>],
         framing: &SiteReader,
     ) -> Res<Tuples> {
         let mut tuples: Tuples = Vec::new();
@@ -1285,7 +1286,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             Ok(outcome)
         })?;
         let outcome = outcome.unwrap_or_default();
-        let reads = checked.reads.into_inner();
+        let reads = checked.reads.into_inner().kept();
         let mut checks = self.checks.borrow_mut();
         let steep = &mut builder.factory.steep;
         match checks
@@ -1566,7 +1567,7 @@ impl<'a> Demand for Runner<'_, 'a> {
                 .map(|(checked, read)| {
                     self.demands
                         .borrow_mut()
-                        .insert(kept_key, (checked.reads.into_inner(), read.clone()));
+                        .insert(kept_key, (checked.reads.into_inner().kept(), read.clone()));
                     read
                 }),
         };
