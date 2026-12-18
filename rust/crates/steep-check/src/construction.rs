@@ -2015,7 +2015,7 @@ impl Construction<'_, '_> {
         }
     }
 
-    /// `TypeConstruction#decided_literal`, for the nodes a rung covers.
+    /// `TypeConstruction#decided_literal`.
     fn decided_literal(&mut self, node: &Tree) -> Option<TypeId> {
         match node.kind {
             "str" => literal_atom(node).map(|atom| self.literal(&atom)),
@@ -2023,6 +2023,16 @@ impl Construction<'_, '_> {
                 Some(Child::Node(last)) => self.decided_literal(last),
                 _ => None,
             },
+            "if" => {
+                let index = match self.typing.borrow().arm_of(node)? {
+                    crate::contents::Arm::Then => 1,
+                    crate::contents::Arm::Else => 2,
+                };
+                match node.children.get(index) {
+                    Some(Child::Node(arm)) => self.decided_literal(arm),
+                    _ => None,
+                }
+            }
             _ => {
                 let ty = self.typing.borrow().type_of(node)?;
                 self.kind_is(ty, |k| k.literal).then_some(ty)

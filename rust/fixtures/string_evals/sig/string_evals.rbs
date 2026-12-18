@@ -10,6 +10,7 @@ module StringEvals
     def self.on_module: (Symbol name) -> untyped
     def self.handed: (Module owner, Symbol name) -> untyped
     def self.counted: (Symbol name) -> untyped
+    def self.forwarding: (Symbol name, Integer? arity) -> untyped
     def self.maybe: (Symbol name) -> untyped
     def self.anonymous: (Symbol name) -> untyped
     def self.on_self_of: (Symbol name) -> untyped
