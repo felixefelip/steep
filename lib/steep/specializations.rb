@@ -1393,6 +1393,8 @@ module Steep
 
       def kept(key) = read(:kept, key) { kept_value(key) }
 
+      def forget_kept = @kept.clear
+
       def parse(method_key, raw, factory:)
         return nil unless raw
         return parse_state(method_key, raw, factory: factory) if raw.is_a?(Hash)

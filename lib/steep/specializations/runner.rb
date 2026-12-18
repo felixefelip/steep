@@ -596,7 +596,7 @@ module Steep
 
         context.sources.each do |path, source|
           typing = typings.fetch(path)
-          record_receivers(typing, source)
+          store.forget_kept if record_receivers(typing, source)
           @sites.read(typing, Collector.definitions(source)) if typing
 
           Collector.definitions(source).each do |key, def_node|
