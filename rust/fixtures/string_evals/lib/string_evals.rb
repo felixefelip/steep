@@ -44,6 +44,11 @@ module StringEvals
       Writer.self_eval(name)
     end
 
+    def self.forwarding(name, arity)
+      parameters = arity ? "value" : "..."
+      class_eval "def #{name}(#{parameters}); end"
+    end
+
     def self.counted(name)
       class_eval "@count = 1; def #{name}; end"
     end
@@ -68,6 +73,7 @@ module StringEvals
     on_module :post
     handed(self, :post)
     counted :tally
+    forwarding :relay, nil
     maybe :later
     anonymous :ghost
     on_self_of :writer
