@@ -14,8 +14,6 @@ use crate::logic::{Interpreter, Outcome};
 use crate::subtyping::R;
 use crate::type_env::{Env, TypeEnv};
 
-type Id = *const Tree;
-
 impl Construction<'_, '_> {
     /// `LogicTypeInterpreter#eval` with the construction's `builder_config`.
     pub(crate) fn logic_eval(
@@ -121,7 +119,7 @@ impl Construction<'_, '_> {
     /// `record_arm`: the arm a conditional `Accumulators` or
     /// `LocalAssignments` reads is decided to take.
     fn record_arm(&mut self, node: &Tree, cond_type: TypeId, truthy: &Outcome, falsy: &Outcome) {
-        let id = node as Id;
+        let id = self.typing.borrow().source_id(node);
         if !self.source.accumulators.branches.contains(&id)
             && !self.source.local_assignments.choices.contains(&id)
         {
