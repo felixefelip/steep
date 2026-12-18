@@ -638,7 +638,6 @@ impl Construction<'_, '_> {
         ivars.retain(|(held, _)| *held != ivar);
         if kept {
             ivars.push((ivar.clone(), operand));
-            ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
         }
         if ivars.is_empty() {
             env.class_states.shift_remove(&name);

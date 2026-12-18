@@ -18,3 +18,12 @@ class Chain
   def compute: (untyped tags, ?bool include_defaults, ?Array[untyped] exclude) -> Array[untyped]
   def add: (Array[Symbol] words) -> Array[String]
 end
+
+class Node
+  def self.inherited: (Class subclass) -> void
+end
+
+class Leaf < Node
+  self.@zeta: Integer
+  self.@alpha: Integer
+end

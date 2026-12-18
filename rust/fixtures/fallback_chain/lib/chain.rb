@@ -47,3 +47,14 @@ end
 Chain.instance[:en]
 Chain.instance.add([:a])
 Tag.new(:en).self_and_parents
+
+class Node
+  def self.inherited(subclass)
+    super
+    subclass.instance_variable_set(:@zeta, 1)
+    subclass.instance_variable_set(:@alpha, 2)
+  end
+end
+
+class Leaf < Node
+end

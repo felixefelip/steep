@@ -94,10 +94,10 @@ pub(crate) fn with_class_ivar(
 ) -> Context {
     let mut env = (*ctx.env).clone();
     let ivars = env.class_states.entry(singleton.to_string()).or_default();
-    ivars.retain(|(name, _)| name != ivar);
-    if let Some(value) = value {
-        ivars.push((ivar.to_string(), value));
-        ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
+    match (value, ivars.iter_mut().find(|(name, _)| name == ivar)) {
+        (Some(value), Some(held)) => held.1 = value,
+        (Some(value), None) => ivars.push((ivar.to_string(), value)),
+        (None, _) => ivars.retain(|(name, _)| name != ivar),
     }
     ctx.with_env(env)
 }
