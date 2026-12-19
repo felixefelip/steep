@@ -13,10 +13,11 @@ use indexmap::IndexSet;
 use steep_rbs::definition::Res;
 use steep_types::TypeId;
 
-use super::{Exit, Reader};
+use super::{Exit, Reader, Value};
 use crate::arguments::Arguments;
 use crate::builder::Builder;
 use crate::type_env::ClassState;
+use crate::types::Steep;
 
 /// A reader of `Store` and what it was called with. `ExitIvars` holds its
 /// arguments by key; `Reads` keeps them, to ask again.
@@ -46,6 +47,56 @@ pub enum Answer {
     States(Vec<(String, ClassState)>),
     Keys(Option<Vec<String>>),
     Kept(super::Kept),
+}
+
+impl Answer {
+    /// The answer with each type replaced by the one Steep's `==` holds it
+    /// equal to: an object state's origin does not count.
+    fn keyed(&self, steep: &mut Steep) -> Answer {
+        let mut key = |ty: TypeId| steep.equality_key(ty);
+        let mut values = |list: &[(String, Value)]| -> Vec<(String, Value)> {
+            list.iter()
+                .map(|(name, value)| match *value {
+                    Value::Type(ty) => (name.clone(), Value::Type(key(ty))),
+                    Value::Unrepresentable => (name.clone(), Value::Unrepresentable),
+                })
+                .collect()
+        };
+        match self {
+            Answer::Type(ty) => Answer::Type(ty.map(&mut key)),
+            Answer::Types(types) => Answer::Types(
+                types
+                    .as_ref()
+                    .map(|types| types.iter().copied().map(&mut key).collect()),
+            ),
+            Answer::Exit(Some(exit)) => Answer::Exit(Some(Box::new(Exit {
+                ivars: values(&exit.ivars),
+                classes: exit
+                    .classes
+                    .iter()
+                    .map(|(class, ivars)| (class.clone(), values(ivars)))
+                    .collect(),
+                params: values(&exit.params),
+                keeps_self: exit.keeps_self,
+                name_error: exit.name_error.clone(),
+            }))),
+            Answer::States(states) => Answer::States(
+                states
+                    .iter()
+                    .map(|(class, ivars)| {
+                        (
+                            class.clone(),
+                            ivars
+                                .iter()
+                                .map(|(name, ty)| (name.clone(), key(*ty)))
+                                .collect(),
+                        )
+                    })
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
+    }
 }
 
 /// A question with one answer it got, hashed by the question alone.
@@ -105,8 +156,12 @@ impl Reads {
     /// `same?`: whether `reader` answers every question as it was answered.
     pub fn same(&self, reader: &Reader, builder: &mut Builder<'_>) -> Res<bool> {
         for Asked { question, answer } in &self.asked {
-            if reader.answer(question, &self.handed, builder)? != *answer {
-                return Ok(false);
+            let now = reader.answer(question, &self.handed, builder)?;
+            if now != *answer {
+                let steep = &mut builder.factory.steep;
+                if now.keyed(steep) != answer.keyed(steep) {
+                    return Ok(false);
+                }
             }
         }
         Ok(true)

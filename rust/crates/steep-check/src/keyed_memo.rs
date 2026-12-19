@@ -668,7 +668,7 @@ impl Construction<'_, '_> {
                     let literal = self
                         .bindings
                         .borrow()
-                        .literal_receiver_related(&call, &|c: &str| related.contains(c));
+                        .literal_receiver_related(call, &|c: &str| related.contains(c));
                     let inside = call.kind.as_ref().is_none_or(|k| k.as_str() != "escape")
                         && call.at.is_none()
                         && call.singleton == Some(false)

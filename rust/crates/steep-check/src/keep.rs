@@ -19,10 +19,10 @@ impl Construction<'_, '_> {
         }
         let value = match reader.kept_value(&key) {
             Some(value) => value,
-            None => match reader.keeper_context(&key, ctx) {
-                None => self.compute_kept(ctx, &key)?,
-                Some(first) => reader.muted(|| self.compute_kept(&first, &key))?,
-            },
+            None => {
+                let first = reader.keeper_context(&key, ctx);
+                reader.muted(|| self.compute_kept(first.as_ref().unwrap_or(ctx), &key))?
+            }
         };
         reader.keep_value(key, &value);
         Ok(value)

@@ -139,6 +139,8 @@ pub struct Runner<'c, 'a> {
     /// `@sites.unread`, memoized the first time a check asks for it.
     unread: RefCell<Option<BTreeSet<String>>>,
     demanding: RefCell<HashSet<(String, String)>>,
+    /// `@growth`: the generations in which each key took a new tuple.
+    growth: RefCell<Vec<(String, BTreeSet<usize>)>>,
     demanded_exits: RefCell<Vec<(String, String)>>,
     demanded_sites: RefCell<Tuples>,
     /// `@checks`: what each specialized check came to, by the bodies it
@@ -232,6 +234,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             facts: RefCell::new(Vec::new()),
             unread: RefCell::new(None),
             demanding: RefCell::new(HashSet::new()),
+            growth: RefCell::new(Vec::new()),
             demanded_exits: RefCell::new(Vec::new()),
             demanded_sites: RefCell::new(Vec::new()),
             checks: RefCell::new(Vec::new()),
@@ -647,7 +650,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut widened: HashSet<(String, String)> = HashSet::new();
         let mut seen: HashSet<String> = HashSet::new();
         let mut generation = 0usize;
-        let mut growth: Vec<(String, BTreeSet<usize>)> = Vec::new();
+        self.growth.borrow_mut().clear();
         let mut refinements: HashMap<(String, String), usize> = HashMap::new();
         loop {
             self.state.borrow_mut().demanded.clear();
@@ -678,7 +681,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 &mut widened,
                 &mut refinements,
             );
-            let grown = self.grow(builder, &tuples, &revealed, generation, &mut growth);
+            let grown = self.grow(builder, &tuples, &revealed, generation);
             for (key, entries) in &discovered {
                 for (argument_key, ty) in entries {
                     let steep = &builder.factory.steep;
@@ -730,7 +733,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             found = discovered;
             self.state.borrow_mut().demanded.clear();
             let sites = self.call_sites(builder, &found, &paths, &framing)?;
-            tuples = self.grow(builder, &grown, &sites, generation, &mut growth);
+            tuples = self.grow(builder, &grown, &sites, generation);
             generation += 1;
         }
         self.call_site_unions(builder, &found, &tuples, &baselines, &callees, &mut output)?;
@@ -1397,8 +1400,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         tuples: &Tuples,
         collected: &Tuples,
         generation: usize,
-        growth: &mut Vec<(String, BTreeSet<usize>)>,
     ) -> Tuples {
+        let mut growth = self.growth.borrow_mut();
         let mut grown = tuples.clone();
         for (key, list) in collected {
             for arguments in list {
@@ -1408,7 +1411,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 {
                     continue;
                 }
-                if widened(builder, growth, key, arguments, generation) {
+                if widened(builder, &growth, key, arguments, generation) {
                     continue;
                 }
                 push_unique(
@@ -1416,7 +1419,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     arguments.clone(),
                     &mut builder.factory.steep,
                 );
-                entry(growth, key).insert(generation);
+                entry(&mut growth, key).insert(generation);
             }
         }
         grown
@@ -1549,9 +1552,10 @@ impl<'a> Demand for Runner<'_, 'a> {
         let Some((file, def_node)) = self.definition(key) else {
             return Ok(None);
         };
-        if widened_now(steep, arguments) {
+        if widened(builder, &self.growth.borrow(), key, arguments, 0) {
             return Ok(None);
         }
+        let steep = &mut builder.factory.steep;
         let argument_key = arguments.key(steep);
         let memo = (key.to_string(), argument_key.clone());
         if let Some((exit, _)) = self.state.borrow().demanded.get(&memo) {
@@ -1908,21 +1912,6 @@ fn exit_kept(steep: &crate::types::Steep, arguments: &Arguments, exit: Option<&E
     arguments.stateful()
         || arguments.hands_records(steep)
         || exit.is_some_and(|exit| exit.keeps_self || exit.name_error.is_some())
-}
-
-/// `widened?(key, arguments, 0)` as `demand_exit` asks it, which no
-/// generation has grown yet.
-fn widened_now(steep: &crate::types::Steep, arguments: &Arguments) -> bool {
-    if arguments.stateful() {
-        return arguments.key(steep).len() > STATE_WIDTH;
-    }
-    if arguments.self_type.is_some() && !arguments.fixes_a_value(steep) {
-        return false;
-    }
-    arguments
-        .argument_types(steep)
-        .iter()
-        .any(|&ty| to_s(steep, ty).len() > LITERAL_WIDTH)
 }
 
 /// `widened?`.

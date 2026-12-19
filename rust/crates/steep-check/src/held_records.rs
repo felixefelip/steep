@@ -514,7 +514,7 @@ impl Construction<'_, '_> {
             return Ok(false);
         }
         for call in self.calls_on(ctx, name, target, singleton)?.iter() {
-            if !self.inside_unreached(ctx, &call, visiting)? {
+            if !self.inside_unreached(ctx, call, visiting)? {
                 return Ok(false);
             }
         }
