@@ -662,7 +662,7 @@ impl Construction<'_, '_> {
                     continue;
                 }
                 let mut all = true;
-                for call in self.calls_on(ctx, name, &class, false)? {
+                for call in self.calls_on(ctx, name, &class, false)?.iter() {
                     let owner = call.owner.clone().unwrap_or_default();
                     let related = self.related_classes(&owner);
                     let literal = self

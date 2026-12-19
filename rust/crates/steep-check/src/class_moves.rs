@@ -294,9 +294,7 @@ impl Construction<'_, '_> {
             if self.while_created(ctx, singleton, writer.as_str(), &mut BTreeSet::new())? {
                 continue;
             }
-            let closure = self.with_closures(ctx, |registry, reaching, in_place| {
-                registry.running_closure(writer, reaching, in_place)
-            })?;
+            let closure = self.running_closure(ctx, writer)?;
             if self.closure_runs(call, closure.as_ref()) {
                 return Ok(true);
             }

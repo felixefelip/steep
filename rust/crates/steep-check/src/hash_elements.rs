@@ -757,7 +757,7 @@ impl Construction<'_, '_> {
         if kind == "escape" || !usage.element_calls.is_empty() {
             return Ok(false);
         }
-        let Some(effect) = self.method_effect(ctx, instance, called.as_str(), &[])? else {
+        let Some(effect) = self.kept_effect(ctx, instance, false, called.as_str())? else {
             return Ok(false);
         };
         Ok(effect.reads_only || (followed && kind == "statement"))

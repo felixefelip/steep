@@ -429,7 +429,7 @@ impl Construction<'_, '_> {
         }
         let mut deeper = visiting.clone();
         deeper.insert(name.to_string());
-        for call in &calls {
+        for call in calls.iter() {
             let owner = call.owner.clone().unwrap_or_default();
             let related = self.related_classes(&owner);
             let related = |class_name: &str| related.contains(class_name);
@@ -513,7 +513,7 @@ impl Construction<'_, '_> {
         if calls_empty {
             return Ok(false);
         }
-        for call in self.calls_on(ctx, name, target, singleton)? {
+        for call in self.calls_on(ctx, name, target, singleton)?.iter() {
             if !self.inside_unreached(ctx, &call, visiting)? {
                 return Ok(false);
             }
@@ -599,19 +599,6 @@ impl Construction<'_, '_> {
     ) -> Res<Vec<Use>> {
         let uses = self.bindings.borrow().uses_of(name).to_vec();
         self.not_elsewhere(ctx, uses, target, singleton)
-    }
-
-    /// `Receivers.calls_on`: the calls of `name` whose receiver may be a
-    /// value of `target`.
-    pub(crate) fn calls_on(
-        &mut self,
-        ctx: &Context,
-        name: &str,
-        target: &str,
-        singleton: bool,
-    ) -> Res<Vec<Use>> {
-        let calls = self.bindings.borrow().calls_of(name).to_vec();
-        self.not_elsewhere(ctx, calls, target, singleton)
     }
 
     pub(crate) fn not_elsewhere(

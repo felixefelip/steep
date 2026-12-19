@@ -34,6 +34,7 @@ pub enum Question {
     LoadedClasses(BTreeSet<String>),
     Harvested(String),
     BodyMethods(String),
+    Kept(super::KeptKey),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +45,7 @@ pub enum Answer {
     Exit(Option<Box<Exit>>),
     States(Vec<(String, ClassState)>),
     Keys(Option<Vec<String>>),
+    Kept(super::Kept),
 }
 
 /// A question with one answer it got, hashed by the question alone.

@@ -16,8 +16,8 @@ use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::Use;
 
 /// `ObjectStates::Effect`.
-#[derive(Clone, Debug)]
-pub(crate) struct Effect {
+#[derive(Clone, Debug, PartialEq)]
+pub struct Effect {
     pub bindings: BTreeMap<Sym, usize>,
     pub writes: BTreeSet<String>,
     pub reads_only: bool,
@@ -277,7 +277,7 @@ impl Construction<'_, '_> {
                 kept,
             ));
         }
-        let Some(effect) = self.method_effect(ctx, &instance, method_name, &[])? else {
+        let Some(effect) = self.kept_effect(ctx, &instance, false, method_name)? else {
             return self.settled(ctx, state);
         };
         let plain = arguments
