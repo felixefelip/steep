@@ -597,19 +597,30 @@ impl Typing {
     pub(crate) fn types_reaching(&self, node: &Tree) -> Vec<Option<TypeId>> {
         let mut found = Vec::new();
         let base = self.type_of(node);
-        self.reach_through(&self.layers[0], node, base, &mut found);
+        let own = |layer: &Layer, id: Id| layer.types.get(&id).copied();
+        self.reach_through(&self.layers[0], node, base, &own, &mut found);
         found
     }
 
-    fn reach_through(
-        &self,
-        layer: &Layer,
+    /// The call each typing of `types_reaching` recorded at `node`.
+    pub(crate) fn calls_reaching<'s>(&'s self, node: &Tree) -> Vec<Option<&'s CallRecord>> {
+        let mut found = Vec::new();
+        let base = self.call_of(node);
+        let own = |layer: &'s Layer, id: Id| layer.calls.get(&id);
+        self.reach_through(&self.layers[0], node, base, &own, &mut found);
+        found
+    }
+
+    fn reach_through<'s, T: Copy>(
+        &'s self,
+        layer: &'s Layer,
         node: &Tree,
-        outer: Option<TypeId>,
-        found: &mut Vec<Option<TypeId>>,
+        outer: Option<T>,
+        own: &dyn Fn(&'s Layer, Id) -> Option<T>,
+        found: &mut Vec<Option<T>>,
     ) {
         let id = self.resolved(node);
-        let own = layer.types.get(&id).copied().or(outer);
+        let own_here = own(layer, id).or(outer);
         let around = layer
             .pass_typings
             .iter()
@@ -631,10 +642,10 @@ impl Typing {
         match around {
             Some((_, passes)) => {
                 for pass in passes {
-                    self.reach_through(pass, node, own, found);
+                    self.reach_through(pass, node, own_here, own, found);
                 }
             }
-            None => found.push(own),
+            None => found.push(own_here),
         }
     }
 
@@ -660,7 +671,8 @@ impl Typing {
 
     /// `add_arm`.
     pub(crate) fn add_arm(&mut self, node: &Tree, arm: Option<crate::contents::Arm>) {
-        self.top().arms.insert(node as Id, arm);
+        let id = self.original(node);
+        self.top().arms.insert(id, arm);
     }
 
     /// A `Logic::Env` over `ty`, with the envs each branch of it narrows to.
@@ -696,17 +708,20 @@ impl Typing {
         node: &Tree,
         passes: Option<Rc<Vec<crate::contents::PassRecord>>>,
     ) {
-        self.top().iterations.insert(node as Id, passes);
+        let id = self.original(node);
+        self.top().iterations.insert(id, passes);
     }
 
     /// `add_vouched`.
     pub(crate) fn add_vouched(&mut self, node: &Tree, ty: TypeId) {
-        self.top().vouched.insert(node as Id, ty);
+        let id = self.original(node);
+        self.top().vouched.insert(id, ty);
     }
 
     /// `add_nominal`.
     pub(crate) fn add_nominal(&mut self, node: &Tree, ty: TypeId) {
-        self.top().nominals.insert(node as Id, ty);
+        let id = self.original(node);
+        self.top().nominals.insert(id, ty);
     }
 
     /// `nominal_of`.
@@ -722,7 +737,8 @@ impl Typing {
     /// `add_unwidened`: the literals a loop or block body's locals held
     /// before they were widened for it.
     pub(crate) fn add_unwidened(&mut self, node: &Tree, unwidened: Vec<(String, TypeId)>) {
-        let slot = self.top().unwidened.entry(node as Id).or_default();
+        let id = self.original(node);
+        let slot = self.top().unwidened.entry(id).or_default();
         for (name, ty) in unwidened {
             if !slot.iter().any(|(n, _)| *n == name) {
                 slot.push((name, ty));
@@ -795,6 +811,12 @@ impl Typing {
     fn resolved(&self, node: &Tree) -> Id {
         let id = node as Id;
         self.shared.borrow().get(&id).copied().unwrap_or(id)
+    }
+
+    /// The node the source's analyses know `node` as: a copy's part is the
+    /// node it shares, as `node.updated` keeps it.
+    pub(crate) fn source_id(&self, node: &Tree) -> Id {
+        self.resolved(node)
     }
 
     /// The node a copy's part stands for, as `node.updated` shares it.
@@ -1745,19 +1767,13 @@ impl Construction<'_, '_> {
                 var_type = nominal;
             }
         }
-        let analysis = &self.source.local_assignments;
-        if analysis.interpolated.contains(&(node as Id)) && enforced.is_none() {
+        let id = self.typing.borrow().source_id(node);
+        if self.source.local_assignments.interpolated.contains(&id) && enforced.is_none() {
             if let Some(literal) = self.decided_literal(rhs) {
                 var_type = literal;
             }
         }
-        if self
-            .source
-            .local_assignments
-            .decided
-            .contains(&(node as Id))
-            && enforced.is_none()
-        {
+        if self.source.local_assignments.decided.contains(&id) && enforced.is_none() {
             var_type = self.literal(if rhs.kind == "true" {
                 "b:true"
             } else {

@@ -19,7 +19,9 @@ use crate::builder::Builder;
 use crate::collector::{self, BlockFact};
 use crate::construction::{Construction, FileSource, Typing};
 use crate::local_assignments::expression_begin;
-use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, Reads, RunState, Store, Value};
+use crate::specializations::{
+    Demand, Exit, Kept, KeptKey, Live, NodeKey, Reader, Reads, RunState, Store, Value,
+};
 use crate::type_text::to_s;
 use crate::types::Steep;
 
@@ -137,6 +139,8 @@ pub struct Runner<'c, 'a> {
     /// `@sites.unread`, memoized the first time a check asks for it.
     unread: RefCell<Option<BTreeSet<String>>>,
     demanding: RefCell<HashSet<(String, String)>>,
+    /// `@growth`: the generations in which each key took a new tuple.
+    growth: RefCell<Vec<(String, BTreeSet<usize>)>>,
     demanded_exits: RefCell<Vec<(String, String)>>,
     demanded_sites: RefCell<Tuples>,
     /// `@checks`: what each specialized check came to, by the bodies it
@@ -230,6 +234,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             facts: RefCell::new(Vec::new()),
             unread: RefCell::new(None),
             demanding: RefCell::new(HashSet::new()),
+            growth: RefCell::new(Vec::new()),
             demanded_exits: RefCell::new(Vec::new()),
             demanded_sites: RefCell::new(Vec::new()),
             checks: RefCell::new(Vec::new()),
@@ -418,6 +423,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 kept_defs: checked.kept_defs.clone(),
                 demand: checked.demands.then_some(self as &dyn Demand),
                 reads: Some(&checked.reads),
+                file: Some(checked.file),
             },
         );
         builder.push_bounds(0, Vec::new());
@@ -644,7 +650,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut widened: HashSet<(String, String)> = HashSet::new();
         let mut seen: HashSet<String> = HashSet::new();
         let mut generation = 0usize;
-        let mut growth: Vec<(String, BTreeSet<usize>)> = Vec::new();
+        self.growth.borrow_mut().clear();
         let mut refinements: HashMap<(String, String), usize> = HashMap::new();
         loop {
             self.state.borrow_mut().demanded.clear();
@@ -661,6 +667,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             let moved = self.record.borrow_mut().adopt(received);
             if moved {
                 self.publish_receivers();
+                self.state.borrow_mut().kept.clear();
             }
             self.set_typed(&found);
             let defined = self.harvest_defines(builder)?;
@@ -674,7 +681,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 &mut widened,
                 &mut refinements,
             );
-            let grown = self.grow(builder, &tuples, &revealed, generation, &mut growth);
+            let grown = self.grow(builder, &tuples, &revealed, generation);
             for (key, entries) in &discovered {
                 for (argument_key, ty) in entries {
                     let steep = &builder.factory.steep;
@@ -709,7 +716,6 @@ impl<'c, 'a> Runner<'c, 'a> {
                 self.definers.borrow()
             );
             if !seen.insert(state_key) {
-                found = discovered;
                 break;
             }
             let mut changed: BTreeSet<String> =
@@ -726,7 +732,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             found = discovered;
             self.state.borrow_mut().demanded.clear();
             let sites = self.call_sites(builder, &found, &paths, &framing)?;
-            tuples = self.grow(builder, &grown, &sites, generation, &mut growth);
+            tuples = self.grow(builder, &grown, &sites, generation);
             generation += 1;
         }
         self.call_site_unions(builder, &found, &tuples, &baselines, &callees, &mut output)?;
@@ -814,6 +820,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 kept_defs: None,
                 demand: Some(self),
                 reads: None,
+                file: None,
             },
         );
         let reader = SiteReader::new(&[], callees, true);
@@ -981,7 +988,9 @@ impl<'c, 'a> Runner<'c, 'a> {
                 let names = self.used_names();
                 let mut record = self.record.borrow_mut();
                 let found = receivers::collect(c, source.tree, names, &mut record.unwritten);
-                record.record(found);
+                if record.record(found) {
+                    self.state.borrow_mut().kept.clear();
+                }
                 drop(record);
                 for (key, node) in &definitions {
                     // SAFETY: a node of the checked tree.
@@ -1321,6 +1330,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 kept_defs: self.kept_defs(file, &offsets),
                 demand: Some(self),
                 reads: None,
+                file: Some(file),
             },
         );
         builder.push_bounds(0, Vec::new());
@@ -1389,8 +1399,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         tuples: &Tuples,
         collected: &Tuples,
         generation: usize,
-        growth: &mut Vec<(String, BTreeSet<usize>)>,
     ) -> Tuples {
+        let mut growth = self.growth.borrow_mut();
         let mut grown = tuples.clone();
         for (key, list) in collected {
             for arguments in list {
@@ -1400,7 +1410,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 {
                     continue;
                 }
-                if widened(builder, growth, key, arguments, generation) {
+                if widened(builder, &growth, key, arguments, generation) {
                     continue;
                 }
                 push_unique(
@@ -1408,7 +1418,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     arguments.clone(),
                     &mut builder.factory.steep,
                 );
-                entry(growth, key).insert(generation);
+                entry(&mut growth, key).insert(generation);
             }
         }
         grown
@@ -1495,6 +1505,34 @@ impl<'c, 'a> Runner<'c, 'a> {
 }
 
 impl<'a> Demand for Runner<'_, 'a> {
+    fn keep_again(&self, builder: &mut Builder<'_>, key: &KeptKey) -> Res<Kept> {
+        // SAFETY: as in `demand`.
+        let builder: &mut Builder<'a> = unsafe { std::mem::transmute(builder) };
+        let (file, ctx, active, demands) = {
+            let state = self.state.borrow();
+            let keeper = state
+                .keepers
+                .get(key)
+                .ok_or("a kept value with no keeper")?;
+            (
+                keeper.file,
+                keeper.ctx.clone(),
+                keeper.active.clone(),
+                keeper.demands,
+            )
+        };
+        let checked = Checked {
+            file,
+            typing: RefCell::new(Typing::default()),
+            kept_defs: None,
+            active,
+            supplied: Vec::new(),
+            reads: RefCell::new(Reads::default()),
+            demands,
+        };
+        self.with_construction(builder, &checked, |c| c.compute_kept(&ctx, key))
+    }
+
     /// `demand_exit`.
     fn demand(
         &self,
@@ -1513,9 +1551,10 @@ impl<'a> Demand for Runner<'_, 'a> {
         let Some((file, def_node)) = self.definition(key) else {
             return Ok(None);
         };
-        if widened_now(steep, arguments) {
+        if widened(builder, &self.growth.borrow(), key, arguments, 0) {
             return Ok(None);
         }
+        let steep = &mut builder.factory.steep;
         let argument_key = arguments.key(steep);
         let memo = (key.to_string(), argument_key.clone());
         if let Some((exit, _)) = self.state.borrow().demanded.get(&memo) {
@@ -1872,21 +1911,6 @@ fn exit_kept(steep: &crate::types::Steep, arguments: &Arguments, exit: Option<&E
     arguments.stateful()
         || arguments.hands_records(steep)
         || exit.is_some_and(|exit| exit.keeps_self || exit.name_error.is_some())
-}
-
-/// `widened?(key, arguments, 0)` as `demand_exit` asks it, which no
-/// generation has grown yet.
-fn widened_now(steep: &crate::types::Steep, arguments: &Arguments) -> bool {
-    if arguments.stateful() {
-        return arguments.key(steep).len() > STATE_WIDTH;
-    }
-    if arguments.self_type.is_some() && !arguments.fixes_a_value(steep) {
-        return false;
-    }
-    arguments
-        .argument_types(steep)
-        .iter()
-        .any(|&ty| to_s(steep, ty).len() > LITERAL_WIDTH)
 }
 
 /// `widened?`.

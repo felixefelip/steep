@@ -14,8 +14,10 @@ use crate::construction::UNSUPPORTED;
 use crate::factory::Factory;
 use crate::postconditions::Raw;
 
+mod kept;
 mod reads;
 
+pub use kept::{Keeper, Kept, KeptKey};
 pub use reads::{Answer, Question, Reads};
 
 /// `DEFAULT_SIDECAR_PATH`.
@@ -587,6 +589,10 @@ pub struct RunState {
     /// `HarvestedMethods#bodies`: the methods each adopted block is the
     /// body of, by the block's site.
     pub bodies: Vec<(String, Vec<String>)>,
+    /// `@kept`, cleared whenever the receivers move.
+    pub kept: HashMap<KeptKey, Kept>,
+    /// `@keepers`, kept for the whole run.
+    pub keepers: HashMap<KeptKey, Keeper>,
 }
 
 impl RunState {
@@ -625,6 +631,10 @@ pub trait Demand {
         arguments: &crate::arguments::Arguments,
         in_checked_body: bool,
     ) -> Res<Option<Exit>>;
+
+    /// `@keepers[key].call`: `key` computed again in the check that first
+    /// kept it.
+    fn keep_again(&self, builder: &mut crate::builder::Builder<'_>, key: &KeptKey) -> Res<Kept>;
 }
 
 /// What a check made by the Runner reads beyond a sidecar.
@@ -639,6 +649,8 @@ pub struct Live<'s> {
     pub demand: Option<&'s dyn Demand>,
     /// Where the check records each question it asks (`Store#reads`).
     pub reads: Option<&'s std::cell::RefCell<Reads>>,
+    /// The file the check is of, where it checks one.
+    pub file: Option<usize>,
 }
 
 /// A store as one check reads it: what it parses, kept for the check.
@@ -654,6 +666,9 @@ pub struct Reader<'s> {
     pub in_place: std::cell::RefCell<HashMap<(String, String), bool>>,
     /// `Store#memoize` of `ClassMemos.value_memos`, by singleton.
     pub(crate) value_memos: std::cell::RefCell<HashMap<String, Vec<crate::class_memos::ValueMemo>>>,
+    /// How deep the check is in computing a key another check first kept,
+    /// whose reads Ruby records in that check's store instead.
+    muted: std::cell::Cell<u32>,
 }
 
 impl<'s> Reader<'s> {
@@ -668,6 +683,7 @@ impl<'s> Reader<'s> {
             selves: std::cell::RefCell::new(HashMap::new()),
             in_place: std::cell::RefCell::new(HashMap::new()),
             value_memos: std::cell::RefCell::new(HashMap::new()),
+            muted: std::cell::Cell::new(0),
         }
     }
 
@@ -751,6 +767,9 @@ impl<'s> Reader<'s> {
     }
 
     fn record(&self, question: Question, answer: Answer) {
+        if self.muted.get() > 0 {
+            return;
+        }
         if let Some(reads) = self.reads() {
             reads.borrow_mut().record(question, answer);
         }
@@ -818,7 +837,72 @@ impl<'s> Reader<'s> {
             }
             Question::Harvested(key) => Answer::Bool(self.is_harvested(key)),
             Question::BodyMethods(site) => Answer::Keys(self.bodies_at(site)),
+            Question::Kept(key) => Answer::Kept(self.kept_again(builder, key)?),
         })
+    }
+
+    /// `kept_value(key)` asked again: the kept value, or `key` computed
+    /// anew by its keeper.
+    fn kept_again(&self, builder: &mut crate::builder::Builder<'_>, key: &KeptKey) -> Res<Kept> {
+        if let Some(kept) = self.kept_value(key) {
+            return Ok(kept);
+        }
+        let live = self.live.as_ref().ok_or("a kept value outside a run")?;
+        let demand = live.demand.ok_or("a kept value with no keeper")?;
+        let kept = demand.keep_again(builder, key)?;
+        live.state
+            .borrow_mut()
+            .kept
+            .insert(key.clone(), kept.clone());
+        Ok(kept)
+    }
+
+    /// `@kept[key]`.
+    pub(crate) fn kept_value(&self, key: &KeptKey) -> Option<Kept> {
+        self.live.as_ref()?.state.borrow().kept.get(key).cloned()
+    }
+
+    /// The context of the check that first kept `key`, registering this
+    /// one as its keeper where none did.
+    pub(crate) fn keeper_context(
+        &self,
+        key: &KeptKey,
+        ctx: &crate::construction::Context,
+    ) -> Option<crate::construction::Context> {
+        let live = self.live.as_ref()?;
+        let mut state = live.state.borrow_mut();
+        if let Some(keeper) = state.keepers.get(key) {
+            return Some(keeper.ctx.clone());
+        }
+        state.keepers.insert(
+            key.clone(),
+            Keeper {
+                file: live.file?,
+                ctx: ctx.clone(),
+                active: live.active.clone(),
+                demands: live.demand.is_some(),
+            },
+        );
+        None
+    }
+
+    /// `@kept[key] = value`, and `read(:kept, key)`.
+    pub(crate) fn keep_value(&self, key: KeptKey, value: &Kept) {
+        if let Some(live) = self.live.as_ref() {
+            live.state
+                .borrow_mut()
+                .kept
+                .insert(key.clone(), value.clone());
+        }
+        self.record(Question::Kept(key), Answer::Kept(value.clone()));
+    }
+
+    /// `run` with the questions it asks recorded nowhere.
+    pub(crate) fn muted<R>(&self, run: impl FnOnce() -> R) -> R {
+        self.muted.set(self.muted.get() + 1);
+        let result = run();
+        self.muted.set(self.muted.get() - 1);
+        result
     }
 
     /// `Store#body_methods`: the methods the block at `site` is the body

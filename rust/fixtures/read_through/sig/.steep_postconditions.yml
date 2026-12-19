@@ -1,0 +1,22 @@
+---
+postconditions:
+- class: Rules
+  method: initialize
+  effects:
+    may_write:
+    - "@words"
+- class: Words
+  method: initialize
+  effects:
+    may_write:
+    - "@list"
+- class: Rules
+  method: clear
+  effects:
+    may_write:
+    - "@words"
+- class: Words
+  method: add
+  effects:
+    may_write:
+    - "@list"

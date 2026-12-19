@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use steep_check::literal::{Folder, Value};
 use steep_check::literal_method_registry::Tables;
 use steep_check::postconditions::{Parsed, Raw, Store, SIDECAR_NAME};
+use steep_types::TypeId;
 
 /// Encodes values for the bridge, one space-separated token each: `i<n>`,
 /// `s<hex>`, `y<hex>`, `t`, `f`, `n`, `a<count>` followed by its elements,
@@ -27,6 +28,7 @@ module SteepRustFold
     when "a" then Array.new(Integer(token[1..])) { decode(tokens) }
     when "e" then ::Set.new(Array.new(Integer(token[1..])) { decode(tokens) })
     when "m" then Object.const_get(token[1..])
+    when "h" then Steep::LiteralIntrinsics::Held.new(Integer(token[1..]))
     when "g"
       first, last, exclusive = token[1..].split("_", 3)
       ::Range.new(first.empty? ? nil : Integer(first), last.empty? ? nil : Integer(last), exclusive == "1")
@@ -51,6 +53,7 @@ module SteepRustFold
       out << "e#{value.size}"
       value.sort_by { Steep::LiteralIntrinsics.send(:folded_type, _1).to_s }.each { encode(_1, out) }
     when ::Regexp then out << "r#{value.options}_#{value.source.b.unpack1("H*")}"
+    when Steep::LiteralIntrinsics::Held then out << "h#{value.type}"
     else raise ArgumentError, "no literal for #{value.class}"
     end
   end
@@ -161,7 +164,8 @@ fn unhex(text: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
-fn encode(value: &Value, out: &mut Vec<String>) {
+/// `helds`: the types of the `Held` values, each sent as its index.
+fn encode(value: &Value, out: &mut Vec<String>, helds: &mut Vec<TypeId>) {
     match value {
         Value::Int(text) => out.push(format!("i{text}")),
         Value::Str(bytes) => out.push(format!("s{}", hex(bytes))),
@@ -172,7 +176,7 @@ fn encode(value: &Value, out: &mut Vec<String>) {
         Value::Array(values) => {
             out.push(format!("a{}", values.len()));
             for v in values {
-                encode(v, out);
+                encode(v, out, helds);
             }
         }
         Value::Module(name) => out.push(format!("m{}", name.trim_start_matches("::"))),
@@ -183,16 +187,20 @@ fn encode(value: &Value, out: &mut Vec<String>) {
             last.as_deref().unwrap_or(""),
             u8::from(*exclusive)
         )),
+        Value::Held(ty) => {
+            out.push(format!("h{}", helds.len()));
+            helds.push(*ty);
+        }
         Value::Set(values) => {
             out.push(format!("e{}", values.len()));
             for v in values {
-                encode(v, out);
+                encode(v, out, helds);
             }
         }
     }
 }
 
-fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
+fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>, helds: &[TypeId]) -> Option<Value> {
     let token = tokens.next()?;
     let (tag, rest) = token.split_at(1);
     Some(match tag {
@@ -204,11 +212,19 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
         "n" => Value::Nil,
         "a" => {
             let count: usize = rest.parse().ok()?;
-            Value::Array((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
+            Value::Array(
+                (0..count)
+                    .map(|_| decode(tokens, helds))
+                    .collect::<Option<_>>()?,
+            )
         }
         "e" => {
             let count: usize = rest.parse().ok()?;
-            Value::Set((0..count).map(|_| decode(tokens)).collect::<Option<_>>()?)
+            Value::Set(
+                (0..count)
+                    .map(|_| decode(tokens, helds))
+                    .collect::<Option<_>>()?,
+            )
         }
         "g" => {
             let mut bounds = rest.splitn(3, '_');
@@ -224,6 +240,7 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Value> {
             let (options, source) = rest.split_once('_')?;
             Value::Regexp(unhex(source)?, options.parse().ok()?)
         }
+        "h" => Value::Held(*helds.get(rest.parse::<usize>().ok()?)?),
         _ => return None,
     })
 }
@@ -439,8 +456,9 @@ impl Folder for RubyFolder {
         let ruby = Ruby::get().ok()?;
         let module: RModule = ruby.eval("SteepRustFold").ok()?;
         let (mut string_tokens, mut pattern_tokens) = (Vec::new(), Vec::new());
-        encode(string, &mut string_tokens);
-        encode(pattern, &mut pattern_tokens);
+        let mut helds = Vec::new();
+        encode(string, &mut string_tokens, &mut helds);
+        encode(pattern, &mut pattern_tokens, &mut helds);
         let answer: String = module
             .funcall(
                 "scan_matches",
@@ -448,7 +466,7 @@ impl Folder for RubyFolder {
             )
             .ok()?;
         let encoded = answer.strip_prefix('=')?;
-        match decode(&mut encoded.split(' '))? {
+        match decode(&mut encoded.split(' '), &helds)? {
             Value::Array(found) => Some(found),
             _ => None,
         }
@@ -457,13 +475,14 @@ impl Folder for RubyFolder {
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {
         let ruby = Ruby::get().ok()?;
         let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let mut helds = Vec::new();
         let mut receiver_tokens = Vec::new();
         if let Some(receiver) = receiver {
-            encode(receiver, &mut receiver_tokens);
+            encode(receiver, &mut receiver_tokens, &mut helds);
         }
         let mut argument_tokens = Vec::new();
         for argument in arguments {
-            encode(argument, &mut argument_tokens);
+            encode(argument, &mut argument_tokens, &mut helds);
         }
         let answer: String = module
             .funcall(
@@ -472,6 +491,6 @@ impl Folder for RubyFolder {
             )
             .ok()?;
         let encoded = answer.strip_prefix('=')?;
-        decode(&mut encoded.split(' '))
+        decode(&mut encoded.split(' '), &helds)
     }
 }

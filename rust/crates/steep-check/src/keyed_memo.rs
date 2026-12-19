@@ -662,13 +662,13 @@ impl Construction<'_, '_> {
                     continue;
                 }
                 let mut all = true;
-                for call in self.calls_on(ctx, name, &class, false)? {
+                for call in self.calls_on(ctx, name, &class, false)?.iter() {
                     let owner = call.owner.clone().unwrap_or_default();
                     let related = self.related_classes(&owner);
                     let literal = self
                         .bindings
                         .borrow()
-                        .literal_receiver_related(&call, &|c: &str| related.contains(c));
+                        .literal_receiver_related(call, &|c: &str| related.contains(c));
                     let inside = call.kind.as_ref().is_none_or(|k| k.as_str() != "escape")
                         && call.at.is_none()
                         && call.singleton == Some(false)

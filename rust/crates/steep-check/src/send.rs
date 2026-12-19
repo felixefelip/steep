@@ -295,6 +295,10 @@ impl Construction<'_, '_> {
         if self.is_kind(receiver_type, |k| k.self_type) && self.untyped(self_type) {
             receiver_type = self_type;
         }
+        let (receiver_type, constr) = match receiver {
+            Some(receiver) => self.read_through(constr, receiver, receiver_type, &method_name)?,
+            None => (receiver_type, constr),
+        };
         let private = receiver.is_none_or(|r| r.kind == "self");
         let dispatch = self.send_dispatch(&constr, receiver_type, &method_name, &arguments)?;
         let (constr, method_name, arguments, private) = match &dispatch {
@@ -638,7 +642,6 @@ impl Construction<'_, '_> {
         ivars.retain(|(held, _)| *held != ivar);
         if kept {
             ivars.push((ivar.clone(), operand));
-            ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
         }
         if ivars.is_empty() {
             env.class_states.shift_remove(&name);
@@ -656,10 +659,61 @@ impl Construction<'_, '_> {
         Ok(Some((ty, ctx.with_env(env))))
     }
 
-    /// `StringMutation.preserves?` of one key: an entry the project did not
-    /// replace.
-    fn string_entry_kept(&self, key: &str) -> bool {
-        crate::literal::STRING_MUTATION_ENTRIES.contains(&key) && !self.registry.blocked(key)
+    /// `StringMutation.preserves?`: the call by `method_name` leaves a
+    /// `String` receiver as it was, through each of `keys`.
+    fn string_preserves(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        keys: &[String],
+        block: bool,
+        visiting: &mut Vec<String>,
+    ) -> Res<bool> {
+        if block || keys.is_empty() {
+            return Ok(false);
+        }
+        for key in keys {
+            let kept = if crate::literal::STRING_MUTATION_ENTRIES.contains(&key.as_str()) {
+                !self.registry.blocked(key)
+            } else {
+                self.string_kept_by_body(ctx, method_name, visiting)?
+            };
+            if !kept {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// `StringMutation.kept_by_body?`: the project's own `String#method_name`
+    /// hands `self` to nothing but a call, and every call it makes on `self`
+    /// preserves it.
+    fn string_kept_by_body(
+        &mut self,
+        ctx: &Context,
+        method_name: &str,
+        visiting: &mut Vec<String>,
+    ) -> Res<bool> {
+        if visiting.iter().any(|visited| visited == method_name) {
+            return Ok(true);
+        }
+        let Some((_, body)) = self.resolved_body("::String", false, method_name) else {
+            return Ok(false);
+        };
+        if body.self_in_calls_only != Some(true) || body.super_args.is_some() {
+            return Ok(false);
+        }
+        visiting.push(method_name.to_string());
+        let mut kept = true;
+        for sent in &body.self_sends {
+            let keys = self.string_method_keys(ctx, sent.as_str(), true)?;
+            if !self.string_preserves(ctx, sent.as_str(), &keys, false, visiting)? {
+                kept = false;
+                break;
+            }
+        }
+        visiting.pop();
+        Ok(kept)
     }
 
     /// `StringMutation.preserves?` for a call on a `String` that is not the
@@ -671,7 +725,7 @@ impl Construction<'_, '_> {
         block: bool,
     ) -> Res<bool> {
         let keys = self.string_method_keys(ctx, method_name, false)?;
-        Ok(!block && !keys.is_empty() && keys.iter().all(|key| self.string_entry_kept(key)))
+        self.string_preserves(ctx, method_name, &keys, block, &mut Vec::new())
     }
 
     /// `StringMutation.widen_receiver`, for a receiver holding a `String`
@@ -719,10 +773,7 @@ impl Construction<'_, '_> {
             return Ok((receiver_type, ctx.clone()));
         }
         let keys = self.string_method_keys(ctx, method_name, private)?;
-        let preserved =
-            !block && !keys.is_empty() && keys.iter().all(|key| self.string_entry_kept(key));
-        let _ = keys;
-        if preserved {
+        if self.string_preserves(ctx, method_name, &keys, block, &mut Vec::new())? {
             return Ok((receiver_type, ctx.clone()));
         }
         let name = sym(receiver.children.first());

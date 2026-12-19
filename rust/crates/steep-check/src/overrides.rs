@@ -156,7 +156,7 @@ impl Construction<'_, '_> {
 
     /// `source_body?`: the source defines `key`'s own body.
     fn source_body(&mut self, key: &str, owner: &str, name: &str, singleton: bool) -> bool {
-        self.source_key(owner, singleton, name)
+        self.source_key(&format!("::{owner}"), singleton, name)
             .flatten()
             .is_some_and(|found| found == key)
     }

@@ -713,7 +713,10 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let ty = self.build_record(&combined);
-        self.typing.borrow_mut().add_typing(node, ty);
+        let mut typing = self.typing.borrow_mut();
+        typing.add_vouched(node, ty);
+        typing.add_typing(node, ty);
+        drop(typing);
         Ok(Some((ty, ctx.clone())))
     }
 

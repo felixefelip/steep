@@ -28,6 +28,9 @@ pub enum Value {
     /// A range of integers: its bounds, in decimal, and whether it excludes
     /// the last.
     Range(Option<String>, Option<String>, bool),
+    /// `Held`: an element the fold has no value for, `self` or an object
+    /// whose ivars it follows, carried through as its type.
+    Held(TypeId),
 }
 
 /// Runs `LiteralIntrinsics.fold_values`: `Some(value)` for the value the
@@ -248,11 +251,26 @@ fn operand(steep: &Steep, ty: TypeId) -> bool {
     if kind == k.singleton {
         return MODULE_RECEIVERS.contains(&steep.types.text(steep.atom(ty)));
     }
-    (kind == k.tuple || kind == k.finite_set) && steep.kids(ty).iter().all(|&t| operand(steep, t))
+    if kind == k.tuple {
+        return steep
+            .kids(ty)
+            .iter()
+            .all(|&t| operand(steep, t) || held(steep, t));
+    }
+    kind == k.finite_set && steep.kids(ty).iter().all(|&t| operand(steep, t))
+}
+
+/// `held?`.
+pub(crate) fn held(steep: &Steep, ty: TypeId) -> bool {
+    let kind = steep.kind(ty);
+    kind == steep.k.self_type || kind == steep.k.object_state
 }
 
 /// `operand_value`.
 pub(crate) fn operand_value(steep: &Steep, ty: TypeId) -> Option<Value> {
+    if held(steep, ty) {
+        return Some(Value::Held(ty));
+    }
     let k = &steep.k;
     let kind = steep.kind(ty);
     let atom = steep.types.text(steep.atom(ty));
@@ -315,6 +333,7 @@ pub fn folded_type(steep: &mut Steep, value: &Value) -> Option<TypeId> {
                 .collect::<Option<Vec<_>>>()?;
             steep.intern(k.tuple, "", &types)
         }
+        Value::Held(ty) => *ty,
         Value::Module(_) | Value::Range(..) => return None,
         Value::Regexp(source, options) => regexp_literal(steep, source, *options),
         Value::Set(values) => {

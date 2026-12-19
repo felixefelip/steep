@@ -266,7 +266,7 @@ impl Record {
     /// `Receivers.record` into the whole-file record: a site read by two
     /// targets keeps what both typed it as, and one a target could not type
     /// is `untyped` for good.
-    pub fn record(&mut self, found: Found) {
+    pub fn record(&mut self, found: Found) -> bool {
         for (site, ty) in found {
             match ty {
                 Some(ty) if !self.unknown.contains(&site) => {
@@ -281,7 +281,7 @@ impl Record {
                 }
             }
         }
-        self.adopt(IndexMap::new());
+        self.adopt(IndexMap::new())
     }
 
     /// `received`: what a generation's specialized checks found in each
