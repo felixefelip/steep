@@ -1,0 +1,39 @@
+class Tag
+  @tag: Symbol
+
+  def initialize: (Symbol tag) -> void
+  def self_and_parents: () -> Array[Tag]
+end
+
+class Chain
+  self.@instance: Chain?
+  @map: Hash[Symbol, untyped]
+  @words: Array[String]
+  @defaults: Array[untyped]
+
+  def self.instance: () -> Chain
+  def initialize: () -> void
+  def []: (Symbol tag) -> Array[untyped]
+  attr_reader defaults: Array[untyped]
+  def compute: (untyped tags, ?bool include_defaults, ?Array[untyped] exclude) -> Array[untyped]
+  def add: (Array[Symbol] words) -> Array[String]
+end
+
+class Node
+  def self.inherited: (Class subclass) -> void
+end
+
+class Leaf < Node
+  self.@zeta: Integer
+  self.@alpha: Integer
+end
+
+class Entry
+  @name: Symbol
+  def initialize: () -> void
+end
+
+class Registry
+  def self.add: (Symbol name) -> Hash[Symbol, Entry]
+  def self.keep: (Hash[Symbol, Entry] value) -> Hash[Symbol, Entry]
+end

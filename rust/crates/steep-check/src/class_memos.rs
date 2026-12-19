@@ -173,7 +173,7 @@ impl Construction<'_, '_> {
         if calls.is_empty() {
             return Ok(false);
         }
-        for call in calls {
+        for call in calls.iter() {
             if call
                 .enclosing
                 .as_ref()
@@ -661,7 +661,7 @@ impl Construction<'_, '_> {
             if forwarders.is_empty() && stores.contains(&called) {
                 continue;
             }
-            let Some(effect) = self.method_effect(ctx, instance, called.as_str(), &[])? else {
+            let Some(effect) = self.kept_effect(ctx, instance, false, called.as_str())? else {
                 return Ok(false);
             };
             if !(effect.reads_only || (kind == "statement" && forwarders.is_empty())) {

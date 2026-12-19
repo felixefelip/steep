@@ -666,7 +666,6 @@ impl Construction<'_, '_> {
                     None => ivars.push((ivar, ty)),
                 }
             }
-            ivars.sort_by(|a, b| a.0.cmp(&b.0));
             if ivars.is_empty() {
                 states.shift_remove(&singleton);
             } else {

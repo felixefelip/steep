@@ -374,7 +374,8 @@ impl Construction<'_, '_> {
         if node.kind != "send" && node.kind != "lvar" {
             return Ok(None);
         }
-        let Some(elements) = self.source.accumulators.at_reads.get(&(node as Id)) else {
+        let id = self.typing.borrow().source_id(node);
+        let Some(elements) = self.source.accumulators.at_reads.get(&id) else {
             return Ok(None);
         };
         let Some(types) = self.contents_types(ctx, elements, None)? else {
@@ -390,7 +391,8 @@ impl Construction<'_, '_> {
         if !matches!(node.kind, "send" | "block" | "if" | "op_asgn") {
             return Ok(ctx.clone());
         }
-        let Some(entries) = self.source.accumulators.final_.get(&(node as Id)) else {
+        let id = self.typing.borrow().source_id(node);
+        let Some(entries) = self.source.accumulators.final_.get(&id) else {
             return Ok(ctx.clone());
         };
         let mut finals = Vec::new();

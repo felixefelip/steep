@@ -21,6 +21,7 @@ use crate::constructor_bindings::registry::{
 };
 use crate::constructor_bindings::{Body, Use};
 use crate::held_records::elsewhere;
+use crate::specializations::KeptKey;
 
 /// `ClassStates::Reach`: the methods a call runs on its receiver, and
 /// whether one of them may observe `self` beyond them.
@@ -376,7 +377,7 @@ impl Construction<'_, '_> {
         let singleton = kind == steep.k.singleton;
         let name = steep.types.text(steep.atom(self_type)).to_string();
         Ok(self
-            .method_effect_on(ctx, &name, singleton, method_name, &[])?
+            .kept_effect(ctx, &name, singleton, method_name)?
             .is_some_and(|effect| effect.reads_only))
     }
 
@@ -520,9 +521,7 @@ impl Construction<'_, '_> {
             if owner.is_none() {
                 return Ok(true);
             }
-            let closure = self.with_closures(ctx, |registry, reaching, in_place| {
-                registry.running_closure(&method_name, reaching, in_place)
-            })?;
+            let closure = self.running_closure(ctx, &method_name)?;
             if self.closure_runs(call, closure.as_ref()) {
                 return Ok(true);
             }
@@ -583,9 +582,7 @@ impl Construction<'_, '_> {
                 .filter_map(|usage| usage.called.clone())
                 .collect();
             for called in yielders {
-                let closure = self.with_closures(ctx, |registry, reaching, in_place| {
-                    registry.running_closure(&called, reaching, in_place)
-                })?;
+                let closure = self.running_closure(ctx, &called)?;
                 if self.closure_runs(call, closure.as_ref()) {
                     return Ok(true);
                 }
@@ -611,10 +608,13 @@ impl Construction<'_, '_> {
             }
             None => None,
         };
-        self.with_closures(ctx, |registry, reaching, in_place| match nested {
-            Some(_) => registry.forwarded_storing_closure(ivar, reaching, in_place),
-            None => registry.storing_closure(method_name, ivar, reaching, in_place),
-        })
+        let key = match nested {
+            Some(_) => KeptKey::ForwardedStoringClosure(ivar.as_str().to_string()),
+            None => {
+                KeptKey::StoringClosure(method_name.as_str().to_string(), ivar.as_str().to_string())
+            }
+        };
+        self.kept_closure(ctx, key)
     }
 
     /// `ClassMemos.closure_runs?`.

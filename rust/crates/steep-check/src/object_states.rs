@@ -440,7 +440,7 @@ impl Construction<'_, '_> {
 
     /// `HeldIvar.refine_variable`: the local or the ivar of `self` a call
     /// was made on, holding `left`.
-    fn refine_held_variable(
+    pub(crate) fn refine_held_variable(
         &mut self,
         ctx: Context,
         name: &str,

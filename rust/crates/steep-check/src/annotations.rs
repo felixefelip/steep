@@ -9,8 +9,6 @@ use steep_types::TypeId;
 use crate::annotation::Annotation;
 use crate::construction::{Construction, Context, UNSUPPORTED};
 
-type Id = *const Tree;
-
 /// The annotations of one node, as `Collection` keeps them: the last of
 /// each kind wins, and variables by name.
 #[derive(Clone, Debug, Default)]
@@ -53,7 +51,8 @@ impl Construction<'_, '_> {
     /// `source.annotations(block: node, context: nesting)`, each type made
     /// absolute. The kinds the port does not read yet answer `unsupported`.
     pub(crate) fn annotations_of(&mut self, ctx: &Context, node: &Tree) -> Res<Annots> {
-        let list: Vec<Annotation> = match self.source.annotations.get(&(node as Id)) {
+        let id = self.typing.borrow().source_id(node);
+        let list: Vec<Annotation> = match self.source.annotations.get(&id) {
             Some(list) => list.clone(),
             None => return Ok(Annots::default()),
         };

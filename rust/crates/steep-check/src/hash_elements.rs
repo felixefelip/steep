@@ -94,10 +94,10 @@ pub(crate) fn with_class_ivar(
 ) -> Context {
     let mut env = (*ctx.env).clone();
     let ivars = env.class_states.entry(singleton.to_string()).or_default();
-    ivars.retain(|(name, _)| name != ivar);
-    if let Some(value) = value {
-        ivars.push((ivar.to_string(), value));
-        ivars.sort_by(|(a, _), (b, _)| a.cmp(b));
+    match (value, ivars.iter_mut().find(|(name, _)| name == ivar)) {
+        (Some(value), Some(held)) => held.1 = value,
+        (Some(value), None) => ivars.push((ivar.to_string(), value)),
+        (None, _) => ivars.retain(|(name, _)| name != ivar),
     }
     ctx.with_env(env)
 }
@@ -757,7 +757,7 @@ impl Construction<'_, '_> {
         if kind == "escape" || !usage.element_calls.is_empty() {
             return Ok(false);
         }
-        let Some(effect) = self.method_effect(ctx, instance, called.as_str(), &[])? else {
+        let Some(effect) = self.kept_effect(ctx, instance, false, called.as_str())? else {
             return Ok(false);
         };
         Ok(effect.reads_only || (followed && kind == "statement"))

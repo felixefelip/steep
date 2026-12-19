@@ -19,7 +19,9 @@ use crate::builder::Builder;
 use crate::collector::{self, BlockFact};
 use crate::construction::{Construction, FileSource, Typing};
 use crate::local_assignments::expression_begin;
-use crate::specializations::{Demand, Exit, Live, NodeKey, Reader, Reads, RunState, Store, Value};
+use crate::specializations::{
+    Demand, Exit, Kept, KeptKey, Live, NodeKey, Reader, Reads, RunState, Store, Value,
+};
 use crate::type_text::to_s;
 use crate::types::Steep;
 
@@ -418,6 +420,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 kept_defs: checked.kept_defs.clone(),
                 demand: checked.demands.then_some(self as &dyn Demand),
                 reads: Some(&checked.reads),
+                file: Some(checked.file),
             },
         );
         builder.push_bounds(0, Vec::new());
@@ -661,6 +664,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             let moved = self.record.borrow_mut().adopt(received);
             if moved {
                 self.publish_receivers();
+                self.state.borrow_mut().kept.clear();
             }
             self.set_typed(&found);
             let defined = self.harvest_defines(builder)?;
@@ -814,6 +818,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 kept_defs: None,
                 demand: Some(self),
                 reads: None,
+                file: None,
             },
         );
         let reader = SiteReader::new(&[], callees, true);
@@ -981,7 +986,9 @@ impl<'c, 'a> Runner<'c, 'a> {
                 let names = self.used_names();
                 let mut record = self.record.borrow_mut();
                 let found = receivers::collect(c, source.tree, names, &mut record.unwritten);
-                record.record(found);
+                if record.record(found) {
+                    self.state.borrow_mut().kept.clear();
+                }
                 drop(record);
                 for (key, node) in &definitions {
                     // SAFETY: a node of the checked tree.
@@ -1321,6 +1328,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 kept_defs: self.kept_defs(file, &offsets),
                 demand: Some(self),
                 reads: None,
+                file: Some(file),
             },
         );
         builder.push_bounds(0, Vec::new());
@@ -1495,6 +1503,34 @@ impl<'c, 'a> Runner<'c, 'a> {
 }
 
 impl<'a> Demand for Runner<'_, 'a> {
+    fn keep_again(&self, builder: &mut Builder<'_>, key: &KeptKey) -> Res<Kept> {
+        // SAFETY: as in `demand`.
+        let builder: &mut Builder<'a> = unsafe { std::mem::transmute(builder) };
+        let (file, ctx, active, demands) = {
+            let state = self.state.borrow();
+            let keeper = state
+                .keepers
+                .get(key)
+                .ok_or("a kept value with no keeper")?;
+            (
+                keeper.file,
+                keeper.ctx.clone(),
+                keeper.active.clone(),
+                keeper.demands,
+            )
+        };
+        let checked = Checked {
+            file,
+            typing: RefCell::new(Typing::default()),
+            kept_defs: None,
+            active,
+            supplied: Vec::new(),
+            reads: RefCell::new(Reads::default()),
+            demands,
+        };
+        self.with_construction(builder, &checked, |c| c.compute_kept(&ctx, key))
+    }
+
     /// `demand_exit`.
     fn demand(
         &self,

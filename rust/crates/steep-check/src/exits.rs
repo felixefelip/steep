@@ -12,7 +12,7 @@ use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::arguments::Arguments;
-use crate::construction::{sym, CallKind, Construction, Context, Pair};
+use crate::construction::{sym, CallKind, CallRecord, Construction, Context, Pair};
 use crate::local_assignments::each_node;
 use crate::specializations::{Exit, Value};
 use crate::type_env::TypeEnv;
@@ -458,9 +458,13 @@ impl Construction<'_, '_> {
     /// iteration.
     fn in_place(&self, node: &Tree) -> bool {
         let typing = self.typing.borrow();
-        let Some(call) = typing.call_of(node) else {
-            return false;
-        };
+        typing
+            .calls_reaching(node)
+            .into_iter()
+            .all(|call| call.is_some_and(|call| self.iterates_in_place(call)))
+    }
+
+    fn iterates_in_place(&self, call: &CallRecord) -> bool {
         let resolved = matches!(call.kind, CallKind::Typed)
             || (matches!(call.kind, CallKind::Error) && !call.decl_names.is_empty());
         resolved

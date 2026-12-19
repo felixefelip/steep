@@ -8,8 +8,6 @@ use steep_types::TypeId;
 use crate::construction::{Construction, Context, Pair};
 use crate::logic::{function_of, params_optional, return_of};
 
-type Id = *const Tree;
-
 fn elements(node: &Tree) -> Vec<&Tree> {
     node.children
         .iter()
@@ -70,7 +68,11 @@ impl Construction<'_, '_> {
     ) -> Res<Pair> {
         let pair = self.synthesize_array_literal(ctx, node, hint)?;
         if self.is_kind(pair.0, |k| k.tuple)
-            || !self.source.accumulators.returned.contains(&(node as Id))
+            || !self
+                .source
+                .accumulators
+                .returned
+                .contains(&self.typing.borrow().source_id(node))
         {
             return Ok(pair);
         }
