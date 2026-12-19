@@ -293,7 +293,10 @@ impl Construction<'_, '_> {
             None => self.flatten(state),
         };
         let steep = &self.builder.factory.steep;
-        let mut ivars: Vec<(String, TypeId)> = crate::types::state_ivars(steep, source)
+        let held = crate::types::state_in(steep, source);
+        let mut ivars: Vec<(String, TypeId)> = held
+            .map(|state| crate::types::state_ivars(steep, state))
+            .unwrap_or_default()
             .into_iter()
             .filter(|(ivar, value)| {
                 !effect.writes.contains(ivar) && (self.fixed(*value) || effect.reads_only)

@@ -28,20 +28,12 @@ class Leaf < Node
   self.@alpha: Integer
 end
 
-class Words
-  @list: Array[String]
+class Entry
+  @name: Symbol
   def initialize: () -> void
-  def match?: (String word) -> bool
-  def add: (String word) -> Array[String]
 end
 
-class Rules
-  @words: Words
-  attr_reader words: Words
-  def initialize: () -> void
-  def clear: () -> void
-end
-
-class Speller
-  def self.countable?: (String word) -> bool
+class Registry
+  def self.add: (Symbol name) -> Hash[Symbol, Entry]
+  def self.keep: (Hash[Symbol, Entry] value) -> Hash[Symbol, Entry]
 end

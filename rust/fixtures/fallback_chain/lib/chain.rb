@@ -59,39 +59,20 @@ end
 class Leaf < Node
 end
 
-class Words
+class Entry
   def initialize
-    @list = ["fish"]
-  end
-
-  def match?(word)
-    @list.include?(word)
-  end
-
-  def add(word)
-    @list = @list + [word]
+    @name = :entry
   end
 end
 
-class Rules
-  attr_reader :words
-
-  def initialize
-    @words = Words.new
+class Registry
+  def self.add(name)
+    entry = Entry.new
+    held = { tags: Entry.new }
+    keep(held.except(name).merge!(name => entry))
   end
 
-  def clear
-    @words = Words.new
-  end
+  def self.keep(value) = value
 end
 
-class Speller
-  def self.countable?(word)
-    rules = Rules.new
-    !rules.words.match?(word)
-  end
-end
-
-Speller.countable?("fish")
-Rules.new.clear
-Words.new.add("sheep")
+Registry.add(:tags)
