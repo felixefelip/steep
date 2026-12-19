@@ -1387,7 +1387,7 @@ module Steep
       # the receivers that leaves that answer as it was; `tracked: false` for
       # an asker that records what it read itself.
       def keep(key, tracked: true, &block)
-        @keepers[key] ||= block
+        @keepers[key] ||= [block, @reads]
         tracked ? kept(key) : kept_value(key)
       end
 
@@ -1515,7 +1515,10 @@ module Steep
       end
 
       def kept_value(key)
-        @kept.fetch(key) { (keeper = @keepers[key]) && (@kept[key] = keeper.call) }
+        @kept.fetch(key) do
+          keeper, reads = @keepers[key]
+          keeper && (@kept[key] = reads ? reads.unrecorded(&keeper) : keeper.call)
+        end
       end
 
       def read(name, *arguments, **options)

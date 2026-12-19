@@ -35,12 +35,22 @@ module Steep
       end
 
       def record(question, answer)
+        return if @unrecorded
+
         @into&.record(question, answer)
         seen = (@answers[question] ||= [])
         return if seen.include?(answer)
 
         seen << answer
         @entries << [question, answer]
+      end
+
+      # `yield`, recording none of what it reads.
+      def unrecorded
+        was, @unrecorded = @unrecorded, true
+        yield
+      ensure
+        @unrecorded = was
       end
 
       def same?(store)
