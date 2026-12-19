@@ -716,7 +716,6 @@ impl<'c, 'a> Runner<'c, 'a> {
                 self.definers.borrow()
             );
             if !seen.insert(state_key) {
-                found = discovered;
                 break;
             }
             let mut changed: BTreeSet<String> =
