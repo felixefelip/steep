@@ -11,7 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context};
+use crate::construction::{sym, CallKind, Construction, Context};
 use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::Use;
 
@@ -152,6 +152,90 @@ impl Construction<'_, '_> {
         Ok(self
             .method_effect(ctx, instance, method_name, visiting)?
             .is_some_and(|effect| effect.reads_only && effect.reader.is_none()))
+    }
+
+    /// `Nested.read_through`: the object a reader with no arguments answers
+    /// out of a holder in a known state, as the holder keeps it, where the
+    /// reader's value goes nowhere but the receiver of `method_name`, a
+    /// method that only reads it: `rules.uncountables.uncountable?(word)`.
+    pub(crate) fn read_through(
+        &mut self,
+        ctx: Context,
+        receiver: &Tree,
+        receiver_type: TypeId,
+        method_name: &str,
+    ) -> Res<(TypeId, Context)> {
+        let unchanged = |ctx| Ok((receiver_type, ctx));
+        let holder_node = match receiver.node(0) {
+            Some(holder) if receiver.kind == "send" && receiver.children.len() == 2 => holder,
+            _ => return unchanged(ctx),
+        };
+        let reader = self.typing.borrow().call_of(receiver).cloned();
+        let Some(reader) = reader.filter(|call| call.kind == CallKind::Typed) else {
+            return unchanged(ctx);
+        };
+        let holder_type = self.typing.borrow().type_of(holder_node);
+        let steep = &self.builder.factory.steep;
+        let Some(holder) = holder_type.and_then(|ty| crate::types::state_in(steep, ty)) else {
+            return unchanged(ctx);
+        };
+        let ivar = match reader.backing_ivar.clone() {
+            Some(ivar) => ivar,
+            None => {
+                let class = steep
+                    .types
+                    .text(steep.atom(steep.kids(holder)[0]))
+                    .to_string();
+                let returns = self
+                    .resolved_body(&class, false, &reader.method_name)
+                    .and_then(|(_, body)| body.returns);
+                let Some(ivar) = returns else {
+                    return unchanged(ctx);
+                };
+                ivar.as_str().to_string()
+            }
+        };
+        let steep = &self.builder.factory.steep;
+        let held = crate::types::state_ivars(steep, holder)
+            .into_iter()
+            .find(|(name, _)| *name == ivar)
+            .and_then(|(_, value)| crate::types::state_in(steep, value));
+        let Some(held) = held else {
+            return unchanged(ctx);
+        };
+        let held_back = steep.kids(held)[0];
+        let receiver_back = crate::types::state_in(steep, receiver_type)
+            .map_or(receiver_type, |s| steep.kids(s)[0]);
+        if held_back != receiver_back {
+            return unchanged(ctx);
+        }
+        let instance = steep.types.text(steep.atom(held_back)).to_string();
+        if !self.inspects(&ctx, &instance, method_name, &[])? {
+            return unchanged(ctx);
+        }
+        let ctx = self.refine_nested_holder(ctx, holder_node, holder)?;
+        Ok((held, ctx))
+    }
+
+    /// `Nested.refine_holder`: `ctx` with the object `node` reads known as
+    /// `state`, where `node` is a name the env follows: a local, an ivar of
+    /// `self`, or a class's memo.
+    fn refine_nested_holder(&mut self, ctx: Context, node: &Tree, state: TypeId) -> Res<Context> {
+        let variable = match node.kind {
+            "lvar" => sym(node.children.first()).map(|name| (name, false)),
+            _ => self.self_ivar(&ctx, node)?.map(|ivar| (ivar, true)),
+        };
+        if let Some((name, ivar)) = variable {
+            let current = ctx.env.name(&name);
+            return Ok(self.refine_held_variable(ctx, &name, ivar, current, state));
+        }
+        if self.typing.borrow().call_of(node).is_none() {
+            return Ok(ctx);
+        }
+        Ok(match self.tracked_memo(&ctx, node)? {
+            Some(ivar) => self.remembered_as(ctx, node, &ivar, state),
+            None => ctx,
+        })
     }
 }
 

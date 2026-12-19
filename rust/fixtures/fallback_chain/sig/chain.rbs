@@ -27,3 +27,21 @@ class Leaf < Node
   self.@zeta: Integer
   self.@alpha: Integer
 end
+
+class Words
+  @list: Array[String]
+  def initialize: () -> void
+  def match?: (String word) -> bool
+  def add: (String word) -> Array[String]
+end
+
+class Rules
+  @words: Words
+  attr_reader words: Words
+  def initialize: () -> void
+  def clear: () -> void
+end
+
+class Speller
+  def self.countable?: (String word) -> bool
+end

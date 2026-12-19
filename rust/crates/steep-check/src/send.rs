@@ -295,6 +295,10 @@ impl Construction<'_, '_> {
         if self.is_kind(receiver_type, |k| k.self_type) && self.untyped(self_type) {
             receiver_type = self_type;
         }
+        let (receiver_type, constr) = match receiver {
+            Some(receiver) => self.read_through(constr, receiver, receiver_type, &method_name)?,
+            None => (receiver_type, constr),
+        };
         let private = receiver.is_none_or(|r| r.kind == "self");
         let dispatch = self.send_dispatch(&constr, receiver_type, &method_name, &arguments)?;
         let (constr, method_name, arguments, private) = match &dispatch {
