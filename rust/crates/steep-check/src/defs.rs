@@ -1242,7 +1242,7 @@ impl Construction<'_, '_> {
                     }
                     None => self.synthesize(ctx, rhs, None, false)?,
                 };
-                let constr = self.default_locals_settled(&constr, rhs);
+                let constr = self.default_locals_settled(&constr, node, rhs);
                 self.typing.borrow_mut().add_typing(node, ty);
                 Ok((ty, constr))
             }
@@ -1277,23 +1277,50 @@ impl Construction<'_, '_> {
         }
     }
 
-    /// `DefaultLocals.settled`: a local a default value assigns may not have
-    /// been assigned, since no specialization says whether the argument was
-    /// passed.
-    fn default_locals_settled(&mut self, ctx: &Context, value: &Tree) -> Context {
+    /// `DefaultLocals.settled`: a local a default value assigns is nil
+    /// where the call passed the parameter, and may be either where the body
+    /// is not checked for one call.
+    fn default_locals_settled(&mut self, ctx: &Context, param: &Tree, value: &Tree) -> Context {
         let mut names = Vec::new();
         default_assigned(value, &mut names);
         if names.is_empty() {
             return ctx.clone();
         }
+        let passed = self.default_passed(ctx, param);
         let nil = self.base_of(|k| k.nil);
         let mut env: TypeEnv = (*ctx.env).clone();
         for name in names {
             let Some(ty) = env.name(&name) else { continue };
-            let settled = self.builder.factory.steep.union(&[ty, nil]);
+            let settled = match passed {
+                None => self.builder.factory.steep.union(&[ty, nil]),
+                Some(true) => nil,
+                Some(false) => ty,
+            };
             env = env.assign_local_variable(&name, settled, None);
         }
         ctx.with_env(env)
+    }
+
+    /// `DefaultLocals.passed?`: whether the call the body is checked for
+    /// passed `param`.
+    fn default_passed(&self, ctx: &Context, param: &Tree) -> Option<bool> {
+        let def_node = ctx.method.as_ref()?.def_node();
+        let arguments = self.specialization_arguments(def_node)?;
+        let name = sym(param.children.first())?;
+        if param.kind == "kwoptarg" {
+            return Some(
+                arguments
+                    .keywords
+                    .iter()
+                    .any(|(keyword, _)| *keyword == name),
+            );
+        }
+        let args = def_node.node(if def_node.kind == "defs" { 2 } else { 1 })?;
+        let index = nodes(args)
+            .take_while(|arg| !std::ptr::eq(*arg, param))
+            .filter(|arg| matches!(arg.kind, "arg" | "optarg"))
+            .count();
+        Some(arguments.positionals.len() > index)
     }
 
     /// `lvasgn(node, type)`.
