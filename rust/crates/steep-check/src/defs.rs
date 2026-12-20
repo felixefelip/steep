@@ -547,13 +547,11 @@ impl Construction<'_, '_> {
             }
         }
 
-        let mut upper_bounds = ctx.upper_bounds.clone();
+        let mut type_variables = ctx.type_variables.clone();
         if let (Some(_), Some(method_type)) = (&definition, &method_type) {
             for param in &method_type.type_params {
-                upper_bounds.retain(|(n, _)| *n != param.name);
-                if let Some(bound) = param.upper_bound {
-                    upper_bounds.push((param.name, bound));
-                }
+                type_variables.retain(|(n, _)| *n != param.name);
+                type_variables.push((param.name, param.upper_bound));
             }
         }
 
@@ -691,7 +689,7 @@ impl Construction<'_, '_> {
             instance_type: ctx.instance_type,
             module_type: ctx.module_type,
             method: Some(method_context),
-            upper_bounds,
+            type_variables,
             constant_context: ctx.constant_context.clone(),
             nesting: ctx.nesting.clone(),
             annotated_methods: Rc::from(Vec::<String>::new()),
@@ -909,11 +907,8 @@ impl Construction<'_, '_> {
         };
         let (new, _params) =
             self.for_new_method(ctx, &name, node, args_node, ctx.instance_type, definition)?;
-        let bounds: Vec<(Symbol, Option<TypeId>)> = new
-            .upper_bounds
-            .iter()
-            .map(|&(n, t)| (n, Some(t)))
-            .collect();
+        let bounds: Vec<(Symbol, Option<TypeId>)> =
+            new.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         self.builder.push_bounds(0, bounds);
         let result = self
             .def_body(&new, node, args_node, body, true)
@@ -1110,11 +1105,8 @@ impl Construction<'_, '_> {
                 Some(self_type),
                 Some((type_name.clone(), definition)),
             )?;
-            let bounds: Vec<(Symbol, Option<TypeId>)> = new
-                .upper_bounds
-                .iter()
-                .map(|&(n, t)| (n, Some(t)))
-                .collect();
+            let bounds: Vec<(Symbol, Option<TypeId>)> =
+                new.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
             self.builder.push_bounds(0, bounds);
             let result = self.synthesize_children(&new, args_node).and_then(|inner| {
                 self.method_body_checked(&inner, node, body, setters)

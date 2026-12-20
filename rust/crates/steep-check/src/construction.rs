@@ -1181,8 +1181,9 @@ pub struct Context {
     pub module_type: Option<TypeId>,
     /// `method_context`.
     pub method: Option<Rc<crate::method_context::MethodContext>>,
-    /// `variable_context.upper_bounds`.
-    pub upper_bounds: Vec<(Symbol, TypeId)>,
+    /// `variable_context.table`: each type variable in scope, with its
+    /// upper bound where it declares one.
+    pub type_variables: Vec<(Symbol, Option<TypeId>)>,
     /// `type_env.constant_env.context`.
     pub constant_context: ContextKey,
     /// `module_context.nesting`.
@@ -1216,6 +1217,13 @@ pub struct Context {
 }
 
 impl Context {
+    /// `variable_context.upper_bounds`.
+    pub fn upper_bounds(&self) -> impl Iterator<Item = (Symbol, TypeId)> + '_ {
+        self.type_variables
+            .iter()
+            .filter_map(|&(name, bound)| bound.map(|bound| (name, bound)))
+    }
+
     /// `update_type_env { other.context.type_env }`.
     pub(crate) fn with_env_of(&self, other: &Context) -> Context {
         Context {
@@ -1405,11 +1413,7 @@ impl Construction<'_, '_> {
         let any = self.any();
         let instance = ctx.instance_type.unwrap_or(any);
         let class = ctx.module_type.unwrap_or(any);
-        let bounds = ctx
-            .upper_bounds
-            .iter()
-            .map(|&(n, t)| (n, Some(t)))
-            .collect();
+        let bounds = ctx.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         let constraints = constraints.clone();
         self.builder.push_variable_bounds(0, bounds, |b| {
             b.check(0, sub, sup, constraints, self_type, instance, class)

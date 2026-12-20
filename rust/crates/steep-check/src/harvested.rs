@@ -143,11 +143,8 @@ impl Construction<'_, '_> {
             Some(self_type),
             Some((owner.into(), definition)),
         )?;
-        let bounds: Vec<(Symbol, Option<TypeId>)> = method
-            .upper_bounds
-            .iter()
-            .map(|&(n, t)| (n, Some(t)))
-            .collect();
+        let bounds: Vec<(Symbol, Option<TypeId>)> =
+            method.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         self.builder.push_bounds(0, bounds);
         let result = (|| -> Res<()> {
             let mut env = (*method.env).clone();

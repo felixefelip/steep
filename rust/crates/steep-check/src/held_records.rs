@@ -687,7 +687,7 @@ pub(crate) fn elsewhere(
         self_type: Some(ctx.self_type()),
         class_type: ctx.module_type,
         instance_type: ctx.instance_type,
-        variable_bounds: ctx.upper_bounds.iter().copied().collect(),
+        variable_bounds: ctx.upper_bounds().collect(),
     };
     let typing = typing.borrow();
     let mut interpreter = Interpreter {

@@ -27,7 +27,7 @@ impl Construction<'_, '_> {
             self_type: Some(ctx.self_type()),
             class_type: ctx.module_type,
             instance_type: ctx.instance_type,
-            variable_bounds: ctx.upper_bounds.iter().copied().collect::<HashMap<_, _>>(),
+            variable_bounds: ctx.upper_bounds().collect::<HashMap<_, _>>(),
         };
         let typing = self.typing.borrow();
         let mut interpreter = Interpreter {

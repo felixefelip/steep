@@ -344,11 +344,12 @@ impl Construction<'_, '_> {
     pub(crate) fn fitted(&mut self, ctx: &Context, ty: TypeId, declared: TypeId) -> Res<TypeId> {
         let mut variables = Vec::new();
         crate::send::free_var_names(&self.builder.factory.steep, declared, &mut variables);
+        let any = self.any();
         let (names, bounds): (Vec<_>, Vec<_>) = ctx
-            .upper_bounds
+            .type_variables
             .iter()
             .filter(|(name, _)| variables.contains(name))
-            .copied()
+            .map(|&(name, bound)| (name, bound.unwrap_or(any)))
             .unzip();
         let bounded = if names.is_empty() {
             declared

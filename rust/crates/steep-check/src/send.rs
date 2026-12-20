@@ -962,7 +962,7 @@ impl Construction<'_, '_> {
             self_type: Some(ctx.self_type()),
             class_type: ctx.module_type,
             instance_type: ctx.instance_type,
-            variable_bounds: ctx.upper_bounds.iter().copied().collect(),
+            variable_bounds: ctx.upper_bounds().collect(),
         };
         let shape = self.builder.shape(ty, &config)?;
         Ok(if private {
@@ -1891,7 +1891,7 @@ impl Construction<'_, '_> {
             instance_type: Some(object),
             module_type: Some(module_type),
             method: None,
-            upper_bounds: Vec::new(),
+            type_variables: Vec::new(),
             constant_context: Vec::new(),
             nesting: None,
             class_name: Some(Rc::from("::Object")),
@@ -2529,18 +2529,14 @@ impl Construction<'_, '_> {
         let type_param_names: Vec<Symbol> = type_params.iter().map(|p| p.name).collect();
 
         let mut inner = ctx.clone();
-        let mut bounds: Vec<(Symbol, TypeId)> = ctx
-            .upper_bounds
+        let mut variables: Vec<(Symbol, Option<TypeId>)> = ctx
+            .type_variables
             .iter()
             .copied()
             .filter(|(n, _)| !type_param_names.contains(n))
             .collect();
-        bounds.extend(
-            type_params
-                .iter()
-                .filter_map(|p| p.upper_bound.map(|ub| (p.name, ub))),
-        );
-        inner.upper_bounds = bounds;
+        variables.extend(type_params.iter().map(|p| (p.name, p.upper_bound)));
+        inner.type_variables = variables;
 
         let variance = Variance::from_method_type(&self.builder.factory.steep, &method_type);
         let constraints = Rc::new(RefCell::new(Constraints::new(&type_param_names)));
@@ -2569,7 +2565,7 @@ impl Construction<'_, '_> {
         );
         self.builder.pop_bounds(0);
         let (call, mut constr) = result?;
-        constr.upper_bounds = ctx.upper_bounds.clone();
+        constr.type_variables = ctx.type_variables.clone();
         Ok((call, constr))
     }
 
