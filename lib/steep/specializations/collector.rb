@@ -123,7 +123,7 @@ module Steep
       # `zsuper` the source writes is what names the call from one check to the
       # next.
       def self.written_super(typing, node)
-        node.type == :super && typing.explicit_supers.key(node) || node
+        node.type == :super && typing.explicit_supers.find { |_, explicit| explicit.equal?(node) }&.first || node
       end
 
       def self.call_node?(node)
