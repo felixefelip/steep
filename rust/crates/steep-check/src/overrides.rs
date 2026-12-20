@@ -133,7 +133,7 @@ impl Construction<'_, '_> {
     /// `before_defined`: a method a block defines may be called before the
     /// `define_method` runs, which runs the nearest ancestor's body; one no
     /// block of the run defines yet runs only that.
-    fn before_defined(&mut self, ran: &str) -> Vec<String> {
+    pub(crate) fn before_defined(&mut self, ran: &str) -> Vec<String> {
         let Some((owner, name, singleton)) = key_parts(ran) else {
             return vec![ran.to_string()];
         };

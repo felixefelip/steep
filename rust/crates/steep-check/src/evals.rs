@@ -496,10 +496,7 @@ impl Construction<'_, '_> {
                 .call_of(node)
                 .or_else(|| typing.call_of(send))
                 .cloned();
-            let facts = typing
-                .facts_of(node)
-                .or_else(|| typing.facts_of(send))
-                .cloned();
+            let facts = typing.facts_of(node).or_else(|| typing.facts_of(send));
             (call, facts)
         };
         let Some(call) = call else { return Ok(None) };

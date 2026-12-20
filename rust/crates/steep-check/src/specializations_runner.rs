@@ -134,7 +134,8 @@ pub struct Runner<'c, 'a> {
     project_dir: String,
     /// `definitions`: each method's file and `def`, in the order found.
     definitions: RefCell<Vec<(String, (usize, *const Tree))>>,
-    /// `@sites`' facts: what each body read so far does with its block.
+    /// `@sites`' facts: what each body this generation's `collect` read so
+    /// far does with its block.
     facts: RefCell<Vec<(String, BlockFact)>>,
     /// `@sites.unread`, memoized the first time a check asks for it.
     unread: RefCell<Option<BTreeSet<String>>>,
@@ -268,13 +269,14 @@ impl<'c, 'a> Runner<'c, 'a> {
 
     /// `@sites.unread`: the keys whose body cannot read what its block
     /// returns, from the facts read when it was first asked for.
-    fn unread(&self) -> BTreeSet<String> {
-        if let Some(unread) = self.unread.borrow().as_ref() {
-            return unread.clone();
+    fn is_unread(&self, key: &str) -> bool {
+        if self.unread.borrow().is_none() {
+            *self.unread.borrow_mut() = Some(collector::unread(&self.facts.borrow()));
         }
-        let unread = collector::unread(&self.facts.borrow());
-        *self.unread.borrow_mut() = Some(unread.clone());
-        unread
+        self.unread
+            .borrow()
+            .as_ref()
+            .is_some_and(|unread| unread.contains(key))
     }
 
     /// What a check that reads its sites only for the trace takes as
@@ -556,16 +558,21 @@ impl<'c, 'a> Runner<'c, 'a> {
                 outcome.exits.push((node_key.key.clone(), exit));
             }
         }
-        let unread = if asks {
-            self.unread()
-        } else {
-            self.unread_so_far()
-        };
+        let so_far = self.unread_so_far();
         let harvested = self.harvested.borrow();
-        let sites = c.call_sites(&|key| harvested.harvested(key), &|key| unread.contains(key))?;
+        let sites = if asks {
+            c.call_sites(&|key| harvested.harvested(key), &|key| self.is_unread(key))?
+        } else {
+            c.call_sites(&|key| harvested.harvested(key), &|key| so_far.contains(key))?
+        };
+        let traced_sites = if self.trace.is_some() && self.unread_so_far() != so_far {
+            Some(c.call_sites(&|key| harvested.harvested(key), &|key| so_far.contains(key))?)
+        } else {
+            None
+        };
         drop(harvested);
         let steep = &c.builder.factory.steep;
-        for (key, tuples) in &sites {
+        for (key, tuples) in traced_sites.as_ref().unwrap_or(&sites) {
             for arguments in tuples {
                 self.traced(&format!(
                     "S {} {}",
@@ -976,6 +983,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut baselines: Vec<(String, String)> = Vec::new();
         let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
         let mut checks = Vec::new();
+        self.facts.borrow_mut().clear();
+        *self.unread.borrow_mut() = None;
         for file in 0..self.files.len() {
             let (checked, _) =
                 self.check(builder, file, true, false, Vec::new(), |c, checked| {
@@ -1030,8 +1039,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         framing: &SiteReader,
     ) -> Res<Tuples> {
         let mut tuples: Tuples = Vec::new();
-        let unread = self.unread();
         let writers = self.located_keys();
+        let mut unframed = Vec::new();
         for (file, checked) in checks.iter().enumerate() {
             let sites = self.with_construction(builder, checked, |c| c.each_call_site(false))?;
             let mut located = Vec::new();
@@ -1042,24 +1051,10 @@ impl<'c, 'a> Runner<'c, 'a> {
                 if self.framed(builder, framing, file, site.node)? {
                     continue;
                 }
-                let harvested = self.harvested.borrow().harvested(&site.key);
-                let found = collector::tuples(
-                    &mut builder.factory.steep,
-                    &site.key,
-                    &arguments,
-                    harvested,
-                    unread.contains(&site.key),
-                );
-                if found.is_empty() {
-                    self.record.borrow_mut().untupled(&site.key);
-                }
-                let list = entry(&mut tuples, &site.key);
-                for tuple in found {
-                    push_unique(list, tuple, &mut builder.factory.steep);
-                }
                 if writers.contains(&site.key) {
-                    located.push((site.key, arguments, site.node));
+                    located.push((site.key.clone(), arguments.clone(), site.node));
                 }
+                unframed.push((site.key, arguments));
             }
             self.with_construction(builder, checked, |c| {
                 for (key, arguments, node) in &located {
@@ -1068,6 +1063,23 @@ impl<'c, 'a> Runner<'c, 'a> {
                 }
                 Ok(())
             })?;
+        }
+        for (key, arguments) in unframed {
+            let harvested = self.harvested.borrow().harvested(&key);
+            let found = collector::tuples(
+                &mut builder.factory.steep,
+                &key,
+                &arguments,
+                harvested,
+                self.is_unread(&key),
+            );
+            if found.is_empty() {
+                self.record.borrow_mut().untupled(&key);
+            }
+            let list = entry(&mut tuples, &key);
+            for tuple in found {
+                push_unique(list, tuple, &mut builder.factory.steep);
+            }
         }
         self.harvested.borrow_mut().remember(
             &tuples,
@@ -1091,14 +1103,13 @@ impl<'c, 'a> Runner<'c, 'a> {
         file: usize,
         node: *const Tree,
     ) -> Res<bool> {
-        let unread = self.unread();
         let specialized = |builder: &mut Builder<'a>, key: &str, arguments: &Arguments| {
             !collector::tuples(
                 &mut builder.factory.steep,
                 key,
                 arguments,
                 self.harvested.borrow().harvested(key),
-                unread.contains(key),
+                self.is_unread(key),
             )
             .is_empty()
         };
@@ -1441,7 +1452,6 @@ impl<'c, 'a> Runner<'c, 'a> {
     ) -> Res<Tuples> {
         self.set_typed(found);
         let mut tuples: Tuples = Vec::new();
-        let unread = self.unread();
         for &file in paths {
             let (checked, sites) =
                 self.check(builder, file, true, true, Vec::new(), |c, checked| {
@@ -1469,7 +1479,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                         &key,
                         &arguments,
                         true,
-                        unread.contains(&key),
+                        self.is_unread(&key),
                     );
                     self.harvested.borrow_mut().remember(
                         &[(key, found)],
@@ -1484,7 +1494,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                     &key,
                     &arguments,
                     harvested,
-                    unread.contains(&key),
+                    self.is_unread(&key),
                 );
                 let list = entry(&mut tuples, &key);
                 for tuple in found {
