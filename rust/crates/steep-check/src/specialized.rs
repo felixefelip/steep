@@ -168,7 +168,7 @@ impl Construction<'_, '_> {
     /// `answered_first`: of a method a block defines and the body it
     /// overrides (`Overrides#before_defined`), the method once the run has
     /// an answer for it, and the overridden body until then.
-    fn answered_first(
+    pub(crate) fn answered_first(
         &mut self,
         ctx: &Context,
         runs: &[(String, TypeId)],
