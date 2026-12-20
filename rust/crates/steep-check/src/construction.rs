@@ -1325,7 +1325,7 @@ impl Construction<'_, '_> {
     /// Whether the check leaves the `def` at `node` out (`Source::OnlyDefs`).
     pub(crate) fn pruned(&self, node: &Tree) -> bool {
         crate::local_assignments::expression_begin(node)
-            .is_some_and(|offset| self.specializations.removed_def(offset))
+            .is_some_and(|offset| self.specializations.removed_def(self.source.tree, offset))
     }
 
     /// `LiteralIntrinsics.self_independent?`.

@@ -20,7 +20,7 @@ use crate::collector::{self, BlockFact};
 use crate::construction::{Construction, FileSource, Typing};
 use crate::local_assignments::expression_begin;
 use crate::specializations::{
-    Demand, Exit, Kept, KeptKey, Live, NodeKey, Reader, Reads, RunState, Store, Value,
+    Demand, Exit, Kept, KeptDefs, KeptKey, Live, NodeKey, Reader, Reads, RunState, Store, Value,
 };
 use crate::type_text::to_s;
 use crate::types::Steep;
@@ -106,7 +106,7 @@ struct Checked {
     /// Each active body's tuple as its call sites supplied it, before the
     /// definition's defaults.
     supplied: Vec<Arguments>,
-    kept_defs: Option<HashSet<u32>>,
+    kept_defs: Option<KeptDefs>,
     reads: RefCell<Reads>,
     /// Whether the store may demand an exit: not in `collect`'s checks.
     demands: bool,
@@ -301,7 +301,7 @@ impl<'c, 'a> Runner<'c, 'a> {
 
     /// `Source::OnlyDefs`: the `def`s kept for bodies at `offsets`, and the
     /// ones enclosing them.
-    fn kept_defs(&self, file: usize, offsets: &[u32]) -> Option<HashSet<u32>> {
+    fn kept_defs(&self, file: usize, offsets: &[u32]) -> Option<KeptDefs> {
         if offsets.is_empty() {
             return None;
         }
@@ -312,14 +312,10 @@ impl<'c, 'a> Runner<'c, 'a> {
                 .iter()
                 .filter_map(|&offset| harvested.kept_def(file, offset)),
         );
-        let mut kept = HashSet::new();
-        enclosing_defs(
-            self.files[file].source.tree,
-            &positions,
-            &mut Vec::new(),
-            &mut kept,
-        );
-        Some(kept)
+        let tree = self.files[file].source.tree;
+        let mut offsets = HashSet::new();
+        enclosing_defs(tree, &positions, &mut Vec::new(), &mut offsets);
+        Some(KeptDefs { tree, offsets })
     }
 
     /// `Runner#type_check` of the file at `file`, under `active`, handing

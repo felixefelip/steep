@@ -52,6 +52,10 @@ module StringEvals
     def self.counted(name)
       class_eval "@count = 1; def #{name}; end"
     end
+
+    def self.on_constant(name)
+      class_eval "def Kernel::#{name}_ids; end"
+    end
   end
 
   module Writer
@@ -73,6 +77,7 @@ module StringEvals
     on_module :post
     handed(self, :post)
     counted :tally
+    on_constant :tag
     forwarding :relay, nil
     maybe :later
     anonymous :ghost
