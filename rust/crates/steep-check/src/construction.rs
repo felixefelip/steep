@@ -173,6 +173,46 @@ pub struct Note {
     pub detail: Option<String>,
 }
 
+/// `Typing`'s `call_self_types`, `call_exact_selves`, `call_keyed_selves`,
+/// `call_self_ivars` and `call_class_states`: one map per fact, so a call
+/// typed again keeps a fact the later typing did not have.
+#[derive(Default)]
+struct RecordedFacts {
+    self_types: HashMap<Id, TypeId>,
+    exact_selves: HashMap<Id, TypeId>,
+    keyed_selves: HashMap<Id, TypeId>,
+    self_ivars: HashMap<Id, Vec<(String, TypeId)>>,
+    class_states: HashMap<Id, Vec<(String, crate::type_env::ClassState)>>,
+}
+
+impl RecordedFacts {
+    /// `add_call`: the self type always, each other fact only where the
+    /// call has one.
+    fn insert(&mut self, id: Id, facts: crate::call_facts::CallFacts) {
+        self.self_types.insert(id, facts.self_type);
+        if let Some(exact_self) = facts.exact_self {
+            self.exact_selves.insert(id, exact_self);
+        }
+        if let Some(keyed_self) = facts.keyed_self {
+            self.keyed_selves.insert(id, keyed_self);
+        }
+        if !facts.self_ivars.is_empty() {
+            self.self_ivars.insert(id, facts.self_ivars);
+        }
+        if !facts.class_states.is_empty() {
+            self.class_states.insert(id, facts.class_states);
+        }
+    }
+
+    fn extend(&mut self, other: RecordedFacts) {
+        self.self_types.extend(other.self_types);
+        self.exact_selves.extend(other.exact_selves);
+        self.keyed_selves.extend(other.keyed_selves);
+        self.self_ivars.extend(other.self_ivars);
+        self.class_states.extend(other.class_states);
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Layer {
     arms: HashMap<Id, Option<crate::contents::Arm>>,
@@ -180,7 +220,7 @@ pub(crate) struct Layer {
     types: indexmap::IndexMap<Id, TypeId>,
     calls: indexmap::IndexMap<Id, CallRecord>,
     /// What `add_call` records of where each call was made.
-    facts: HashMap<Id, crate::call_facts::CallFacts>,
+    facts: RecordedFacts,
     errors: Vec<Error>,
     dead_clauses: std::collections::HashSet<Id>,
     iterations: HashMap<Id, Option<Rc<Vec<crate::contents::PassRecord>>>>,
@@ -318,38 +358,23 @@ impl Layer {
                 };
                 self.types.insert(*node, joined);
             }
-            for (node, theirs) in &other.facts {
-                match self.facts.get_mut(node) {
-                    Some(mine) => mine.self_type = steep.union(&[theirs.self_type, mine.self_type]),
-                    None => {
-                        self.facts.insert(
-                            *node,
-                            crate::call_facts::CallFacts {
-                                self_type: theirs.self_type,
-                                exact_self: None,
-                                keyed_self: None,
-                                self_ivars: Vec::new(),
-                                class_states: Vec::new(),
-                            },
-                        );
-                    }
-                }
+            for (node, &theirs) in &other.facts.self_types {
+                let joined = match self.facts.self_types.get(node) {
+                    Some(&mine) => steep.union(&[theirs, mine]),
+                    None => theirs,
+                };
+                self.facts.self_types.insert(*node, joined);
             }
-            for (node, mine) in self.facts.iter_mut() {
-                let theirs = other.facts.get(node);
-                if theirs.and_then(|t| t.exact_self) != mine.exact_self {
-                    mine.exact_self = None;
-                }
-                if theirs.and_then(|t| t.keyed_self) != mine.keyed_self {
-                    mine.keyed_self = None;
-                }
-                if theirs.map(|t| &t.self_ivars) != Some(&mine.self_ivars) {
-                    mine.self_ivars.clear();
-                }
-                if theirs.map(|t| &t.class_states) != Some(&mine.class_states) {
-                    mine.class_states.clear();
-                }
-            }
+            let theirs = &other.facts;
+            let mine = &mut self.facts;
+            mine.exact_selves
+                .retain(|node, fact| theirs.exact_selves.get(node) == Some(fact));
+            mine.keyed_selves
+                .retain(|node, fact| theirs.keyed_selves.get(node) == Some(fact));
+            mine.self_ivars
+                .retain(|node, fact| theirs.self_ivars.get(node) == Some(fact));
+            mine.class_states
+                .retain(|node, fact| theirs.class_states.get(node) == Some(fact));
         }
     }
 
@@ -789,13 +814,28 @@ impl Typing {
             .find_map(|layer| layer.calls.get(&id))
     }
 
-    /// The facts `add_call` recorded of where the call at `node` was made.
-    pub(crate) fn facts_of(&self, node: &Tree) -> Option<&crate::call_facts::CallFacts> {
+    /// The facts `add_call` recorded of where the call at `node` was made,
+    /// each as the nearest layer recorded it.
+    pub(crate) fn facts_of(&self, node: &Tree) -> Option<crate::call_facts::CallFacts> {
         let id = self.resolved(node);
-        self.layers
-            .iter()
-            .rev()
-            .find_map(|layer| layer.facts.get(&id))
+        let layers = || self.layers.iter().rev().map(|layer| &layer.facts);
+        Some(crate::call_facts::CallFacts {
+            self_type: *layers().find_map(|facts| facts.self_types.get(&id))?,
+            exact_self: layers()
+                .find_map(|facts| facts.exact_selves.get(&id))
+                .copied(),
+            keyed_self: layers()
+                .find_map(|facts| facts.keyed_selves.get(&id))
+                .copied(),
+            self_ivars: layers()
+                .find_map(|facts| facts.self_ivars.get(&id))
+                .cloned()
+                .unwrap_or_default(),
+            class_states: layers()
+                .find_map(|facts| facts.class_states.get(&id))
+                .cloned()
+                .unwrap_or_default(),
+        })
     }
 
     pub(crate) fn add_call_facts(&mut self, node: &Tree, facts: crate::call_facts::CallFacts) {

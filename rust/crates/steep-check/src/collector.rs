@@ -454,7 +454,7 @@ impl crate::construction::Construction<'_, '_> {
             let key = decl.trim_start_matches("::").to_string();
             return Ok(Some(vec![(key, call.receiver_type)]));
         }
-        let facts = self.typing.borrow().facts_of(node).cloned();
+        let facts = self.typing.borrow().facts_of(node);
         let (exact_self, self_type) = match &facts {
             Some(facts) => (facts.exact_self, facts.self_type),
             None => (None, self.any()),

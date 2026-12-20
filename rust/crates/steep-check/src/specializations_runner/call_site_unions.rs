@@ -11,6 +11,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
+use super::harvested_methods::Definitions;
 use super::{affected_paths, push_unique, Checked, Runner};
 use crate::arguments::Arguments;
 use crate::builder::Builder;
@@ -36,6 +37,9 @@ pub(super) struct SiteReader<'r> {
     /// `collect`'s, or checked when first read.
     typings: RefCell<HashMap<usize, Option<Rc<Checked>>>>,
     callees: &'r [(usize, BTreeSet<String>)],
+    /// The run's definitions when the reader was made, without the methods
+    /// a later harvest finds.
+    definitions: Definitions,
     sites: RefCell<HashMap<usize, Vec<(String, Site)>>>,
     arguments: RefCell<HashMap<String, Option<Vec<Arguments>>>>,
     selves: RefCell<HashMap<String, Vec<Option<TypeId>>>>,
@@ -61,12 +65,21 @@ fn names_of(key: &str) -> Vec<String> {
 }
 
 impl<'r> SiteReader<'r> {
+    fn definition(&self, key: &str) -> Option<(usize, *const Tree)> {
+        self.definitions
+            .iter()
+            .find(|(known, _)| known == key)
+            .map(|(_, at)| *at)
+    }
+
     pub(super) fn new(
         typings: &[Rc<Checked>],
         callees: &'r [(usize, BTreeSet<String>)],
+        definitions: Definitions,
         demands: bool,
     ) -> SiteReader<'r> {
         SiteReader {
+            definitions,
             typings: RefCell::new(
                 typings
                     .iter()
@@ -120,7 +133,7 @@ impl<'r> SiteReader<'r> {
         key: &str,
         arguments: &Arguments,
     ) -> Res<Option<TypeId>> {
-        let Some((_, def_node)) = runner.definition(key) else {
+        let Some((_, def_node)) = self.definition(key) else {
             return Ok(None);
         };
         let at = self.check(runner, builder, key, arguments)?;
@@ -141,7 +154,7 @@ impl<'r> SiteReader<'r> {
         builder: &mut Builder<'a>,
         key: &str,
     ) -> Res<Option<Vec<String>>> {
-        let Some((_, def_node)) = runner.definition(key) else {
+        let Some((_, def_node)) = self.definition(key) else {
             return Ok(None);
         };
         // SAFETY: a node of a source the run keeps.
@@ -185,7 +198,7 @@ impl<'r> SiteReader<'r> {
         node: *const Tree,
         specialized: &dyn Fn(&mut Builder<'a>, &str, &Arguments) -> bool,
     ) -> Res<bool> {
-        let Some(key) = enclosing_key(runner, file, node) else {
+        let Some(key) = enclosing_key(&self.definitions, file, node) else {
             return Ok(false);
         };
         self.framed_key(runner, builder, &key, specialized)
@@ -246,7 +259,7 @@ impl<'r> SiteReader<'r> {
             return Ok(false);
         }
         for (site, _) in self.namesake_sites(runner, builder, key)? {
-            if let Some(outer) = enclosing_key(runner, site.file, site.node) {
+            if let Some(outer) = enclosing_key(&self.definitions, site.file, site.node) {
                 if !self.framed_key(runner, builder, &outer, specialized)? {
                     return Ok(false);
                 }
@@ -274,7 +287,7 @@ impl<'r> SiteReader<'r> {
         for (site, own) in self.namesake_sites(runner, builder, key)? {
             // SAFETY: a node of a source the run keeps.
             let node = unsafe { &*site.node };
-            let enclosing = enclosing_key(runner, site.file, site.node);
+            let enclosing = enclosing_key(&self.definitions, site.file, site.node);
             let outer = match &enclosing {
                 Some(enclosing) => self.arguments_of(runner, builder, enclosing)?,
                 None => None,
@@ -390,7 +403,7 @@ impl<'r> SiteReader<'r> {
         if let Some(at) = known {
             return Ok(at);
         }
-        let (file, def_node) = runner.definition(key).ok_or("a definition")?;
+        let (file, def_node) = self.definition(key).ok_or("a definition")?;
         // SAFETY: a node of a source the run keeps.
         let def_node = unsafe { &*def_node };
         let node_key = runner.node_key(file, def_node, key);
@@ -419,8 +432,8 @@ impl<'r> SiteReader<'r> {
     ) -> Res<Vec<(Site, bool)>> {
         let name = name_of(key);
         let namesakes: Vec<String> = {
-            let definitions = runner.definitions.borrow();
-            let found: Vec<String> = definitions
+            let found: Vec<String> = self
+                .definitions
                 .iter()
                 .filter(|(known, _)| name_of(known) == name)
                 .map(|(known, _)| known.clone())
@@ -489,12 +502,11 @@ impl<'r> SiteReader<'r> {
 
 /// `Collector.enclosing`: the innermost method of `file` whose `def` holds
 /// `node`.
-fn enclosing_key(runner: &Runner<'_, '_>, file: usize, node: *const Tree) -> Option<String> {
+fn enclosing_key(definitions: &Definitions, file: usize, node: *const Tree) -> Option<String> {
     // SAFETY: a node of a source the run keeps.
     let node = unsafe { &*node };
     let begin = expression_begin(node)?;
     let end = expression_end(node)?;
-    let definitions = runner.definitions.borrow();
     let mut best: Option<(&String, u32)> = None;
     for (key, (at, def_node)) in definitions.iter() {
         if *at != file {

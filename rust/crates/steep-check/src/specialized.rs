@@ -136,6 +136,7 @@ impl Construction<'_, '_> {
         } else {
             self.returned_arguments(ctx, node, call, block)?
         };
+        let runs = self.answered_first(ctx, runs, arguments.as_ref())?;
         let mut types = Vec::new();
         for (index, (key, receiver)) in runs.iter().enumerate() {
             let recorded = match &arguments {
@@ -162,6 +163,28 @@ impl Construction<'_, '_> {
             }
         }
         Ok(Some(self.builder.factory.steep.union(&kept)))
+    }
+
+    /// `answered_first`: of a method a block defines and the body it
+    /// overrides (`Overrides#before_defined`), the method once the run has
+    /// an answer for it, and the overridden body until then.
+    fn answered_first(
+        &mut self,
+        ctx: &Context,
+        runs: &[(String, TypeId)],
+        arguments: Option<&Arguments>,
+    ) -> Res<Vec<(String, TypeId)>> {
+        let [own, inherited] = runs else {
+            return Ok(runs.to_vec());
+        };
+        if self.before_defined(&own.0) != [own.0.clone(), inherited.0.clone()] {
+            return Ok(runs.to_vec());
+        }
+        let answered = match arguments {
+            Some(arguments) => self.recorded_return(ctx, &own.0, arguments)?.is_some(),
+            None => false,
+        };
+        Ok(vec![if answered { own } else { inherited }.clone()])
     }
 
     /// `Specializations.returned_arguments`: the arguments a call's return

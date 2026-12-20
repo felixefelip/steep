@@ -157,7 +157,8 @@ impl Construction<'_, '_> {
             let method = method.with_env(env);
             let method = self.synthesize_children(&method, params)?;
             if let Some(body) = node.node(2) {
-                self.method_body_check(&method, node, body, false)?;
+                let pair = self.method_body_check(&method, node, body, false)?;
+                self.record_exit(&method, node, &pair)?;
             }
             Ok(())
         })();
