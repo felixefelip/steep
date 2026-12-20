@@ -561,7 +561,9 @@ impl<'c, 'a> Runner<'c, 'a> {
         } else {
             self.unread_so_far()
         };
-        let sites = c.call_sites(&|_| false, &|key| unread.contains(key))?;
+        let harvested = self.harvested.borrow();
+        let sites = c.call_sites(&|key| harvested.harvested(key), &|key| unread.contains(key))?;
+        drop(harvested);
         let steep = &c.builder.factory.steep;
         for (key, tuples) in &sites {
             for arguments in tuples {
@@ -634,7 +636,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         self.find_writers();
         self.find_definers();
         let (baselines, callees, typings) = self.collect(builder)?;
-        let framing = SiteReader::new(&typings, &callees, false);
+        let framing = SiteReader::new(&typings, &callees, self.definitions.borrow().clone(), false);
         let mut tuples = self.collect_tuples(builder, &typings, &framing)?;
         let mut output = Output::default();
         if tuples.is_empty() {
@@ -823,7 +825,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 file: None,
             },
         );
-        let reader = SiteReader::new(&[], callees, true);
+        let reader = SiteReader::new(&[], callees, self.definitions.borrow().clone(), true);
         for (key, _) in tuples {
             if let Some(selves) = reader.foreign_selves(self, builder, key)? {
                 output.selves.push((key.clone(), selves));
@@ -1221,7 +1223,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                     {
                         continue;
                     }
-                    entry(&mut discovered, key).push((argument_key, ty));
+                    let entries = entry(&mut discovered, key);
+                    match entries.iter_mut().find(|(known, _)| *known == argument_key) {
+                        Some(slot) => slot.1 = ty,
+                        None => entries.push((argument_key, ty)),
+                    }
                 }
             }
             for (_, outcome) in &outcomes {
@@ -1565,19 +1571,45 @@ impl<'a> Demand for Runner<'_, 'a> {
         }
         // SAFETY: a node of a source the run keeps.
         let def_node_ref = unsafe { &*def_node };
-        let node_key = self.node_key(file, def_node_ref, key);
         // SAFETY: the builder outlives this call; the check it makes is
         // nested in the one asking.
         let builder: &mut Builder<'a> = unsafe { std::mem::transmute(builder) };
-        let with = self.with_defaults(builder, key, arguments, def_node_ref);
+        let framed = self.harvested.borrow().framed(key, arguments);
+        let mut bodies: Vec<(NodeKey, Arguments, Arguments)> = Vec::new();
+        for (body_key, body_arguments) in framed {
+            let Some((body_file, body_def)) = self.definition(&body_key) else {
+                continue;
+            };
+            // SAFETY: a node of a source the run keeps.
+            let body_def = unsafe { &*body_def };
+            let node_key = self.node_key(body_file, body_def, &body_key);
+            let with = self.with_defaults(builder, &body_key, &body_arguments, body_def);
+            let body = (node_key, with, body_arguments);
+            let same_node = |known: &NodeKey| {
+                known.path == body.0.path
+                    && known.offset == body.0.offset
+                    && known.harvested == body.0.harvested
+            };
+            match bodies.iter_mut().find(|(known, _, _)| same_node(known)) {
+                Some(slot) => *slot = body,
+                None => bodies.push(body),
+            }
+        }
         let steep = &builder.factory.steep;
-        let kept_key = format!(
-            "{key}\u{1}{argument_key}\u{1}{}\u{1}{}\u{1}{}",
-            node_key.path,
-            node_key.offset,
-            with.key(steep)
-        );
-        let active = vec![(node_key.clone(), with.clone())];
+        let mut kept_key = format!("{key}\u{1}{argument_key}");
+        for (node_key, with, _) in &bodies {
+            kept_key.push_str(&format!(
+                "\u{1}{}\u{1}{}\u{1}{}\u{1}{}",
+                node_key.path,
+                node_key.offset,
+                node_key.harvested.as_deref().unwrap_or(""),
+                with.key(steep)
+            ));
+        }
+        let active: Vec<(NodeKey, Arguments)> = bodies
+            .iter()
+            .map(|(node_key, with, _)| (node_key.clone(), with.clone()))
+            .collect();
         let previous = self.demands.borrow().get(&kept_key).cloned();
         let kept = match previous {
             Some((reads, read)) => match self.answers_as_before(builder, file, &active, &reads) {
@@ -1590,19 +1622,12 @@ impl<'a> Demand for Runner<'_, 'a> {
         let result = match kept {
             Some(read) => read,
             None => self
-                .check(
-                    builder,
-                    file,
-                    false,
-                    true,
-                    vec![(node_key, with, arguments.clone())],
-                    |c, checked| {
-                        let outcome = self.outcome(c, checked, true)?;
-                        let exit = c.typing.borrow().exit_ivars_of(def_node_ref).cloned();
-                        let returned = self.returned_type(c, def_node_ref, key)?;
-                        Ok((exit, returned, outcome.sites))
-                    },
-                )
+                .check(builder, file, false, true, bodies, |c, checked| {
+                    let outcome = self.outcome(c, checked, true)?;
+                    let exit = c.typing.borrow().exit_ivars_of(def_node_ref).cloned();
+                    let returned = self.returned_type(c, def_node_ref, key)?;
+                    Ok((exit, returned, outcome.sites))
+                })
                 .map(|(checked, read)| {
                     self.demands
                         .borrow_mut()
