@@ -757,6 +757,9 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         let _ = typings;
+        self.set_typed(&found);
+        self.harvest_evals(builder)?;
+        let steep = &mut builder.factory.steep;
         let state = self.state.borrow();
         for (key, entries) in &state.exits {
             let written: Vec<(String, crate::postconditions::Raw)> = entries
@@ -768,8 +771,6 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         drop(state);
-        self.set_typed(&found);
-        self.harvest_evals(builder)?;
         self.write_evals(&mut output);
         self.write_loads(builder, &mut output);
         Ok(output)
