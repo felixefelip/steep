@@ -100,14 +100,25 @@ impl<T: Canon> Canon for BTreeSet<T> {
     }
 }
 
+fn map_canon<'m, K: Canon + 'm, V: Canon + 'm>(
+    entries: impl Iterator<Item = (&'m K, &'m V)>,
+) -> String {
+    let mut items: Vec<String> = entries
+        .map(|(key, value)| format!("{}=>{}", key.canon(), value.canon()))
+        .collect();
+    items.sort();
+    format!("{{{}}}", items.join(" "))
+}
+
 impl<K: Canon, V: Canon> Canon for BTreeMap<K, V> {
     fn canon(&self) -> String {
-        let mut items: Vec<String> = self
-            .iter()
-            .map(|(key, value)| format!("{}=>{}", key.canon(), value.canon()))
-            .collect();
-        items.sort();
-        format!("{{{}}}", items.join(" "))
+        map_canon(self.iter())
+    }
+}
+
+impl<K: Canon, V: Canon> Canon for indexmap::IndexMap<K, V> {
+    fn canon(&self) -> String {
+        map_canon(self.iter())
     }
 }
 

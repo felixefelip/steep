@@ -1,0 +1,16 @@
+class Registry
+  self.@z_module: Module?
+  self.@a_module: Module?
+
+  def self.inherited: (Class subclass) -> void
+  def self.z_module: () -> Module
+  def self.a_module: () -> Module
+  def self.finish: (Module mod) -> Module
+end
+
+class Builder
+  def self.wrap: (singleton(Registry) klass) -> singleton(Registry)
+end
+
+class Item < Registry
+end
