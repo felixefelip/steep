@@ -1399,7 +1399,8 @@ impl Construction<'_, '_> {
             },
             constr,
         );
-        if let Some(facts) = facts {
+        if let Some(mut facts) = facts {
+            facts.self_type = pair.1.self_type();
             self.typing.borrow_mut().add_call_facts(node, facts);
         }
         Ok(pair)
