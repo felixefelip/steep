@@ -315,6 +315,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let tree = self.files[file].source.tree;
         let mut offsets = HashSet::new();
         enclosing_defs(tree, &positions, &mut Vec::new(), &mut offsets);
+        keep_nested_defs(tree, false, &mut offsets);
         Some(KeptDefs { tree, offsets })
     }
 
@@ -1752,6 +1753,22 @@ fn enclosing_defs(node: &Tree, offsets: &[u32], enclosing: &mut Vec<u32>, kept: 
     }
     if is_def {
         enclosing.pop();
+    }
+}
+
+/// `Source.delete_defs` leaves a kept `def` whole, so every `def` written
+/// inside one is kept with it.
+fn keep_nested_defs(node: &Tree, inside_kept: bool, kept: &mut HashSet<u32>) {
+    let mut inside_kept = inside_kept;
+    if matches!(node.kind, "def" | "defs") {
+        let offset = expression_begin(node).unwrap_or(u32::MAX);
+        if inside_kept {
+            kept.insert(offset);
+        }
+        inside_kept |= kept.contains(&offset);
+    }
+    for child in crate::local_assignments::nodes(node) {
+        keep_nested_defs(child, inside_kept, kept);
     }
 }
 
