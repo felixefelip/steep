@@ -470,7 +470,7 @@ impl Canon for Body {
 }
 
 /// Bodies by method name.
-pub type Methods = BTreeMap<Sym, Vec<Option<Body>>>;
+pub type Methods = indexmap::IndexMap<Sym, Vec<Option<Body>>>;
 
 /// `ConstructorBindingAnalyzer::Scan`: what one source says of each class
 /// or module it writes.

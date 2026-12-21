@@ -3,8 +3,6 @@
 //! and the ivars and class states the callee's body is checked under
 //! (`Specializations::Arguments.recorded` reads them back).
 
-use std::collections::BTreeMap;
-
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
@@ -121,7 +119,7 @@ impl Construction<'_, '_> {
                 .then(|| steep.types.text(steep.atom(self_type)).to_string())
         };
         if let Some(singleton) = singleton {
-            let mut own: BTreeMap<String, TypeId> =
+            let mut own: indexmap::IndexMap<String, TypeId> =
                 self.class_held(ctx, &singleton)?.into_iter().collect();
             own.extend(self.memo_values(ctx)?);
             if !own.is_empty() || self.hook_call(ctx, node) {

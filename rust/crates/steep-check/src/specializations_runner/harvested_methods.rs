@@ -785,7 +785,16 @@ impl<'a> Runner<'_, 'a> {
             let def_node = unsafe { &*def_node };
             let node_key = self.node_key(file, def_node, key);
             let with = self.with_defaults(builder, key, arguments, def_node);
-            nodes.push((file, node_key, with, arguments.clone()));
+            let body = (file, node_key, with, arguments.clone());
+            let same_node = |(_, known, ..): &(usize, NodeKey, Arguments, Arguments)| {
+                known.path == body.1.path
+                    && known.offset == body.1.offset
+                    && known.harvested == body.1.harvested
+            };
+            match nodes.iter_mut().find(|known| same_node(known)) {
+                Some(slot) => *slot = body,
+                None => nodes.push(body),
+            }
         }
         nodes
     }

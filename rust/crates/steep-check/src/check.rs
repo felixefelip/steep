@@ -92,7 +92,7 @@ impl Construction<'_, '_> {
             instance_type: Some(instance_type),
             module_type: Some(module_type),
             method: None,
-            upper_bounds: Vec::new(),
+            type_variables: Vec::new(),
             constant_context: Default::default(),
             nesting: None,
             class_name: Some(module_name.clone()),

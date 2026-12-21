@@ -72,7 +72,7 @@ impl Construction<'_, '_> {
         if !under(&arguments, &self.builder.factory.steep) {
             return Ok(None);
         }
-        let Some(key) = self.exit_key(ctx, &call, node)? else {
+        let Some(key) = self.exit_key(ctx, &call, node, &arguments)? else {
             return Ok(None);
         };
         self.recorded_exit(ctx, &key, &arguments)
@@ -147,7 +147,6 @@ impl Construction<'_, '_> {
             .exit_ivars(self.builder, key, arguments, in_checked_body)
     }
 
-    /// `Specializations.exit_key`: the key of the one body the call runs.
     /// `Specializations.body_key`: the one body the call runs.
     pub(crate) fn body_key(
         &mut self,
@@ -155,25 +154,41 @@ impl Construction<'_, '_> {
         call: &CallRecord,
         node: &Tree,
     ) -> Res<Option<String>> {
-        self.exit_key(ctx, call, node)
+        let Some(runs) = self.call_runs(ctx, call, node)? else {
+            return Ok(None);
+        };
+        Ok((runs.len() == 1).then(|| runs[0].0.clone()))
     }
 
+    /// `Specializations.exit_key`: the body whose exit the call leaves
+    /// under `arguments`, the one `answered_first` picks of a method a
+    /// block defines and the body it overrides.
     fn exit_key(
         &mut self,
         ctx: &crate::construction::Context,
         call: &CallRecord,
         node: &Tree,
+        arguments: &Arguments,
     ) -> Res<Option<String>> {
+        let Some(runs) = self.call_runs(ctx, call, node)? else {
+            return Ok(None);
+        };
+        let runs = self.answered_first(ctx, &runs, Some(arguments))?;
+        Ok((runs.len() == 1).then(|| runs[0].0.clone()))
+    }
+
+    fn call_runs(
+        &mut self,
+        ctx: &crate::construction::Context,
+        call: &CallRecord,
+        node: &Tree,
+    ) -> Res<Option<Vec<(String, TypeId)>>> {
         let receiver = if node.kind == "super" {
             None
         } else {
             node.node(0)
         };
-        let Some(runs) = self.runs(ctx, node, receiver, call.receiver_type, &call.decl_names)?
-        else {
-            return Ok(None);
-        };
-        Ok((runs.len() == 1).then(|| runs[0].0.clone()))
+        self.runs(ctx, node, receiver, call.receiver_type, &call.decl_names)
     }
 
     /// `Arguments.at_call`: the arguments of `call`, being typed at `node`,

@@ -258,16 +258,15 @@ impl Construction<'_, '_> {
         })
     }
 
-    /// The type parameters' upper bounds of the class `name`
+    /// The type parameters of the class `name`, with their upper bounds
     /// (`TypeVariableContext.new(definition.type_params_decl)`).
-    fn class_bounds(&mut self, name: &str) -> Vec<(Symbol, TypeId)> {
+    fn class_bounds(&mut self, name: &str) -> Vec<(Symbol, Option<TypeId>)> {
         let bounds = self.builder.factory.builder.class_type_param_bounds(name);
         bounds
             .into_iter()
-            .filter_map(|(param, upper)| {
-                let upper = upper?;
+            .map(|(param, upper)| {
                 let param = self.builder.factory.steep.types.symbol(&param);
-                Some((param, self.builder.factory.ty(upper)))
+                (param, upper.map(|upper| self.builder.factory.ty(upper)))
             })
             .collect()
     }
@@ -313,7 +312,7 @@ impl Construction<'_, '_> {
         env: TypeEnv,
         self_type: TypeId,
         nesting: steep_rbs::constant_resolver::ContextKey,
-        upper_bounds: Vec<(Symbol, TypeId)>,
+        type_variables: Vec<(Symbol, Option<TypeId>)>,
         annots: &ModuleAnnots,
     ) -> Context {
         Context {
@@ -322,7 +321,7 @@ impl Construction<'_, '_> {
             instance_type: Some(module.instance_type),
             module_type: Some(module.module_type),
             method: None,
-            upper_bounds,
+            type_variables,
             constant_context: nesting.clone(),
             nesting: Some(nesting),
             class_name: module.class_name,
@@ -726,11 +725,7 @@ impl Construction<'_, '_> {
     }
 
     fn with_bounds<T>(&mut self, ctx: &Context, f: impl FnOnce(&mut Self) -> Res<T>) -> Res<T> {
-        let bounds = ctx
-            .upper_bounds
-            .iter()
-            .map(|&(n, t)| (n, Some(t)))
-            .collect();
+        let bounds = ctx.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         self.builder.push_bounds(0, bounds);
         let result = f(self);
         self.builder.pop_bounds(0);

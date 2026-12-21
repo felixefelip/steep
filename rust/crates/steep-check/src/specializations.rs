@@ -637,15 +637,23 @@ pub trait Demand {
     fn keep_again(&self, builder: &mut crate::builder::Builder<'_>, key: &KeptKey) -> Res<Kept>;
 }
 
+/// `Source::OnlyDefs`: the `def`s a check keeps of the tree it checks, by
+/// offset; every other `def` of that tree is left out. A source the check
+/// parses for itself, such as a `class_eval` string, is not that tree.
+#[derive(Clone)]
+pub struct KeptDefs {
+    pub tree: *const steep_syntax::Tree,
+    pub offsets: std::collections::HashSet<u32>,
+}
+
 /// What a check made by the Runner reads beyond a sidecar.
 pub struct Live<'s> {
     pub state: &'s std::cell::RefCell<RunState>,
     /// `active`: the bodies this check substitutes, under the arguments
     /// each is checked for.
     pub active: Vec<(NodeKey, crate::arguments::Arguments)>,
-    /// `Source::OnlyDefs`: the `def`s the check keeps, by offset; every
-    /// other `def` of the file is left out. `None` checks the whole file.
-    pub kept_defs: Option<std::collections::HashSet<u32>>,
+    /// `None` checks the whole file.
+    pub kept_defs: Option<KeptDefs>,
     pub demand: Option<&'s dyn Demand>,
     /// Where the check records each question it asks (`Store#reads`).
     pub reads: Option<&'s std::cell::RefCell<Reads>>,
@@ -754,12 +762,12 @@ impl<'s> Reader<'s> {
             .and_then(|(key, _)| key.harvested.as_deref())
     }
 
-    /// Whether `Source::OnlyDefs` leaves the `def` at `offset` out.
-    pub fn removed_def(&self, offset: u32) -> bool {
+    /// Whether `Source::OnlyDefs` leaves the `def` at `offset` of `tree` out.
+    pub fn removed_def(&self, tree: &steep_syntax::Tree, offset: u32) -> bool {
         self.live
             .as_ref()
             .and_then(|live| live.kept_defs.as_ref())
-            .is_some_and(|kept| !kept.contains(&offset))
+            .is_some_and(|kept| std::ptr::eq(kept.tree, tree) && !kept.offsets.contains(&offset))
     }
 
     fn reads(&self) -> Option<&std::cell::RefCell<Reads>> {

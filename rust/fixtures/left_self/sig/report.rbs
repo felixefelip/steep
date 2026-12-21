@@ -1,0 +1,14 @@
+class Report
+  attr_reader doc: String?
+
+  def call: () -> String
+
+  private
+
+  def load_doc: () -> String
+  def read_doc: () -> String
+
+  class AfterLoadDoc
+    attr_reader doc: String
+  end
+end

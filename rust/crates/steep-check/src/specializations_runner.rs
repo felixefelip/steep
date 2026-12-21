@@ -20,7 +20,7 @@ use crate::collector::{self, BlockFact};
 use crate::construction::{Construction, FileSource, Typing};
 use crate::local_assignments::expression_begin;
 use crate::specializations::{
-    Demand, Exit, Kept, KeptKey, Live, NodeKey, Reader, Reads, RunState, Store, Value,
+    Demand, Exit, Kept, KeptDefs, KeptKey, Live, NodeKey, Reader, Reads, RunState, Store, Value,
 };
 use crate::type_text::to_s;
 use crate::types::Steep;
@@ -106,7 +106,7 @@ struct Checked {
     /// Each active body's tuple as its call sites supplied it, before the
     /// definition's defaults.
     supplied: Vec<Arguments>,
-    kept_defs: Option<HashSet<u32>>,
+    kept_defs: Option<KeptDefs>,
     reads: RefCell<Reads>,
     /// Whether the store may demand an exit: not in `collect`'s checks.
     demands: bool,
@@ -301,7 +301,7 @@ impl<'c, 'a> Runner<'c, 'a> {
 
     /// `Source::OnlyDefs`: the `def`s kept for bodies at `offsets`, and the
     /// ones enclosing them.
-    fn kept_defs(&self, file: usize, offsets: &[u32]) -> Option<HashSet<u32>> {
+    fn kept_defs(&self, file: usize, offsets: &[u32]) -> Option<KeptDefs> {
         if offsets.is_empty() {
             return None;
         }
@@ -312,14 +312,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                 .iter()
                 .filter_map(|&offset| harvested.kept_def(file, offset)),
         );
-        let mut kept = HashSet::new();
-        enclosing_defs(
-            self.files[file].source.tree,
-            &positions,
-            &mut Vec::new(),
-            &mut kept,
-        );
-        Some(kept)
+        let tree = self.files[file].source.tree;
+        let mut offsets = HashSet::new();
+        enclosing_defs(tree, &positions, &mut Vec::new(), &mut offsets);
+        keep_nested_defs(tree, false, &mut offsets);
+        Some(KeptDefs { tree, offsets })
     }
 
     /// `Runner#type_check` of the file at `file`, under `active`, handing
@@ -761,6 +758,9 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         let _ = typings;
+        self.set_typed(&found);
+        self.harvest_evals(builder)?;
+        let steep = &mut builder.factory.steep;
         let state = self.state.borrow();
         for (key, entries) in &state.exits {
             let written: Vec<(String, crate::postconditions::Raw)> = entries
@@ -772,8 +772,6 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         drop(state);
-        self.set_typed(&found);
-        self.harvest_evals(builder)?;
         self.write_evals(&mut output);
         self.write_loads(builder, &mut output);
         Ok(output)
@@ -1755,6 +1753,22 @@ fn enclosing_defs(node: &Tree, offsets: &[u32], enclosing: &mut Vec<u32>, kept: 
     }
     if is_def {
         enclosing.pop();
+    }
+}
+
+/// `Source.delete_defs` leaves a kept `def` whole, so every `def` written
+/// inside one is kept with it.
+fn keep_nested_defs(node: &Tree, inside_kept: bool, kept: &mut HashSet<u32>) {
+    let mut inside_kept = inside_kept;
+    if matches!(node.kind, "def" | "defs") {
+        let offset = expression_begin(node).unwrap_or(u32::MAX);
+        if inside_kept {
+            kept.insert(offset);
+        }
+        inside_kept |= kept.contains(&offset);
+    }
+    for child in crate::local_assignments::nodes(node) {
+        keep_nested_defs(child, inside_kept, kept);
     }
 }
 

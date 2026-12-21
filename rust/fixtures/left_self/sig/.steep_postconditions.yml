@@ -1,0 +1,11 @@
+---
+postconditions:
+- class: Report
+  method: load_doc
+  unconditional:
+    ivars:
+      "@doc": "::String"
+    self: "::Report & ::Report::AfterLoadDoc"
+  effects:
+    may_write:
+    - "@doc"

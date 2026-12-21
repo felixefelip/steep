@@ -382,11 +382,11 @@ fn replay<'a>(
     let self_type = r.ty(&query.context[0]);
     let instance_type = r.optional(&query.context[1]);
     let module_type = r.optional(&query.context[2]);
-    let mut upper_bounds = Vec::new();
+    let mut type_variables = Vec::new();
     for (name, bound) in &query.bounds {
-        let bound = r.ty(bound);
+        let bound = r.optional(bound);
         let name = r.builder.factory.steep.types.symbol(name);
-        upper_bounds.push((name, bound));
+        type_variables.push((name, bound));
     }
     let env: Env = r.env(&query.env);
     let context = Context {
@@ -394,7 +394,7 @@ fn replay<'a>(
         self_type,
         instance_type,
         module_type,
-        upper_bounds,
+        type_variables,
         constant_context: context_key(&query.constant_context),
         method: query.method.as_ref().map(|(index, name, return_type)| {
             let block_type = query.method_block.as_ref().map(|(optional, proc_text)| {

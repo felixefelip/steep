@@ -1,0 +1,15 @@
+module Slots
+  @slot: String?
+  def slot: () -> String?
+end
+
+module Hookable
+  def self.included: (Module base) -> void
+end
+
+class Host
+  include Slots
+  include Hookable
+
+  def slot: () -> String
+end
