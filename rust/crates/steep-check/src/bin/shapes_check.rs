@@ -7,9 +7,10 @@
 //!
 //! usage: shapes_check <files.tsv> <shapes.tsv> [passes] [implicitly_returns_nil: 1|0] [canonical type to print]
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::fs;
 use std::time::Instant;
+use steep_types::collections::HashMap;
 
 use steep_check::builder::{Builder as InterfaceBuilder, Config};
 use steep_check::differential::{self, crc32};
@@ -28,8 +29,8 @@ fn main() {
     let entries = differential::entries(&args[1], &mut types);
 
     let oracle = fs::read_to_string(&args[2]).expect("shapes oracle");
-    let mut expected: HashMap<String, (u32, usize)> = HashMap::new();
-    let mut expected_subtypes: HashMap<(String, String), String> = HashMap::new();
+    let mut expected: HashMap<String, (u32, usize)> = HashMap::default();
+    let mut expected_subtypes: HashMap<(String, String), String> = HashMap::default();
     for line in oracle.lines() {
         let f: Vec<&str> = line.split('\t').collect();
         if f[0] == "subtype" {

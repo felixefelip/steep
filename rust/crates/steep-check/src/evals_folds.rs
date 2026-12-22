@@ -4,7 +4,8 @@
 //! checks.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use steep_types::collections::HashSet;
 
 use steep_syntax::Tree;
 

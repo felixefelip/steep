@@ -2,8 +2,8 @@
 //! contents a body can be read to know, read off a file's tree once. What the
 //! checker makes of the entries is `Accumulators::Contents`'.
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::Tree;
 
@@ -859,7 +859,7 @@ fn pushes_in<'t>(
     watched: &[String],
 ) -> (Vec<(String, Entries<'t>)>, HashSet<String>) {
     let mut pushes: Vec<(String, Entries<'t>)> = Vec::new();
-    let mut mentioned = HashSet::new();
+    let mut mentioned = HashSet::default();
     let push =
         |pushes: &mut Vec<(String, Entries<'t>)>, name: String, more: Entries<'t>| match pushes
             .iter_mut()
@@ -1447,7 +1447,7 @@ fn appends_in(def_node: &Tree) -> Option<Summary<'_>> {
         if index == lines.len() - 1 && returned.is_some() {
             continue;
         }
-        read(statement, &mut found, &HashMap::new(), None);
+        read(statement, &mut found, &HashMap::default(), None);
     }
     let mut counted = false;
     for (_, pushes) in &found.0 {
@@ -1497,7 +1497,7 @@ fn builders_in<'t>(node: &'t Tree, owner: Option<Id>, table: &mut Table<'t>) {
 
 fn builders_for<'t>(table: &Table<'t>, owner: Option<Id>, def_node: &Tree) -> Builders<'t> {
     let singleton = def_node.kind == "defs";
-    let mut found = HashMap::new();
+    let mut found = HashMap::default();
     if let Some(methods) = table.get(&owner) {
         for ((kind, name), summary) in methods {
             if *kind == singleton {
@@ -1712,7 +1712,7 @@ impl<'t> Analysis<'t> {
     /// `Accumulators.analyze`.
     pub fn analyze(root: &'t Tree) -> Analysis<'t> {
         let mut analysis = Analysis::default();
-        let mut table: Table<'t> = HashMap::new();
+        let mut table: Table<'t> = HashMap::default();
         builders_in(root, None, &mut table);
 
         let mut defs = Vec::new();

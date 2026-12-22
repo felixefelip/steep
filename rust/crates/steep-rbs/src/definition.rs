@@ -2,8 +2,8 @@
 //! methods each declaration contributes (`MethodBuilder`), and the instance,
 //! singleton and interface definitions built from them.
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_types::{Symbol, TypeId, Types};
 
@@ -407,19 +407,19 @@ impl Interner {
 
 impl Entries {
     pub fn build(signatures: &[Signature], types: &mut Types) -> Entries {
-        let mut names = Interner(HashMap::new());
+        let mut names = Interner(HashMap::default());
         let kinds = Kinds::new(types);
         let mut entries = Entries {
-            classes: HashMap::new(),
-            class_annotations: HashMap::new(),
+            classes: HashMap::default(),
+            class_annotations: HashMap::default(),
             constant_order: Vec::new(),
-            constants: HashMap::new(),
-            globals: HashMap::new(),
+            constants: HashMap::default(),
+            globals: HashMap::default(),
             alias_order: Vec::new(),
-            alias_annotations: HashMap::new(),
-            interfaces: HashMap::new(),
-            aliases: HashMap::new(),
-            type_aliases: HashMap::new(),
+            alias_annotations: HashMap::default(),
+            interfaces: HashMap::default(),
+            aliases: HashMap::default(),
+            type_aliases: HashMap::default(),
             class_order: Vec::new(),
             interface_order: Vec::new(),
             object: names.get("::Object"),
@@ -430,8 +430,8 @@ impl Entries {
             initialize_name: names.get("initialize"),
             kinds,
         };
-        let mut raw_aliases: HashMap<Name, Name> = HashMap::new();
-        let mut primary: HashMap<Name, Vec<TypeId>> = HashMap::new();
+        let mut raw_aliases: HashMap<Name, Name> = HashMap::default();
+        let mut primary: HashMap<Name, Vec<TypeId>> = HashMap::default();
         for signature in signatures {
             for decl in &signature.decls {
                 entries.insert(
@@ -474,7 +474,7 @@ impl Entries {
         }
         for (alias, target) in &raw_aliases {
             let mut current = target.clone();
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             while let Some(next) = raw_aliases.get(&current) {
                 if !seen.insert(current.clone()) {
                     break;
@@ -1384,7 +1384,7 @@ impl Methods {
             Ok(())
         }
         let mut out = Vec::with_capacity(self.order.len());
-        let mut state = HashMap::new();
+        let mut state = HashMap::default();
         for name in &self.order {
             visit(self, name, &mut state, &mut out)?;
         }
@@ -1768,6 +1768,7 @@ pub struct Builder<'a> {
     one_singleton: HashMap<Name, Rc<OneAncestors>>,
     one_interface: HashMap<Name, Rc<OneAncestors>>,
     instance_ancestors: HashMap<Name, Rc<Ancestors>>,
+    instance_ancestor_sets: HashMap<Name, Option<Rc<HashSet<Name>>>>,
     ancestor_sources: HashMap<Name, Rc<Vec<(Name, AncestorSource)>>>,
     singleton_ancestors: HashMap<Name, Rc<Ancestors>>,
     interface_ancestors: HashMap<Name, Rc<Ancestors>>,
@@ -1786,22 +1787,23 @@ impl<'a> Builder<'a> {
         Builder {
             env,
             types,
-            names: Interner(HashMap::new()),
+            names: Interner(HashMap::default()),
             fresh: 0,
-            one_instance: HashMap::new(),
-            one_singleton: HashMap::new(),
-            one_interface: HashMap::new(),
-            instance_ancestors: HashMap::new(),
-            ancestor_sources: HashMap::new(),
-            singleton_ancestors: HashMap::new(),
-            interface_ancestors: HashMap::new(),
-            instance_methods: HashMap::new(),
-            singleton_methods: HashMap::new(),
-            interface_methods: HashMap::new(),
-            instance_cache: HashMap::new(),
-            singleton0_cache: HashMap::new(),
-            singleton_cache: HashMap::new(),
-            interface_cache: HashMap::new(),
+            one_instance: HashMap::default(),
+            one_singleton: HashMap::default(),
+            one_interface: HashMap::default(),
+            instance_ancestors: HashMap::default(),
+            instance_ancestor_sets: HashMap::default(),
+            ancestor_sources: HashMap::default(),
+            singleton_ancestors: HashMap::default(),
+            interface_ancestors: HashMap::default(),
+            instance_methods: HashMap::default(),
+            singleton_methods: HashMap::default(),
+            interface_methods: HashMap::default(),
+            instance_cache: HashMap::default(),
+            singleton0_cache: HashMap::default(),
+            singleton_cache: HashMap::default(),
+            interface_cache: HashMap::default(),
             top_level_interface_methods: None,
         }
     }
@@ -2230,7 +2232,7 @@ impl<'a> Builder<'a> {
             return names.clone();
         }
         let env = self.env;
-        let mut names = HashSet::new();
+        let mut names = HashSet::default();
         for name in &env.interface_order {
             if name[2..].contains("::") {
                 continue;
@@ -2260,6 +2262,18 @@ impl<'a> Builder<'a> {
                 })
                 .collect(),
         )
+    }
+
+    pub fn instance_ancestor_set(&mut self, type_name: &str) -> Option<Rc<HashSet<Name>>> {
+        if let Some(found) = self.instance_ancestor_sets.get(type_name) {
+            return found.clone();
+        }
+        let set = self
+            .instance_ancestor_names(type_name)
+            .map(|names| Rc::new(names.into_iter().collect()));
+        self.instance_ancestor_sets
+            .insert(Name::from(type_name), set.clone());
+        set
     }
 
     fn interface_ancestors(&mut self, type_name: &Name) -> Rc<Ancestors> {
@@ -2957,8 +2971,8 @@ impl<'a> Builder<'a> {
         subst: &Subst,
         self_type_methods: Option<&HashMap<Name, Rc<Method>>>,
     ) -> Res<()> {
-        let mut new_methods: HashMap<Name, Rc<Method>> = HashMap::new();
-        let mut seen: HashSet<Name> = HashSet::new();
+        let mut new_methods: HashMap<Name, Rc<Method>> = HashMap::default();
+        let mut seen: HashSet<Name> = HashSet::default();
         for (iface, args) in interfaces {
             let methods = self.build_interface_methods(iface)?;
             let subst_ = if args.is_empty() {
@@ -3041,7 +3055,7 @@ impl<'a> Builder<'a> {
         let env = self.env;
         let one = self.one_instance_ancestors(type_name);
         let methods = self.build_instance_methods(type_name)?;
-        let mut self_type_methods: HashMap<Name, Rc<Method>> = HashMap::new();
+        let mut self_type_methods: HashMap<Name, Rc<Method>> = HashMap::default();
         for (name, args) in &one.self_types {
             let defn = if is_interface(name) {
                 self.build_interface(name)?

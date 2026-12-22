@@ -5,8 +5,8 @@
 //! `MethodType.union` and `.intersection`, which ask `Subtyping::Check`: the
 //! builder holds the checks (`subtyping.rs`) and the folds (`fold.rs`).
 
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_rbs::ast::MethodKind;
 use steep_rbs::definition::{MemberKind, Name, Res, TypeDef};
@@ -53,10 +53,10 @@ impl<'a> Builder<'a> {
         Builder {
             factory,
             implicitly_returns_nil,
-            object_shapes: HashMap::new(),
-            singleton_shapes: HashMap::new(),
-            closed_shapes: HashMap::new(),
-            union_shapes: HashMap::new(),
+            object_shapes: HashMap::default(),
+            singleton_shapes: HashMap::default(),
+            closed_shapes: HashMap::default(),
+            union_shapes: HashMap::default(),
             checks: vec![CheckState::default()],
         }
     }

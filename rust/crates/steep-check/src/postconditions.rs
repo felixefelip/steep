@@ -3,7 +3,8 @@
 //! `sig/` declare, merged as `Postconditions.load` merges them. Type strings
 //! are kept as written; a reader parses them where it applies them.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
+use steep_types::collections::HashMap;
 
 /// `DEFAULT_SIDECAR_GLOB`, as a suffix under `sig/`.
 pub const SIDECAR_NAME: &str = ".steep_postconditions.yml";

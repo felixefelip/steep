@@ -2,7 +2,7 @@
 //! method body proves it needs, closed over the self-call graph together
 //! with whether their call sites enforce them, and `Contracts::Writer`.
 
-use std::collections::HashMap;
+use steep_types::collections::HashMap;
 
 use steep_syntax::{Child, Tree};
 use steep_types::Types;
@@ -44,7 +44,7 @@ fn range(node: &Tree) -> Option<(u32, u32)> {
 
 /// `Inferrer.infer`.
 pub fn infer(root: &Tree, typing: &Typing, return_aliases: &ReturnAliases) -> Vec<Contract> {
-    let mut originals: HashMap<(&'static str, u32, u32), &Tree> = HashMap::new();
+    let mut originals: HashMap<(&'static str, u32, u32), &Tree> = HashMap::default();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         if let Some((begin, end)) = range(node) {
@@ -154,7 +154,7 @@ impl<'t> Inferrer<'t, '_> {
         };
         let aliases = contracts::local_attr_aliases(Some(body), class_name, self.return_aliases);
         let locals = contracts::local_aliases(Some(body));
-        let mut parents: HashMap<*const Tree, &Tree> = HashMap::new();
+        let mut parents: HashMap<*const Tree, &Tree> = HashMap::default();
         let mut stack = vec![body];
         while let Some(node) = stack.pop() {
             if node.kind == "send" {
@@ -293,7 +293,7 @@ pub fn close_and_enforce(
         return Vec::new();
     }
     let mut by_key = contracts;
-    let mut enforced: HashMap<String, bool> = HashMap::new();
+    let mut enforced: HashMap<String, bool> = HashMap::default();
     for _ in 0..MAX_PASSES {
         let store = Store::new(
             by_key
@@ -307,7 +307,7 @@ pub fn close_and_enforce(
         );
         let observations = analyze(&store);
 
-        let mut seen: HashMap<&str, (usize, usize)> = HashMap::new();
+        let mut seen: HashMap<&str, (usize, usize)> = HashMap::default();
         for (key, satisfied) in &observations.call_sites {
             let bucket = seen.entry(key.as_str()).or_default();
             bucket.0 += 1;

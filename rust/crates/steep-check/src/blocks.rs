@@ -1149,7 +1149,7 @@ impl Construction<'_, '_> {
         &mut self,
         ctx: &Context,
         def_node: &Tree,
-        reassigned: &std::collections::HashSet<String>,
+        reassigned: &steep_types::collections::HashSet<String>,
         arguments: &[Child],
     ) -> Option<TypeId> {
         let [Child::Node(key)] = arguments else {

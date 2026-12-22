@@ -21,12 +21,13 @@
 //! with `DEFINED_METHODS_SIDECAR=<path>` the methods it found defined.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::Instant;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_check::annotation::Annotation;
 use steep_check::builder::Builder as InterfaceBuilder;
@@ -931,7 +932,7 @@ fn main() {
         } else {
             manifest.folded.clone().into()
         };
-        let mut seen = HashSet::from([assumed.state()]);
+        let mut seen = [assumed.state()].into_iter().collect::<HashSet<_>>();
         loop {
             let (bindings, registries) = build_bindings(&manifest, assumed, &postconditions);
             let runner_env = Env {

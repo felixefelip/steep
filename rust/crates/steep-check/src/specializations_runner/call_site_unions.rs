@@ -4,8 +4,9 @@
 //! them are known.
 
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;
@@ -88,10 +89,10 @@ impl<'r> SiteReader<'r> {
                     .collect(),
             ),
             callees,
-            sites: RefCell::new(HashMap::new()),
-            arguments: RefCell::new(HashMap::new()),
-            selves: RefCell::new(HashMap::new()),
-            framed: RefCell::new(HashMap::new()),
+            sites: RefCell::new(HashMap::default()),
+            arguments: RefCell::new(HashMap::default()),
+            selves: RefCell::new(HashMap::default()),
+            framed: RefCell::new(HashMap::default()),
             checks: RefCell::new(Vec::new()),
             demands,
         }

@@ -1,7 +1,7 @@
 //! `Steep::CollectionReaders`: calls that answer about a collection without
 //! letting it out, as `Accumulators` reads them.
 
-use std::collections::HashSet;
+use steep_types::collections::HashSet;
 
 use steep_syntax::{Child, Tree};
 
@@ -209,7 +209,7 @@ fn local_splats(children: Vec<&Tree>) -> Vec<&Tree> {
 /// `names_beyond_copies`: the locals of `names` that `node` reads or writes
 /// other than by copying elements out of them.
 pub(crate) fn names_beyond_copies(node: &Tree, names: &[String]) -> HashSet<String> {
-    let mut copies: HashSet<*const Tree> = HashSet::new();
+    let mut copies: HashSet<*const Tree> = HashSet::default();
     each_node(node, &mut |child| {
         for operand in operands(child) {
             let local = if operand.kind == "splat" {
@@ -225,7 +225,7 @@ pub(crate) fn names_beyond_copies(node: &Tree, names: &[String]) -> HashSet<Stri
             }
         }
     });
-    let mut found = HashSet::new();
+    let mut found = HashSet::default();
     each_node(node, &mut |child| {
         if child.kind == "lvar" || child.kind == "lvasgn" {
             if let Some(name) = sym(child.children.first()) {

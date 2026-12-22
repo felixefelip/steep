@@ -2,8 +2,8 @@
 //! `Accumulators` leaves, and the construction's readers of them
 //! (`accumulated_type`, `with_accumulated_finals`).
 
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;
@@ -434,7 +434,7 @@ impl Construction<'_, '_> {
     pub(crate) fn record_pass(&mut self, pass: &Context, entries: &Entries<'_>) -> Res<PassRecord> {
         let mut all = Vec::new();
         crate::accumulators::each_entry(entries, &mut |entry| all.push(entry.clone()));
-        let mut record = PassRecord::new();
+        let mut record = PassRecord::default();
         for entry in all {
             match &*entry {
                 Entry::Value(node) => {

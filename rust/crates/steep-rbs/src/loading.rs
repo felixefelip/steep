@@ -5,8 +5,8 @@
 //! class's and interface's own ancestors raises (`AncestorErrorStatus`).
 //! A target in either status checks none of its sources.
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_types::{TypeId, Types};
 
@@ -356,7 +356,7 @@ pub fn ancestor_errors(
         }
     }
     let mut classes: Vec<(String, Vec<&Declared>)> = Vec::new();
-    let mut at: HashMap<String, usize> = HashMap::new();
+    let mut at: HashMap<String, usize> = HashMap::default();
     let mut interfaces = Vec::new();
     for (name, d) in &declared {
         if matches!(d.decl, Decl::Interface { .. }) {

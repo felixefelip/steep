@@ -3,9 +3,10 @@
 //! generation after generation, until nothing changes.
 
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::BTreeSet;
 use std::io::Write;
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 
@@ -234,12 +235,12 @@ impl<'c, 'a> Runner<'c, 'a> {
             definitions: RefCell::new(Vec::new()),
             facts: RefCell::new(Vec::new()),
             unread: RefCell::new(None),
-            demanding: RefCell::new(HashSet::new()),
+            demanding: RefCell::new(HashSet::default()),
             growth: RefCell::new(Vec::new()),
             demanded_exits: RefCell::new(Vec::new()),
             demanded_sites: RefCell::new(Vec::new()),
             checks: RefCell::new(Vec::new()),
-            demands: RefCell::new(HashMap::new()),
+            demands: RefCell::new(HashMap::default()),
             harvested: RefCell::new(HarvestedMethods::default()),
             harvest_kept: RefCell::new(harvested_methods::HarvestKept::default()),
             definers: RefCell::new(BTreeSet::new()),
@@ -313,7 +314,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 .filter_map(|&offset| harvested.kept_def(file, offset)),
         );
         let tree = self.files[file].source.tree;
-        let mut offsets = HashSet::new();
+        let mut offsets = HashSet::default();
         enclosing_defs(tree, &positions, &mut Vec::new(), &mut offsets);
         keep_nested_defs(tree, false, &mut offsets);
         Some(KeptDefs { tree, offsets })
@@ -653,11 +654,11 @@ impl<'c, 'a> Runner<'c, 'a> {
             return Ok(output);
         }
         let mut found: Found = Vec::new();
-        let mut widened: HashSet<(String, String)> = HashSet::new();
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut widened: HashSet<(String, String)> = HashSet::default();
+        let mut seen: HashSet<String> = HashSet::default();
         let mut generation = 0usize;
         self.growth.borrow_mut().clear();
-        let mut refinements: HashMap<(String, String), usize> = HashMap::new();
+        let mut refinements: HashMap<(String, String), usize> = HashMap::default();
         loop {
             self.state.borrow_mut().demanded.clear();
             let exits_before = self.exits_snapshot(builder);

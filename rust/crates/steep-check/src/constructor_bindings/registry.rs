@@ -4,8 +4,9 @@
 //! the checker asks of it. Built with the postconditions store empty: no
 //! definition is unreached, none conditional.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
@@ -454,7 +455,7 @@ impl ConstructorBindingRegistry {
             }
             for list in found.values_mut() {
                 let mut taken = std::mem::take(list);
-                self.hand_on(&mut taken, &HashSet::new());
+                self.hand_on(&mut taken, &HashSet::default());
                 *list = taken;
             }
             let mut forwarders = BTreeSet::new();
@@ -501,7 +502,7 @@ impl ConstructorBindingRegistry {
             }
             return Some(Rc::new(Vec::new()));
         }
-        let outer = self.cuts.replace(HashSet::new());
+        let outer = self.cuts.replace(HashSet::default());
         let mut inner_handing = handing.clone();
         inner_handing.insert(key.clone());
         let uses = self
@@ -527,7 +528,7 @@ impl ConstructorBindingRegistry {
     ) -> Option<Vec<Use>> {
         let per_def: Vec<Option<Vec<Use>>> = {
             if self.defs_by_name.is_none() {
-                let mut by_name: HashMap<Sym, Vec<(usize, *const Tree)>> = HashMap::new();
+                let mut by_name: HashMap<Sym, Vec<(usize, *const Tree)>> = HashMap::default();
                 for (index, file) in self.files.iter().enumerate() {
                     collect_all_defs(&file.tree, index, &mut by_name);
                 }
@@ -550,7 +551,7 @@ impl ConstructorBindingRegistry {
                 // index with them.
                 let def = unsafe { &*def };
                 found.push(
-                    Analyzer::new(HashSet::new(), &empty, Mode::Uses, &source, elements)
+                    Analyzer::new(HashSet::default(), &empty, Mode::Uses, &source, elements)
                         .parameter_uses(def, index),
                 );
             }

@@ -6,8 +6,8 @@
 //! `returns_ivar_of`) are in `logic_postconditions`.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};

@@ -5,7 +5,7 @@
 //! as `Specializations.load` reads them. Types are kept as written; `parse`
 //! reads one the way `Store#parse` does, where it is asked for.
 
-use std::collections::HashMap;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_types::TypeId;
@@ -41,7 +41,7 @@ impl<V> Default for Ordered<V> {
     fn default() -> Self {
         Ordered {
             entries: Vec::new(),
-            index: HashMap::new(),
+            index: HashMap::default(),
         }
     }
 }
@@ -643,7 +643,7 @@ pub trait Demand {
 #[derive(Clone)]
 pub struct KeptDefs {
     pub tree: *const steep_syntax::Tree,
-    pub offsets: std::collections::HashSet<u32>,
+    pub offsets: steep_types::collections::HashSet<u32>,
 }
 
 /// What a check made by the Runner reads beyond a sidecar.
@@ -685,12 +685,12 @@ impl<'s> Reader<'s> {
             store,
             live: None,
             loaded: std::cell::RefCell::new(None),
-            receivers: std::cell::RefCell::new(HashMap::new()),
-            returns: std::cell::RefCell::new(HashMap::new()),
-            declarations: std::cell::RefCell::new(HashMap::new()),
-            selves: std::cell::RefCell::new(HashMap::new()),
-            in_place: std::cell::RefCell::new(HashMap::new()),
-            value_memos: std::cell::RefCell::new(HashMap::new()),
+            receivers: std::cell::RefCell::new(HashMap::default()),
+            returns: std::cell::RefCell::new(HashMap::default()),
+            declarations: std::cell::RefCell::new(HashMap::default()),
+            selves: std::cell::RefCell::new(HashMap::default()),
+            in_place: std::cell::RefCell::new(HashMap::default()),
+            value_memos: std::cell::RefCell::new(HashMap::default()),
             muted: std::cell::Cell::new(0),
         }
     }

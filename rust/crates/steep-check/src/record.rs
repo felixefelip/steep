@@ -2,8 +2,8 @@
 //! `construction_check`): reading a record's lines back into types, trees and
 //! envs, and writing envs as `rust/scripts/env_canon.rb` does.
 
-use std::collections::HashSet;
 use std::rc::Rc;
+use steep_types::collections::HashSet;
 
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;

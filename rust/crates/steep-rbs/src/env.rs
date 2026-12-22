@@ -2,7 +2,7 @@
 //! declares (`insert_rbs_decl`), `Resolver::TypeNameResolver`, `UseMap`, and
 //! `resolve_type_names`, which rewrites each signature with absolute names.
 
-use std::collections::{HashMap, HashSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_types::{Symbol, TypeId, Types};
 
@@ -84,7 +84,7 @@ impl Environment {
         if signature.resolve_type_names == Some(false) {
             return Ok(signature.clone());
         }
-        let mut map = HashMap::new();
+        let mut map = HashMap::default();
         for clauses in &signature.uses {
             for clause in clauses {
                 match clause {
@@ -106,7 +106,7 @@ impl Environment {
         let mut resolver = Resolver {
             env: self,
             map,
-            cache: HashMap::new(),
+            cache: HashMap::default(),
             types,
         };
         let decls = signature
@@ -178,14 +178,14 @@ impl Resolver<'_, '_> {
             return found.clone();
         }
         let found = if name.kind(self.types) == NameKind::Class {
-            self.resolve_namespace0(name, context, &mut HashSet::new())
+            self.resolve_namespace0(name, context, &mut HashSet::default())
                 .flatten()
         } else if name.namespace.path.is_empty() {
             self.resolve_type_name(name.name, context)
         } else {
             let namespace = name.namespace.to_type_name().expect("non-empty namespace");
             match self
-                .resolve_namespace0(&namespace, context, &mut HashSet::new())
+                .resolve_namespace0(&namespace, context, &mut HashSet::default())
                 .flatten()
             {
                 Some(namespace) => self.has(&TypeName {

@@ -4,7 +4,7 @@
 //! of its own.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use steep_types::collections::HashSet;
 
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;
@@ -15,7 +15,7 @@ use crate::constructor_bindings::canon::Canon;
 use crate::constructor_bindings::Memo;
 
 thread_local! {
-    static TYPING: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
+    static TYPING: RefCell<HashSet<String>> = RefCell::new(HashSet::default());
 }
 
 impl Construction<'_, '_> {

@@ -2,7 +2,7 @@
 //! `Steep::LocalAssignments` (the assignments whose local keeps the literal
 //! it is given), read from a file's tree once.
 
-use std::collections::{HashMap, HashSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
@@ -255,7 +255,7 @@ pub fn reach(roots: &[&Tree]) -> Reach {
 pub fn reach_outliving(roots: &[&Tree], outliving: &[String]) -> Reach {
     let every = Reach {
         every: true,
-        names: HashSet::new(),
+        names: HashSet::default(),
     };
     let Some(evals) = string_evals(roots) else {
         return every;
@@ -263,7 +263,7 @@ pub fn reach_outliving(roots: &[&Tree], outliving: &[String]) -> Reach {
     if evals.is_empty() {
         return Reach {
             every: false,
-            names: HashSet::new(),
+            names: HashSet::default(),
         };
     }
     let retries = roots.iter().any(|root| {
@@ -347,8 +347,8 @@ fn each_body<'t>(node: &'t Tree, f: &mut impl FnMut(&'t Tree, &'t Tree)) {
 }
 
 fn each_interpolated<'t>(def_node: &'t Tree, body: &'t Tree) -> Vec<&'t Tree> {
-    let mut reads: HashMap<String, usize> = HashMap::new();
-    let mut interpolations: HashMap<String, usize> = HashMap::new();
+    let mut reads: HashMap<String, usize> = HashMap::default();
+    let mut interpolations: HashMap<String, usize> = HashMap::default();
     let mut assignments: Vec<&Tree> = Vec::new();
     each_node(body, &mut |node| match node.kind {
         "lvar" => {
@@ -378,7 +378,7 @@ fn each_interpolated<'t>(def_node: &'t Tree, body: &'t Tree) -> Vec<&'t Tree> {
                 .collect()
         })
         .unwrap_or_default();
-    let mut writes: HashMap<String, usize> = HashMap::new();
+    let mut writes: HashMap<String, usize> = HashMap::default();
     for assignment in &assignments {
         *writes
             .entry(sym(assignment.children.first()).unwrap_or_default())
@@ -428,9 +428,9 @@ fn is_condition(node: &Tree, parent: Option<&Tree>) -> bool {
 
 fn each_decided(body: &Tree) -> Vec<&Tree> {
     let mut order: Vec<String> = Vec::new();
-    let mut assignments: HashMap<String, Vec<(&Tree, bool)>> = HashMap::new();
-    let mut reads: HashMap<String, usize> = HashMap::new();
-    let mut conditions: HashMap<String, usize> = HashMap::new();
+    let mut assignments: HashMap<String, Vec<(&Tree, bool)>> = HashMap::default();
+    let mut reads: HashMap<String, usize> = HashMap::default();
+    let mut conditions: HashMap<String, usize> = HashMap::default();
     walk(
         body,
         None,
@@ -496,7 +496,7 @@ fn each_choice<'t>(node: &'t Tree, f: &mut impl FnMut(&'t Tree)) {
 
 /// `LocalReach.names_in`: the locals of `names` that `node` reads or writes.
 pub(crate) fn names_in(node: Option<&Tree>, names: &[String]) -> HashSet<String> {
-    let mut found = HashSet::new();
+    let mut found = HashSet::default();
     if let Some(node) = node {
         each_node(node, &mut |child| {
             if child.kind == "lvar" || child.kind == "lvasgn" {
@@ -539,7 +539,7 @@ pub(crate) fn named_only_before(
         return false;
     };
     let start = expression_begin(first).unwrap_or(0);
-    let mut inside: HashSet<Id> = HashSet::new();
+    let mut inside: HashSet<Id> = HashSet::default();
     for line in lines {
         each_node(line, &mut |node| {
             inside.insert(node);

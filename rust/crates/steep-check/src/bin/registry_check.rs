@@ -4,10 +4,11 @@
 //!
 //! usage: registry_check <registry.txt>
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use std::rc::Rc;
+use steep_types::collections::HashSet;
 
 use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 

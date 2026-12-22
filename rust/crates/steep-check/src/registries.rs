@@ -4,7 +4,8 @@
 //! (`ReturnForwardingRegistry`), and methods whose returned local's readers
 //! are self paths (`ReturnAliasRegistry`).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
+use steep_types::collections::HashMap;
 
 use steep_syntax::{Child, Tree};
 
@@ -55,7 +56,7 @@ impl Registries {
     }
 
     fn ingest(&mut self, tree: &Tree, bindings: &ConstructorBindingRegistry) {
-        let mut delegations = HashMap::new();
+        let mut delegations = HashMap::default();
         delegations_in(tree, &[], &mut delegations);
         for (class_name, methods) in delegations {
             self.delegations
@@ -281,7 +282,7 @@ fn returned_attr_paths(body: Option<&Tree>) -> Vec<(String, Vec<String>)> {
         return Vec::new();
     };
     let aliases: AttrAliases =
-        crate::contracts::local_attr_aliases(body, "", &ReturnAliases::new());
+        crate::contracts::local_attr_aliases(body, "", &ReturnAliases::default());
     aliases
         .into_iter()
         .filter(|((l, _), _)| *l == local)

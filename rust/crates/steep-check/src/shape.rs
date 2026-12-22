@@ -6,8 +6,8 @@
 //! `Builder`, which folds them.
 
 use std::cell::OnceCell;
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Name;
 use steep_types::TypeId;

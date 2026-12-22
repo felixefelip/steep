@@ -8,10 +8,11 @@
 //! files.tsv is any listing whose first column is the environment's files in
 //! load order (`canonical_signatures.rb` writes one).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::rc::Rc;
 use std::time::Instant;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_check::differential::{self, crc32};
 use steep_check::factory::Factory;
@@ -27,8 +28,8 @@ fn main() {
     let entries = differential::entries(&args[1], &mut types);
 
     let oracle = fs::read_to_string(&args[2]).expect("factory oracle");
-    let mut expected: HashMap<(String, String), (u32, usize)> = HashMap::new();
-    let mut failed: HashSet<String> = HashSet::new();
+    let mut expected: HashMap<(String, String), (u32, usize)> = HashMap::default();
+    let mut failed: HashSet<String> = HashSet::default();
     for line in oracle.lines() {
         let f: Vec<&str> = line.split('\t').collect();
         if f[0] == "failed" {
@@ -60,9 +61,9 @@ fn main() {
     }
 
     let mut factory = Factory::new(builder);
-    let mut aliases: HashSet<TypeId> = HashSet::new();
+    let mut aliases: HashSet<TypeId> = HashSet::default();
     let (mut checked, mut mismatches) = (0, 0);
-    let mut seen: HashSet<(String, String)> = HashSet::new();
+    let mut seen: HashSet<(String, String)> = HashSet::default();
     let mut compare = |key: (String, String), text: &str, seen: &mut HashSet<_>| {
         checked += 1;
         if print.as_deref() == Some(&format!("{}:{}", key.0, key.1)) {

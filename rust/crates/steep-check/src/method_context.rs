@@ -1,7 +1,7 @@
 //! `Context::MethodContext` and the analyses it memoizes over its method's
 //! body: `ValueUses`, `HeldLocals` (with `decided`) and `HeldIvars`.
 
-use std::collections::{HashMap, HashSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
@@ -64,7 +64,7 @@ pub struct ValueUses {
     receivers: HashSet<Id>,
     /// `@receiving`: the call each receiver is the receiver of, a block's
     /// for a call written with one.
-    receiving: std::collections::HashMap<Id, Id>,
+    receiving: steep_types::collections::HashMap<Id, Id>,
     arguments: HashSet<Id>,
     assignments: HashMap<Id, Id>,
     repeated: HashSet<Id>,
@@ -292,7 +292,7 @@ impl HeldIvars {
             answer_dropped,
             initializer,
             mentioned: Vec::new(),
-            escaped: HashSet::new(),
+            escaped: HashSet::default(),
             assigned: Vec::new(),
         };
         if let Some(body) = body(def_node) {

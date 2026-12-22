@@ -6,8 +6,8 @@
 //! parameter defaults) accumulates until then.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_rbs::ast::{
     Applied, Decl, Ivar, Located, Location, Member, MethodKind, Namespace, Signature, Site, Spans,
@@ -243,13 +243,13 @@ pub fn validate(
         index,
         found: Vec::new(),
         context: Vec::new(),
-        acyclic: HashSet::new(),
+        acyclic: HashSet::default(),
     };
-    let mut results: HashMap<(Kind, String), Vec<Problem>> = HashMap::new();
+    let mut results: HashMap<(Kind, String), Vec<Problem>> = HashMap::default();
     own.iter()
         .map(|&file| {
             let buffer = signatures[file].spans.buffer.clone();
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             let mut problems = Vec::new();
             for key in &declared_by[file] {
                 if !seen.insert(key.clone()) {
@@ -1139,7 +1139,7 @@ impl<'s> Validator<'s, '_, '_> {
                 continue;
             };
             let mut constraints = self.env().module_self_types(&module);
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             constraints.retain(|(name, args)| seen.insert((name.clone(), args.clone())));
             if constraints.is_empty() {
                 continue;
@@ -1826,7 +1826,7 @@ impl<'s> Validator<'s, '_, '_> {
     /// `ClassInstanceVariableDuplicationError`: a variable the class's
     /// declarations write twice, reported at the second.
     fn variable_duplicates(&mut self, name: &str, decls: &[At<'s>], singleton: bool) -> Check {
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         for (member, at, site) in self.each_member(decls) {
             let var = match member {
                 Member::InstanceVariable { name, .. } if !singleton => *name,
@@ -1885,7 +1885,7 @@ impl<'s> Validator<'s, '_, '_> {
         if let Some(body) = self.alias_body(name) {
             self.direct_aliases(body, &mut stack);
         }
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         while let Some(next) = stack.pop() {
             if next == name {
                 return Err(error(
@@ -1928,7 +1928,7 @@ impl<'s> Validator<'s, '_, '_> {
 
     fn reaches(&self, from: &str, to: &str) -> bool {
         let mut stack = self.alias_children(from);
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         while let Some(next) = stack.pop() {
             if next == to {
                 return true;
@@ -1949,7 +1949,7 @@ impl<'s> Validator<'s, '_, '_> {
         if params.is_empty() || !self.reaches(name, name) {
             return Ok(());
         }
-        let mut cycle: HashSet<String> = HashSet::new();
+        let mut cycle: HashSet<String> = HashSet::default();
         cycle.insert(name.to_string());
         for other in self.alias_children(name) {
             if self.reaches(&other, name) {
@@ -1973,7 +1973,7 @@ impl<'s> Validator<'s, '_, '_> {
         let types = self.b.factory.builder.types_mut();
         let (kind, atom) = (types.symbol("Alias"), types.symbol(name));
         let start = types.intern(kind, atom, &vars);
-        let mut seen: HashMap<String, TypeId> = HashMap::new();
+        let mut seen: HashMap<String, TypeId> = HashMap::default();
         if let Some(nonregular) = self.regularity(start, &cycle, &mut seen) {
             let written = self.rbs_atom(nonregular);
             let steep = self.steep(nonregular);

@@ -4,9 +4,10 @@
 //! exists hands back its [`TypeId`], so two types are equal exactly when their
 //! ids are, and hashing one is hashing an integer.
 
+pub mod collections;
 pub mod table;
 
-use std::collections::HashMap;
+use crate::collections::HashMap;
 
 /// An interned string: a type's kind, atom, or a name.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]

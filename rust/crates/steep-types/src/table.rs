@@ -1,7 +1,7 @@
 //! The type table the Ruby recorders write: `T <id> <kind> <atom> <kid ids>`
 //! lines, tab separated, each kid defined on an earlier line.
 
-use std::collections::HashMap;
+use crate::collections::HashMap;
 
 use crate::{TypeId, Types};
 

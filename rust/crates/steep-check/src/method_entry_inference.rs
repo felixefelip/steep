@@ -3,7 +3,7 @@
 //! makes, the methods the file defines and their positional parameters,
 //! and the state `UnreachedDefinitions` gives each definition.
 
-use std::collections::HashMap;
+use steep_types::collections::HashMap;
 
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
@@ -309,7 +309,7 @@ impl Reader<'_> {
 
     fn definitions(&self, root: &Tree) -> Vec<(String, State)> {
         let dead = self.typing.dead_nodes();
-        let mut states: HashMap<Id, State> = HashMap::new();
+        let mut states: HashMap<Id, State> = HashMap::default();
         self.mark(Some(root), State::Certain, &dead, &mut states);
         let mut out = Vec::new();
         crate::collector::each_definition(root, self.annotations, &mut |key, node| {
