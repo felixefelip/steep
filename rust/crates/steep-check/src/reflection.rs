@@ -2,7 +2,7 @@
 //! asks a class about itself (`Module#name`, `Kernel#respond_to?`) answered
 //! from the declarations, as a literal.
 
-use std::collections::HashMap;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Name;
 use steep_syntax::Tree;
@@ -24,8 +24,8 @@ pub struct DescendantIndex {
 
 impl DescendantIndex {
     pub fn new(factory: &Factory) -> DescendantIndex {
-        let mut children: HashMap<Name, Vec<Name>> = HashMap::new();
-        let mut primary_children: HashMap<Name, Vec<Name>> = HashMap::new();
+        let mut children: HashMap<Name, Vec<Name>> = HashMap::default();
+        let mut primary_children: HashMap<Name, Vec<Name>> = HashMap::default();
         let object: Name = "::Object".into();
         for (name, supers) in factory.builder.env().class_supers() {
             if let Some(parent) = supers.iter().flatten().next() {

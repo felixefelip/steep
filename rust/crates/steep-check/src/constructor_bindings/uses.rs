@@ -1,7 +1,8 @@
 //! `TypeInference::ClassMemoAnalyzer`, as `uses` reads a node: each mention
 //! of one of `names` (an ivar, a method) and what is done with it.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
@@ -60,8 +61,8 @@ pub fn block_element_calls(
     block: &Tree,
 ) -> Option<BTreeSet<Sym>> {
     let empty = crate::evals_folds::Assumed::default();
-    let mut analyzer = Analyzer::new(HashSet::new(), &empty, Mode::Uses, source, elements);
-    let mut names = HashSet::new();
+    let mut analyzer = Analyzer::new(HashSet::default(), &empty, Mode::Uses, source, elements);
+    let mut names = HashSet::default();
     match block.children.get(1) {
         Some(Child::Int(count)) => {
             let count: usize = count.parse().unwrap_or(0);
@@ -124,9 +125,9 @@ impl<'a, 't> Analyzer<'a, 't> {
             source,
             elements,
             uses: BTreeMap::new(),
-            parents: HashMap::new(),
-            returned: HashMap::new(),
-            statements: HashSet::new(),
+            parents: HashMap::default(),
+            returned: HashMap::default(),
+            statements: HashSet::default(),
         }
     }
 
@@ -348,7 +349,7 @@ impl<'a, 't> Analyzer<'a, 't> {
             Some(Child::Node(body)) => body,
             _ => return Some(Vec::new()),
         };
-        let names = HashSet::from([name]);
+        let names = [name].into_iter().collect::<HashSet<_>>();
         let mut found = Vec::new();
         self.each_mention(body, Some(def_node), &names, &mut found);
         let mut out = Vec::new();
@@ -664,7 +665,7 @@ impl<'a, 't> Analyzer<'a, 't> {
         }
         let name = sym_at(assignment, 0)?;
         let scope_parent = self.parent(scope);
-        let mut names = HashSet::new();
+        let mut names = HashSet::default();
         names.insert(name);
         let mut found = Vec::new();
         self.each_mention(scope, scope_parent, &names, &mut found);
@@ -696,7 +697,7 @@ impl<'a, 't> Analyzer<'a, 't> {
         }
         let scope = scope.filter(|s| matches!(s.kind, "def" | "defs"))?;
         let returned = self.returned.entry(id(scope)).or_insert_with(|| {
-            let mut nodes = HashSet::new();
+            let mut nodes = HashSet::default();
             if let Some(Child::Node(body)) = scope.children.last() {
                 returned_values::each_value(body, false, &mut |value| {
                     nodes.insert(id(value));
@@ -722,7 +723,7 @@ impl<'a, 't> Analyzer<'a, 't> {
                 && b.node(0).is_some_and(|s| std::ptr::eq(s, call))
         })?;
         let body = block.node(2);
-        let mut names = HashSet::new();
+        let mut names = HashSet::default();
         match block.children.get(1) {
             Some(Child::Int(count)) => {
                 let count: usize = count.parse().unwrap_or(0);

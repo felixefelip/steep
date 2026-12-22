@@ -3,8 +3,8 @@
 //! `ReturnEstablishmentInferrer`, `RunsBlock` and `AttrWriterInferrer`).
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
@@ -516,7 +516,7 @@ impl<'i, 'a> Inferrer<'i, 'a> {
         root: &'i Tree,
         underscore_casts: bool,
     ) -> Self {
-        let mut originals = HashMap::new();
+        let mut originals = HashMap::default();
         for node in preorder(root) {
             if let Some(range) = node.loc.as_ref().and_then(|loc| loc.expression) {
                 originals
@@ -1189,7 +1189,7 @@ impl<'i, 'a> Inferrer<'i, 'a> {
             self_type: Some(instance_type),
             class_type: Some(class_type),
             instance_type: Some(instance_type),
-            variable_bounds: HashMap::new(),
+            variable_bounds: HashMap::default(),
         };
         let postconditions = crate::postconditions::Store::default();
         let mut interpreter = Interpreter {

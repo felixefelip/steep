@@ -2,7 +2,7 @@
 //! constant is written once, as a collection or a pattern, and never changed
 //! afterwards.
 
-use std::collections::HashMap;
+use steep_types::collections::HashMap;
 
 use steep_syntax::Tree;
 
@@ -34,7 +34,7 @@ pub fn analyze(node: &Tree) -> HashMap<Id, Written<'_>> {
         set(&mut found, &name, Some(value));
     }
 
-    let mut reads = HashMap::new();
+    let mut reads = HashMap::default();
     if found.is_empty() {
         return reads;
     }

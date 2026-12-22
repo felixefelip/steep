@@ -7,8 +7,8 @@ use ruby_rbs::node::{
     MethodDefinitionKind, MethodDefinitionVisibility, Node, NodeList, TypeNameNode,
     TypeParamVariance,
 };
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_types::{Symbol, TypeId, Types};
 
@@ -548,7 +548,7 @@ impl<'s, 't> Reader<'s, 't> {
             located: None,
             spanned: None,
             site: Vec::new(),
-            sites: HashMap::new(),
+            sites: HashMap::default(),
         }
     }
 }

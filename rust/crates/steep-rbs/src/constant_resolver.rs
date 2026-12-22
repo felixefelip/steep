@@ -2,8 +2,8 @@
 //! of the program, from the environment's classes, modules, aliases and
 //! constant declarations and the ancestors they inherit constants from.
 
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_types::{TypeId, Types};
 
@@ -44,8 +44,8 @@ fn parent_of(name: &str) -> Option<&str> {
 impl ConstantResolver {
     /// `ConstantResolver::Table.new`.
     pub fn new(env: &Entries, types: &mut Types) -> Res<ConstantResolver> {
-        let mut children: HashMap<Name, Table> = HashMap::new();
-        let mut toplevel = Table::new();
+        let mut children: HashMap<Name, Table> = HashMap::default();
+        let mut toplevel = Table::default();
         let singleton = types.symbol("ClassSingleton");
         let module_constant = |name: &Name, types: &mut Types| {
             let atom = types.symbol(name);
@@ -55,7 +55,7 @@ impl ConstantResolver {
             }
         };
         for name in env.class_names() {
-            children.insert(name.clone(), Table::new());
+            children.insert(name.clone(), Table::default());
         }
         for name in env.class_names() {
             let constant = module_constant(name, types);
@@ -101,8 +101,8 @@ impl ConstantResolver {
         Ok(ConstantResolver {
             children,
             toplevel,
-            context_constants: HashMap::new(),
-            child_constants: HashMap::new(),
+            context_constants: HashMap::default(),
+            child_constants: HashMap::default(),
             object: Rc::from("::Object"),
         })
     }
@@ -151,7 +151,7 @@ impl ConstantResolver {
         if let Some(found) = self.context_constants.get(context) {
             return Ok(found.clone());
         }
-        let mut constants = Table::new();
+        let mut constants = Table::default();
         let last = context.last().cloned().flatten();
         let from = last.clone().unwrap_or_else(|| self.object.clone());
         self.constants_from_ancestors(builder, &from, &mut constants)?;
@@ -249,7 +249,7 @@ impl ConstantResolver {
         if let Some(found) = self.child_constants.get(&name) {
             return Ok(found.clone());
         }
-        let mut constants = Table::new();
+        let mut constants = Table::default();
         if self.children.contains_key(&name) {
             let ancestors = builder
                 .instance_ancestor_sources(&name)

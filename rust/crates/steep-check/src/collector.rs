@@ -1,7 +1,8 @@
 //! `Specializations::Collector.definitions`: every `def` of a file, keyed as
 //! a call site resolving to it keys itself.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};

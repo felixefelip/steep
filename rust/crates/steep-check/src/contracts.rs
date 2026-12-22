@@ -3,7 +3,8 @@
 //! `Contracts::AliasResolver`, which reads which locals of a method body
 //! stand for a path off `self`.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
+use steep_types::collections::HashMap;
 
 use steep_syntax::{Child, Tree};
 
@@ -176,7 +177,7 @@ impl Store {
             Raw::Nil | Raw::Bool(false) | Raw::Int(SCHEMA_VERSION) => {}
             _ => {
                 return Store {
-                    methods: HashMap::new(),
+                    methods: HashMap::default(),
                     source,
                 }
             }

@@ -6,8 +6,8 @@
 //! still folds on the first.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_rbs::definition::{Name, Res};
 use steep_types::{Symbol, TypeId};
@@ -358,7 +358,7 @@ impl<'a> Builder<'a> {
             st.instance_type = Some(instance_type);
             st.class_type = Some(class_type);
             st.constraints = Some(constraints);
-            st.assumptions = Some(HashSet::new());
+            st.assumptions = Some(HashSet::default());
         }
         let result = body(self);
         let st = self.st(c);
@@ -410,7 +410,7 @@ impl<'a> Builder<'a> {
     }
 
     fn variable_upper_bounds(&self, c: usize) -> HashMap<Symbol, TypeId> {
-        let mut merged: HashMap<Symbol, Option<TypeId>> = HashMap::new();
+        let mut merged: HashMap<Symbol, Option<TypeId>> = HashMap::default();
         for hash in &self.checks[c].bounds {
             for &(name, bound) in hash {
                 merged.insert(name, bound);

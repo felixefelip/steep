@@ -19,10 +19,10 @@
 //! Run from the project dir the records' paths are relative to.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
+use steep_types::collections::{HashMap, HashSet};
 
 use std::rc::Rc;
 use steep_check::annotation::Annotation;
@@ -373,7 +373,7 @@ fn replay<'a>(
     let mut r = Records {
         builder,
         prefix: format!("q{}:", query.number),
-        logic_types: HashSet::new(),
+        logic_types: HashSet::default(),
         logic_base: query.logic_base,
         logic_order: Default::default(),
     };
@@ -512,7 +512,7 @@ fn replay<'a>(
         let passes = iterations(&mut r, nodes, query, path);
         typing.outer_iterations.insert(block, passes);
     }
-    let mut handled: HashSet<TypeId> = HashSet::new();
+    let mut handled: HashSet<TypeId> = HashSet::default();
     loop {
         let pending: Vec<TypeId> = r
             .logic_types
@@ -689,7 +689,7 @@ fn iterations(
         .and_then(|(_, count)| *count)?;
     let mut passes = Vec::new();
     for pass in 0..count {
-        let mut record = PassRecord::new();
+        let mut record = PassRecord::default();
         for (_, _, tag, index, value) in query
             .pass_facts
             .iter()

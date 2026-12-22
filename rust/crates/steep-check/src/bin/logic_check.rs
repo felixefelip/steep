@@ -6,9 +6,9 @@
 //! files.tsv is any listing whose first column is the environment's files in
 //! load order (`RESOLVE=1 canonical_signatures.rb` writes one).
 
-use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::time::Instant;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_check::builder::{Builder as InterfaceBuilder, Config};
 use steep_check::differential;
@@ -149,7 +149,7 @@ fn replay(
     let mut r = Records {
         builder,
         prefix: format!("q{}:", query.number),
-        logic_types: HashSet::new(),
+        logic_types: HashSet::default(),
         logic_base: 0,
         logic_order: Default::default(),
     };
@@ -157,8 +157,8 @@ fn replay(
     let mut nodes = Vec::new();
     preorder(&tree, &mut nodes);
 
-    let mut envs_by_id: HashMap<String, (Env, Env)> = HashMap::new();
-    let mut pending: HashMap<String, Env> = HashMap::new();
+    let mut envs_by_id: HashMap<String, (Env, Env)> = HashMap::default();
+    let mut pending: HashMap<String, Env> = HashMap::default();
     for (id, role, lines) in &query.logic {
         let env = r.env(lines);
         let id = format!("{}{id}", r.prefix);
@@ -188,7 +188,7 @@ fn replay(
         self_type: r.optional(&query.config[0]),
         instance_type: r.optional(&query.config[1]),
         class_type: r.optional(&query.config[2]),
-        variable_bounds: HashMap::new(),
+        variable_bounds: HashMap::default(),
     };
     for (name, bound) in &query.bounds {
         if let Some(bound) = r.optional(bound) {
@@ -200,7 +200,7 @@ fn replay(
     let env = r.env(&query.env);
 
     let empty_postconditions = steep_check::postconditions::Store::default();
-    let mut logic_envs = HashMap::new();
+    let mut logic_envs = HashMap::default();
     for &ty in &r.logic_types {
         let steep = &r.builder.factory.steep;
         let id = steep.types.text(steep.atom(ty)).to_string();

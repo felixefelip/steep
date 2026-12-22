@@ -1,7 +1,7 @@
 //! Control flow: `if`, `and` and `or`, narrowed by the
 //! `LogicTypeInterpreter`.
 
-use std::collections::HashMap;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_syntax::Tree;

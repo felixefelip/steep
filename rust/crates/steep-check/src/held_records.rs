@@ -454,7 +454,10 @@ impl Construction<'_, '_> {
     /// The classes the registry keys bodies by that `RunsWhileBuilt.related_to`
     /// relates to `owner`: two classes can share an ivar where one descends
     /// from the other.
-    pub(crate) fn related_classes(&mut self, owner: &str) -> std::collections::HashSet<String> {
+    pub(crate) fn related_classes(
+        &mut self,
+        owner: &str,
+    ) -> steep_types::collections::HashSet<String> {
         let names: BTreeSet<String> = {
             let bindings = self.bindings.borrow();
             bindings

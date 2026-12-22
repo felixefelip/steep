@@ -3,8 +3,9 @@
 //! source so a reopen of `String` stops the fold of the method it writes.
 
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::BTreeSet;
 use std::rc::Rc;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 

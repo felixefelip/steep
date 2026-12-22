@@ -4,8 +4,9 @@
 //!
 //! usage: binding_registry_check <project dir> <registry.txt> [line prefix to print]
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::fs;
+use steep_types::collections::HashSet;
 
 use steep_check::constructor_bindings::canon::{Canon, Sym};
 use steep_check::constructor_bindings::registry::{
@@ -18,7 +19,7 @@ fn main() {
     let root = fs::canonicalize(&args[1]).expect("project dir");
     let text = fs::read_to_string(&args[2]).expect("registry oracle");
     let print = args.get(3).cloned();
-    let mut folded = HashSet::new();
+    let mut folded = HashSet::default();
     let mut elements = ElementNames::default();
     let mut paths = Vec::new();
     let mut expected = Vec::new();

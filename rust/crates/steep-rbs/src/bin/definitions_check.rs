@@ -6,9 +6,9 @@
 //! files.tsv is any listing whose first column is the environment's files in
 //! load order (`canonical_signatures.rb` writes one).
 
-use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::time::Instant;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_rbs::definition::{Builder, Entries, Name};
 use steep_rbs::{ast, env::Environment};
@@ -43,8 +43,8 @@ fn main() {
     let entries = Entries::build(&resolved, &mut types);
 
     let oracle = fs::read_to_string(&args[2]).expect("definitions oracle");
-    let mut expected: HashMap<(String, String), (u32, usize)> = HashMap::new();
-    let mut failed: HashSet<String> = HashSet::new();
+    let mut expected: HashMap<(String, String), (u32, usize)> = HashMap::default();
+    let mut failed: HashSet<String> = HashSet::default();
     for line in oracle.lines() {
         let f: Vec<&str> = line.split('\t').collect();
         if f[0] == "failed" {

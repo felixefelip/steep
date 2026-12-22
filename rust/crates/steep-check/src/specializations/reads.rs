@@ -4,9 +4,10 @@
 //! later store answering each one the same way is a store under which the
 //! check comes out the same.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use indexmap::IndexSet;
 

@@ -3,7 +3,7 @@
 //! reads: `ArgumentFacts.reassigned_parameters` and
 //! `Accumulators::ReturnedValues.each_value`.
 
-use std::collections::{HashMap, HashSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::Tree;
 
@@ -21,7 +21,7 @@ const LOOPS: &[&str] = &["while", "until", "while_post", "until_post", "for"];
 /// `ArgumentFacts.reassigned_parameters`: every local the body assigns.
 pub fn reassigned_parameters(def_node: &Tree) -> HashSet<String> {
     let body = def_node.node(if def_node.kind == "defs" { 3 } else { 2 });
-    let mut names = HashSet::new();
+    let mut names = HashSet::default();
     if let Some(body) = body {
         collect_lvasgn(body, &mut names);
     }
@@ -215,10 +215,10 @@ impl HeldLocals {
             held: HeldLocals::default(),
             def_node,
             assignments: Vec::new(),
-            escaped: HashSet::new(),
+            escaped: HashSet::default(),
             forwards: false,
-            returned: HashSet::new(),
-            returned_names: HashSet::new(),
+            returned: HashSet::default(),
+            returned_names: HashSet::default(),
             kept: Vec::new(),
         };
         walk.analyze(reassigned);
@@ -300,7 +300,7 @@ impl<'t> Walk<'t> {
         }
         self.escaped = reach.names.clone();
         if let Some(body) = body {
-            let mut returned = HashSet::new();
+            let mut returned = HashSet::default();
             each_value(body, &mut |node| {
                 if node.kind == "lvar" {
                     returned.insert(node as Id);

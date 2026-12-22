@@ -6,8 +6,8 @@
 //! nothing, so they are not here yet.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
+use steep_types::collections::HashMap;
 
 use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
@@ -79,8 +79,8 @@ impl<'t> FileSource<'t> {
             accumulators: crate::accumulators::Analysis::analyze(tree),
             constants: crate::constants::analyze(tree),
             annotations,
-            analyses: RefCell::new(HashMap::new()),
-            held_ivars: RefCell::new(HashMap::new()),
+            analyses: RefCell::new(HashMap::default()),
+            held_ivars: RefCell::new(HashMap::default()),
         }
     }
 }
@@ -222,7 +222,7 @@ pub(crate) struct Layer {
     /// What `add_call` records of where each call was made.
     facts: RecordedFacts,
     errors: Vec<Error>,
-    dead_clauses: std::collections::HashSet<Id>,
+    dead_clauses: steep_types::collections::HashSet<Id>,
     iterations: HashMap<Id, Option<Rc<Vec<crate::contents::PassRecord>>>>,
     vouched: HashMap<Id, TypeId>,
     nominals: HashMap<Id, TypeId>,
@@ -246,7 +246,7 @@ pub(crate) struct Layer {
     /// load leaves.
     started_loaded: bool,
     /// The block calls whose method type gives the block a `self`.
-    rebinding: std::collections::HashSet<Id>,
+    rebinding: steep_types::collections::HashSet<Id>,
     /// `jump_envs`: the env each `break` and `return` left with.
     jump_envs: HashMap<Id, Rc<crate::type_env::TypeEnv>>,
     /// `explicit_supers`: the `super(...)` each bare `super` was checked
@@ -296,7 +296,7 @@ pub struct Typing {
     /// a type does not validate.
     pub type_applications: HashMap<Id, Rc<TypeApplication>>,
     /// Nodes whose recorded type names a type the port does not have.
-    pub outer_unrepresentable: std::collections::HashSet<Id>,
+    pub outer_unrepresentable: steep_types::collections::HashSet<Id>,
     /// The truthy and falsy envs of every `Logic::Env` type, those a record
     /// hands in and those the construction makes.
     pub logic_envs: HashMap<TypeId, (Env, Env)>,
@@ -320,17 +320,17 @@ impl Default for Typing {
     fn default() -> Typing {
         Typing {
             layers: vec![Layer::default()],
-            outer_types: HashMap::new(),
-            outer_call_keys: HashMap::new(),
-            outer_arms: HashMap::new(),
-            outer_iterations: HashMap::new(),
-            outer_vouched: HashMap::new(),
-            references: HashMap::new(),
-            type_applications: HashMap::new(),
-            outer_unrepresentable: std::collections::HashSet::new(),
-            logic_envs: HashMap::new(),
+            outer_types: HashMap::default(),
+            outer_call_keys: HashMap::default(),
+            outer_arms: HashMap::default(),
+            outer_iterations: HashMap::default(),
+            outer_vouched: HashMap::default(),
+            references: HashMap::default(),
+            type_applications: HashMap::default(),
+            outer_unrepresentable: steep_types::collections::HashSet::default(),
+            logic_envs: HashMap::default(),
             logic_made: Vec::new(),
-            shared: RefCell::new(HashMap::new()),
+            shared: RefCell::new(HashMap::default()),
             made: Vec::new(),
             case_variables: 0,
             record_branch_envs: false,

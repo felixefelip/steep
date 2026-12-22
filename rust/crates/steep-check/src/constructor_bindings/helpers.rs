@@ -4,7 +4,8 @@
 //! `ObjectStates::Inherited`, `LocalReach`, `DefinedMethods.literal` and
 //! `Specializations::Collector.default_type`.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use steep_types::collections::HashSet;
 
 use steep_syntax::{Child, Tree};
 
@@ -737,7 +738,7 @@ fn collection(node: Option<&Tree>) -> bool {
 /// `LiteralWrites.of`: the ivars of `writes` every assignment sets to a
 /// hash or array literal.
 pub fn literal_writes(body: Option<&Tree>, writes: &BTreeSet<Sym>) -> BTreeSet<Sym> {
-    let mut literal: HashSet<*const Tree> = HashSet::new();
+    let mut literal: HashSet<*const Tree> = HashSet::default();
     let mut writes = writes.clone();
     if let Some(body) = body {
         each_node(body, &mut |node| {
@@ -1022,7 +1023,7 @@ pub fn defined_literal(node: &Tree) -> Option<(Sym, bool)> {
     if !kids(params).all(plain_param) {
         return None;
     }
-    let (mut own, mut read) = (HashSet::new(), HashSet::new());
+    let (mut own, mut read) = (HashSet::default(), HashSet::default());
     locals(Some(params), &mut own, &mut read);
     locals(body, &mut own, &mut read);
     read.is_subset(&own).then_some((Sym::new(name), singleton))

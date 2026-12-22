@@ -8,7 +8,7 @@
 //! nodes of their own (`Params`, `Keywords`, `Key`, `OptionalKey`, `Field`,
 //! `OptionalField`).
 
-use std::collections::{HashMap, HashSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_types::{Subst, Symbol, TypeId, Types};
 
@@ -162,8 +162,8 @@ impl Steep {
         Steep {
             types,
             k,
-            closed_sources: HashMap::new(),
-            equality: HashMap::new(),
+            closed_sources: HashMap::default(),
+            equality: HashMap::default(),
             fresh: 0,
         }
     }
@@ -394,7 +394,7 @@ impl Steep {
             _ => {}
         }
         let mut members = Vec::new();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         for &ty in types {
             let flat: Vec<TypeId> = if self.is(ty, self.k.union) {
                 self.kids(ty).to_vec()
@@ -427,7 +427,7 @@ impl Steep {
     /// `Intersection.build`.
     pub fn intersection(&mut self, types: &[TypeId]) -> TypeId {
         let mut members = Vec::new();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         for &ty in types {
             let flat: Vec<TypeId> = if self.is(ty, self.k.intersection) {
                 self.kids(ty).to_vec()

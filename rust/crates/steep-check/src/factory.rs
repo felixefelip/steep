@@ -1,7 +1,7 @@
 //! `Steep::AST::Types::Factory`: Steep's types read from RBS's, and the alias
 //! expansions and union splits Steep asks of them.
 
-use std::collections::{HashMap, HashSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_rbs::definition::{Builder, Res};
 use steep_types::{Subst, Symbol, TypeId, Types};
@@ -100,9 +100,9 @@ impl<'a> Factory<'a> {
             rbs_kinds,
             rbs_variable,
             rbs_alias,
-            type_cache: HashMap::new(),
-            method_type_cache: HashMap::new(),
-            rbs_equality: HashMap::new(),
+            type_cache: HashMap::default(),
+            method_type_cache: HashMap::default(),
+            rbs_equality: HashMap::default(),
         }
     }
 
@@ -487,7 +487,7 @@ impl<'a> Factory<'a> {
 
     /// `Factory#deep_expand_alias`: `None` where an alias unfolds into itself.
     pub fn deep_expand_alias(&mut self, ty: TypeId) -> Res<Option<TypeId>> {
-        self.deep_expand(ty, &HashSet::new())
+        self.deep_expand(ty, &HashSet::default())
     }
 
     fn deep_expand(&mut self, ty: TypeId, recursive: &HashSet<Symbol>) -> Res<Option<TypeId>> {

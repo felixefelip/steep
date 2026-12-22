@@ -1,6 +1,7 @@
 //! `TypeInference::ConstructorBindingAnalyzer.scan`.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
@@ -321,7 +322,7 @@ impl Analyzer<'_> {
         let mut self_sends = BTreeSet::new();
         let mut other_sends = BTreeSet::new();
         let mut consts = BTreeSet::new();
-        let mut scopes: HashSet<*const Tree> = HashSet::new();
+        let mut scopes: HashSet<*const Tree> = HashSet::default();
         let mut calls = false;
         if let Some(body) = body {
             each_node(body, &mut |node| {
@@ -778,7 +779,7 @@ fn super_args(args: Option<&Tree>, body: Option<&Tree>) -> Option<SuperArgs> {
 }
 
 fn reassigned(body: Option<&Tree>) -> HashSet<Sym> {
-    let mut names = HashSet::new();
+    let mut names = HashSet::default();
     if let Some(body) = body {
         each_node(body, &mut |node| {
             if node.kind == "lvasgn" {
@@ -803,7 +804,7 @@ fn ivar_param_bindings(args: Option<&Tree>, body: Option<&Tree>) -> BTreeMap<Sym
     if index.is_empty() {
         return result;
     }
-    let mut writes: HashMap<Sym, usize> = HashMap::new();
+    let mut writes: HashMap<Sym, usize> = HashMap::default();
     if let Some(body) = body {
         each_node(body, &mut |node| {
             if node.kind == "ivasgn" {
@@ -860,7 +861,7 @@ fn rebuilds_of(body: Option<&Tree>) -> BTreeSet<Sym> {
     let Some(body) = body else {
         return BTreeSet::new();
     };
-    let mut targets: HashSet<*const Tree> = HashSet::new();
+    let mut targets: HashSet<*const Tree> = HashSet::default();
     each_node(body, &mut |node| {
         if node.kind == "op_asgn" && sym_at(node, 1).is_some_and(|op| op.as_str() == "+") {
             if let Some(target) = node.node(0).filter(|t| t.kind == "ivasgn") {

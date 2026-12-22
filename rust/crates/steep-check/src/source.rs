@@ -3,7 +3,8 @@
 //! mapped to the node whose lines hold them, and the `steep:ignore`
 //! comments.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use steep_types::collections::HashMap;
 
 use steep_syntax::builder::{Map, Range};
 use steep_syntax::{Child, Comment, Tree};
@@ -173,7 +174,7 @@ pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source,
     let mut mapping = BTreeMap::new();
     let node = node.map(|node| insert_type_node(node, &mut type_comments, &ctx));
     if let Some(node) = &node {
-        let mut index = HashMap::new();
+        let mut index = HashMap::default();
         preorder(node, &mut index);
         let mut cm = Mapping {
             ctx: &ctx,
@@ -243,7 +244,7 @@ pub fn attach_scope_annotations(
     let Some(node) = &source.node else {
         return Ok(());
     };
-    let mut index = HashMap::new();
+    let mut index = HashMap::default();
     preorder(node, &mut index);
     let lines = Lines::new(code);
     for (anchor, texts) in crate::module_self_types::scope_annotations(entry) {

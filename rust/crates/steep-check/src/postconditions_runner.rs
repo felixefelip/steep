@@ -3,7 +3,8 @@
 //! facts that hold at a method's entry, and writes the sidecar as
 //! `Postconditions::Writer` does.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
+use steep_types::collections::{HashMap, HashSet};
 
 use steep_types::TypeId;
 
@@ -399,7 +400,9 @@ impl Runner {
                 Some((_, states)) => {
                     states.insert(state);
                 }
-                None => self.definitions.push((key, HashSet::from([state]))),
+                None => self
+                    .definitions
+                    .push((key, [state].into_iter().collect::<HashSet<_>>())),
             }
         }
         self.entries.extend(entries);
@@ -505,7 +508,7 @@ impl Runner {
         let by_key: HashMap<String, &Entry> = resolved.iter().map(|e| (e.key(), e)).collect();
         type Bucket = (BTreeMap<String, String>, BTreeMap<String, String>);
         let mut buckets: Vec<((String, String, String), Bucket)> = Vec::new();
-        let mut unpinned: HashSet<(String, String)> = HashSet::new();
+        let mut unpinned: HashSet<(String, String)> = HashSet::default();
         for sequence in &self.sequences {
             let mut accumulated = seed(entry_facts, sequence.owner.as_deref());
             let mut pending: Vec<(&Entry, bool)> = Vec::new();
@@ -691,7 +694,7 @@ fn apply_ivar_write(accumulated: &mut Facts, name: &str, ty: &str, nonnil: bool)
 
 fn merge(entries: &[Entry]) -> Vec<Entry> {
     let mut by_key: Vec<Entry> = Vec::new();
-    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut index: HashMap<String, usize> = HashMap::default();
     for entry in entries {
         let key = entry.key();
         match index.get(&key) {
@@ -739,7 +742,7 @@ impl Resolved {
     }
 
     fn halting_ivar(&self, keys: &[String]) -> Option<String> {
-        self.always_halting_ivar(keys, &mut HashSet::new())
+        self.always_halting_ivar(keys, &mut HashSet::default())
     }
 
     /// `call_always_halts`.
