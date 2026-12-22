@@ -1768,6 +1768,7 @@ pub struct Builder<'a> {
     one_singleton: HashMap<Name, Rc<OneAncestors>>,
     one_interface: HashMap<Name, Rc<OneAncestors>>,
     instance_ancestors: HashMap<Name, Rc<Ancestors>>,
+    instance_ancestor_sets: HashMap<Name, Option<Rc<HashSet<Name>>>>,
     ancestor_sources: HashMap<Name, Rc<Vec<(Name, AncestorSource)>>>,
     singleton_ancestors: HashMap<Name, Rc<Ancestors>>,
     interface_ancestors: HashMap<Name, Rc<Ancestors>>,
@@ -1792,6 +1793,7 @@ impl<'a> Builder<'a> {
             one_singleton: HashMap::new(),
             one_interface: HashMap::new(),
             instance_ancestors: HashMap::new(),
+            instance_ancestor_sets: HashMap::new(),
             ancestor_sources: HashMap::new(),
             singleton_ancestors: HashMap::new(),
             interface_ancestors: HashMap::new(),
@@ -2260,6 +2262,18 @@ impl<'a> Builder<'a> {
                 })
                 .collect(),
         )
+    }
+
+    pub fn instance_ancestor_set(&mut self, type_name: &str) -> Option<Rc<HashSet<Name>>> {
+        if let Some(found) = self.instance_ancestor_sets.get(type_name) {
+            return found.clone();
+        }
+        let set = self
+            .instance_ancestor_names(type_name)
+            .map(|names| Rc::new(names.into_iter().collect()));
+        self.instance_ancestor_sets
+            .insert(Name::from(type_name), set.clone());
+        set
     }
 
     fn interface_ancestors(&mut self, type_name: &Name) -> Rc<Ancestors> {

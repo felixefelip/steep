@@ -465,26 +465,24 @@ impl Construction<'_, '_> {
                 .cloned()
                 .collect()
         };
+        if owner.is_empty() {
+            return names.into_iter().collect();
+        }
+        let ancestors = &mut self.builder.factory.builder;
+        let owner = format!("::{owner}");
+        let owner_ancestors = ancestors.instance_ancestor_set(&owner);
         names
             .into_iter()
             .filter(|name| {
-                owner.is_empty() || self.descends(name, owner) || self.descends(owner, name)
+                let name = format!("::{name}");
+                ancestors
+                    .instance_ancestor_set(&name)
+                    .is_none_or(|of_name| of_name.contains(owner.as_str()))
+                    || owner_ancestors
+                        .as_ref()
+                        .is_none_or(|of_owner| of_owner.contains(name.as_str()))
             })
             .collect()
-    }
-
-    /// `RunsWhileBuilt.descends?`: true where the name is unknown.
-    fn descends(&mut self, name: &str, ancestor: &str) -> bool {
-        let Some(ancestors) = self
-            .builder
-            .factory
-            .builder
-            .instance_ancestor_names(&format!("::{name}"))
-        else {
-            return true;
-        };
-        let ancestor = format!("::{ancestor}");
-        ancestors.iter().any(|each| **each == *ancestor)
     }
 
     /// `Specializations::UnreachedMethods.unreached?`: no call of the
