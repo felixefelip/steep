@@ -15,7 +15,9 @@ use steep_types::{Subst, TypeId, Types};
 use crate::annotation::Annotation;
 use crate::builder::Builder;
 use crate::check::UNKNOWN_SELF_TYPE;
-use crate::construction::{annotations_of, Construction, FileSource, Note, Typing};
+use crate::construction::{
+    annotations_of, CallKind, CallRecord, Construction, FileSource, Note, Typing,
+};
 use crate::constructor_bindings::registry::ConstructorBindingRegistry;
 use crate::factory::Factory;
 use crate::literal::Folder;
@@ -267,6 +269,24 @@ impl Session {
                 })
                 .collect()
         })
+    }
+
+    /// The source the check read, with every annotation the conventions
+    /// inject in place.
+    pub fn code(checked: &Checked) -> String {
+        String::from_utf8_lossy(&checked.code).into_owned()
+    }
+
+    /// Each node of the source tree the check recorded a call for, with the
+    /// methods it resolved to and, for a bare `super`, those of the
+    /// `super(...)` it was checked as.
+    pub fn calls(checked: &Checked) -> Vec<NodeCall> {
+        let lines = CharLines::new(&checked.code);
+        let mut found = Vec::new();
+        if let Some(tree) = checked._parsed.node.as_ref() {
+            node_calls(tree, &checked.typing, &lines, &mut found);
+        }
+        found
     }
 
     /// The method a top-level body stands for, from its `@type self_method:`
@@ -614,6 +634,61 @@ fn written_name(node: &Tree) -> Option<String> {
         Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
         _ => None,
     }
+}
+
+/// A call `Session::calls` reports: `decls` is `None` where the node
+/// has no call, empty where its call resolved to no method.
+pub struct NodeCall {
+    pub kind: &'static str,
+    pub range: [usize; 4],
+    pub decls: Option<Vec<CallDecl>>,
+    pub super_decls: Option<Vec<CallDecl>>,
+}
+
+/// A method a call resolved to, as `Type#name` or `Type.name`, and where
+/// its method type is written.
+pub struct CallDecl {
+    pub name: String,
+    pub location: Option<(String, u32, u32)>,
+}
+
+fn node_calls(node: &Tree, typing: &Typing, lines: &CharLines, found: &mut Vec<NodeCall>) {
+    let decls = typing.call_of(node).map(call_decls);
+    let super_decls = typing
+        .explicit_super_of(node)
+        .and_then(|explicit| typing.call_of(explicit))
+        .map(call_decls);
+    if decls.is_some() || super_decls.is_some() {
+        if let Some(range) = lines.range(node) {
+            found.push(NodeCall {
+                kind: node.kind,
+                range,
+                decls,
+                super_decls,
+            });
+        }
+    }
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            node_calls(child, typing, lines, found);
+        }
+    }
+}
+
+fn call_decls(call: &CallRecord) -> Vec<CallDecl> {
+    if !matches!(call.kind, CallKind::Typed | CallKind::Error) {
+        return Vec::new();
+    }
+    call.decl_names
+        .iter()
+        .zip(&call.decl_locations)
+        .map(|(name, location)| CallDecl {
+            name: name.clone(),
+            location: location
+                .as_ref()
+                .map(|(buffer, (line, column))| (buffer.to_string(), *line, *column)),
+        })
+        .collect()
 }
 
 fn enclosing_methods(

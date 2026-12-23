@@ -131,6 +131,7 @@ pub struct CallRecord {
     pub key: Option<String>,
     /// The method type of the overload a typed call took.
     pub decls: Vec<TypeId>,
+    pub decl_locations: Vec<Option<DeclLocation>>,
     /// `attr_method_backing_ivar(method_decls)`.
     pub backing_ivar: Option<String>,
     /// The `Type#method` names of the decls a typed call took.
@@ -150,6 +151,7 @@ pub struct CallRecord {
 pub(crate) struct CallDecls {
     pub actual_method_type: Option<TypeId>,
     pub types: Vec<TypeId>,
+    pub locations: Vec<Option<DeclLocation>>,
     pub backing_ivar: Option<String>,
     pub names: Vec<String>,
     pub initializes: bool,
@@ -164,6 +166,9 @@ pub enum CallKind {
     Untyped,
     Unreachable,
 }
+
+/// A method type's buffer and where it starts in it, as line and column.
+pub type DeclLocation = (steep_rbs::definition::Name, (u32, u32));
 
 /// A diagnostic a check collects before it reports it: its class, its
 /// node and what it says beyond them.
