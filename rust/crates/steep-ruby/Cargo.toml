@@ -5,8 +5,28 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-magnus = { version = "0.9.4", features = ["embed"] }
+magnus = "0.9.4"
 steep-check = { path = "../steep-check" }
 steep-rbs = { path = "../steep-rbs" }
 steep-syntax = { path = "../steep-syntax" }
 steep-types = { path = "../steep-types" }
+
+[features]
+default = ["embed"]
+embed = ["magnus/embed"]
+
+[[bin]]
+name = "construction_check"
+required-features = ["embed"]
+
+[[bin]]
+name = "postconditions_check"
+required-features = ["embed"]
+
+[[bin]]
+name = "specializations_check"
+required-features = ["embed"]
+
+[[bin]]
+name = "steep_check"
+required-features = ["embed"]

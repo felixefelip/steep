@@ -1,0 +1,467 @@
+//! Sources checked on demand against one environment, as rbs_infer's
+//! `SteepBridge` checks them through `TypeCheckService.type_check`
+//! (felixefelip/steep#929).
+
+use std::cell::RefCell;
+
+use self_cell::self_cell;
+use steep_rbs::ast;
+use steep_rbs::constant_resolver::ConstantResolver;
+use steep_rbs::definition::{Builder as DefinitionBuilder, Entries};
+use steep_syntax::{Child, Tree};
+use steep_types::collections::HashMap;
+use steep_types::{Subst, TypeId, Types};
+
+use crate::builder::Builder;
+use crate::check::UNKNOWN_SELF_TYPE;
+use crate::construction::{annotations_of, Construction, FileSource, Note, Typing};
+use crate::constructor_bindings::registry::ConstructorBindingRegistry;
+use crate::factory::Factory;
+use crate::literal::Folder;
+use crate::literal_method_registry::LiteralMethodRegistry;
+use crate::module_self_types::ModuleSelfTypes;
+use crate::reflection::DescendantIndex;
+use crate::registries::Registries;
+use crate::source;
+use crate::types::Steep;
+
+/// The sidecars a check reads.
+pub struct Stores {
+    pub postconditions: crate::postconditions::Store,
+    pub specializations: crate::specializations::Store,
+    pub contracts: crate::contracts::Store,
+    pub callbacks: crate::callbacks::Store,
+}
+
+struct Owner {
+    entries: Entries,
+    stores: Stores,
+    bindings: RefCell<ConstructorBindingRegistry>,
+    registry: LiteralMethodRegistry,
+    registries: Registries,
+}
+
+struct Checker<'a> {
+    builder: Builder<'a>,
+    resolver: RefCell<ConstantResolver>,
+    descendants: DescendantIndex,
+    reader: crate::specializations::Reader<'a>,
+}
+
+self_cell!(
+    struct Cell {
+        owner: Owner,
+
+        #[not_covariant]
+        dependent: Checker,
+    }
+);
+
+pub struct Session {
+    cell: Cell,
+    underscore_casts: bool,
+    module_self_types: ModuleSelfTypes,
+    cwd: String,
+    identity: std::rc::Rc<()>,
+}
+
+/// A source checked from its top level, and its typing.
+pub struct Checked {
+    code: Vec<u8>,
+    _parsed: Box<source::Source>,
+    typing: Typing,
+}
+
+/// A type as rbs_infer's `TypeFormatter` reads it before it rewrites the
+/// text.
+#[derive(Debug, PartialEq)]
+pub enum Formatted {
+    Logic,
+    Tuple(Vec<Formatted>),
+    Text(String),
+}
+
+pub enum CheckError {
+    /// `Parser::SyntaxError` or `AnnotationParser::SyntaxError`.
+    Unparsed,
+    Failed(String),
+}
+
+impl Session {
+    /// The environment of `signatures` (path and text, in load order),
+    /// resolved as `RBS::Environment#resolve_type_names` resolves it.
+    pub fn new(
+        signatures: &[(String, String)],
+        implicitly_returns_nil: bool,
+        underscore_casts: bool,
+        stores: Stores,
+        bindings: ConstructorBindingRegistry,
+        registry: LiteralMethodRegistry,
+        module_self_types: ModuleSelfTypes,
+        cwd: String,
+    ) -> Result<Session, String> {
+        let mut types = Types::new();
+        let parsed = signatures
+            .iter()
+            .map(|(path, text)| {
+                ast::read_buffer(text, Some(path), &mut types).map_err(|e| format!("{path}: {e}"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let (_, entries) = crate::differential::environment_from(&parsed, &mut types);
+        let resolver = ConstantResolver::new(&entries, &mut types).map_err(|e| e.to_string())?;
+        let owner = Owner {
+            entries,
+            stores,
+            bindings: RefCell::new(bindings),
+            registry,
+            registries: Registries::default(),
+        };
+        let cell = Cell::new(owner, move |owner| {
+            let builder = Builder::new(
+                Factory::new(DefinitionBuilder::new(&owner.entries, types)),
+                implicitly_returns_nil,
+            );
+            let descendants = DescendantIndex::new(&builder.factory);
+            Checker {
+                builder,
+                resolver: RefCell::new(resolver),
+                descendants,
+                reader: crate::specializations::Reader::new(&owner.stores.specializations),
+            }
+        });
+        Ok(Session {
+            cell,
+            underscore_casts,
+            module_self_types,
+            cwd,
+            identity: std::rc::Rc::default(),
+        })
+    }
+
+    /// What a `Checked` keeps of the session that checked it, to tell
+    /// sessions apart: its types are ids into that session's store.
+    pub fn identity(&self) -> std::rc::Rc<()> {
+        self.identity.clone()
+    }
+
+    /// A copy of the registry the session was built with, for a check to
+    /// read once it has scanned sources of its own.
+    pub fn fork_registry(&self) -> LiteralMethodRegistry {
+        self.cell.borrow_owner().registry.fork()
+    }
+
+    /// `TypeCheckService.type_check` of `code` parsed under `path`, with the
+    /// annotations `Source.parse` injects under `STEEP_MODULE_CONVENTION`.
+    pub fn check<F: Folder + 'static>(
+        &mut self,
+        code: &[u8],
+        path: &str,
+        registry: &LiteralMethodRegistry,
+        folder: &RefCell<F>,
+    ) -> Result<Checked, CheckError> {
+        let underscore_casts = self.underscore_casts;
+        let entry = std::env::var_os("STEEP_MODULE_CONVENTION")
+            .filter(|_| path.ends_with(".rb"))
+            .and_then(|_| self.module_self_types.entry_for(path, &self.cwd))
+            .cloned();
+        let code = match &entry {
+            Some(entry) => crate::module_self_types::inject(code, path, entry),
+            None => code.to_vec(),
+        };
+        self.cell.with_dependent_mut(|owner, checker| {
+            let Checker {
+                builder,
+                resolver,
+                descendants,
+                reader,
+            } = checker;
+            let mut parsed =
+                source::parse(&code, path, &mut builder.factory).map_err(|_| CheckError::Unparsed)?;
+            if let Some(entry) = &entry {
+                source::attach_scope_annotations(&mut parsed, &code, entry, &mut builder.factory)
+                    .map_err(|_| CheckError::Unparsed)?;
+            }
+            let parsed = Box::new(parsed);
+            let Some(tree) = parsed.node.as_ref() else {
+                return Ok(Checked {
+                    code,
+                    _parsed: parsed,
+                    typing: Typing::default(),
+                });
+            };
+            let typing = RefCell::new(Typing::default());
+            let result = {
+                let file = FileSource::of_parsed(tree, &parsed, &code, path.to_string(), entry);
+                builder.reset_check_cache();
+                builder.push_bounds(0, Vec::new());
+                let mut construction = Construction {
+                    builder,
+                    resolver,
+                    folder,
+                    registry,
+                    bindings: &owner.bindings,
+                    descendants,
+                    postconditions: &owner.stores.postconditions,
+                    specializations: reader,
+                    contracts: &owner.stores.contracts,
+                    registries: &owner.registries,
+                    callbacks: &owner.stores.callbacks,
+                    source: &file,
+                    typing: &typing,
+                    underscore_casts,
+                };
+                let result = construction
+                    .file_context(tree, path)
+                    .and_then(|(context, unknown)| {
+                        if let Some(name) = unknown {
+                            let header = format!("Cannot find the declaration of the annotated self type: `{name}` (checking with `untyped` self)");
+                            let note = Note {
+                                header: Some(header),
+                                ..Note::default()
+                            };
+                            typing
+                                .borrow_mut()
+                                .add_noted_error(UNKNOWN_SELF_TYPE, tree, note);
+                        }
+                        construction.synthesize(&context, tree, None, false)
+                    });
+                construction.builder.pop_bounds(0);
+                result
+            };
+            result.map_err(|e| CheckError::Failed(e.to_string()))?;
+            Ok(Checked {
+                code,
+                _parsed: parsed,
+                typing: typing.into_inner(),
+            })
+        })
+    }
+
+    /// Each typed node with a location, in the order first typed, as
+    /// `[first_line, column, last_line, last_column]` of its expression the
+    /// way the parser gem counts them (lines 1-based, columns in characters).
+    pub fn expression_types(&mut self, checked: &Checked) -> Vec<([usize; 4], Formatted)> {
+        let lines = CharLines::new(&checked.code);
+        self.cell.with_dependent_mut(|_, checker| {
+            let steep = &mut checker.builder.factory.steep;
+            checked
+                .typing
+                .each_typing()
+                .filter_map(|(node, ty)| {
+                    // SAFETY: a typed node is a node of `checked`'s tree or
+                    // one its typing keeps.
+                    let range = lines.range(unsafe { &*node })?;
+                    Some((range, formatted(steep, ty)))
+                })
+                .collect()
+        })
+    }
+
+    /// rbs_infer's `CallSelves.types`: the `self` handed to a call, as a
+    /// receiver or inside a value it is given, typed as the `self` the call
+    /// was made on, or as the union of the selves its method is recorded
+    /// running on where those do not include it.
+    pub fn call_self_types(
+        &mut self,
+        checked: &Checked,
+    ) -> Result<Vec<([usize; 4], Formatted)>, String> {
+        let Some(tree) = checked._parsed.node.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let lines = CharLines::new(&checked.code);
+        let keys: HashMap<*const Tree, String> =
+            crate::collector::definitions(tree, &annotations_of(tree, &checked._parsed))
+                .into_iter()
+                .map(|(key, node)| (node, key))
+                .collect();
+        self.cell.with_dependent_mut(|_, checker| {
+            let mut walk = CallSelves {
+                typing: &checked.typing,
+                keys: &keys,
+                reader: &checker.reader,
+                factory: &mut checker.builder.factory,
+                found: Vec::new(),
+            };
+            walk.walk(tree, None)?;
+            let found = std::mem::take(&mut walk.found);
+            let steep = &mut checker.builder.factory.steep;
+            Ok(found
+                .into_iter()
+                .filter_map(|(node, ty)| {
+                    // SAFETY: a node of `checked`'s tree.
+                    let range = lines.range(unsafe { &*node })?;
+                    Some((range, formatted(steep, ty)))
+                })
+                .collect())
+        })
+    }
+}
+
+struct CallSelves<'w, 'f> {
+    typing: &'w Typing,
+    keys: &'w HashMap<*const Tree, String>,
+    reader: &'w crate::specializations::Reader<'f>,
+    factory: &'w mut Factory<'f>,
+    found: Vec<(*const Tree, TypeId)>,
+}
+
+const VALUE_WRAPPERS: [&str; 8] = [
+    "hash",
+    "kwargs",
+    "pair",
+    "array",
+    "splat",
+    "kwsplat",
+    "block_pass",
+    "begin",
+];
+
+impl CallSelves<'_, '_> {
+    fn walk(&mut self, node: &Tree, called_on: Option<Vec<TypeId>>) -> Result<(), String> {
+        let mut called_on = called_on;
+        if matches!(node.kind, "def" | "defs") {
+            called_on = match self.keys.get(&(node as *const Tree)) {
+                Some(key) => self
+                    .reader
+                    .selves(key, self.factory)
+                    .map_err(|e| e.to_string())?,
+                None => None,
+            };
+        }
+        if matches!(node.kind, "send" | "csend") {
+            if let Some(ty) = self.self_type(node, called_on.as_deref()) {
+                let receiver = node.children.iter().take(1);
+                for value in receiver.chain(node.children.iter().skip(2)) {
+                    if let Child::Node(value) = value {
+                        each_self(value, &mut |found| self.found.push((found, ty)));
+                    }
+                }
+            }
+        }
+        for child in &node.children {
+            if let Child::Node(child) = child {
+                self.walk(child, called_on.clone())?;
+            }
+        }
+        Ok(())
+    }
+
+    fn self_type(&mut self, node: &Tree, called_on: Option<&[TypeId]>) -> Option<TypeId> {
+        let ty = self.typing.facts_of(node)?.self_type;
+        let steep = &mut self.factory.steep;
+        match called_on {
+            Some(selves) if !selves.iter().any(|&known| steep.same(known, ty)) => {
+                Some(steep.union(selves))
+            }
+            _ => Some(ty),
+        }
+    }
+}
+
+fn each_self(node: &Tree, found: &mut impl FnMut(*const Tree)) {
+    if node.kind == "self" {
+        return found(node);
+    }
+    if VALUE_WRAPPERS.contains(&node.kind) {
+        for child in &node.children {
+            if let Child::Node(child) = child {
+                each_self(child, found);
+            }
+        }
+    }
+}
+
+/// `TypeFormatter.format_type` up to the text it rewrites: a `Logic::*`
+/// type, a tuple's elements, or `rbs_writable` with free type variables
+/// erased, as text.
+pub fn formatted(steep: &mut Steep, ty: TypeId) -> Formatted {
+    if steep.is_logic(ty) {
+        return Formatted::Logic;
+    }
+    let ty = crate::specializations_runner::rbs_writable(steep, ty);
+    if steep.kind(ty) == steep.k.tuple {
+        let elements = steep.kids(ty).to_vec();
+        return Formatted::Tuple(elements.into_iter().map(|e| formatted(steep, e)).collect());
+    }
+    let ty = erase_type_variables(steep, ty);
+    Formatted::Text(crate::type_text::to_s(steep, ty))
+}
+
+fn erase_type_variables(steep: &mut Steep, ty: TypeId) -> TypeId {
+    let mut names = Vec::new();
+    variables(steep, ty, &mut names);
+    if names.is_empty() {
+        return ty;
+    }
+    let any = steep.base(steep.k.any);
+    let mut subst = Subst::default();
+    for name in names {
+        subst.add(name, any);
+    }
+    steep.subst(ty, &subst)
+}
+
+/// Every type variable named under `ty`. `Steep::subst` leaves a method
+/// type's own parameters alone, so the ones it binds need no filtering.
+fn variables(steep: &Steep, ty: TypeId, out: &mut Vec<steep_types::Symbol>) {
+    if steep.kind(ty) == steep.k.var {
+        let name = steep.atom(ty);
+        if !out.contains(&name) {
+            out.push(name);
+        }
+        return;
+    }
+    for &kid in steep.kids(ty) {
+        variables(steep, kid, out);
+    }
+}
+
+/// The line and column of each byte offset, as the parser gem's buffer
+/// counts them: lines from 1, columns in characters.
+struct CharLines<'c> {
+    code: &'c [u8],
+    starts: Vec<u32>,
+}
+
+impl CharLines<'_> {
+    fn new(code: &[u8]) -> CharLines<'_> {
+        let mut starts = vec![0];
+        for (offset, &byte) in code.iter().enumerate() {
+            if byte == b'\n' {
+                starts.push(offset as u32 + 1);
+            }
+        }
+        CharLines { code, starts }
+    }
+
+    fn position(&self, offset: u32) -> (usize, usize) {
+        let line = self.starts.partition_point(|&start| start <= offset) - 1;
+        let start = self.starts[line] as usize;
+        let column = String::from_utf8_lossy(&self.code[start..offset as usize])
+            .chars()
+            .count();
+        (line + 1, column)
+    }
+
+    fn range(&self, node: &Tree) -> Option<[usize; 4]> {
+        let range = node.loc.as_ref()?.expression?;
+        let (first_line, column) = self.position(range.begin);
+        let (last_line, last_column) = self.position(range.end);
+        Some([first_line, column, last_line, last_column])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn positions_count_characters_from_line_one() {
+        let lines = CharLines::new("aé\nbc".as_bytes());
+
+        assert_eq!(lines.position(0), (1, 0));
+        assert_eq!(lines.position(3), (1, 2));
+        assert_eq!(lines.position(4), (2, 0));
+        assert_eq!(lines.position(6), (2, 2));
+    }
+}

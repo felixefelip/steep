@@ -2,7 +2,9 @@
 //! fold a literal by running the Ruby core method itself on its value
 //! (`LiteralIntrinsics.fold_values`), and so does the port (#818).
 
-use magnus::{embed::Cleanup, prelude::*, RModule, Ruby};
+#[cfg(feature = "embed")]
+use magnus::embed::Cleanup;
+use magnus::{prelude::*, RModule, Ruby};
 use std::path::{Path, PathBuf};
 use steep_check::literal::{Folder, Value};
 use steep_check::literal_method_registry::Tables;
@@ -153,6 +155,12 @@ module SteepRustFold
 end
 "#;
 
+/// `code` evaluated at the top level, whatever Ruby frame calls into Rust:
+/// `Ruby#eval` would read and define constants in the caller's scope.
+pub fn toplevel<T: magnus::TryConvert>(ruby: &Ruby, code: &str) -> Result<T, magnus::Error> {
+    ruby.class_object().funcall("class_eval", (code,))
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -296,10 +304,11 @@ fn decode_yaml<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Raw> {
     })
 }
 
-/// A Ruby embedded in this process, with the fork's `steep` loaded through
-/// the bundle of the directory it runs in.
+/// A Ruby with the fork's `steep` loaded: embedded in this process, or the
+/// one an extension is loaded into.
 pub struct RubyFolder {
-    _cleanup: Cleanup,
+    #[cfg(feature = "embed")]
+    _cleanup: Option<Cleanup>,
 }
 
 impl RubyFolder {
@@ -308,6 +317,7 @@ impl RubyFolder {
     ///
     /// # Safety
     /// Call once, from the main thread, before any other Ruby call.
+    #[cfg(feature = "embed")]
     pub unsafe fn start(steep_lib: &str) -> Result<RubyFolder, String> {
         let cleanup = unsafe { magnus::embed::init() };
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
@@ -315,15 +325,26 @@ impl RubyFolder {
         let setup = format!(
             "ENV['BUNDLE_GEMFILE'] = {gemfile:?}; require 'bundler/setup'; $LOAD_PATH.unshift({steep_lib:?}); require 'steep'; {BRIDGE}; true"
         );
-        ruby.eval::<bool>(&setup).map_err(|e| e.to_string())?;
-        Ok(RubyFolder { _cleanup: cleanup })
+        toplevel::<bool>(&ruby, &setup).map_err(|e| e.to_string())?;
+        Ok(RubyFolder {
+            _cleanup: Some(cleanup),
+        })
+    }
+
+    /// The Ruby this extension is loaded into, which has loaded `steep`.
+    pub fn attached(ruby: &Ruby) -> Result<RubyFolder, String> {
+        toplevel::<bool>(ruby, &format!("{BRIDGE}; true")).map_err(|e| e.to_string())?;
+        Ok(RubyFolder {
+            #[cfg(feature = "embed")]
+            _cleanup: None,
+        })
     }
 
     /// The intrinsic tables the fork's Ruby declares, for a
     /// `LiteralMethodRegistry`.
     pub fn tables(&self) -> Result<Tables, String> {
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
+        let module: RModule = toplevel(&ruby, "SteepRustFold").map_err(|e| e.to_string())?;
         let text: String = module.funcall("tables", ()).map_err(|e| e.to_string())?;
         Ok(Tables::read(&text))
     }
@@ -332,7 +353,7 @@ impl RubyFolder {
     /// under `base_dir`, read by Psych in the order of their sorted paths.
     pub fn postconditions(&self, base_dir: &Path) -> Result<(Vec<PathBuf>, Store), String> {
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
+        let module: RModule = toplevel(&ruby, "SteepRustFold").map_err(|e| e.to_string())?;
         let mut paths = Vec::new();
         sidecars(&base_dir.join("sig"), &mut paths);
         paths.sort_by(|a, b| {
@@ -368,7 +389,7 @@ impl RubyFolder {
             return Ok(None);
         }
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let module: RModule = ruby.eval("SteepRustFold").map_err(|e| e.to_string())?;
+        let module: RModule = toplevel(&ruby, "SteepRustFold").map_err(|e| e.to_string())?;
         let text: String = module
             .funcall("yaml", (path.to_string_lossy().to_string(),))
             .map_err(|e| e.to_string())?;
@@ -413,10 +434,12 @@ impl RubyFolder {
         let pattern = base_dir
             .join("sig/**")
             .join(steep_check::callbacks::SIDECAR_NAME);
-        let paths: Vec<String> = ruby
-            .eval::<magnus::RArray>(&format!("Dir.glob({:?}).sort", pattern.to_string_lossy()))
-            .and_then(|paths| paths.to_vec())
-            .map_err(|e| e.to_string())?;
+        let paths: Vec<String> = toplevel::<magnus::RArray>(
+            &ruby,
+            &format!("Dir.glob({:?}).sort", pattern.to_string_lossy()),
+        )
+        .and_then(|paths| paths.to_vec())
+        .map_err(|e| e.to_string())?;
         let mut raws = Vec::new();
         for path in paths {
             if let Some(raw) = self.yaml_file(Path::new(&path))? {
@@ -435,7 +458,7 @@ impl RubyFolder {
 impl Folder for RubyFolder {
     fn self_independent(&mut self, key: &str) -> bool {
         let Ok(ruby) = Ruby::get() else { return false };
-        let Ok(module) = ruby.eval::<RModule>("SteepRustFold") else {
+        let Ok(module) = toplevel::<RModule>(&ruby, "SteepRustFold") else {
             return false;
         };
         module
@@ -445,7 +468,7 @@ impl Folder for RubyFolder {
 
     fn regexp_options(&mut self, source: &[u8], flags: u32) -> Option<u32> {
         let ruby = Ruby::get().ok()?;
-        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let module: RModule = toplevel(&ruby, "SteepRustFold").ok()?;
         let answer: String = module
             .funcall("regexp_options", (hex(source), flags.to_string()))
             .ok()?;
@@ -454,7 +477,7 @@ impl Folder for RubyFolder {
 
     fn scan_matches(&mut self, string: &Value, pattern: &Value) -> Option<Vec<Value>> {
         let ruby = Ruby::get().ok()?;
-        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let module: RModule = toplevel(&ruby, "SteepRustFold").ok()?;
         let (mut string_tokens, mut pattern_tokens) = (Vec::new(), Vec::new());
         let mut helds = Vec::new();
         encode(string, &mut string_tokens, &mut helds);
@@ -474,7 +497,7 @@ impl Folder for RubyFolder {
 
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value> {
         let ruby = Ruby::get().ok()?;
-        let module: RModule = ruby.eval("SteepRustFold").ok()?;
+        let module: RModule = toplevel(&ruby, "SteepRustFold").ok()?;
         let mut helds = Vec::new();
         let mut receiver_tokens = Vec::new();
         if let Some(receiver) = receiver {

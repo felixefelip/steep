@@ -62,7 +62,39 @@ impl FileSource<'_> {
     }
 }
 
+/// The annotations of each node of `tree`, which `parsed` holds by preorder
+/// index.
+pub fn annotations_of(
+    tree: &Tree,
+    parsed: &crate::source::Source,
+) -> HashMap<Id, Vec<crate::annotation::Annotation>> {
+    let mut nodes = Vec::new();
+    crate::record::preorder(tree, &mut nodes);
+    parsed
+        .mapping
+        .iter()
+        .filter_map(|(index, located)| {
+            let list = located.iter().map(|l| l.annotation.clone()).collect();
+            index.map(|i| (nodes[i] as Id, list))
+        })
+        .collect()
+}
+
 impl<'t> FileSource<'t> {
+    /// The file `parsed` was read from, with each node's annotations.
+    pub fn of_parsed(
+        tree: &'t Tree,
+        parsed: &crate::source::Source,
+        code: &'t [u8],
+        path: String,
+        entry: Option<crate::postconditions::Raw>,
+    ) -> FileSource<'t> {
+        let mut file = FileSource::new(tree, annotations_of(tree, parsed), code);
+        file.path = path;
+        file.module_self_types = entry;
+        file
+    }
+
     pub fn new(
         tree: &'t Tree,
         annotations: HashMap<Id, Vec<crate::annotation::Annotation>>,

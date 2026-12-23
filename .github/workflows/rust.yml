@@ -376,3 +376,4 @@ jobs:
       run: |
         cp rust/target/release/libsteep_ext.so tmp/differential/steep_ext.so
         bundle exec ruby rust/crates/steep-ext/test/smoke.rb $PWD/tmp/differential/steep_ext.so tmp/differential/parse-summary.tsv
+        bundle exec ruby rust/crates/steep-ext/test/session.rb $PWD/tmp/differential/steep_ext.so
