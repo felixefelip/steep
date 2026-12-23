@@ -12,6 +12,7 @@ use steep_syntax::{Child, Tree};
 use steep_types::collections::HashMap;
 use steep_types::{Subst, TypeId, Types};
 
+use crate::annotation::Annotation;
 use crate::builder::Builder;
 use crate::check::UNKNOWN_SELF_TYPE;
 use crate::construction::{annotations_of, Construction, FileSource, Note, Typing};
@@ -240,8 +241,12 @@ impl Session {
     /// Each typed node with a location, in the order first typed, as
     /// `[first_line, column, last_line, last_column]` of its expression the
     /// way the parser gem counts them (lines 1-based, columns in characters).
-    pub fn expression_types(&mut self, checked: &Checked) -> Vec<([usize; 4], Formatted)> {
+    pub fn typed_nodes(&mut self, checked: &Checked) -> Vec<TypedNode> {
         let lines = CharLines::new(&checked.code);
+        let mut methods = HashMap::default();
+        if let Some(tree) = checked._parsed.node.as_ref() {
+            enclosing_methods(tree, None, &mut methods);
+        }
         self.cell.with_dependent_mut(|_, checker| {
             let steep = &mut checker.builder.factory.steep;
             checked
@@ -250,11 +255,54 @@ impl Session {
                 .filter_map(|(node, ty)| {
                     // SAFETY: a typed node is a node of `checked`'s tree or
                     // one its typing keeps.
-                    let range = lines.range(unsafe { &*node })?;
-                    Some((range, formatted(steep, ty)))
+                    let tree = unsafe { &*node };
+                    Some(TypedNode {
+                        kind: tree.kind,
+                        range: lines.range(tree)?,
+                        answer: formatted(steep, ty),
+                        name: written_name(tree),
+                        method: methods.get(&node).cloned().flatten(),
+                    })
                 })
                 .collect()
         })
+    }
+
+    /// The method a top-level body stands for, from its `@type self_method:`
+    /// annotation.
+    pub fn self_method(&self, checked: &Checked) -> Option<String> {
+        let tree = checked._parsed.node.as_ref()?;
+        annotations_of(tree, &checked._parsed)
+            .remove(&(tree as *const Tree))?
+            .into_iter()
+            .find_map(|annotation| match annotation {
+                Annotation::SelfMethod { method, .. } => Some(method),
+                _ => None,
+            })
+    }
+
+    /// The character ranges of the branches the check found unreachable.
+    pub fn unreachable_branches(&self, checked: &Checked) -> Vec<(usize, usize)> {
+        let characters = |offset: u32| {
+            String::from_utf8_lossy(&checked.code[..offset as usize])
+                .chars()
+                .count()
+        };
+        checked
+            .typing
+            .errors()
+            .into_iter()
+            .filter(|(class, _)| *class == "Ruby::UnreachableBranch")
+            .filter_map(|(_, node)| {
+                // SAFETY: an error's node is a node of `checked`'s tree.
+                let range = unsafe { &*node? }.loc.as_ref()?.expression?;
+                Some((characters(range.begin), characters(range.end)))
+            })
+            .collect()
+    }
+
+    pub fn stores(&self) -> &Stores {
+        &self.cell.borrow_owner().stores
     }
 
     /// rbs_infer's `CallSelves.types`: the `self` handed to a call, as a
@@ -413,6 +461,54 @@ fn variables(steep: &Steep, ty: TypeId, out: &mut Vec<steep_types::Symbol>) {
     }
     for &kid in steep.kids(ty) {
         variables(steep, kid, out);
+    }
+}
+
+/// A node the typing typed, as rbs_infer's bridge reads it.
+pub struct TypedNode {
+    pub kind: &'static str,
+    pub range: [usize; 4],
+    pub answer: Formatted,
+    /// The variable or constant an assignment, parameter or read names.
+    pub name: Option<String>,
+    /// The `def` the node is in, found in the source tree.
+    pub method: Option<String>,
+}
+
+fn written_name(node: &Tree) -> Option<String> {
+    let index = match node.kind {
+        "lvasgn" | "lvar" | "procarg0" | "arg" => 0,
+        "casgn" => 1,
+        _ => return None,
+    };
+    match node.children.get(index) {
+        Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
+        _ => None,
+    }
+}
+
+fn enclosing_methods(
+    node: &Tree,
+    method: Option<&String>,
+    found: &mut HashMap<*const Tree, Option<String>>,
+) {
+    let name_index = match node.kind {
+        "def" => Some(0),
+        "defs" => Some(1),
+        _ => None,
+    };
+    let own = name_index.and_then(|index| match node.children.get(index) {
+        Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
+        _ => None,
+    });
+    let method = own.as_ref().or(method);
+    found
+        .entry(node as *const Tree)
+        .or_insert_with(|| method.cloned());
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            enclosing_methods(child, method, found);
+        }
     }
 }
 

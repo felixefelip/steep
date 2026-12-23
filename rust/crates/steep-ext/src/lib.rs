@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
-use magnus::{function, method, prelude::*, Error, RArray, Ruby, Value};
+use magnus::{function, method, prelude::*, Error, RArray, RHash, Ruby, TryConvert, Value};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::literal_method_registry::LiteralMethodRegistry;
@@ -149,16 +149,151 @@ impl Session {
         }
     }
 
-    /// `[first_line, column, last_line, last_column, type]` of each typed
-    /// expression, in the order first typed: `type` is `:logic`, the
-    /// elements of a tuple as an array, or the text of any other type.
-    fn expression_types(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<RArray, Error> {
+    /// `[kind, first_line, column, last_line, last_column, type, name, method]`
+    /// of each typed node, in the order first typed: `type` is `:logic`, the
+    /// elements of a tuple as an array, or the text of any other type; `name`
+    /// the variable or constant it names, and `method` the `def` it is in.
+    fn typed_nodes(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<RArray, Error> {
         let mut inner = rb_self.0 .0.borrow_mut();
         let checked = checked_by(ruby, &inner.session, typing)?;
-        rows(ruby, inner.session.expression_types(checked))
+        let out = ruby.ary_new();
+        for node in inner.session.typed_nodes(checked) {
+            let row = ruby.ary_new();
+            row.push(node.kind)?;
+            for at in node.range {
+                row.push(at)?;
+            }
+            row.push(value(ruby, node.answer)?)?;
+            row.push(node.name)?;
+            row.push(node.method)?;
+            out.push(row)?;
+        }
+        Ok(out)
     }
 
-    /// `CallSelves.types`, as `expression_types` writes each.
+    fn self_method(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+    ) -> Result<Option<String>, Error> {
+        let inner = rb_self.0 .0.borrow();
+        Ok(inner
+            .session
+            .self_method(checked_by(ruby, &inner.session, typing)?))
+    }
+
+    /// `[begin, end]`, in characters, of each branch found unreachable.
+    fn unreachable_branches(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+    ) -> Result<Vec<(usize, usize)>, Error> {
+        let inner = rb_self.0 .0.borrow();
+        Ok(inner
+            .session
+            .unreachable_branches(checked_by(ruby, &inner.session, typing)?))
+    }
+
+    /// `{ method => self type }` of each callback refining `self` before it.
+    fn callback_self_types(
+        ruby: &Ruby,
+        rb_self: &Session,
+        class_name: String,
+    ) -> Result<RHash, Error> {
+        let inner = rb_self.0 .0.borrow();
+        let out = ruby.hash_new();
+        for entry in inner.session.stores().callbacks.entries(&class_name) {
+            let Some(applies_self) = &entry.applies_self else {
+                continue;
+            };
+            for method in &entry.runs_before {
+                if out.get(method.as_str()).is_none() {
+                    out.aset(method.as_str(), applies_self.as_str())?;
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// `{ method => { ivar => type } }` of what each method of the class
+    /// always leaves set.
+    fn postcondition_established_ivars(
+        ruby: &Ruby,
+        rb_self: &Session,
+        class_name: String,
+    ) -> Result<RHash, Error> {
+        let inner = rb_self.0 .0.borrow();
+        let key = class_name.strip_prefix("::").unwrap_or(&class_name);
+        let out = ruby.hash_new();
+        for entry in &inner.session.stores().postconditions.entries {
+            let Some(branch) = &entry.unconditional else {
+                continue;
+            };
+            if entry.class_name != key
+                || branch.ivars.is_empty()
+                || out.get(entry.method_name.as_str()).is_some()
+            {
+                continue;
+            }
+            let ivars = ruby.hash_new();
+            for (ivar, ty) in &branch.ivars {
+                ivars.aset(ivar.as_str(), ty.as_str())?;
+            }
+            out.aset(entry.method_name.as_str(), ivars)?;
+        }
+        Ok(out)
+    }
+
+    /// `{ method => [[param, pattern, [[ivar, type or nil], ...]], ...] }`.
+    fn argument_entry_partitions(
+        ruby: &Ruby,
+        rb_self: &Session,
+        class_name: String,
+    ) -> Result<RHash, Error> {
+        let inner = rb_self.0 .0.borrow();
+        let key = class_name.strip_prefix("::").unwrap_or(&class_name);
+        let out = ruby.hash_new();
+        for ((klass, method), partitions) in
+            &inner.session.stores().postconditions.argument_entry_facts
+        {
+            if klass != key {
+                continue;
+            }
+            for partition in partitions
+                .iter()
+                .filter(|partition| !partition.ivars.is_empty())
+            {
+                let rows: RArray = match out.get(method.as_str()) {
+                    Some(rows) => RArray::try_convert(rows)?,
+                    None => {
+                        let rows = ruby.ary_new();
+                        out.aset(method.as_str(), rows)?;
+                        rows
+                    }
+                };
+                rows.push((
+                    partition.param_name.as_str(),
+                    partition.pattern.as_str(),
+                    partition.ivars.clone(),
+                ))?;
+            }
+        }
+        Ok(out)
+    }
+
+    fn unreached_definitions(rb_self: &Session) -> Vec<String> {
+        let inner = rb_self.0 .0.borrow();
+        inner
+            .session
+            .stores()
+            .postconditions
+            .unreached_definitions
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    /// `CallSelves.types`, each type as `typed_nodes` writes it.
     fn call_self_types(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<RArray, Error> {
         let mut inner = rb_self.0 .0.borrow_mut();
         let checked = checked_by(ruby, &inner.session, typing)?;
@@ -218,7 +353,28 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     session.define_singleton_method("new", function!(Session::new, 5))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;
     session.define_method("fork_registry", method!(Session::fork_registry, 0))?;
-    session.define_method("expression_types", method!(Session::expression_types, 1))?;
+    session.define_method("typed_nodes", method!(Session::typed_nodes, 1))?;
+    session.define_method("self_method", method!(Session::self_method, 1))?;
+    session.define_method(
+        "unreachable_branches",
+        method!(Session::unreachable_branches, 1),
+    )?;
+    session.define_method(
+        "callback_self_types",
+        method!(Session::callback_self_types, 1),
+    )?;
+    session.define_method(
+        "postcondition_established_ivars",
+        method!(Session::postcondition_established_ivars, 1),
+    )?;
+    session.define_method(
+        "argument_entry_partitions",
+        method!(Session::argument_entry_partitions, 1),
+    )?;
+    session.define_method(
+        "unreached_definitions",
+        method!(Session::unreached_definitions, 0),
+    )?;
     session.define_method("call_self_types", method!(Session::call_self_types, 1))?;
     module.define_class("Typing", ruby.class_object())?;
     let registry = module.define_class("LiteralRegistry", ruby.class_object())?;

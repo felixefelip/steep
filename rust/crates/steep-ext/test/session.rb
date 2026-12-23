@@ -72,7 +72,7 @@ end
 got = Dir.mktmpdir do |dir|
   session = SteepRust::Session.new(signatures, dir, [], false, false)
   checked = session.type_check(SOURCE, "session.rb", session.fork_registry)
-  session.expression_types(checked)
+  session.typed_nodes(checked).map { _1[1, 5] }
 end
 
 missing = expected - got

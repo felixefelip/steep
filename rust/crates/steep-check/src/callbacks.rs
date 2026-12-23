@@ -96,7 +96,7 @@ impl Store {
         self.entries_by_class.is_empty()
     }
 
-    fn entries(&self, type_name: &str) -> &[Entry] {
+    pub fn entries(&self, type_name: &str) -> &[Entry] {
         let key = type_name.strip_prefix("::").unwrap_or(type_name);
         self.entries_by_class.get(key).map_or(&[], Vec::as_slice)
     }
