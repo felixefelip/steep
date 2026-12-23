@@ -201,6 +201,29 @@ impl Session {
         Ok(out)
     }
 
+    /// rbs_infer's `accepts?`, `refinement?` or `literal_refinement?`, named by
+    /// `relation`: nil where either type cannot be compared.
+    fn relation(
+        ruby: &Ruby,
+        rb_self: &Session,
+        relation: String,
+        declared: String,
+        value: String,
+    ) -> Result<Option<bool>, Error> {
+        use steep_check::type_relations::Relation;
+        let relation = match relation.as_str() {
+            "accepts" => Relation::Accepts,
+            "refinement" => Relation::Refinement,
+            "literal_refinement" => Relation::LiteralRefinement,
+            other => return Err(error(ruby, format!("no relation {other}"))),
+        };
+        let mut inner = rb_self.0 .0.borrow_mut();
+        inner
+            .session
+            .relation(relation, &declared, &value)
+            .map_err(|e| error(ruby, e))
+    }
+
     fn self_method(
         ruby: &Ruby,
         rb_self: &Session,
@@ -385,6 +408,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     session.define_method("fork_registry", method!(Session::fork_registry, 0))?;
     session.define_method("typed_nodes", method!(Session::typed_nodes, 1))?;
     session.define_method("self_method", method!(Session::self_method, 1))?;
+    session.define_method("relation", method!(Session::relation, 3))?;
     session.define_method("method_returns", method!(Session::method_returns, 1))?;
     session.define_method(
         "unreachable_branches",

@@ -100,6 +100,7 @@ pub mod supers;
 pub mod syntax;
 mod tap;
 pub mod type_env;
+pub mod type_relations;
 pub mod type_text;
 pub mod types;
 pub mod yaml_emit;
