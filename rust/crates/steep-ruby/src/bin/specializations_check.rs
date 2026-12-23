@@ -71,7 +71,7 @@ fn main() {
     let store = ruby.specializations(&dir).expect("the sidecar");
     let mut types = Types::new();
     let entries = differential::entries(&args[1], &mut types);
-    let mut factory = Factory::new(Builder::new(&entries, &mut types));
+    let mut factory = Factory::new(Builder::new(&entries, types));
     let mut actual: Vec<String> = Vec::new();
     {
         let mut parser = Parser {

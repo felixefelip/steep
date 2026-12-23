@@ -959,7 +959,7 @@ mod tests {
     fn read(code: &str) -> String {
         let mut types = Types::new();
         let entries = entries(&mut types);
-        let mut factory = Factory::new(Builder::new(&entries, &mut types));
+        let mut factory = Factory::new(Builder::new(&entries, types));
         let source = parse(code.as_bytes(), "x.rb", &mut factory).expect("source");
         let mut out = source.render(code.as_bytes(), &factory);
         out.retain(|c| c != '\r');

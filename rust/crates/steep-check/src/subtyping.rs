@@ -2217,10 +2217,7 @@ mod tests {
     fn nominal_covariant_union_and_structural_relations() {
         let mut types = Types::new();
         let env = entries(&mut types);
-        let mut builder = Builder::new(
-            Factory::new(DefinitionBuilder::new(&env, &mut types)),
-            false,
-        );
+        let mut builder = Builder::new(Factory::new(DefinitionBuilder::new(&env, types)), false);
         let integer = named(&mut builder, "::Integer", &[]);
         let string = named(&mut builder, "::String", &[]);
         let object = named(&mut builder, "::Object", &[]);
@@ -2244,10 +2241,7 @@ mod tests {
     fn a_union_shape_keeps_the_methods_every_member_has() {
         let mut types = Types::new();
         let env = entries(&mut types);
-        let mut builder = Builder::new(
-            Factory::new(DefinitionBuilder::new(&env, &mut types)),
-            false,
-        );
+        let mut builder = Builder::new(Factory::new(DefinitionBuilder::new(&env, types)), false);
         let integer = named(&mut builder, "::Integer", &[]);
         let string = named(&mut builder, "::String", &[]);
         let union = builder.factory.steep.union(&[integer, string]);

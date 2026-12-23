@@ -42,7 +42,7 @@ fn main() {
         }
     }
 
-    let mut builder = Builder::new(&entries, &mut types);
+    let mut builder = Builder::new(&entries, types);
     let mut definitions: Vec<(&str, String, Rc<Definition>)> = Vec::new();
     for name in &entries.class_order {
         if failed.contains(&**name) {

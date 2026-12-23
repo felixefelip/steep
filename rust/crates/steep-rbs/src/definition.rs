@@ -1761,7 +1761,7 @@ fn special_accessibility(is_instance: bool, name: &str) -> Option<Acc> {
 
 pub struct Builder<'a> {
     env: &'a Entries,
-    types: &'a mut Types,
+    types: Types,
     names: Interner,
     fresh: usize,
     one_instance: HashMap<Name, Rc<OneAncestors>>,
@@ -1783,7 +1783,7 @@ pub struct Builder<'a> {
 }
 
 impl<'a> Builder<'a> {
-    pub fn new(env: &'a Entries, types: &'a mut Types) -> Builder<'a> {
+    pub fn new(env: &'a Entries, types: Types) -> Builder<'a> {
         Builder {
             env,
             types,
@@ -1809,10 +1809,14 @@ impl<'a> Builder<'a> {
     }
 
     pub fn types(&self) -> &Types {
-        self.types
+        &self.types
     }
 
     pub fn types_mut(&mut self) -> &mut Types {
+        &mut self.types
+    }
+
+    pub fn into_types(self) -> Types {
         self.types
     }
 
@@ -1846,11 +1850,11 @@ impl<'a> Builder<'a> {
     }
 
     fn sub(&mut self, subst: &Subst, ty: TypeId) -> TypeId {
-        subst.sub(ty, &self.env.kinds, self.types)
+        subst.sub(ty, &self.env.kinds, &mut self.types)
     }
 
     fn plus(&self, a: &Subst, b: &Subst) -> Subst {
-        a.plus(b, &self.env.kinds, self.types)
+        a.plus(b, &self.env.kinds, &self.types)
     }
 
     // ---- ancestors
@@ -1858,13 +1862,13 @@ impl<'a> Builder<'a> {
     fn mixins(&mut self, entry: &ClassEntry, one: &mut OneAncestors, instance_side: bool) {
         let env = self.env;
         for decl in &entry.decls {
-            let align = env.align_params(entry, decl, self.types);
+            let align = env.align_params(entry, decl, &mut self.types);
             for mixin in &decl.mixins {
                 let aligned: Vec<TypeId> = match &align {
                     Some(subst) if mixin.op != MixinOp::Extend => mixin
                         .args
                         .iter()
-                        .map(|&arg| subst.sub(arg, &env.kinds, self.types))
+                        .map(|&arg| subst.sub(arg, &env.kinds, &mut self.types))
                         .collect(),
                     _ => mixin.args.clone(),
                 };
@@ -1874,14 +1878,14 @@ impl<'a> Builder<'a> {
                             let args = env.normalize_args(
                                 &env.interfaces[&mixin.target].params,
                                 aligned,
-                                self.types,
+                                &mut self.types,
                             );
                             one.included_interfaces.push((mixin.target.clone(), args));
                         } else {
                             let args = env.normalize_args(
                                 env.params_of(&mixin.target),
                                 aligned,
-                                self.types,
+                                &mut self.types,
                             );
                             one.included_modules
                                 .push((env.normalize(&mixin.target), args));
@@ -1889,8 +1893,11 @@ impl<'a> Builder<'a> {
                     }
                     (MixinOp::Prepend, true) => {
                         let name = env.normalize(&mixin.target);
-                        let args =
-                            env.normalize_args(&env.classes[&name].params, aligned, self.types);
+                        let args = env.normalize_args(
+                            &env.classes[&name].params,
+                            aligned,
+                            &mut self.types,
+                        );
                         one.prepended_modules.push((name, args));
                     }
                     (MixinOp::Extend, false) => {
@@ -1898,14 +1905,14 @@ impl<'a> Builder<'a> {
                             let args = env.normalize_args(
                                 &env.interfaces[&mixin.target].params,
                                 aligned,
-                                self.types,
+                                &mut self.types,
                             );
                             one.extended_interfaces.push((mixin.target.clone(), args));
                         } else {
                             let args = env.normalize_args(
                                 env.params_of(&mixin.target),
                                 aligned,
-                                self.types,
+                                &mut self.types,
                             );
                             one.extended_modules
                                 .push((env.normalize(&mixin.target), args));
@@ -1984,8 +1991,11 @@ impl<'a> Builder<'a> {
                     None => (env.object.clone(), vec![]),
                 };
                 let super_name = env.normalize(&super_name);
-                let super_args =
-                    env.normalize_args(&env.classes[&super_name].params, super_args, self.types);
+                let super_args = env.normalize_args(
+                    &env.classes[&super_name].params,
+                    super_args,
+                    &mut self.types,
+                );
                 one.super_class = Some(Ancestor::Instance(super_name, super_args));
             }
         } else if entry.self_types.is_empty() {
@@ -1996,13 +2006,16 @@ impl<'a> Builder<'a> {
                     let args = env.normalize_args(
                         &env.interfaces[target].params,
                         args.clone(),
-                        self.types,
+                        &mut self.types,
                     );
                     one.self_types.push((target.clone(), args));
                 } else {
                     let target = env.normalize(target);
-                    let args =
-                        env.normalize_args(&env.classes[&target].params, args.clone(), self.types);
+                    let args = env.normalize_args(
+                        &env.classes[&target].params,
+                        args.clone(),
+                        &mut self.types,
+                    );
                     one.self_types.push((target, args));
                 }
             }
@@ -2051,7 +2064,11 @@ impl<'a> Builder<'a> {
         }
         let mut one = OneAncestors::default();
         for (target, args) in &env.interfaces[type_name].includes {
-            let args = env.normalize_args(&env.interfaces[target].params, args.clone(), self.types);
+            let args = env.normalize_args(
+                &env.interfaces[target].params,
+                args.clone(),
+                &mut self.types,
+            );
             one.included_interfaces.push((target.clone(), args));
         }
         let one = Rc::new(one);
@@ -2105,7 +2122,7 @@ impl<'a> Builder<'a> {
             let applied = self.apply(&included, args);
             ancestors.splice(0..0, applied);
         }
-        let variables = env.variables(&entry.params, self.types);
+        let variables = env.variables(&entry.params, &mut self.types);
         ancestors.insert(0, Ancestor::Instance(type_name.clone(), variables));
         for (name, args) in &one.prepended_modules {
             let prepended = self.instance_ancestors(name);
@@ -2293,7 +2310,7 @@ impl<'a> Builder<'a> {
             let applied = self.apply(&included, args);
             ancestors.splice(0..0, applied);
         }
-        let variables = env.variables(&env.interfaces[type_name].params, self.types);
+        let variables = env.variables(&env.interfaces[type_name].params, &mut self.types);
         ancestors.insert(0, Ancestor::Instance(type_name.clone(), variables));
         let result = Rc::new(Ancestors { params, ancestors });
         self.interface_ancestors
@@ -2346,7 +2363,7 @@ impl<'a> Builder<'a> {
         result: &mut Vec<(Symbol, Option<Variance>)>,
         path: &mut Vec<u32>,
     ) -> Res<()> {
-        let types = &*self.types;
+        let types = &self.types;
         let node = types.node(ty);
         let kind = types.text(node.kind);
         match kind {
@@ -2491,7 +2508,7 @@ impl<'a> Builder<'a> {
                     self.variance_of(arg, inner, &mut result, &mut Vec::new())?;
                 }
             }
-            Self::validate_params(self.types, params, &result)
+            Self::validate_params(&mut self.types, params, &result)
                 .map_err(|e| format!("{e} ancestor {name} in {type_name}"))?;
         }
         let initialize = &self.env.initialize_name;
@@ -2521,7 +2538,7 @@ impl<'a> Builder<'a> {
                 _ => continue,
             };
             for (index, method_type) in method_types.into_iter().enumerate() {
-                let bound = bound_names(self.types, method_type);
+                let bound = bound_names(&mut self.types, method_type);
                 let count = bound.len();
                 let kids = self.types.node(method_type).kids.to_vec();
                 let mut merged: Vec<Param> = params
@@ -2530,7 +2547,7 @@ impl<'a> Builder<'a> {
                     .cloned()
                     .collect();
                 for &param in &kids[..count] {
-                    merged.push(param_of(self.types, param));
+                    merged.push(param_of(&mut self.types, param));
                 }
                 let mut result = fresh();
                 let mut path = vec![count as u32];
@@ -2565,7 +2582,7 @@ impl<'a> Builder<'a> {
                         _ => error,
                     });
                 }
-                Self::validate_params(self.types, &merged, &result)
+                Self::validate_params(&mut self.types, &merged, &result)
                     .map_err(|e| format!("{e} method {} {index} in {type_name}", mdef.name))?;
             }
         }
@@ -2586,7 +2603,7 @@ impl<'a> Builder<'a> {
         let entry = &env.classes[type_name];
         let mut methods = Methods::default();
         for decl in &entry.decls {
-            let align = env.align_params(entry, decl, self.types);
+            let align = env.align_params(entry, decl, &mut self.types);
             let mut accessibility = Acc::Public;
             for member in &decl.members {
                 match &**member {
@@ -2823,7 +2840,7 @@ impl<'a> Builder<'a> {
                     .zip(overload_annotations)
                     .enumerate()
                     .map(|(index, (&o, annotations))| TypeDef {
-                        identity: if keeps_identity(subst, o, self.types) {
+                        identity: if keeps_identity(subst, o, &mut self.types) {
                             member_identity(&member, index)
                         } else {
                             fresh_identity()
@@ -2922,7 +2939,7 @@ impl<'a> Builder<'a> {
             for (index, (&overload, annotations)) in
                 overloads.iter().zip(overload_annotations).enumerate().rev()
             {
-                let identity = if keeps_identity(subst, overload, self.types) {
+                let identity = if keeps_identity(subst, overload, &mut self.types) {
                     member_identity(overloading, index)
                 } else {
                     fresh_identity()
@@ -2979,7 +2996,7 @@ impl<'a> Builder<'a> {
                 subst.clone()
             } else {
                 let params: Vec<Param> = self.env.interfaces[iface].params.clone();
-                match self.env.application(&params, args, self.types) {
+                match self.env.application(&params, args, &mut self.types) {
                     Some(s) => self.plus(subst, &s),
                     None => subst.clone(),
                 }
@@ -3062,15 +3079,15 @@ impl<'a> Builder<'a> {
             } else {
                 self.build_instance(name)?
             };
-            let tapp = env.tapp_subst(name, args, self.types);
+            let tapp = env.tapp_subst(name, args, &mut self.types);
             let s = self.plus(subst, &tapp);
             for (method_name, method) in &defn.methods {
-                let substituted = method.sub(&s, &env.kinds, self.types);
+                let substituted = method.sub(&s, &env.kinds, &mut self.types);
                 self_type_methods.insert(method_name.clone(), Rc::new(substituted));
             }
         }
         for (name, args) in &one.included_modules {
-            let tapp = env.tapp_subst(name, args, self.types);
+            let tapp = env.tapp_subst(name, args, &mut self.types);
             let s = self.plus(subst, &tapp);
             self.define_instance(definition, name, &s, define_class_vars)?;
         }
@@ -3084,13 +3101,13 @@ impl<'a> Builder<'a> {
             Some(&self_type_methods),
         )?;
         for (name, args) in &one.prepended_modules {
-            let tapp = env.tapp_subst(name, args, self.types);
+            let tapp = env.tapp_subst(name, args, &mut self.types);
             let s = self.plus(subst, &tapp);
             self.define_instance(definition, name, &s, define_class_vars)?;
         }
         let entry = &env.classes[type_name];
         for decl in &entry.decls {
-            let subst_ = match env.align_params(entry, decl, self.types) {
+            let subst_ = match env.align_params(entry, decl, &mut self.types) {
                 Some(align) => self.plus(subst, &align),
                 None => subst.clone(),
             };
@@ -3166,8 +3183,8 @@ impl<'a> Builder<'a> {
                 let defn = if super_args.is_empty() {
                     defn.copy()
                 } else {
-                    let tapp = env.tapp_subst(super_name, super_args, self.types);
-                    defn.sub(&tapp, &env.kinds, self.types)
+                    let tapp = env.tapp_subst(super_name, super_args, &mut self.types);
+                    defn.sub(&tapp, &env.kinds, &mut self.types)
                 };
                 definition.methods.extend(defn.methods);
                 definition.ivars.extend(defn.ivars);
@@ -3175,7 +3192,7 @@ impl<'a> Builder<'a> {
             }
         } else {
             for (name, args) in &one.self_types {
-                let subst = env.tapp_subst(name, args, self.types);
+                let subst = env.tapp_subst(name, args, &mut self.types);
                 if is_interface(name) {
                     self.define_interface(&mut definition, name, &subst)?;
                 } else {
@@ -3211,7 +3228,7 @@ impl<'a> Builder<'a> {
                 .extend(defn.ivars.iter().map(|(k, v)| (k.clone(), v.clone())));
         }
         for (name, args) in &one.extended_modules {
-            let tapp = env.tapp_subst(name, args, self.types);
+            let tapp = env.tapp_subst(name, args, &mut self.types);
             self.define_instance(&mut definition, name, &tapp, false)?;
         }
         let interfaces = self.interface_ancestors_with_sources(&one.extended_interfaces);
@@ -3326,7 +3343,7 @@ impl<'a> Builder<'a> {
         all_names.extend(new_names);
         let mut kids: Vec<TypeId> = entry.param_nodes.clone();
         kids.extend(param_nodes);
-        let variables = env.variables(&entry.params, self.types);
+        let variables = env.variables(&entry.params, &mut self.types);
         let name_atom = self.types.symbol(entry_name);
         let instance = self
             .types
@@ -3351,13 +3368,13 @@ impl<'a> Builder<'a> {
             }
             types.intern(kind, atom, &function_kids)
         };
-        let function = map_function(self.types, body[0], true);
+        let function = map_function(&mut self.types, body[0], true);
         let mut rest: Vec<TypeId> = vec![function];
         if let Some(&block) = body.get(1) {
             let block_node_kids: Vec<TypeId> = self.types.node(block).kids.to_vec();
             let (block_kind, block_atom) =
                 (self.types.node(block).kind, self.types.node(block).atom);
-            let mut block_kids = vec![map_function(self.types, block_node_kids[0], false)];
+            let mut block_kids = vec![map_function(&mut self.types, block_node_kids[0], false)];
             if let Some(&self_type) = block_node_kids.get(1) {
                 block_kids.push(if self.types.node(self_type).kind == self_kind {
                     instance
@@ -3476,7 +3493,7 @@ impl<'a> Builder<'a> {
             .iter()
             .map(|p| p.name)
             .collect();
-        let variables = env.variables(&env.interfaces[type_name].params, self.types);
+        let variables = env.variables(&env.interfaces[type_name].params, &mut self.types);
         let subst = Subst::build(&params, &variables);
         let one = self.one_interface_ancestors(type_name);
         let methods = self.build_interface_methods(type_name)?;
@@ -3518,8 +3535,8 @@ mod tests {
     }
 
     fn rendered(source: &str, kind: &str, name: &str) -> Result<String, String> {
-        let (mut types, entries) = build(source);
-        let mut builder = Builder::new(&entries, &mut types);
+        let (types, entries) = build(source);
+        let mut builder = Builder::new(&entries, types);
         let name = name.into();
         let definition = match kind {
             "instance" => builder.build_instance(&name)?,

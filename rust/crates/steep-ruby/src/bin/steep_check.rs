@@ -451,7 +451,7 @@ fn load_target(
     let resolver =
         RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
     let mut builder = InterfaceBuilder::new(
-        Factory::new(Builder::new(&entries, &mut types)),
+        Factory::new(Builder::new(&entries, types)),
         target.implicitly_returns_nil,
     );
     let own: Vec<usize> = target

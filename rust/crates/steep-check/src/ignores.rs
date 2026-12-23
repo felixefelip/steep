@@ -181,7 +181,7 @@ mod tests {
         let mut types = steep_types::Types::new();
         let entries = crate::annotation::tests::entries(&mut types);
         let mut factory =
-            crate::factory::Factory::new(steep_rbs::definition::Builder::new(&entries, &mut types));
+            crate::factory::Factory::new(steep_rbs::definition::Builder::new(&entries, types));
         let source = crate::source::parse(code, "x.rb", &mut factory).unwrap();
         let text = String::from_utf8_lossy(code);
         let located = found

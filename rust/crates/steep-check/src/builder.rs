@@ -1014,7 +1014,7 @@ mod tests {
     fn an_instance_shape_reads_kernel_class_predicates_and_implicit_nil() {
         let mut types = Types::new();
         let env = entries(&mut types);
-        let factory = Factory::new(DefinitionBuilder::new(&env, &mut types));
+        let factory = Factory::new(DefinitionBuilder::new(&env, types));
         let mut builder = Builder::new(factory, true);
         let integer = builder.instance_of("::Integer", &[]);
 
@@ -1036,7 +1036,7 @@ mod tests {
     fn a_tuple_shape_answers_each_index_before_the_arrays_methods() {
         let mut types = Types::new();
         let env = entries(&mut types);
-        let factory = Factory::new(DefinitionBuilder::new(&env, &mut types));
+        let factory = Factory::new(DefinitionBuilder::new(&env, types));
         let mut builder = Builder::new(factory, false);
         let integer = builder.instance_of("::Integer", &[]);
         let nil = builder.factory.steep.base(builder.factory.steep.k.nil);

@@ -739,7 +739,7 @@ mod tests {
             "class Box[A, B = Array[A]]\nend\nclass C < BasicObject\n  def m1: () -> Box[String]\nend\n",
             &mut types,
         );
-        let mut factory = Factory::new(Builder::new(&env, &mut types));
+        let mut factory = Factory::new(Builder::new(&env, types));
 
         let rendered = method_types(&mut factory, "::C");
 
@@ -756,7 +756,7 @@ mod tests {
             "class C < BasicObject\n  def m1: () -> { a: Integer, b: String }\n  def m2: () -> { b: String, a: Integer }\nend\n",
             &mut types,
         );
-        let mut factory = Factory::new(Builder::new(&env, &mut types));
+        let mut factory = Factory::new(Builder::new(&env, types));
 
         let rendered = method_types(&mut factory, "::C");
 
@@ -770,7 +770,7 @@ mod tests {
             "type t = (Integer | String)? | false\ntype loop = Array[loop] | loop\n",
             &mut types,
         );
-        let mut factory = Factory::new(Builder::new(&env, &mut types));
+        let mut factory = Factory::new(Builder::new(&env, types));
         let t = factory.declared_alias("::t").expect("t");
         let looping = factory.declared_alias("::loop").expect("loop");
 

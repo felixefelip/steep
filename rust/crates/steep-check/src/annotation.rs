@@ -353,7 +353,7 @@ pub(crate) mod tests {
     fn read(src: &str) -> Result<Option<String>, String> {
         let mut types = Types::new();
         let entries = entries(&mut types);
-        let mut factory = Factory::new(Builder::new(&entries, &mut types));
+        let mut factory = Factory::new(Builder::new(&entries, types));
         Ok(parse(src, &mut factory)?.map(|annotation| {
             let mut out = String::new();
             annotation.render(&factory, &mut out);

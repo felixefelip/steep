@@ -61,7 +61,7 @@ fn main() {
     let mut agreed_failures = 0;
     let mut missed_failures: Vec<String> = Vec::new();
     {
-        let mut builder = Builder::new(&entries, &mut types);
+        let mut builder = Builder::new(&entries, types);
         let mut check = |kind: &str,
                          name: &Name,
                          result: Result<std::rc::Rc<steep_rbs::definition::Definition>, String>,
@@ -108,6 +108,7 @@ fn main() {
             let interface = builder.build_interface(name);
             check("interface", name, interface, &builder);
         }
+        types = builder.into_types();
     }
     println!("checked={checked} mismatches={mismatches} errors={errors}");
     println!(
@@ -122,7 +123,7 @@ fn main() {
     let times: Vec<f64> = (0..passes)
         .map(|_| {
             let start = Instant::now();
-            let mut builder = Builder::new(&entries, &mut types);
+            let mut builder = Builder::new(&entries, std::mem::take(&mut types));
             let mut sink = 0usize;
             for name in &entries.class_order {
                 sink += builder
@@ -141,7 +142,9 @@ fn main() {
                     .unwrap_or(0);
             }
             std::hint::black_box(sink);
-            start.elapsed().as_secs_f64()
+            let elapsed = start.elapsed().as_secs_f64();
+            types = builder.into_types();
+            elapsed
         })
         .collect();
     let best = times.iter().copied().fold(f64::INFINITY, f64::min);
