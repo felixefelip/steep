@@ -489,15 +489,19 @@ impl Construction<'_, '_> {
     ) -> Res<(Context, MethodParams)> {
         let except_name = definition.as_ref().map(|(name, _)| name.clone());
         let definition = definition.map(|(_, definition)| definition);
-        if ctx.annotated_methods.iter().any(|m| m == name) {
-            return Err(format!("{UNSUPPORTED} a method type annotation"));
-        }
+        let annotated = ctx
+            .annotated_methods
+            .iter()
+            .find(|(annotated, _)| annotated == name)
+            .map(|&(_, ty)| self.builder.factory.steep.read_method_type(ty));
         let annots = self.annotations_of(ctx, node)?;
         let mut self_type = self_type;
         let mut specialized_self = None;
-        let mut method_type = definition
-            .as_ref()
-            .and_then(|definition| self.definition_method_type(definition, name));
+        let mut method_type = annotated.or_else(|| {
+            definition
+                .as_ref()
+                .and_then(|definition| self.definition_method_type(definition, name))
+        });
         let arguments = match &method_type {
             Some(_) => self.specialization_arguments(node),
             None => None,
@@ -692,7 +696,7 @@ impl Construction<'_, '_> {
             type_variables,
             constant_context: ctx.constant_context.clone(),
             nesting: ctx.nesting.clone(),
-            annotated_methods: Rc::from(Vec::<String>::new()),
+            annotated_methods: Rc::from(annots.methods.clone()),
             block_body_type: None,
             reopened_modules: Default::default(),
             break_context: None,

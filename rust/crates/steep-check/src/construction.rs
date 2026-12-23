@@ -1225,9 +1225,9 @@ pub struct Context {
     /// The name `module_context.instance_definition` was built for, and
     /// whether it is the singleton's (in `class << self`).
     pub instance_definition: Option<(Rc<str>, bool)>,
-    /// The methods the construction's own annotations type
-    /// (`annotations.method_type_annotations`).
-    pub annotated_methods: Rc<[String]>,
+    /// The methods the construction's own annotations type, with the type
+    /// each gives (`annotations.method_type`).
+    pub annotated_methods: Rc<[(String, TypeId)]>,
     /// `block_context.body_type`: what a `@type block:` annotation says the
     /// block's body is.
     pub block_body_type: Option<TypeId>,

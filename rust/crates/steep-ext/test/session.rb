@@ -14,6 +14,13 @@ SOURCE = <<~RUBY
   e = c if a > 1
   é = "multibyte"
   f = é.size
+
+  class String
+    # @type method shout: (Integer count) -> String
+    def shout(count)
+      upcase * count
+    end
+  end
 RUBY
 
 env = RBS::Environment.from_loader(RBS::EnvironmentLoader.new).resolve_type_names
