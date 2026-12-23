@@ -2,6 +2,7 @@
 //! its callers, read off the file's typing (`Inferrer.infer`, with
 //! `ReturnEstablishmentInferrer`, `RunsBlock` and `AttrWriterInferrer`).
 
+use crate::marker_naming;
 use std::cell::RefCell;
 use std::rc::Rc;
 use steep_types::collections::HashMap;
@@ -464,23 +465,6 @@ fn opened_classes(node: &Tree, nesting: &[String], out: &mut Vec<String>) {
     }
 }
 
-/// `MarkerNaming.pascal_case`.
-fn pascal_case(method_name: &str) -> String {
-    let sanitized = method_name
-        .strip_suffix(['?', '!', '='])
-        .unwrap_or(method_name);
-    sanitized
-        .split('_')
-        .map(|part| {
-            let mut chars = part.chars();
-            match chars.next() {
-                Some(first) => first.to_uppercase().chain(chars).collect(),
-                None => String::new(),
-            }
-        })
-        .collect()
-}
-
 /// `RunsBlock`'s count of the times a body yields: `None` where it cannot
 /// tell, `Some(None)` where the body never ends normally.
 type Yields = Option<Option<usize>>;
@@ -594,11 +578,11 @@ impl<'i, 'a> Inferrer<'i, 'a> {
         }
         let method_name = def.name();
         let marker = || {
-            (!singleton && !pascal_case(&method_name).is_empty()).then(|| {
-                let class_name = class_name.strip_prefix("::").unwrap_or(class_name);
+            (!singleton && marker_naming::valid_method_name(&method_name)).then(|| {
+                let relative = class_name.strip_prefix("::").unwrap_or(class_name);
                 format!(
-                    "::{class_name} & ::{class_name}::After{}",
-                    pascal_case(&method_name)
+                    "::{relative} & {}",
+                    marker_naming::marker_name_for(class_name, &method_name)
                 )
             })
         };

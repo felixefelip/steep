@@ -63,6 +63,7 @@ pub mod local_assignments;
 pub mod logic;
 mod logic_postconditions;
 mod loops;
+pub mod marker_naming;
 mod masgn;
 mod memo_fallbacks;
 pub mod method_context;

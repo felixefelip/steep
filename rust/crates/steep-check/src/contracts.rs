@@ -387,6 +387,56 @@ fn self_call_method(node: &Tree) -> Option<String> {
     (plain && receiver.is_none_or(|r| r.kind == "self")).then_some(method)
 }
 
+/// The locals `AliasResolver.local_aliases` finds in each `def` body of
+/// `code`, with the method's name and the line its `def` starts on.
+pub fn def_local_aliases(
+    code: &[u8],
+    path: &str,
+) -> Result<Vec<(String, usize, Vec<String>)>, String> {
+    let Some(root) = steep_syntax::parse(code, path)? else {
+        return Ok(Vec::new());
+    };
+    let lines = crate::source::Lines::new(code);
+    let mut found = Vec::new();
+    each_def_local_aliases(&root, &lines, &mut found);
+    Ok(found)
+}
+
+fn each_def_local_aliases(
+    node: &Tree,
+    lines: &crate::source::Lines,
+    found: &mut Vec<(String, usize, Vec<String>)>,
+) {
+    let (name, body) = match node.kind {
+        "def" => (node.children.first(), node.children.get(2)),
+        "defs" => (node.children.get(1), node.children.get(3)),
+        _ => (None, None),
+    };
+    if let (Some(Child::Sym(name)), Some(Child::Node(body))) = (name, body) {
+        let begin = node
+            .loc
+            .as_ref()
+            .and_then(|loc| loc.expression)
+            .map(|range| range.begin);
+        if let Some(begin) = begin {
+            let locals = local_aliases(Some(body))
+                .into_iter()
+                .map(|(local, _)| local)
+                .collect();
+            found.push((
+                String::from_utf8_lossy(name).into_owned(),
+                lines.line(begin),
+                locals,
+            ));
+        }
+    }
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            each_def_local_aliases(child, lines, found);
+        }
+    }
+}
+
 /// `AliasResolver.local_aliases`.
 pub(crate) fn local_aliases(body: Option<&Tree>) -> LocalAliases {
     let mut writes: Vec<(String, Vec<&Tree>)> = Vec::new();
