@@ -241,6 +241,7 @@ impl Construction<'_, '_> {
         ] {
             if let (true, Some(clause)) = (unreachable, clause) {
                 let note = Note {
+                    actual: None,
                     detail: None,
                     header: None,
                     range: Some(self.unreachable_clause_range(node, clause, truthy_clause)),

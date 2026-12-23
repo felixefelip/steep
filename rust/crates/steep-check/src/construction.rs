@@ -203,6 +203,8 @@ pub struct Note {
     pub range: Option<Option<(u32, u32)>>,
     /// `detail_lines`.
     pub detail: Option<String>,
+    /// A mismatch's `actual`.
+    pub actual: Option<TypeId>,
 }
 
 /// `Typing`'s `call_self_types`, `call_exact_selves`, `call_keyed_selves`,
@@ -2094,6 +2096,7 @@ impl Construction<'_, '_> {
             });
         if let Some(message) = deprecated {
             let note = Note {
+                actual: None,
                 detail: None,
                 header: Some(crate::diagnostics::deprecated_header(
                     node.kind,
@@ -2172,6 +2175,7 @@ impl Construction<'_, '_> {
                         "Ruby::UnknownInstanceVariable",
                         node,
                         Note {
+                            actual: None,
                             detail: None,
                             header: Some(format!(
                                 "Cannot find the declaration of instance variable: `{name}`"
@@ -2225,6 +2229,7 @@ impl Construction<'_, '_> {
 /// `Diagnostic::Ruby::UnknownConstant`, `class!`ed or `module!`ed by `kind`.
 pub(crate) fn unknown_constant(kind: &str, name: &str) -> Note {
     Note {
+        actual: None,
         detail: None,
         header: Some(format!("Cannot find the declaration of {kind}: `{name}`")),
         range: None,
@@ -2254,6 +2259,7 @@ impl Construction<'_, '_> {
         method: Option<&str>,
         result: &R,
     ) -> Note {
+        let actual_type = actual;
         let (expected, actual) = (self.type_s(expected), self.type_s(actual));
         let header = match class {
             "Ruby::IncompatibleAssignment" => {
@@ -2279,6 +2285,7 @@ impl Construction<'_, '_> {
         Note {
             header: Some(header),
             detail: self.detail_lines(result),
+            actual: Some(actual_type),
             ..Note::default()
         }
     }

@@ -68,6 +68,7 @@ mod memo_fallbacks;
 pub mod method_context;
 mod method_effects;
 pub mod method_entry_inference;
+pub mod method_returns;
 pub mod module_self_types;
 pub mod modules;
 pub mod object_states;

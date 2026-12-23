@@ -9,7 +9,7 @@ use steep_rbs::ast;
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::{Builder as DefinitionBuilder, Entries};
 use steep_syntax::{Child, Tree};
-use steep_types::collections::HashMap;
+use steep_types::collections::{HashMap, HashSet};
 use steep_types::{Subst, TypeId, Types};
 
 use crate::annotation::Annotation;
@@ -302,6 +302,107 @@ impl Session {
             .collect()
     }
 
+    /// rbs_infer's `ReturnTypeAnalyzer#method_return_types_by_kind`, as the
+    /// types it reads: what each `def`'s body returns, and the block a body
+    /// ending on `map`/`collect` reads instead.
+    pub fn method_returns(&mut self, checked: &Checked) -> Result<Vec<MethodReturn>, String> {
+        use crate::method_returns::*;
+        let Some(tree) = checked._parsed.node.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let mut singleton_defs = HashSet::default();
+        singleton_class_defs(tree, false, &mut singleton_defs);
+        let mut owners = HashMap::default();
+        def_owners(tree, &[], &mut owners);
+        let diagnostics = checked.typing.diagnostics();
+        let unreachable: HashSet<*const Tree> = diagnostics
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.class,
+                    "Ruby::UnreachableBranch" | "Ruby::UnreachableValueBranch"
+                )
+            })
+            .filter_map(|e| e.node)
+            .collect();
+        let mismatches: HashMap<*const Tree, Option<TypeId>> = diagnostics
+            .iter()
+            .filter(|e| e.class == "Ruby::BlockBodyTypeMismatch")
+            .filter_map(|e| Some((e.node?, e.note.as_ref().and_then(|note| note.actual))))
+            .collect();
+        let mut keys: HashMap<*const Tree, String> = HashMap::default();
+        for (key, node) in
+            crate::collector::definitions(tree, &annotations_of(tree, &checked._parsed))
+        {
+            keys.entry(node).or_insert(key);
+        }
+        let typing = &checked.typing;
+        self.cell.with_dependent_mut(|_, checker| {
+            let mut found = Vec::new();
+            for (node, _) in typing.each_typing() {
+                // SAFETY: a typed node is a node of `checked`'s tree or one
+                // its typing keeps.
+                let def = unsafe { &*node };
+                if def.kind != "def" && def.kind != "defs" {
+                    continue;
+                }
+                let (Some(name), body) = name_and_body(def) else {
+                    continue;
+                };
+                let mut row = MethodReturn {
+                    singleton: def.kind == "defs" || singleton_defs.contains(&node),
+                    owner: owners.get(&node).cloned().unwrap_or_default(),
+                    name,
+                    answer: None,
+                    block_mismatch: None,
+                    block_body: None,
+                };
+                let Some(body) = body else {
+                    found.push(row);
+                    continue;
+                };
+                let answered = match keys.get(&node) {
+                    Some(key) => checker
+                        .reader
+                        .declaration_type(key, &mut checker.builder.factory)?
+                        .is_some(),
+                    None => false,
+                };
+                let any = checker
+                    .builder
+                    .factory
+                    .steep
+                    .base(checker.builder.factory.steep.k.any);
+                let type_of = |node: &Tree| typing.type_of(node);
+                let body_type = if answered {
+                    type_of(body).unwrap_or(any)
+                } else {
+                    let mut returns = Vec::new();
+                    each_return(body, &unreachable, &mut returns);
+                    let mut types = vec![type_of(body).unwrap_or(any)];
+                    types.extend(returns.into_iter().flatten().filter_map(type_of));
+                    if types.len() == 1 {
+                        types[0]
+                    } else {
+                        checker.builder.factory.steep.union(&types)
+                    }
+                };
+                let steep = &mut checker.builder.factory.steep;
+                row.answer = Some(formatted(steep, body_type));
+                if let Some((block, last)) = ending_block_generic(body) {
+                    row.block_mismatch = mismatches
+                        .get(&(block as *const Tree))
+                        .copied()
+                        .flatten()
+                        .map(|actual| formatted(steep, actual));
+                    row.block_body = last.and_then(type_of).map(|ty| formatted(steep, ty));
+                }
+                found.push(row);
+            }
+            Ok(found)
+        })
+    }
+
     pub fn stores(&self) -> &Stores {
         &self.cell.borrow_owner().stores
     }
@@ -463,6 +564,22 @@ fn variables(steep: &Steep, ty: TypeId, out: &mut Vec<steep_types::Symbol>) {
     for &kid in steep.kids(ty) {
         variables(steep, kid, out);
     }
+}
+
+/// What a `def`'s body returns, as rbs_infer's `ReturnTypeAnalyzer`
+/// reads it.
+pub struct MethodReturn {
+    pub singleton: bool,
+    /// The module path the `def` is written in, "" at the top level.
+    pub owner: String,
+    pub name: String,
+    /// `None` for a `def` with no body.
+    pub answer: Option<Formatted>,
+    /// The `actual` of a `BlockBodyTypeMismatch` on the `map`/`collect`
+    /// block the body ends on.
+    pub block_mismatch: Option<Formatted>,
+    /// The type of that block's last expression.
+    pub block_body: Option<Formatted>,
 }
 
 /// A node the typing typed, as rbs_infer's bridge reads it.

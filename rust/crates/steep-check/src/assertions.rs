@@ -198,6 +198,7 @@ impl Construction<'_, '_> {
             Some(Err((headers, range))) => {
                 for header in headers {
                     let note = Note {
+                        actual: None,
                         header: Some(header),
                         range: Some(Some(range)),
                         detail: None,
@@ -297,6 +298,7 @@ impl Construction<'_, '_> {
             Some(Err((headers, at))) => {
                 for header in headers {
                     let note = Note {
+                        actual: None,
                         header: Some(header),
                         range: Some(Some(at)),
                         detail: None,
@@ -402,6 +404,7 @@ impl Construction<'_, '_> {
         range: (u32, u32),
     ) {
         let note = Note {
+            actual: None,
             header: Some(header),
             range: Some(Some(range)),
             detail: None,

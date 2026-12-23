@@ -38,6 +38,7 @@ impl Construction<'_, '_> {
                 });
         if let Some(message) = deprecated {
             let note = crate::construction::Note {
+                actual: None,
                 detail: None,
                 header: Some(crate::diagnostics::deprecated_header(
                     node.kind,

@@ -427,6 +427,7 @@ impl Construction<'_, '_> {
                 };
                 let range = name_node.loc.as_ref().and_then(|loc| loc.expression);
                 let note = crate::construction::Note {
+                    actual: None,
                     detail: None,
                     header: Some(header),
                     range: Some(range.map(|r| (r.begin, r.end))),
@@ -436,6 +437,7 @@ impl Construction<'_, '_> {
                 let ty = shape.as_ref().map_or(receiver_type, |shape| shape.ty);
                 let ty = crate::type_text::to_s(&self.builder.factory.steep, ty);
                 let note = crate::construction::Note {
+                    actual: None,
                     detail: None,
                     header: Some(format!("Type `{ty}` does not have method `{method_name}`")),
                     range: None,
@@ -1352,6 +1354,7 @@ impl Construction<'_, '_> {
             if let (Some(message), true) = (&call.deprecated, send_node) {
                 let selector = node.loc.as_ref().and_then(|loc| loc.get("selector"));
                 let note = crate::construction::Note {
+                    actual: None,
                     detail: None,
                     header: Some(crate::diagnostics::deprecated_header(
                         node.kind,
