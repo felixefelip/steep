@@ -48,6 +48,38 @@ fn local_aliases(
         .map_err(|message| Error::new(ruby.exception_arg_error(), message))
 }
 
+fn text(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes)
+        .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned())
+}
+
+/// `ModuleSelfTypes.inject(code, annotations:, anchor:)`.
+fn inject_annotations(code: String, annotations: Vec<String>, anchor: String) -> String {
+    text(steep_check::module_self_types::inject_annotations(
+        code.as_bytes(),
+        "(inject)",
+        &annotations,
+        &anchor,
+    ))
+}
+
+/// `ModuleSelfTypes.inject_defs(code, defs:, anchor:)`, `defs` as
+/// `[[method name, self type or nil]]`.
+fn inject_defs(code: String, defs: Vec<(String, Option<String>)>, anchor: String) -> String {
+    use steep_check::postconditions::Raw;
+    let defs = Raw::Hash(
+        defs.into_iter()
+            .map(|(name, ty)| (Raw::Str(name), ty.map_or(Raw::Nil, Raw::Str)))
+            .collect(),
+    );
+    text(steep_check::module_self_types::inject_defs(
+        code.as_bytes(),
+        "(inject)",
+        &defs,
+        &anchor,
+    ))
+}
+
 fn resolve_type_names(source: String) -> Option<bool> {
     steep_rbs::resolve_type_names(&source)
 }
@@ -492,6 +524,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("pascal_case", function!(pascal_case, 1))?;
     module.define_singleton_method("valid_method_name?", function!(valid_method_name, 1))?;
     module.define_singleton_method("local_aliases", function!(local_aliases, 2))?;
+    module.define_singleton_method("inject_annotations", function!(inject_annotations, 3))?;
+    module.define_singleton_method("inject_defs", function!(inject_defs, 3))?;
     let session = module.define_class("Session", ruby.class_object())?;
     session.define_singleton_method("new", function!(Session::new, 5))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;

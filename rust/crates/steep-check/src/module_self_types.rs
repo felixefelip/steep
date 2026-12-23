@@ -88,7 +88,7 @@ fn splice(code: &[u8], mut insertions: Vec<(u32, String)>) -> Vec<u8> {
 
 /// `inject_defs`: `# @type self:` on the signature line of each method the
 /// anchored scope defines that `defs` names.
-fn inject_defs(code: &[u8], path: &str, defs: &Raw, anchor: &str) -> Vec<u8> {
+pub fn inject_defs(code: &[u8], path: &str, defs: &Raw, anchor: &str) -> Vec<u8> {
     let Raw::Hash(defs) = defs else {
         return code.to_vec();
     };
@@ -115,6 +115,129 @@ fn inject_defs(code: &[u8], path: &str, defs: &Raw, anchor: &str) -> Vec<u8> {
         })
         .collect();
     splice(code, insertions)
+}
+
+/// `inject`: the annotation lines written into the source, for a reader
+/// that parses a source of its own making. Each declaration of the anchored
+/// scope gets the lines its own body lacks, above its `end`; a source with
+/// no such scope gets the lines it lacks appended.
+pub fn inject_annotations(
+    code: &[u8],
+    path: &str,
+    annotations: &[String],
+    anchor: &str,
+) -> Vec<u8> {
+    let missing: Vec<&String> = annotations
+        .iter()
+        .filter(|line| !contains(code, line.as_bytes()))
+        .collect();
+    let appended = || {
+        if missing.is_empty() {
+            code.to_vec()
+        } else {
+            append_at_end(code, &missing)
+        }
+    };
+    let Ok(Some(root)) = steep_syntax::parse(code, path) else {
+        return appended();
+    };
+    let mut scopes = scope_nodes(&root, code, anchor);
+    if scopes.is_empty() {
+        return appended();
+    }
+    scopes.sort_by_key(|scope| std::cmp::Reverse(expression(scope).map_or(0, |r| r.begin)));
+    let mut out = code.to_vec();
+    for scope in scopes {
+        let Some(own) = own_source(code, scope) else {
+            return appended();
+        };
+        let lines: Vec<&String> = annotations
+            .iter()
+            .filter(|line| !contains(&own, line.as_bytes()))
+            .collect();
+        if lines.is_empty() {
+            continue;
+        }
+        out = insert_in_body(&out, code, scope, &lines);
+    }
+    out
+}
+
+fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+    needle.is_empty()
+        || haystack
+            .windows(needle.len())
+            .any(|window| window == needle)
+}
+
+/// `own_source`: the scope's text without the scopes nested in it.
+fn own_source(code: &[u8], scope: &Tree) -> Option<Vec<u8>> {
+    let range = expression(scope)?;
+    let mut nested = Vec::new();
+    for child in &scope.children {
+        if let Child::Node(child) = child {
+            nested_scopes(child, &mut nested);
+        }
+    }
+    nested.sort_by_key(|r: &Range| std::cmp::Reverse(r.begin));
+    let mut text = code[range.begin as usize..range.end as usize].to_vec();
+    for inner in nested {
+        let from = (inner.begin - range.begin) as usize;
+        text.drain(from..from + (inner.end - inner.begin) as usize);
+    }
+    Some(text)
+}
+
+fn nested_scopes(node: &Tree, found: &mut Vec<Range>) {
+    if matches!(node.kind, "class" | "module") {
+        found.extend(expression(node));
+        return;
+    }
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            nested_scopes(child, found);
+        }
+    }
+}
+
+/// `insert_in_body`: the lines, indented one level past the declaration,
+/// on the line before its `end`. `out` is `code` with only later offsets
+/// changed.
+fn insert_in_body(out: &[u8], code: &[u8], scope: &Tree, lines: &[&String]) -> Vec<u8> {
+    let (Some(range), Some(end)) = (expression(scope), part(scope, "end")) else {
+        return append_at_end(out, lines);
+    };
+    let line_start_of = |offset: u32| {
+        code[..offset as usize]
+            .iter()
+            .rposition(|&b| b == b'\n')
+            .map_or(0, |at| at + 1)
+    };
+    let indent = " ".repeat(range.begin as usize - line_start_of(range.begin) + 2);
+    let block: String = lines
+        .iter()
+        .map(|line| format!("{indent}{line}\n"))
+        .collect();
+    let at = line_start_of(end.begin);
+    let mut result = out[..at].to_vec();
+    result.extend_from_slice(block.as_bytes());
+    result.extend_from_slice(&out[at..]);
+    result
+}
+
+/// `append_at_end`: the source with its trailing blank space dropped, a
+/// blank line, and the lines.
+fn append_at_end(code: &[u8], lines: &[&String]) -> Vec<u8> {
+    let kept = code
+        .iter()
+        .rposition(|b| !b.is_ascii_whitespace() && *b != 0)
+        .map_or(0, |at| at + 1);
+    let mut out = code[..kept].to_vec();
+    out.extend_from_slice(b"\n\n");
+    let joined: Vec<&str> = lines.iter().map(|line| line.as_str()).collect();
+    out.extend_from_slice(joined.join("\n").as_bytes());
+    out.push(b'\n');
+    out
 }
 
 /// `inject_blocks`: `# @implements` on the opener line of each block call a
@@ -512,6 +635,35 @@ mod tests {
         );
         assert_eq!(erb_class("lib/views/show.html.erb"), None);
         assert_eq!(erb_class("app/views/posts/show.rb"), None);
+    }
+
+    #[test]
+    fn inject_annotations_writes_the_lines_above_each_declarations_end() {
+        let code = b"module A\n  module B\n  end\nend\nmodule A\n  def x; end\nend\n";
+        let lines = vec!["# @type instance: Host".to_string()];
+        let out = inject_annotations(code, "a.rb", &lines, "A");
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            "module A\n  module B\n  end\n  # @type instance: Host\nend\nmodule A\n  def x; end\n  # @type instance: Host\nend\n"
+        );
+    }
+
+    #[test]
+    fn inject_annotations_skips_a_line_the_scope_already_has() {
+        let code = b"module A\n  # @type instance: Host\nend\n";
+        let lines = vec!["# @type instance: Host".to_string()];
+        assert_eq!(inject_annotations(code, "a.rb", &lines, "A"), code.to_vec());
+    }
+
+    #[test]
+    fn inject_annotations_appends_where_no_scope_is_named() {
+        let code = b"module A\nend\n\n";
+        let lines = vec!["# @type instance: Host".to_string()];
+        let out = inject_annotations(code, "a.rb", &lines, "B");
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            "module A\nend\n\n# @type instance: Host\n"
+        );
     }
 
     #[test]
