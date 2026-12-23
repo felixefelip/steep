@@ -90,6 +90,7 @@ pub enum CheckError {
 impl Session {
     /// The environment of `signatures` (path and text, in load order),
     /// resolved as `RBS::Environment#resolve_type_names` resolves it.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         signatures: &[(String, String)],
         implicitly_returns_nil: bool,

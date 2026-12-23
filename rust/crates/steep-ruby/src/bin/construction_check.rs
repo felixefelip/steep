@@ -73,7 +73,7 @@ struct Query {
     /// its params as a proc's).
     method_forward: Option<String>,
     class_name: Option<String>,
-    annotated_methods: Vec<String>,
+    annotated_methods: Vec<(String, String)>,
     block_body_type: String,
     break_context: Option<(String, String)>,
     instance_definition: Option<(String, bool)>,
@@ -279,7 +279,9 @@ fn read_queries(text: &str) -> (bool, bool, Vec<String>, Bindings, Vec<Query>) {
                     query.skipped = true;
                 }
             }
-            ("AM", _) => query.annotated_methods = f[1..].iter().map(|n| unescape(n)).collect(),
+            ("AM", _) => query
+                .annotated_methods
+                .push((unescape(f[1]), f[2..].join(" "))),
             ("BB", _) => query.block_body_type = f[1].to_string(),
             ("BC", _) => {
                 query.break_context = (f[1] != "-").then(|| (f[1].to_string(), f[2].to_string()))
@@ -449,7 +451,11 @@ fn replay<'a>(
             })
         }),
         class_name: query.class_name.as_deref().map(Rc::from),
-        annotated_methods: Rc::from(query.annotated_methods.clone()),
+        annotated_methods: query
+            .annotated_methods
+            .iter()
+            .map(|(name, text)| (name.clone(), r.ty(text)))
+            .collect(),
         block_body_type: r.optional(&query.block_body_type),
         reopened_modules: Default::default(),
         break_context: query

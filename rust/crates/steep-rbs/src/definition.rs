@@ -2508,7 +2508,7 @@ impl<'a> Builder<'a> {
                     self.variance_of(arg, inner, &mut result, &mut Vec::new())?;
                 }
             }
-            Self::validate_params(&mut self.types, params, &result)
+            Self::validate_params(&self.types, params, &result)
                 .map_err(|e| format!("{e} ancestor {name} in {type_name}"))?;
         }
         let initialize = &self.env.initialize_name;
@@ -2538,7 +2538,7 @@ impl<'a> Builder<'a> {
                 _ => continue,
             };
             for (index, method_type) in method_types.into_iter().enumerate() {
-                let bound = bound_names(&mut self.types, method_type);
+                let bound = bound_names(&self.types, method_type);
                 let count = bound.len();
                 let kids = self.types.node(method_type).kids.to_vec();
                 let mut merged: Vec<Param> = params
@@ -2582,7 +2582,7 @@ impl<'a> Builder<'a> {
                         _ => error,
                     });
                 }
-                Self::validate_params(&mut self.types, &merged, &result)
+                Self::validate_params(&self.types, &merged, &result)
                     .map_err(|e| format!("{e} method {} {index} in {type_name}", mdef.name))?;
             }
         }
@@ -2840,7 +2840,7 @@ impl<'a> Builder<'a> {
                     .zip(overload_annotations)
                     .enumerate()
                     .map(|(index, (&o, annotations))| TypeDef {
-                        identity: if keeps_identity(subst, o, &mut self.types) {
+                        identity: if keeps_identity(subst, o, &self.types) {
                             member_identity(&member, index)
                         } else {
                             fresh_identity()
@@ -2939,7 +2939,7 @@ impl<'a> Builder<'a> {
             for (index, (&overload, annotations)) in
                 overloads.iter().zip(overload_annotations).enumerate().rev()
             {
-                let identity = if keeps_identity(subst, overload, &mut self.types) {
+                let identity = if keeps_identity(subst, overload, &self.types) {
                     member_identity(overloading, index)
                 } else {
                     fresh_identity()

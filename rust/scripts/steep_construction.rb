@@ -166,7 +166,9 @@ class ConstructionWriter < EnvCanon::Writer
     lines.concat(@facts)
     lines << "K #{resolver_context(context.type_env.constant_env.context)}"
     lines << "J #{resolver_context(module_context&.nesting)}"
-    lines << "AM #{constr.annotations.method_type_annotations.keys.map { EnvCanon.name(_1) }.join(" ")}"
+    constr.annotations.method_type_annotations.each_key do |name|
+      lines << "AM #{EnvCanon.name(name)} #{type(constr.annotations.method_type(name))}"
+    end
     lines << "BB #{optional(context.block_context&.body_type)}"
     break_context = context.break_context
     lines << (break_context ? "BC #{type(break_context.break_type)} #{optional(break_context.next_type)}" : "BC -")
