@@ -233,6 +233,31 @@ impl Session {
     /// `[class_name, method_name, singleton, when_true_ivars, when_true_methods]`
     /// of each entry the postconditions inferrer finds, the last two as
     /// `[[name, type]]`.
+    /// `[[method name, ivar name]]`: `Session::hash_holders`.
+    fn hash_holders(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        class_name: String,
+        singleton: bool,
+    ) -> Result<Vec<(String, String)>, Error> {
+        let inner = rb_self.0 .0.borrow();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        Ok(inner.session.hash_holders(checked, &class_name, singleton))
+    }
+
+    /// `[confined, stores]`: `Session::hash_uses`.
+    fn hash_uses(
+        rb_self: &Session,
+        registry: &Registry,
+        names: Vec<String>,
+        singleton: bool,
+    ) -> (bool, usize) {
+        let inner = rb_self.0 .0.borrow();
+        let registry = registry.0 .0.borrow();
+        inner.session.hash_uses(&registry, &names, singleton)
+    }
+
     fn postcondition_entries(
         ruby: &Ruby,
         rb_self: &Session,
@@ -538,6 +563,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         method!(Session::postcondition_entries, 1),
     )?;
     session.define_method("calls", method!(Session::calls, 1))?;
+    session.define_method("hash_holders", method!(Session::hash_holders, 3))?;
+    session.define_method("hash_uses", method!(Session::hash_uses, 3))?;
     session.define_method("relation", method!(Session::relation, 3))?;
     session.define_method("method_returns", method!(Session::method_returns, 1))?;
     session.define_method(

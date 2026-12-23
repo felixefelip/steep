@@ -323,6 +323,74 @@ impl Session {
     }
 
     /// `Postconditions::Inferrer.infer(source, typing, subtyping)`, each
+    /// `HashElementWrites#holders`: each method of `class_name` (its
+    /// singleton's with `singleton`) whose one body memoizes or answers an
+    /// ivar, with that ivar's name.
+    pub fn hash_holders(
+        &self,
+        checked: &Checked,
+        class_name: &str,
+        singleton: bool,
+    ) -> Vec<(String, String)> {
+        let bindings = self.cell.borrow_owner().bindings.borrow();
+        let Some(scan) = bindings.scan_source(&checked.code, "(holders)") else {
+            return Vec::new();
+        };
+        let methods = if singleton {
+            &scan.singleton_methods
+        } else {
+            &scan.methods
+        };
+        let Some(methods) = methods.get(class_name.trim_start_matches("::")) else {
+            return Vec::new();
+        };
+        methods
+            .iter()
+            .filter_map(|(name, bodies)| {
+                let [Some(body)] = bodies.as_slice() else {
+                    return None;
+                };
+                let ivar = body.memoizes.as_ref().or(body.returns.as_ref())?;
+                Some((
+                    name.as_str().to_string(),
+                    ivar.as_str().trim_start_matches('@').to_string(),
+                ))
+            })
+            .collect()
+    }
+
+    /// `HashMutation.confined?` of every use of `names` the project makes
+    /// (in the class's instance methods unless `singleton`), and how many of
+    /// them are a `[]=` or `store`.
+    pub fn hash_uses(
+        &self,
+        registry: &LiteralMethodRegistry,
+        names: &[String],
+        singleton: bool,
+    ) -> (bool, usize) {
+        let bindings = self.cell.borrow_owner().bindings.borrow();
+        let uses: Vec<&crate::constructor_bindings::Use> = names
+            .iter()
+            .flat_map(|name| {
+                if singleton {
+                    bindings.uses_of(name)
+                } else {
+                    bindings.instance_uses_of(name)
+                }
+            })
+            .collect();
+        let stores = uses
+            .iter()
+            .filter(|usage| {
+                matches!(
+                    usage.called.as_ref().map(|c| c.as_str()),
+                    Some("[]=" | "store")
+                )
+            })
+            .count();
+        (crate::held_records::confined(registry, &uses), stores)
+    }
+
     /// entry with the facts rbs_infer reads off it and its types as text.
     pub fn postcondition_entries(&mut self, checked: &Checked) -> Vec<PostconditionEntry> {
         let Some(tree) = checked._parsed.node.as_ref() else {

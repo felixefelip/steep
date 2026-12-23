@@ -272,6 +272,29 @@ impl ConstructorBindingRegistry {
         }
     }
 
+    /// `ConstructorBindingAnalyzer.scan` of a source, with the evals the
+    /// registry folded; nothing for a source that does not parse.
+    pub fn scan_source(&self, content: &[u8], path: &str) -> Option<super::Scan> {
+        let Ok(Some(tree)) = steep_syntax::parse(content, path) else {
+            return None;
+        };
+        let tree = steep_syntax::legacy::legacy(&tree);
+        let source = SourceText::new(path, content);
+        Some(analyzer::scan(
+            Some(&tree),
+            &self.folded_evals,
+            &source,
+            &self.elements,
+        ))
+    }
+
+    /// `instance_uses_of`: `uses_of` for what the instance methods name.
+    pub fn instance_uses_of(&self, name: &str) -> &[Use] {
+        self.instance_uses
+            .get(&sym(name))
+            .map_or(&[], Vec::as_slice)
+    }
+
     /// `ingest_source`: a source that does not parse is skipped.
     pub fn ingest_source(&mut self, content: Vec<u8>, path: &str) {
         let Ok(Some(tree)) = steep_syntax::parse(&content, path) else {
