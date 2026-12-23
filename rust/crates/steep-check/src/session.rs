@@ -322,6 +322,41 @@ impl Session {
             .collect()
     }
 
+    /// `Postconditions::Inferrer.infer(source, typing, subtyping)`, each
+    /// entry with the facts rbs_infer reads off it and its types as text.
+    pub fn postcondition_entries(&mut self, checked: &Checked) -> Vec<PostconditionEntry> {
+        let Some(tree) = checked._parsed.node.as_ref() else {
+            return Vec::new();
+        };
+        let underscore_casts = self.underscore_casts;
+        self.cell.with_dependent_mut(|_, checker| {
+            let inferred = crate::postcondition_inference::Inferrer::new(
+                &mut checker.builder,
+                &checked.typing,
+                tree,
+                underscore_casts,
+            )
+            .infer(tree);
+            let steep = &checker.builder.factory.steep;
+            let texts = |pairs: &[(String, TypeId)]| -> Vec<(String, String)> {
+                pairs
+                    .iter()
+                    .map(|(name, ty)| (name.clone(), crate::type_text::to_s(steep, *ty)))
+                    .collect()
+            };
+            inferred
+                .iter()
+                .map(|entry| PostconditionEntry {
+                    class_name: entry.class_name.clone(),
+                    method_name: entry.method_name.clone(),
+                    singleton: entry.singleton,
+                    when_true_ivars: texts(&entry.when_true_ivars),
+                    when_true_methods: texts(&entry.when_true_methods),
+                })
+                .collect()
+        })
+    }
+
     /// rbs_infer's `ReturnTypeAnalyzer#method_return_types_by_kind`, as the
     /// types it reads: what each `def`'s body returns, and the block a body
     /// ending on `map`/`collect` reads instead.
@@ -634,6 +669,15 @@ fn written_name(node: &Tree) -> Option<String> {
         Some(Child::Sym(name)) => Some(String::from_utf8_lossy(name).into_owned()),
         _ => None,
     }
+}
+
+/// What rbs_infer's predicate markers read off an `InferredEntry`.
+pub struct PostconditionEntry {
+    pub class_name: String,
+    pub method_name: String,
+    pub singleton: bool,
+    pub when_true_ivars: Vec<(String, String)>,
+    pub when_true_methods: Vec<(String, String)>,
 }
 
 /// A call `Session::calls` reports: `decls` is `None` where the node

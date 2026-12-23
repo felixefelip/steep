@@ -171,6 +171,29 @@ impl Session {
         Ok(out)
     }
 
+    /// `[class_name, method_name, singleton, when_true_ivars, when_true_methods]`
+    /// of each entry the postconditions inferrer finds, the last two as
+    /// `[[name, type]]`.
+    fn postcondition_entries(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+    ) -> Result<RArray, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        let out = ruby.ary_new();
+        for entry in inner.session.postcondition_entries(checked) {
+            out.push((
+                entry.class_name,
+                entry.method_name,
+                entry.singleton,
+                entry.when_true_ivars,
+                entry.when_true_methods,
+            ))?;
+        }
+        Ok(out)
+    }
+
     /// The source `typing` checked, annotations in place.
     fn code(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<String, Error> {
         let inner = rb_self.0 .0.borrow();
@@ -445,6 +468,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     session.define_method("typed_nodes", method!(Session::typed_nodes, 1))?;
     session.define_method("self_method", method!(Session::self_method, 1))?;
     session.define_method("code", method!(Session::code, 1))?;
+    session.define_method(
+        "postcondition_entries",
+        method!(Session::postcondition_entries, 1),
+    )?;
     session.define_method("calls", method!(Session::calls, 1))?;
     session.define_method("relation", method!(Session::relation, 3))?;
     session.define_method("method_returns", method!(Session::method_returns, 1))?;
