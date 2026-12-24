@@ -387,6 +387,56 @@ fn self_call_method(node: &Tree) -> Option<String> {
     (plain && receiver.is_none_or(|r| r.kind == "self")).then_some(method)
 }
 
+/// The locals `AliasResolver.local_aliases` finds in each `def` body of
+/// `code`, with the method's name and the line its `def` starts on.
+pub fn def_local_aliases(
+    code: &[u8],
+    path: &str,
+) -> Result<Vec<(String, usize, Vec<String>)>, String> {
+    let Some(root) = steep_syntax::parse(code, path)? else {
+        return Ok(Vec::new());
+    };
+    let lines = crate::source::Lines::new(code);
+    let mut found = Vec::new();
+    each_def_local_aliases(&root, &lines, &mut found);
+    Ok(found)
+}
+
+fn each_def_local_aliases(
+    node: &Tree,
+    lines: &crate::source::Lines,
+    found: &mut Vec<(String, usize, Vec<String>)>,
+) {
+    let (name, body) = match node.kind {
+        "def" => (node.children.first(), node.children.get(2)),
+        "defs" => (node.children.get(1), node.children.get(3)),
+        _ => (None, None),
+    };
+    if let (Some(Child::Sym(name)), Some(Child::Node(body))) = (name, body) {
+        let begin = node
+            .loc
+            .as_ref()
+            .and_then(|loc| loc.expression)
+            .map(|range| range.begin);
+        if let Some(begin) = begin {
+            let locals = local_aliases(Some(body))
+                .into_iter()
+                .map(|(local, _)| local)
+                .collect();
+            found.push((
+                String::from_utf8_lossy(name).into_owned(),
+                lines.line(begin),
+                locals,
+            ));
+        }
+    }
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            each_def_local_aliases(child, lines, found);
+        }
+    }
+}
+
 /// `AliasResolver.local_aliases`.
 pub(crate) fn local_aliases(body: Option<&Tree>) -> LocalAliases {
     let mut writes: Vec<(String, Vec<&Tree>)> = Vec::new();
@@ -495,5 +545,28 @@ fn const_name_of(node: &Tree) -> Option<String> {
             None => name,
         }),
         Some(_) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::def_local_aliases;
+
+    #[test]
+    fn def_local_aliases_find_the_locals_that_hold_a_reader_of_self() {
+        let code = "class Box\n  def a\n    t = title\n    u = self.user\n    n = @name\n    k = 1\n    t.size + u.size + n.size + k\n  end\n  def self.b\n    c = config\n    c\n  end\n  def c = 1\nend\n";
+        let found: Vec<(String, usize, Vec<String>)> =
+            def_local_aliases(code.as_bytes(), "box.rb").unwrap();
+        let expected = vec![
+            ("a".to_string(), 2, vec!["t".to_string(), "u".to_string()]),
+            ("b".to_string(), 9, vec!["c".to_string()]),
+            ("c".to_string(), 13, vec![]),
+        ];
+        assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn def_local_aliases_refuse_a_source_that_does_not_parse() {
+        assert!(def_local_aliases(b"def a(", "broken.rb").is_err());
     }
 }

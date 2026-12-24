@@ -7,7 +7,9 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
-use magnus::{function, method, prelude::*, Error, RArray, RHash, Ruby, TryConvert, Value};
+use magnus::{
+    function, method, prelude::*, Error, RArray, RHash, RString, Ruby, TryConvert, Value,
+};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::literal_method_registry::LiteralMethodRegistry;
@@ -18,6 +20,31 @@ use steep_ruby::RubyFolder;
 fn parse_summary(ruby: &Ruby, source: String) -> Result<String, Error> {
     steep_rbs::summarize(&source)
         .map(|summary| steep_rbs::render(&summary))
+        .map_err(|message| Error::new(ruby.exception_arg_error(), message))
+}
+
+fn marker_name_for(class_name: String, method_name: String) -> String {
+    steep_check::marker_naming::marker_name_for(&class_name, &method_name)
+}
+
+fn pascal_case(method_name: String) -> String {
+    steep_check::marker_naming::pascal_case(&method_name)
+}
+
+fn valid_method_name(method_name: String) -> bool {
+    steep_check::marker_naming::valid_method_name(&method_name)
+}
+
+/// `[[method name, def line, [local]]]` of each `def` in `code`, the locals
+/// `AliasResolver.local_aliases` finds in its body.
+fn local_aliases(
+    ruby: &Ruby,
+    code: RString,
+    path: String,
+) -> Result<Vec<(String, usize, Vec<String>)>, Error> {
+    // SAFETY: the bytes are read before any Ruby code runs.
+    let code = unsafe { code.as_slice() }.to_vec();
+    steep_check::contracts::def_local_aliases(&code, &path)
         .map_err(|message| Error::new(ruby.exception_arg_error(), message))
 }
 
@@ -461,6 +488,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let module = ruby.define_module("SteepRust")?;
     module.define_singleton_method("parse_summary", function!(parse_summary, 1))?;
     module.define_singleton_method("resolve_type_names", function!(resolve_type_names, 1))?;
+    module.define_singleton_method("marker_name_for", function!(marker_name_for, 2))?;
+    module.define_singleton_method("pascal_case", function!(pascal_case, 1))?;
+    module.define_singleton_method("valid_method_name?", function!(valid_method_name, 1))?;
+    module.define_singleton_method("local_aliases", function!(local_aliases, 2))?;
     let session = module.define_class("Session", ruby.class_object())?;
     session.define_singleton_method("new", function!(Session::new, 5))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;
