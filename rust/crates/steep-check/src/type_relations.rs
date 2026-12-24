@@ -200,3 +200,58 @@ fn widen_shape(b: &mut Builder, ty: TypeId) -> TypeId {
     }
     mapped(b, ty, widen_shape)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Relation::{self, *};
+
+    const T: Option<bool> = Some(true);
+    const F: Option<bool> = Some(false);
+
+    /// `accepts?`, `refinement?` and `literal_refinement?`.
+    type Answers = (Option<bool>, Option<bool>, Option<bool>);
+
+    /// `(declared, value, answers)`, as Steep's Ruby `TypeRelations`
+    /// answers them.
+    const CASES: &[(&str, &str, Answers)] = &[
+        ("::Integer", "::Integer", (T, F, F)),
+        ("::String", "::Integer", (F, F, F)),
+        ("::Integer?", "::Integer", (T, F, F)),
+        ("(::Integer | ::String)", "::Integer", (T, T, F)),
+        ("::Object", "::Integer", (T, T, F)),
+        ("::Integer?", "::Integer?", (T, F, F)),
+        ("::Integer", "1", (T, T, T)),
+        ("::String", "\"a\"", (T, T, T)),
+        ("::Symbol", "1", (F, F, F)),
+        ("self", "::Integer", (None, None, None)),
+        ("::Integer |", "::Integer", (None, None, None)),
+        ("::Array[::Integer]", "::Array[1]", (T, T, T)),
+        ("bool", "true", (T, T, T)),
+    ];
+
+    fn answers(relation: Relation) -> Vec<Option<bool>> {
+        let mut test = crate::test_session::TestSession::new("", &[]);
+        CASES
+            .iter()
+            .map(|(declared, value, ..)| test.session.relation(relation, declared, value).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn accepts_answers_as_the_ruby_relation_does() {
+        let expected: Vec<_> = CASES.iter().map(|case| case.2 .0).collect();
+        assert_eq!(answers(Accepts), expected);
+    }
+
+    #[test]
+    fn refinement_answers_as_the_ruby_relation_does() {
+        let expected: Vec<_> = CASES.iter().map(|case| case.2 .1).collect();
+        assert_eq!(answers(Refinement), expected);
+    }
+
+    #[test]
+    fn literal_refinement_answers_as_the_ruby_relation_does() {
+        let expected: Vec<_> = CASES.iter().map(|case| case.2 .2).collect();
+        assert_eq!(answers(LiteralRefinement), expected);
+    }
+}
