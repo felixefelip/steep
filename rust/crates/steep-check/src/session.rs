@@ -1058,6 +1058,52 @@ mod tests {
         assert_eq!(named.when_true_methods, pairs("title", "::String"));
     }
 
+    const REGISTRY_RBS: &str = "class Registry\n  def self.entries: () -> Hash[untyped, untyped]\n  def self.add: () -> untyped\n  def get: (untyped) -> untyped\n  def add: () -> untyped\nend\n";
+
+    const MEMO: &str = "class Registry\n  def self.entries\n    @entries ||= {}\n  end\n\n  def self.add\n    entries[:a] = 1\n    entries.store(\"b\", 2.0)\n  end\nend\n";
+
+    const MERGED: &str = "class Registry\n  def self.entries\n    @entries ||= {}\n  end\n\n  def self.add\n    entries[:a] = 1\n    entries.merge!(b: \"s\")\n  end\nend\n";
+
+    const INSTANCE: &str = "class Registry\n  def initialize\n    @entries = {}\n  end\n\n  def get(name) = @entries[name]\n  def add = @entries[:a] = 1\nend\n";
+
+    /// `hash_holders` of `Registry`, and `hash_uses` of `@entries` and its
+    /// holders, for `source` as the whole corpus.
+    fn hash_answers(source: &str, singleton: bool) -> (Vec<(String, String)>, (bool, usize)) {
+        let mut test =
+            crate::test_session::TestSession::new(REGISTRY_RBS, &[("registry.rb", source)]);
+        let checked = test.check("registry.rb", source);
+        let holders = test.session.hash_holders(&checked, "::Registry", singleton);
+        let mut names = vec!["@entries".to_string()];
+        names.extend(holders.iter().map(|(name, _)| name.clone()));
+        let uses = test.session.hash_uses(&test.registry, &names, singleton);
+        (holders, uses)
+    }
+
+    fn holder(name: &str, ivar: &str) -> Vec<(String, String)> {
+        vec![(name.to_string(), ivar.to_string())]
+    }
+
+    #[test]
+    fn hash_answers_confine_a_memo_only_read_and_stored_into() {
+        assert_eq!(
+            hash_answers(MEMO, true),
+            (holder("entries", "entries"), (true, 2))
+        );
+    }
+
+    #[test]
+    fn hash_answers_do_not_confine_a_memo_merged_into() {
+        assert_eq!(
+            hash_answers(MERGED, true),
+            (holder("entries", "entries"), (false, 1))
+        );
+    }
+
+    #[test]
+    fn hash_answers_read_an_instance_hash_through_the_instance_methods() {
+        assert_eq!(hash_answers(INSTANCE, false), (vec![], (true, 1)));
+    }
+
     #[test]
     fn positions_count_characters_from_line_one() {
         let lines = CharLines::new("aé\nbc".as_bytes());
