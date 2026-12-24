@@ -942,6 +942,54 @@ mod tests {
         );
     }
 
+    const POST_RBS: &str = "class Post\n  @title: String?\n  def title: () -> String?\n  def titled?: () -> bool\n  def named?: () -> bool\n  def title=: (String?) -> String?\n  def self.ready?: () -> bool\nend\n";
+
+    const POST: &str = "class Post\n  attr_reader :title\n  def titled? = !@title.nil?\n  def named? = !title.nil?\n  def title=(value)\n    @title = value\n  end\n  def self.ready? = true\nend\n";
+
+    fn post_entries() -> Vec<PostconditionEntry> {
+        let mut test = crate::test_session::TestSession::new(POST_RBS, &[]);
+        let checked = test.check("post.rb", POST);
+        test.session.postcondition_entries(&checked)
+    }
+
+    fn entry<'e>(entries: &'e [PostconditionEntry], method: &str) -> &'e PostconditionEntry {
+        entries.iter().find(|e| e.method_name == method).unwrap()
+    }
+
+    fn pairs(name: &str, ty: &str) -> Vec<(String, String)> {
+        vec![(name.to_string(), ty.to_string())]
+    }
+
+    #[test]
+    fn postcondition_entries_list_what_steeps_ruby_inferrer_lists() {
+        let entries = post_entries();
+        let methods: Vec<(&str, bool)> = entries
+            .iter()
+            .map(|e| (e.method_name.as_str(), e.singleton))
+            .collect();
+        assert_eq!(
+            methods,
+            vec![("titled?", false), ("named?", false), ("title=", false)]
+        );
+    }
+
+    #[test]
+    fn postcondition_entries_narrow_an_ivar_a_predicate_tests() {
+        let entries = post_entries();
+        let titled = entry(&entries, "titled?");
+        assert_eq!(titled.class_name, "Post");
+        assert_eq!(titled.when_true_ivars, pairs("@title", "::String"));
+        assert!(titled.when_true_methods.is_empty());
+    }
+
+    #[test]
+    fn postcondition_entries_narrow_a_reader_a_predicate_tests() {
+        let entries = post_entries();
+        let named = entry(&entries, "named?");
+        assert!(named.when_true_ivars.is_empty());
+        assert_eq!(named.when_true_methods, pairs("title", "::String"));
+    }
+
     #[test]
     fn positions_count_characters_from_line_one() {
         let lines = CharLines::new("aé\nbc".as_bytes());
