@@ -323,6 +323,41 @@ impl Session {
             .collect()
     }
 
+    /// `Postconditions::Inferrer.infer(source, typing, subtyping)`, each
+    /// entry with the facts rbs_infer reads off it and its types as text.
+    pub fn postcondition_entries(&mut self, checked: &Checked) -> Vec<PostconditionEntry> {
+        let Some(tree) = checked._parsed.node.as_ref() else {
+            return Vec::new();
+        };
+        let underscore_casts = self.underscore_casts;
+        self.cell.with_dependent_mut(|_, checker| {
+            let inferred = crate::postcondition_inference::Inferrer::new(
+                &mut checker.builder,
+                &checked.typing,
+                tree,
+                underscore_casts,
+            )
+            .infer(tree);
+            let steep = &checker.builder.factory.steep;
+            let texts = |pairs: &[(String, TypeId)]| -> Vec<(String, String)> {
+                pairs
+                    .iter()
+                    .map(|(name, ty)| (name.clone(), crate::type_text::to_s(steep, *ty)))
+                    .collect()
+            };
+            inferred
+                .iter()
+                .map(|entry| PostconditionEntry {
+                    class_name: entry.class_name.clone(),
+                    method_name: entry.method_name.clone(),
+                    singleton: entry.singleton,
+                    when_true_ivars: texts(&entry.when_true_ivars),
+                    when_true_methods: texts(&entry.when_true_methods),
+                })
+                .collect()
+        })
+    }
+
     /// rbs_infer's `ReturnTypeAnalyzer#method_return_types_by_kind`, as the
     /// types it reads: what each `def`'s body returns, and the block a body
     /// ending on `map`/`collect` reads instead.
@@ -637,6 +672,15 @@ fn written_name(node: &Tree) -> Option<String> {
     }
 }
 
+/// What rbs_infer's predicate markers read off an `InferredEntry`.
+pub struct PostconditionEntry {
+    pub class_name: String,
+    pub method_name: String,
+    pub singleton: bool,
+    pub when_true_ivars: Vec<(String, String)>,
+    pub when_true_methods: Vec<(String, String)>,
+}
+
 /// A call `Session::calls` reports: `decls` is `None` where the node
 /// has no call, empty where its call resolved to no method.
 pub struct NodeCall {
@@ -896,6 +940,54 @@ mod tests {
             decl_names(&zsuper.super_decls),
             Some(vec![("::Base#greet", Some(("test.rbs", 2, 13)))])
         );
+    }
+
+    const POST_RBS: &str = "class Post\n  @title: String?\n  def title: () -> String?\n  def titled?: () -> bool\n  def named?: () -> bool\n  def title=: (String?) -> String?\n  def self.ready?: () -> bool\nend\n";
+
+    const POST: &str = "class Post\n  attr_reader :title\n  def titled? = !@title.nil?\n  def named? = !title.nil?\n  def title=(value)\n    @title = value\n  end\n  def self.ready? = true\nend\n";
+
+    fn post_entries() -> Vec<PostconditionEntry> {
+        let mut test = crate::test_session::TestSession::new(POST_RBS, &[]);
+        let checked = test.check("post.rb", POST);
+        test.session.postcondition_entries(&checked)
+    }
+
+    fn entry<'e>(entries: &'e [PostconditionEntry], method: &str) -> &'e PostconditionEntry {
+        entries.iter().find(|e| e.method_name == method).unwrap()
+    }
+
+    fn pairs(name: &str, ty: &str) -> Vec<(String, String)> {
+        vec![(name.to_string(), ty.to_string())]
+    }
+
+    #[test]
+    fn postcondition_entries_list_what_steeps_ruby_inferrer_lists() {
+        let entries = post_entries();
+        let methods: Vec<(&str, bool)> = entries
+            .iter()
+            .map(|e| (e.method_name.as_str(), e.singleton))
+            .collect();
+        assert_eq!(
+            methods,
+            vec![("titled?", false), ("named?", false), ("title=", false)]
+        );
+    }
+
+    #[test]
+    fn postcondition_entries_narrow_an_ivar_a_predicate_tests() {
+        let entries = post_entries();
+        let titled = entry(&entries, "titled?");
+        assert_eq!(titled.class_name, "Post");
+        assert_eq!(titled.when_true_ivars, pairs("@title", "::String"));
+        assert!(titled.when_true_methods.is_empty());
+    }
+
+    #[test]
+    fn postcondition_entries_narrow_a_reader_a_predicate_tests() {
+        let entries = post_entries();
+        let named = entry(&entries, "named?");
+        assert!(named.when_true_ivars.is_empty());
+        assert_eq!(named.when_true_methods, pairs("title", "::String"));
     }
 
     #[test]
