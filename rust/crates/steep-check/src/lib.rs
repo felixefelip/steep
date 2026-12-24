@@ -102,6 +102,7 @@ mod tap;
 #[cfg(test)]
 mod test_session;
 pub mod type_env;
+pub mod type_relations;
 pub mod type_text;
 pub mod types;
 pub mod yaml_emit;

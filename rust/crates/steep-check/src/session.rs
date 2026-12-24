@@ -404,6 +404,17 @@ impl Session {
         })
     }
 
+    pub fn relation(
+        &mut self,
+        relation: crate::type_relations::Relation,
+        declared: &str,
+        value: &str,
+    ) -> Result<Option<bool>, String> {
+        self.cell.with_dependent_mut(|_, checker| {
+            crate::type_relations::relation(&mut checker.builder, relation, declared, value)
+        })
+    }
+
     pub fn stores(&self) -> &Stores {
         &self.cell.borrow_owner().stores
     }
