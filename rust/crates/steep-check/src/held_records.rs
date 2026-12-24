@@ -33,6 +33,41 @@ fn called(usage: &Use) -> &str {
     usage.called.as_ref().map_or("", Sym::as_str)
 }
 
+/// `HashMutation.use_within?`.
+pub(crate) fn use_within(
+    registry: &crate::literal_method_registry::LiteralMethodRegistry,
+    usage: &Use,
+    allowed: &[&str],
+    elements: bool,
+) -> bool {
+    if kind_is(usage, "escape") || (!elements && !usage.element_calls.is_empty()) {
+        return false;
+    }
+    let suffix = format!("#{}", called(usage));
+    let names: Vec<&&str> = allowed
+        .iter()
+        .filter(|key| key.ends_with(&suffix))
+        .collect();
+    !names.is_empty()
+        && names
+            .iter()
+            .all(|key| !crate::record_fold::hash_blocked(registry, key))
+}
+
+/// `HashMutation.confined?`: each use only reads the hash or stores into it.
+pub(crate) fn confined(
+    registry: &crate::literal_method_registry::LiteralMethodRegistry,
+    uses: &[&Use],
+) -> bool {
+    let allowed: Vec<&str> = crate::object_states::READS
+        .iter()
+        .chain(crate::record_fold::STORES)
+        .copied()
+        .collect();
+    uses.iter()
+        .all(|usage| use_within(registry, usage, &allowed, false))
+}
+
 impl Construction<'_, '_> {
     /// `HashMutation.held_record` of a state built where one local holds
     /// it (`followed`).
@@ -385,15 +420,7 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.use_within?`.
     pub(crate) fn use_within(&self, usage: &Use, allowed: &[&str], elements: bool) -> bool {
-        if kind_is(usage, "escape") || (!elements && !usage.element_calls.is_empty()) {
-            return false;
-        }
-        let suffix = format!("#{}", called(usage));
-        let names: Vec<&&str> = allowed
-            .iter()
-            .filter(|key| key.ends_with(&suffix))
-            .collect();
-        !names.is_empty() && names.iter().all(|key| !self.hash_blocked(key))
+        use_within(self.registry, usage, allowed, elements)
     }
 
     /// `HashMutation.copies_source_body?`: `name` is an alias the first of

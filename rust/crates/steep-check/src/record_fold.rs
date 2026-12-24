@@ -36,6 +36,14 @@ const COMBINES: &[&str] = &["::Hash#except", "::Hash#merge", "::Hash#merge!"];
 
 /// `HashMutation::EACH`.
 const EACH: &str = "::Hash#each";
+
+/// `HashMutation.blocked?`.
+pub(crate) fn hash_blocked(
+    registry: &crate::literal_method_registry::LiteralMethodRegistry,
+    key: &str,
+) -> bool {
+    registry.blocked(key) || (key.starts_with("::Enumerable#") && registry.blocked(EACH))
+}
 /// `StringMutation::IN_PLACE`.
 const STRING_IN_PLACE: &str = "::String#sub!";
 
@@ -97,8 +105,7 @@ impl Construction<'_, '_> {
     /// `HashMutation.blocked?`: an `Enumerable` method a hash runs walks it
     /// with its `each`.
     pub(crate) fn hash_blocked(&self, key: &str) -> bool {
-        self.registry.blocked(key)
-            || (key.starts_with("::Enumerable#") && self.registry.blocked(EACH))
+        hash_blocked(self.registry, key)
     }
 
     /// `HashMutation.reads?`.

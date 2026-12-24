@@ -324,6 +324,74 @@ impl Session {
     }
 
     /// `Postconditions::Inferrer.infer(source, typing, subtyping)`, each
+    /// `HashElementWrites#holders`: each method of `class_name` (its
+    /// singleton's with `singleton`) whose one body memoizes or answers an
+    /// ivar, with that ivar's name.
+    pub fn hash_holders(
+        &self,
+        checked: &Checked,
+        class_name: &str,
+        singleton: bool,
+    ) -> Vec<(String, String)> {
+        let bindings = self.cell.borrow_owner().bindings.borrow();
+        let Some(scan) = bindings.scan_source(&checked.code, "(holders)") else {
+            return Vec::new();
+        };
+        let methods = if singleton {
+            &scan.singleton_methods
+        } else {
+            &scan.methods
+        };
+        let Some(methods) = methods.get(class_name.trim_start_matches("::")) else {
+            return Vec::new();
+        };
+        methods
+            .iter()
+            .filter_map(|(name, bodies)| {
+                let [Some(body)] = bodies.as_slice() else {
+                    return None;
+                };
+                let ivar = body.memoizes.as_ref().or(body.returns.as_ref())?;
+                Some((
+                    name.as_str().to_string(),
+                    ivar.as_str().trim_start_matches('@').to_string(),
+                ))
+            })
+            .collect()
+    }
+
+    /// `HashMutation.confined?` of every use of `names` the project makes
+    /// (in the class's instance methods unless `singleton`), and how many of
+    /// them are a `[]=` or `store`.
+    pub fn hash_uses(
+        &self,
+        registry: &LiteralMethodRegistry,
+        names: &[String],
+        singleton: bool,
+    ) -> (bool, usize) {
+        let bindings = self.cell.borrow_owner().bindings.borrow();
+        let uses: Vec<&crate::constructor_bindings::Use> = names
+            .iter()
+            .flat_map(|name| {
+                if singleton {
+                    bindings.uses_of(name)
+                } else {
+                    bindings.instance_uses_of(name)
+                }
+            })
+            .collect();
+        let stores = uses
+            .iter()
+            .filter(|usage| {
+                matches!(
+                    usage.called.as_ref().map(|c| c.as_str()),
+                    Some("[]=" | "store")
+                )
+            })
+            .count();
+        (crate::held_records::confined(registry, &uses), stores)
+    }
+
     /// entry with the facts rbs_infer reads off it and its types as text.
     pub fn postcondition_entries(&mut self, checked: &Checked) -> Vec<PostconditionEntry> {
         let Some(tree) = checked._parsed.node.as_ref() else {
@@ -988,6 +1056,52 @@ mod tests {
         let named = entry(&entries, "named?");
         assert!(named.when_true_ivars.is_empty());
         assert_eq!(named.when_true_methods, pairs("title", "::String"));
+    }
+
+    const REGISTRY_RBS: &str = "class Registry\n  def self.entries: () -> Hash[untyped, untyped]\n  def self.add: () -> untyped\n  def get: (untyped) -> untyped\n  def add: () -> untyped\nend\n";
+
+    const MEMO: &str = "class Registry\n  def self.entries\n    @entries ||= {}\n  end\n\n  def self.add\n    entries[:a] = 1\n    entries.store(\"b\", 2.0)\n  end\nend\n";
+
+    const MERGED: &str = "class Registry\n  def self.entries\n    @entries ||= {}\n  end\n\n  def self.add\n    entries[:a] = 1\n    entries.merge!(b: \"s\")\n  end\nend\n";
+
+    const INSTANCE: &str = "class Registry\n  def initialize\n    @entries = {}\n  end\n\n  def get(name) = @entries[name]\n  def add = @entries[:a] = 1\nend\n";
+
+    /// `hash_holders` of `Registry`, and `hash_uses` of `@entries` and its
+    /// holders, for `source` as the whole corpus.
+    fn hash_answers(source: &str, singleton: bool) -> (Vec<(String, String)>, (bool, usize)) {
+        let mut test =
+            crate::test_session::TestSession::new(REGISTRY_RBS, &[("registry.rb", source)]);
+        let checked = test.check("registry.rb", source);
+        let holders = test.session.hash_holders(&checked, "::Registry", singleton);
+        let mut names = vec!["@entries".to_string()];
+        names.extend(holders.iter().map(|(name, _)| name.clone()));
+        let uses = test.session.hash_uses(&test.registry, &names, singleton);
+        (holders, uses)
+    }
+
+    fn holder(name: &str, ivar: &str) -> Vec<(String, String)> {
+        vec![(name.to_string(), ivar.to_string())]
+    }
+
+    #[test]
+    fn hash_answers_confine_a_memo_only_read_and_stored_into() {
+        assert_eq!(
+            hash_answers(MEMO, true),
+            (holder("entries", "entries"), (true, 2))
+        );
+    }
+
+    #[test]
+    fn hash_answers_do_not_confine_a_memo_merged_into() {
+        assert_eq!(
+            hash_answers(MERGED, true),
+            (holder("entries", "entries"), (false, 1))
+        );
+    }
+
+    #[test]
+    fn hash_answers_read_an_instance_hash_through_the_instance_methods() {
+        assert_eq!(hash_answers(INSTANCE, false), (vec![], (true, 1)));
     }
 
     #[test]
