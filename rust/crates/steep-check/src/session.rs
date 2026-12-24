@@ -27,6 +27,7 @@ use crate::source;
 use crate::types::Steep;
 
 /// The sidecars a check reads.
+#[derive(Default)]
 pub struct Stores {
     pub postconditions: crate::postconditions::Store,
     pub specializations: crate::specializations::Store,
@@ -679,6 +680,75 @@ impl CharLines<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const BOX_RBS: &str = "class Box\n  def count: () -> Integer\n  def label: () -> String\n  def self.make: () -> Box\n  def empty: () -> nil\n  def sizes: () -> Array[Integer]\nend\n";
+
+    const BOX: &str = "class Box\n  def count = 1 + 2\n  def label\n    return \"none\" if count > 1\n    count.to_s\n  end\n  def self.make = new\n  def empty; end\n  def sizes = [\"a\"].map { |s| s.size }\nend\n";
+
+    fn box_returns() -> Vec<MethodReturn> {
+        let mut test = crate::test_session::TestSession::new(BOX_RBS, &[("box.rb", BOX)]);
+        let checked = test.check("box.rb", BOX);
+        test.session.method_returns(&checked).unwrap()
+    }
+
+    fn returned<'r>(returns: &'r [MethodReturn], name: &str) -> &'r MethodReturn {
+        returns.iter().find(|r| r.name == name).unwrap()
+    }
+
+    fn text(value: &str) -> Option<Formatted> {
+        Some(Formatted::Text(value.to_string()))
+    }
+
+    #[test]
+    fn method_returns_answer_what_each_body_returns() {
+        let returns = box_returns();
+        assert_eq!(returned(&returns, "count").answer, text("::Integer"));
+        assert_eq!(returned(&returns, "count").owner, "Box");
+        assert!(!returned(&returns, "count").singleton);
+    }
+
+    #[test]
+    fn method_returns_join_an_early_return_with_the_last_expression() {
+        let returns = box_returns();
+        assert_eq!(
+            returned(&returns, "label").answer,
+            text("(::String | \"none\")")
+        );
+    }
+
+    #[test]
+    fn method_returns_mark_a_singleton_def() {
+        let returns = box_returns();
+        let make = returned(&returns, "make");
+        assert!(make.singleton);
+        assert_eq!(make.answer, text("::Box"));
+    }
+
+    #[test]
+    fn method_returns_answer_nothing_for_an_empty_body() {
+        assert_eq!(returned(&box_returns(), "empty").answer, None);
+    }
+
+    #[test]
+    fn method_returns_read_the_block_a_body_ends_on() {
+        let returns = box_returns();
+        let sizes = returned(&returns, "sizes");
+        assert_eq!(sizes.answer, text("::Array[::Integer]"));
+        assert_eq!(sizes.block_body, text("::Integer"));
+        assert_eq!(sizes.block_mismatch, None);
+    }
+
+    #[test]
+    fn method_returns_record_the_body_a_block_was_rejected_for() {
+        let rbs = "class Array[unchecked out E]\n  def collect: () { (E) -> Integer } -> Array[Integer]\nend\nclass Box\n  def names: () -> Array[Integer]\nend\n";
+        let source = "class Box\n  def names = [1].collect { |n| n.to_s }\nend\n";
+        let mut test = crate::test_session::TestSession::new(rbs, &[("box.rb", source)]);
+        let checked = test.check("box.rb", source);
+        let returns = test.session.method_returns(&checked).unwrap();
+        let names = returned(&returns, "names");
+        assert_eq!(names.block_mismatch, text("::String"));
+        assert_eq!(names.block_body, text("::String"));
+    }
 
     #[test]
     fn positions_count_characters_from_line_one() {
