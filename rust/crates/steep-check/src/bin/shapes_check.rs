@@ -43,7 +43,7 @@ fn main() {
         }
     }
 
-    let mut factory = Factory::new(Builder::new(&entries, &mut types));
+    let mut factory = Factory::new(Builder::new(&entries, types));
     let mut corpus: BTreeMap<String, TypeId> = BTreeMap::new();
     for name in &entries.class_order {
         let (Ok(instance), Ok(singleton)) = (

@@ -33,7 +33,7 @@ pub(crate) struct ModuleAnnots {
     pub(crate) vars: Vec<(String, TypeId)>,
     pub(crate) ivars: Vec<(String, TypeId)>,
     pub(crate) consts: Vec<(String, TypeId)>,
-    pub(crate) methods: Vec<String>,
+    pub(crate) methods: Vec<(String, TypeId)>,
     pub(crate) self_type: Option<TypeId>,
     /// `self_method_name`.
     pub(crate) self_method: Option<String>,
@@ -90,10 +90,9 @@ impl Construction<'_, '_> {
                     let ty = self.absolute_type_in(ty, nesting);
                     put(&mut annots.consts, &name, ty);
                 }
-                Annotation::MethodType { name, .. } => {
-                    if !annots.methods.contains(&name) {
-                        annots.methods.push(name);
-                    }
+                Annotation::MethodType { name, ty } => {
+                    let ty = self.absolute_type_in(ty, nesting);
+                    put(&mut annots.methods, &name, ty);
                 }
                 Annotation::SelfType(ty) => {
                     annots.self_type = Some(self.absolute_type_in(ty, nesting))

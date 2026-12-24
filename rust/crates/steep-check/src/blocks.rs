@@ -498,9 +498,20 @@ impl Construction<'_, '_> {
             (hint, None) => hint,
             (None, annotated) => annotated,
         };
+        let mut annotated_methods = module.annotated_methods.to_vec();
+        for (name, ty) in &annots.methods {
+            match annotated_methods
+                .iter_mut()
+                .find(|(known, _)| known == name)
+            {
+                Some(slot) => slot.1 = *ty,
+                None => annotated_methods.push((name.clone(), *ty)),
+            }
+        }
         Ok(Context {
             env: Rc::new(env),
             self_type,
+            annotated_methods: Rc::from(annotated_methods),
             block_body_type: annots.block_type,
             reopened_modules: Rc::from(reopened_modules),
             break_context: Some((break_type.unwrap_or(any), Some(next_type.unwrap_or(any)))),

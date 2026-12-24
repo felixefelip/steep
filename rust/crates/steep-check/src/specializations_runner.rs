@@ -2103,7 +2103,7 @@ fn widen_literals(builder: &mut Builder, ty: TypeId) -> TypeId {
 
 /// `Specializations.rbs_writable`: every type RBS cannot spell as its
 /// `back_type`.
-fn rbs_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
+pub(crate) fn rbs_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
     if steep.kind(ty) == steep.k.closed_proc {
         let plain = steep.plain_proc(ty);
         return rbs_writable(steep, plain);

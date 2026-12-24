@@ -2173,8 +2173,7 @@ mod tests {
             .collect();
         let entries = Entries::build(&resolved, &mut types);
         let resolved: Vec<_> = resolved.iter().collect();
-        let mut builder =
-            InterfaceBuilder::new(Factory::new(Builder::new(&entries, &mut types)), false);
+        let mut builder = InterfaceBuilder::new(Factory::new(Builder::new(&entries, types)), false);
         validate(&resolved, &[1], &mut builder)
             .remove(0)
             .into_iter()

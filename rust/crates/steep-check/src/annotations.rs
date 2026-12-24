@@ -22,6 +22,8 @@ pub struct Annots {
     pub self_method: Option<String>,
     pub break_type: Option<TypeId>,
     pub implements: Option<Vec<crate::annotation::ImplementsModule>>,
+    /// `method_type_annotations`, each type made absolute.
+    pub methods: Vec<(String, TypeId)>,
 }
 
 fn put(list: &mut Vec<(String, TypeId)>, name: &str, ty: TypeId) {
@@ -44,6 +46,7 @@ impl Annots {
             && self.self_type.is_none()
             && self.break_type.is_none()
             && self.implements.is_none()
+            && self.methods.is_empty()
     }
 }
 
@@ -78,6 +81,10 @@ impl Construction<'_, '_> {
                 }
                 Annotation::BreakType(ty) => annots.break_type = Some(self.absolute_type(ctx, ty)),
                 Annotation::Implements(names) => annots.implements = Some(names),
+                Annotation::MethodType { name, ty } => {
+                    let ty = self.absolute_type(ctx, ty);
+                    put(&mut annots.methods, &name, ty);
+                }
                 other => {
                     return Err(format!("{UNSUPPORTED} the annotation {other:?}"));
                 }

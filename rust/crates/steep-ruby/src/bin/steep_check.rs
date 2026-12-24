@@ -29,7 +29,6 @@ use std::rc::Rc;
 use std::time::Instant;
 use steep_types::collections::{HashMap, HashSet};
 
-use steep_check::annotation::Annotation;
 use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::check::UNKNOWN_SELF_TYPE;
 use steep_check::construction::{Construction, FileSource, Note, Typing};
@@ -46,7 +45,6 @@ use steep_check::method_entry_inference;
 use steep_check::module_self_types::{self, ModuleSelfTypes};
 use steep_check::postcondition_inference;
 use steep_check::postconditions_runner;
-use steep_check::record::preorder;
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
 use steep_check::signature_validation;
@@ -339,20 +337,8 @@ fn file_source<'t>(
     code: &'t [u8],
     entry: Option<steep_check::postconditions::Raw>,
 ) -> FileSource<'t> {
-    let mut nodes = Vec::new();
-    preorder(tree, &mut nodes);
-    let annotations: HashMap<*const Tree, Vec<Annotation>> = parsed
-        .mapping
-        .iter()
-        .filter_map(|(index, located)| {
-            let list = located.iter().map(|l| l.annotation.clone()).collect();
-            index.map(|i| (nodes[i] as *const Tree, list))
-        })
-        .collect();
-    let mut file = FileSource::new(tree, annotations, code);
-    file.path = env.project_dir.join(path).to_string_lossy().into_owned();
-    file.module_self_types = entry;
-    file
+    let absolute = env.project_dir.join(path).to_string_lossy().into_owned();
+    FileSource::of_parsed(tree, parsed, code, absolute, entry)
 }
 
 /// Loads `target`'s signatures and checks each of its sources against
@@ -451,7 +437,7 @@ fn load_target(
     let resolver =
         RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
     let mut builder = InterfaceBuilder::new(
-        Factory::new(Builder::new(&entries, &mut types)),
+        Factory::new(Builder::new(&entries, types)),
         target.implicitly_returns_nil,
     );
     let own: Vec<usize> = target

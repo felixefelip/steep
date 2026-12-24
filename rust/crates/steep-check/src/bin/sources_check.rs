@@ -35,7 +35,7 @@ fn main() {
         .map(|(path, _)| fs::read(path).expect("source"))
         .collect();
 
-    let mut factory = Factory::new(Builder::new(&entries, &mut types));
+    let mut factory = Factory::new(Builder::new(&entries, types));
     let (mut checked, mut mismatches) = (0, 0);
     for ((path, want), code) in expected.iter().zip(&sources) {
         let got = match source::parse(code, path, &mut factory) {
@@ -72,7 +72,7 @@ fn main() {
     for _ in 0..passes {
         let mut types = Types::new();
         let entries = differential::entries(&args[1], &mut types);
-        let mut fresh = Factory::new(Builder::new(&entries, &mut types));
+        let mut fresh = Factory::new(Builder::new(&entries, types));
         let start = Instant::now();
         for ((path, _), code) in expected.iter().zip(&sources) {
             std::hint::black_box(source::parse(code, path, &mut fresh).is_ok());

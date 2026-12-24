@@ -241,7 +241,7 @@ fn main() {
     let mut types = Types::new();
     let entries = differential::entries(&args[1], &mut types);
     let mut builder = InterfaceBuilder::new(
-        Factory::new(Builder::new(&entries, &mut types)),
+        Factory::new(Builder::new(&entries, types)),
         implicitly_returns_nil,
     );
     let (mut checked, mut mismatches, mut skipped) = (0, 0, 0);
@@ -274,7 +274,7 @@ fn main() {
         let mut types = Types::new();
         let entries = differential::entries(&args[1], &mut types);
         let mut fresh = InterfaceBuilder::new(
-            Factory::new(Builder::new(&entries, &mut types)),
+            Factory::new(Builder::new(&entries, types)),
             implicitly_returns_nil,
         );
         let mut eval_time = 0.0;
