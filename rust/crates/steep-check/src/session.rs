@@ -29,6 +29,7 @@ use crate::source;
 use crate::types::Steep;
 
 /// The sidecars a check reads.
+#[derive(Default)]
 pub struct Stores {
     pub postconditions: crate::postconditions::Store,
     pub specializations: crate::specializations::Store,
@@ -798,6 +799,196 @@ impl CharLines<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const BOX_RBS: &str = "class Box\n  def count: () -> Integer\n  def label: () -> String\n  def self.make: () -> Box\n  def empty: () -> nil\n  def sizes: () -> Array[Integer]\nend\n";
+
+    const BOX: &str = "class Box\n  def count = 1 + 2\n  def label\n    return \"none\" if count > 1\n    count.to_s\n  end\n  def self.make = new\n  def empty; end\n  def sizes = [\"a\"].map { |s| s.size }\nend\n";
+
+    fn box_returns() -> Vec<MethodReturn> {
+        let mut test = crate::test_session::TestSession::new(BOX_RBS, &[("box.rb", BOX)]);
+        let checked = test.check("box.rb", BOX);
+        test.session.method_returns(&checked).unwrap()
+    }
+
+    fn returned<'r>(returns: &'r [MethodReturn], name: &str) -> &'r MethodReturn {
+        returns.iter().find(|r| r.name == name).unwrap()
+    }
+
+    fn text(value: &str) -> Option<Formatted> {
+        Some(Formatted::Text(value.to_string()))
+    }
+
+    #[test]
+    fn method_returns_answer_what_each_body_returns() {
+        let returns = box_returns();
+        assert_eq!(returned(&returns, "count").answer, text("::Integer"));
+        assert_eq!(returned(&returns, "count").owner, "Box");
+        assert!(!returned(&returns, "count").singleton);
+    }
+
+    #[test]
+    fn method_returns_join_an_early_return_with_the_last_expression() {
+        let returns = box_returns();
+        assert_eq!(
+            returned(&returns, "label").answer,
+            text("(::String | \"none\")")
+        );
+    }
+
+    #[test]
+    fn method_returns_mark_a_singleton_def() {
+        let returns = box_returns();
+        let make = returned(&returns, "make");
+        assert!(make.singleton);
+        assert_eq!(make.answer, text("::Box"));
+    }
+
+    #[test]
+    fn method_returns_answer_nothing_for_an_empty_body() {
+        assert_eq!(returned(&box_returns(), "empty").answer, None);
+    }
+
+    #[test]
+    fn method_returns_read_the_block_a_body_ends_on() {
+        let returns = box_returns();
+        let sizes = returned(&returns, "sizes");
+        assert_eq!(sizes.answer, text("::Array[::Integer]"));
+        assert_eq!(sizes.block_body, text("::Integer"));
+        assert_eq!(sizes.block_mismatch, None);
+    }
+
+    #[test]
+    fn method_returns_record_the_body_a_block_was_rejected_for() {
+        let rbs = "class Array[unchecked out E]\n  def collect: () { (E) -> Integer } -> Array[Integer]\nend\nclass Box\n  def names: () -> Array[Integer]\nend\n";
+        let source = "class Box\n  def names = [1].collect { |n| n.to_s }\nend\n";
+        let mut test = crate::test_session::TestSession::new(rbs, &[("box.rb", source)]);
+        let checked = test.check("box.rb", source);
+        let returns = test.session.method_returns(&checked).unwrap();
+        let names = returned(&returns, "names");
+        assert_eq!(names.block_mismatch, text("::String"));
+        assert_eq!(names.block_body, text("::String"));
+    }
+
+    const KID_RBS: &str = "class Base\n  def greet: (Integer) -> String\nend\nclass Kid < Base\n  def greet: (Integer) -> String\n  def pick: (Integer) -> Integer\n          | (String) -> String\nend\n";
+
+    const KID: &str = "class Kid < Base\n  def greet(n)\n    super\n  end\n\n  def go = pick(:s)\n  def size = greet(1).size\nend\n";
+
+    fn kid_calls() -> Vec<NodeCall> {
+        let mut test = crate::test_session::TestSession::new(KID_RBS, &[]);
+        Session::calls(&test.check("kid.rb", KID))
+    }
+
+    fn call_at(calls: &[NodeCall], range: [usize; 4]) -> &NodeCall {
+        calls.iter().find(|call| call.range == range).unwrap()
+    }
+
+    /// A decl's name, and the file, line and column its type is written at.
+    type Named<'d> = (&'d str, Option<(&'d str, u32, u32)>);
+
+    fn decl_names(decls: &Option<Vec<CallDecl>>) -> Option<Vec<Named<'_>>> {
+        decls.as_ref().map(|decls| {
+            decls
+                .iter()
+                .map(|decl| {
+                    let location = decl
+                        .location
+                        .as_ref()
+                        .map(|(file, line, column)| (file.as_str(), *line, *column));
+                    (decl.name.as_str(), location)
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn code_is_the_source_checked() {
+        let mut test = crate::test_session::TestSession::new(KID_RBS, &[]);
+        assert_eq!(Session::code(&test.check("kid.rb", KID)), KID);
+    }
+
+    #[test]
+    fn calls_name_the_method_a_send_resolved_to_and_where_its_type_is_written() {
+        let calls = kid_calls();
+        assert_eq!(
+            decl_names(&call_at(&calls, [7, 13, 7, 21]).decls),
+            Some(vec![("::Kid#greet", Some(("test.rbs", 5, 13)))])
+        );
+        assert_eq!(
+            decl_names(&call_at(&calls, [7, 13, 7, 26]).decls),
+            Some(vec![("::String#size", Some(("core.rbs", 24, 12)))])
+        );
+    }
+
+    #[test]
+    fn calls_name_every_overload_of_a_call_none_of_them_accepts() {
+        assert_eq!(
+            decl_names(&call_at(&kid_calls(), [6, 11, 6, 19]).decls),
+            Some(vec![
+                ("::Kid#pick", Some(("test.rbs", 6, 12))),
+                ("::Kid#pick", Some(("test.rbs", 7, 12))),
+            ])
+        );
+    }
+
+    #[test]
+    fn calls_read_a_bare_super_through_the_super_it_was_checked_as() {
+        let calls = kid_calls();
+        let zsuper = call_at(&calls, [3, 4, 3, 9]);
+        assert_eq!(zsuper.kind, "zsuper");
+        assert_eq!(zsuper.decls.as_ref().map(Vec::len), None);
+        assert_eq!(
+            decl_names(&zsuper.super_decls),
+            Some(vec![("::Base#greet", Some(("test.rbs", 2, 13)))])
+        );
+    }
+
+    const POST_RBS: &str = "class Post\n  @title: String?\n  def title: () -> String?\n  def titled?: () -> bool\n  def named?: () -> bool\n  def title=: (String?) -> String?\n  def self.ready?: () -> bool\nend\n";
+
+    const POST: &str = "class Post\n  attr_reader :title\n  def titled? = !@title.nil?\n  def named? = !title.nil?\n  def title=(value)\n    @title = value\n  end\n  def self.ready? = true\nend\n";
+
+    fn post_entries() -> Vec<PostconditionEntry> {
+        let mut test = crate::test_session::TestSession::new(POST_RBS, &[]);
+        let checked = test.check("post.rb", POST);
+        test.session.postcondition_entries(&checked)
+    }
+
+    fn entry<'e>(entries: &'e [PostconditionEntry], method: &str) -> &'e PostconditionEntry {
+        entries.iter().find(|e| e.method_name == method).unwrap()
+    }
+
+    fn pairs(name: &str, ty: &str) -> Vec<(String, String)> {
+        vec![(name.to_string(), ty.to_string())]
+    }
+
+    #[test]
+    fn postcondition_entries_list_what_steeps_ruby_inferrer_lists() {
+        let entries = post_entries();
+        let methods: Vec<(&str, bool)> = entries
+            .iter()
+            .map(|e| (e.method_name.as_str(), e.singleton))
+            .collect();
+        assert_eq!(
+            methods,
+            vec![("titled?", false), ("named?", false), ("title=", false)]
+        );
+    }
+
+    #[test]
+    fn postcondition_entries_narrow_an_ivar_a_predicate_tests() {
+        let entries = post_entries();
+        let titled = entry(&entries, "titled?");
+        assert_eq!(titled.class_name, "Post");
+        assert_eq!(titled.when_true_ivars, pairs("@title", "::String"));
+        assert!(titled.when_true_methods.is_empty());
+    }
+
+    #[test]
+    fn postcondition_entries_narrow_a_reader_a_predicate_tests() {
+        let entries = post_entries();
+        let named = entry(&entries, "named?");
+        assert!(named.when_true_ivars.is_empty());
+        assert_eq!(named.when_true_methods, pairs("title", "::String"));
+    }
 
     #[test]
     fn positions_count_characters_from_line_one() {
