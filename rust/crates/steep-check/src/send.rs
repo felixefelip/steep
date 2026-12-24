@@ -11,7 +11,7 @@ use steep_types::{Symbol, TypeId};
 
 use crate::blocks::BlockCall;
 use crate::construction::{
-    CallDecls, CallKind, CallRecord, Construction, Context, Pair, UNSUPPORTED,
+    CallDecls, CallKind, CallRecord, Construction, Context, DeclLocation, Pair, UNSUPPORTED,
 };
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, MethodDef, Overload};
@@ -34,6 +34,14 @@ pub(crate) fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> 
                 format!("{}#{method_name}", def.defined_in)
             }
         })
+        .collect()
+}
+
+fn decl_locations(overload: &Overload) -> Vec<Option<DeclLocation>> {
+    overload
+        .defs
+        .iter()
+        .map(|def| def.location.clone())
         .collect()
 }
 
@@ -74,6 +82,8 @@ pub(crate) struct Call {
     /// The method type of the overload the call took, for the
     /// `LogicTypeInterpreter` (`method_decls`).
     decl_types: Vec<TypeId>,
+    /// Where each decl's method type is written: `defn.type.location`.
+    decl_locations: Vec<Option<DeclLocation>>,
     /// `deprecated_send?`: the message of the first decl deprecated.
     deprecated: Option<Option<String>>,
     /// `attr_method_backing_ivar(method_decls)`.
@@ -154,6 +164,7 @@ fn call_record(call: &Call, method_name: &str, receiver_type: TypeId) -> CallRec
         receiver_type,
         key: None,
         decls: call.decl_types.clone(),
+        decl_locations: call.decl_locations.clone(),
         backing_ivar: call.backing_ivar.clone(),
         decl_names: call.decl_names.clone(),
         initializes: call.initializes,
@@ -1047,6 +1058,7 @@ impl Construction<'_, '_> {
                 receiver_type,
                 key,
                 decls: decls.types,
+                decl_locations: decls.locations,
                 backing_ivar: decls.backing_ivar,
                 decl_names: decls.names,
                 initializes: decls.initializes,
@@ -1096,10 +1108,12 @@ impl Construction<'_, '_> {
             };
             let any = self.base_of(|k| k.any);
             let note = self.unresolved_overloading(method_name, interface_type, entry);
-            return self.add_call(
+            let decls = self.unresolved_decls(entry, method_name);
+            let pair = self.add_call_keyed(
                 node,
                 CallKind::Error,
                 false,
+                None,
                 method_name,
                 receiver_type,
                 any,
@@ -1108,8 +1122,11 @@ impl Construction<'_, '_> {
                     node as *const Tree,
                     Some(note),
                 )],
+                decls,
                 constr,
             );
+            self.record_call_facts(node, &pair.1)?;
+            return Ok(pair);
         };
         let facts = if !self.specializations.reads_call_facts() {
             None
@@ -1395,6 +1412,7 @@ impl Construction<'_, '_> {
             CallDecls {
                 actual_method_type: call.actual_method_type,
                 types: call.decl_types.clone(),
+                locations: call.decl_locations.clone(),
                 backing_ivar: call.backing_ivar.clone(),
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
@@ -1523,6 +1541,7 @@ impl Construction<'_, '_> {
             CallDecls {
                 actual_method_type: call.actual_method_type,
                 types: call.decl_types.clone(),
+                locations: call.decl_locations.clone(),
                 backing_ivar: call.backing_ivar.clone(),
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
@@ -2371,6 +2390,27 @@ impl Construction<'_, '_> {
         false
     }
 
+    /// `method.overloads.flat_map { method_decls(method_name) }.to_set`: the
+    /// decls of every overload, for a call none of them typed.
+    fn unresolved_decls(&mut self, entry: &Entry, method_name: &str) -> CallDecls {
+        let mut seen: Vec<(String, &MethodDef)> = Vec::new();
+        let mut decls = CallDecls::default();
+        for overload in entry.overloads.iter() {
+            for (def, name) in overload.defs.iter().zip(decl_names(overload, method_name)) {
+                if seen.iter().any(|(n, d)| *n == name && *d == def) {
+                    continue;
+                }
+                decls
+                    .types
+                    .push(self.builder.factory.method_type(def.rbs_type));
+                decls.locations.push(def.location.clone());
+                decls.names.push(name.clone());
+                seen.push((name, def));
+            }
+        }
+        decls
+    }
+
     /// `factory.method_type` of each method decl of `overload`, as the
     /// `LogicTypeInterpreter` reads `call.method_decls`.
     fn decl_types(&mut self, overload: &Overload) -> Vec<TypeId> {
@@ -2411,6 +2451,7 @@ impl Construction<'_, '_> {
                 pure,
                 decl_names: names,
                 decl_types: self.decl_types(overload),
+                decl_locations: decl_locations(overload),
                 deprecated: None,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
@@ -2481,6 +2522,7 @@ impl Construction<'_, '_> {
                 pure,
                 decl_names: names,
                 decl_types: self.decl_types(overload),
+                decl_locations: decl_locations(overload),
                 deprecated,
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
@@ -2662,6 +2704,7 @@ impl Construction<'_, '_> {
             pure,
             decl_names,
             decl_types: self.decl_types(overload),
+            decl_locations: decl_locations(overload),
             deprecated,
             errors,
         };

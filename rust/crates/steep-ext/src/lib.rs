@@ -171,6 +171,42 @@ impl Session {
         Ok(out)
     }
 
+    /// The source `typing` checked, annotations in place.
+    fn code(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<String, Error> {
+        let inner = rb_self.0 .0.borrow();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        Ok(steep_check::session::Session::code(checked))
+    }
+
+    /// `[kind, first_line, column, last_line, last_column, decls, super_decls]`
+    /// of each node with a call, each decls `nil` or `[[name, location]]`,
+    /// a location `[buffer, line, column]` or nil.
+    fn calls(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<RArray, Error> {
+        let inner = rb_self.0 .0.borrow();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        let decls =
+            |found: Option<Vec<steep_check::session::CallDecl>>| -> Result<Option<RArray>, Error> {
+                let Some(found) = found else { return Ok(None) };
+                let out = ruby.ary_new();
+                for decl in found {
+                    out.push((decl.name, decl.location))?;
+                }
+                Ok(Some(out))
+            };
+        let out = ruby.ary_new();
+        for call in steep_check::session::Session::calls(checked) {
+            let row = ruby.ary_new();
+            row.push(call.kind)?;
+            for at in call.range {
+                row.push(at)?;
+            }
+            row.push(decls(call.decls)?)?;
+            row.push(decls(call.super_decls)?)?;
+            out.push(row)?;
+        }
+        Ok(out)
+    }
+
     /// `[singleton, owner, name, type, block mismatch, block body]` of each
     /// `def`, in the order first typed: `type` is nil for a `def` with no
     /// body; the last two are the types a body ending on `map`/`collect`
@@ -408,6 +444,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     session.define_method("fork_registry", method!(Session::fork_registry, 0))?;
     session.define_method("typed_nodes", method!(Session::typed_nodes, 1))?;
     session.define_method("self_method", method!(Session::self_method, 1))?;
+    session.define_method("code", method!(Session::code, 1))?;
+    session.define_method("calls", method!(Session::calls, 1))?;
     session.define_method("relation", method!(Session::relation, 3))?;
     session.define_method("method_returns", method!(Session::method_returns, 1))?;
     session.define_method(

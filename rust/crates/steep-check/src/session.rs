@@ -15,7 +15,9 @@ use steep_types::{Subst, TypeId, Types};
 use crate::annotation::Annotation;
 use crate::builder::Builder;
 use crate::check::UNKNOWN_SELF_TYPE;
-use crate::construction::{annotations_of, Construction, FileSource, Note, Typing};
+use crate::construction::{
+    annotations_of, CallKind, CallRecord, Construction, FileSource, Note, Typing,
+};
 use crate::constructor_bindings::registry::ConstructorBindingRegistry;
 use crate::factory::Factory;
 use crate::literal::Folder;
@@ -268,6 +270,24 @@ impl Session {
                 })
                 .collect()
         })
+    }
+
+    /// The source the check read, with every annotation the conventions
+    /// inject in place.
+    pub fn code(checked: &Checked) -> String {
+        String::from_utf8_lossy(&checked.code).into_owned()
+    }
+
+    /// Each node of the source tree the check recorded a call for, with the
+    /// methods it resolved to and, for a bare `super`, those of the
+    /// `super(...)` it was checked as.
+    pub fn calls(checked: &Checked) -> Vec<NodeCall> {
+        let lines = CharLines::new(&checked.code);
+        let mut found = Vec::new();
+        if let Some(tree) = checked._parsed.node.as_ref() {
+            node_calls(tree, &checked.typing, &lines, &mut found);
+        }
+        found
     }
 
     /// The method a top-level body stands for, from its `@type self_method:`
@@ -617,6 +637,61 @@ fn written_name(node: &Tree) -> Option<String> {
     }
 }
 
+/// A call `Session::calls` reports: `decls` is `None` where the node
+/// has no call, empty where its call resolved to no method.
+pub struct NodeCall {
+    pub kind: &'static str,
+    pub range: [usize; 4],
+    pub decls: Option<Vec<CallDecl>>,
+    pub super_decls: Option<Vec<CallDecl>>,
+}
+
+/// A method a call resolved to, as `Type#name` or `Type.name`, and where
+/// its method type is written.
+pub struct CallDecl {
+    pub name: String,
+    pub location: Option<(String, u32, u32)>,
+}
+
+fn node_calls(node: &Tree, typing: &Typing, lines: &CharLines, found: &mut Vec<NodeCall>) {
+    let decls = typing.call_of(node).map(call_decls);
+    let super_decls = typing
+        .explicit_super_of(node)
+        .and_then(|explicit| typing.call_of(explicit))
+        .map(call_decls);
+    if decls.is_some() || super_decls.is_some() {
+        if let Some(range) = lines.range(node) {
+            found.push(NodeCall {
+                kind: node.kind,
+                range,
+                decls,
+                super_decls,
+            });
+        }
+    }
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            node_calls(child, typing, lines, found);
+        }
+    }
+}
+
+fn call_decls(call: &CallRecord) -> Vec<CallDecl> {
+    if !matches!(call.kind, CallKind::Typed | CallKind::Error) {
+        return Vec::new();
+    }
+    call.decl_names
+        .iter()
+        .zip(&call.decl_locations)
+        .map(|(name, location)| CallDecl {
+            name: name.clone(),
+            location: location
+                .as_ref()
+                .map(|(buffer, (line, column))| (buffer.to_string(), *line, *column)),
+        })
+        .collect()
+}
+
 fn enclosing_methods(
     node: &Tree,
     method: Option<&String>,
@@ -748,6 +823,79 @@ mod tests {
         let names = returned(&returns, "names");
         assert_eq!(names.block_mismatch, text("::String"));
         assert_eq!(names.block_body, text("::String"));
+    }
+
+    const KID_RBS: &str = "class Base\n  def greet: (Integer) -> String\nend\nclass Kid < Base\n  def greet: (Integer) -> String\n  def pick: (Integer) -> Integer\n          | (String) -> String\nend\n";
+
+    const KID: &str = "class Kid < Base\n  def greet(n)\n    super\n  end\n\n  def go = pick(:s)\n  def size = greet(1).size\nend\n";
+
+    fn kid_calls() -> Vec<NodeCall> {
+        let mut test = crate::test_session::TestSession::new(KID_RBS, &[]);
+        Session::calls(&test.check("kid.rb", KID))
+    }
+
+    fn call_at(calls: &[NodeCall], range: [usize; 4]) -> &NodeCall {
+        calls.iter().find(|call| call.range == range).unwrap()
+    }
+
+    /// A decl's name, and the file, line and column its type is written at.
+    type Named<'d> = (&'d str, Option<(&'d str, u32, u32)>);
+
+    fn decl_names(decls: &Option<Vec<CallDecl>>) -> Option<Vec<Named<'_>>> {
+        decls.as_ref().map(|decls| {
+            decls
+                .iter()
+                .map(|decl| {
+                    let location = decl
+                        .location
+                        .as_ref()
+                        .map(|(file, line, column)| (file.as_str(), *line, *column));
+                    (decl.name.as_str(), location)
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn code_is_the_source_checked() {
+        let mut test = crate::test_session::TestSession::new(KID_RBS, &[]);
+        assert_eq!(Session::code(&test.check("kid.rb", KID)), KID);
+    }
+
+    #[test]
+    fn calls_name_the_method_a_send_resolved_to_and_where_its_type_is_written() {
+        let calls = kid_calls();
+        assert_eq!(
+            decl_names(&call_at(&calls, [7, 13, 7, 21]).decls),
+            Some(vec![("::Kid#greet", Some(("test.rbs", 5, 13)))])
+        );
+        assert_eq!(
+            decl_names(&call_at(&calls, [7, 13, 7, 26]).decls),
+            Some(vec![("::String#size", Some(("core.rbs", 24, 12)))])
+        );
+    }
+
+    #[test]
+    fn calls_name_every_overload_of_a_call_none_of_them_accepts() {
+        assert_eq!(
+            decl_names(&call_at(&kid_calls(), [6, 11, 6, 19]).decls),
+            Some(vec![
+                ("::Kid#pick", Some(("test.rbs", 6, 12))),
+                ("::Kid#pick", Some(("test.rbs", 7, 12))),
+            ])
+        );
+    }
+
+    #[test]
+    fn calls_read_a_bare_super_through_the_super_it_was_checked_as() {
+        let calls = kid_calls();
+        let zsuper = call_at(&calls, [3, 4, 3, 9]);
+        assert_eq!(zsuper.kind, "zsuper");
+        assert_eq!(zsuper.decls.as_ref().map(Vec::len), None);
+        assert_eq!(
+            decl_names(&zsuper.super_decls),
+            Some(vec![("::Base#greet", Some(("test.rbs", 2, 13)))])
+        );
     }
 
     #[test]
