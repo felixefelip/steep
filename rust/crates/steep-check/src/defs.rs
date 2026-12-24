@@ -522,6 +522,7 @@ impl Construction<'_, '_> {
                         "Ruby::UndeclaredMethodDefinition",
                         node,
                         crate::construction::Note {
+                            actual: None,
                             detail: None,
                             header: Some(format!(
                                 "Method `{type_name}{separator}{name}` is not declared in RBS"

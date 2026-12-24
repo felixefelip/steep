@@ -68,6 +68,7 @@ mod memo_fallbacks;
 pub mod method_context;
 mod method_effects;
 pub mod method_entry_inference;
+pub mod method_returns;
 pub mod module_self_types;
 pub mod modules;
 pub mod object_states;
@@ -98,7 +99,10 @@ pub mod subtyping;
 pub mod supers;
 pub mod syntax;
 mod tap;
+#[cfg(test)]
+mod test_session;
 pub mod type_env;
+pub mod type_relations;
 pub mod type_text;
 pub mod types;
 pub mod yaml_emit;

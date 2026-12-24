@@ -9,7 +9,7 @@ use steep_rbs::ast;
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::{Builder as DefinitionBuilder, Entries};
 use steep_syntax::{Child, Tree};
-use steep_types::collections::HashMap;
+use steep_types::collections::{HashMap, HashSet};
 use steep_types::{Subst, TypeId, Types};
 
 use crate::annotation::Annotation;
@@ -27,6 +27,7 @@ use crate::source;
 use crate::types::Steep;
 
 /// The sidecars a check reads.
+#[derive(Default)]
 pub struct Stores {
     pub postconditions: crate::postconditions::Store,
     pub specializations: crate::specializations::Store,
@@ -302,6 +303,118 @@ impl Session {
             .collect()
     }
 
+    /// rbs_infer's `ReturnTypeAnalyzer#method_return_types_by_kind`, as the
+    /// types it reads: what each `def`'s body returns, and the block a body
+    /// ending on `map`/`collect` reads instead.
+    pub fn method_returns(&mut self, checked: &Checked) -> Result<Vec<MethodReturn>, String> {
+        use crate::method_returns::*;
+        let Some(tree) = checked._parsed.node.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let mut singleton_defs = HashSet::default();
+        singleton_class_defs(tree, false, &mut singleton_defs);
+        let mut owners = HashMap::default();
+        def_owners(tree, &[], &mut owners);
+        let diagnostics = checked.typing.diagnostics();
+        let unreachable: HashSet<*const Tree> = diagnostics
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.class,
+                    "Ruby::UnreachableBranch" | "Ruby::UnreachableValueBranch"
+                )
+            })
+            .filter_map(|e| e.node)
+            .collect();
+        let mismatches: HashMap<*const Tree, Option<TypeId>> = diagnostics
+            .iter()
+            .filter(|e| e.class == "Ruby::BlockBodyTypeMismatch")
+            .filter_map(|e| Some((e.node?, e.note.as_ref().and_then(|note| note.actual))))
+            .collect();
+        let mut keys: HashMap<*const Tree, String> = HashMap::default();
+        for (key, node) in
+            crate::collector::definitions(tree, &annotations_of(tree, &checked._parsed))
+        {
+            keys.entry(node).or_insert(key);
+        }
+        let typing = &checked.typing;
+        self.cell.with_dependent_mut(|_, checker| {
+            let mut found = Vec::new();
+            for (node, _) in typing.each_typing() {
+                // SAFETY: a typed node is a node of `checked`'s tree or one
+                // its typing keeps.
+                let def = unsafe { &*node };
+                if def.kind != "def" && def.kind != "defs" {
+                    continue;
+                }
+                let (Some(name), body) = name_and_body(def) else {
+                    continue;
+                };
+                let mut row = MethodReturn {
+                    singleton: def.kind == "defs" || singleton_defs.contains(&node),
+                    owner: owners.get(&node).cloned().unwrap_or_default(),
+                    name,
+                    answer: None,
+                    block_mismatch: None,
+                    block_body: None,
+                };
+                let Some(body) = body else {
+                    found.push(row);
+                    continue;
+                };
+                let answered = match keys.get(&node) {
+                    Some(key) => checker
+                        .reader
+                        .declaration_type(key, &mut checker.builder.factory)?
+                        .is_some(),
+                    None => false,
+                };
+                let any = checker
+                    .builder
+                    .factory
+                    .steep
+                    .base(checker.builder.factory.steep.k.any);
+                let type_of = |node: &Tree| typing.type_of(node);
+                let body_type = if answered {
+                    type_of(body).unwrap_or(any)
+                } else {
+                    let mut returns = Vec::new();
+                    each_return(body, &unreachable, &mut returns);
+                    let mut types = vec![type_of(body).unwrap_or(any)];
+                    types.extend(returns.into_iter().flatten().filter_map(type_of));
+                    if types.len() == 1 {
+                        types[0]
+                    } else {
+                        checker.builder.factory.steep.union(&types)
+                    }
+                };
+                let steep = &mut checker.builder.factory.steep;
+                row.answer = Some(formatted(steep, body_type));
+                if let Some((block, last)) = ending_block_generic(body) {
+                    row.block_mismatch = mismatches
+                        .get(&(block as *const Tree))
+                        .copied()
+                        .flatten()
+                        .map(|actual| formatted(steep, actual));
+                    row.block_body = last.and_then(type_of).map(|ty| formatted(steep, ty));
+                }
+                found.push(row);
+            }
+            Ok(found)
+        })
+    }
+
+    pub fn relation(
+        &mut self,
+        relation: crate::type_relations::Relation,
+        declared: &str,
+        value: &str,
+    ) -> Result<Option<bool>, String> {
+        self.cell.with_dependent_mut(|_, checker| {
+            crate::type_relations::relation(&mut checker.builder, relation, declared, value)
+        })
+    }
+
     pub fn stores(&self) -> &Stores {
         &self.cell.borrow_owner().stores
     }
@@ -465,6 +578,22 @@ fn variables(steep: &Steep, ty: TypeId, out: &mut Vec<steep_types::Symbol>) {
     }
 }
 
+/// What a `def`'s body returns, as rbs_infer's `ReturnTypeAnalyzer`
+/// reads it.
+pub struct MethodReturn {
+    pub singleton: bool,
+    /// The module path the `def` is written in, "" at the top level.
+    pub owner: String,
+    pub name: String,
+    /// `None` for a `def` with no body.
+    pub answer: Option<Formatted>,
+    /// The `actual` of a `BlockBodyTypeMismatch` on the `map`/`collect`
+    /// block the body ends on.
+    pub block_mismatch: Option<Formatted>,
+    /// The type of that block's last expression.
+    pub block_body: Option<Formatted>,
+}
+
 /// A node the typing typed, as rbs_infer's bridge reads it.
 pub struct TypedNode {
     pub kind: &'static str,
@@ -551,6 +680,75 @@ impl CharLines<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const BOX_RBS: &str = "class Box\n  def count: () -> Integer\n  def label: () -> String\n  def self.make: () -> Box\n  def empty: () -> nil\n  def sizes: () -> Array[Integer]\nend\n";
+
+    const BOX: &str = "class Box\n  def count = 1 + 2\n  def label\n    return \"none\" if count > 1\n    count.to_s\n  end\n  def self.make = new\n  def empty; end\n  def sizes = [\"a\"].map { |s| s.size }\nend\n";
+
+    fn box_returns() -> Vec<MethodReturn> {
+        let mut test = crate::test_session::TestSession::new(BOX_RBS, &[("box.rb", BOX)]);
+        let checked = test.check("box.rb", BOX);
+        test.session.method_returns(&checked).unwrap()
+    }
+
+    fn returned<'r>(returns: &'r [MethodReturn], name: &str) -> &'r MethodReturn {
+        returns.iter().find(|r| r.name == name).unwrap()
+    }
+
+    fn text(value: &str) -> Option<Formatted> {
+        Some(Formatted::Text(value.to_string()))
+    }
+
+    #[test]
+    fn method_returns_answer_what_each_body_returns() {
+        let returns = box_returns();
+        assert_eq!(returned(&returns, "count").answer, text("::Integer"));
+        assert_eq!(returned(&returns, "count").owner, "Box");
+        assert!(!returned(&returns, "count").singleton);
+    }
+
+    #[test]
+    fn method_returns_join_an_early_return_with_the_last_expression() {
+        let returns = box_returns();
+        assert_eq!(
+            returned(&returns, "label").answer,
+            text("(::String | \"none\")")
+        );
+    }
+
+    #[test]
+    fn method_returns_mark_a_singleton_def() {
+        let returns = box_returns();
+        let make = returned(&returns, "make");
+        assert!(make.singleton);
+        assert_eq!(make.answer, text("::Box"));
+    }
+
+    #[test]
+    fn method_returns_answer_nothing_for_an_empty_body() {
+        assert_eq!(returned(&box_returns(), "empty").answer, None);
+    }
+
+    #[test]
+    fn method_returns_read_the_block_a_body_ends_on() {
+        let returns = box_returns();
+        let sizes = returned(&returns, "sizes");
+        assert_eq!(sizes.answer, text("::Array[::Integer]"));
+        assert_eq!(sizes.block_body, text("::Integer"));
+        assert_eq!(sizes.block_mismatch, None);
+    }
+
+    #[test]
+    fn method_returns_record_the_body_a_block_was_rejected_for() {
+        let rbs = "class Array[unchecked out E]\n  def collect: () { (E) -> Integer } -> Array[Integer]\nend\nclass Box\n  def names: () -> Array[Integer]\nend\n";
+        let source = "class Box\n  def names = [1].collect { |n| n.to_s }\nend\n";
+        let mut test = crate::test_session::TestSession::new(rbs, &[("box.rb", source)]);
+        let checked = test.check("box.rb", source);
+        let returns = test.session.method_returns(&checked).unwrap();
+        let names = returned(&returns, "names");
+        assert_eq!(names.block_mismatch, text("::String"));
+        assert_eq!(names.block_body, text("::String"));
+    }
 
     #[test]
     fn positions_count_characters_from_line_one() {
