@@ -825,6 +825,79 @@ mod tests {
         assert_eq!(names.block_body, text("::String"));
     }
 
+    const KID_RBS: &str = "class Base\n  def greet: (Integer) -> String\nend\nclass Kid < Base\n  def greet: (Integer) -> String\n  def pick: (Integer) -> Integer\n          | (String) -> String\nend\n";
+
+    const KID: &str = "class Kid < Base\n  def greet(n)\n    super\n  end\n\n  def go = pick(:s)\n  def size = greet(1).size\nend\n";
+
+    fn kid_calls() -> Vec<NodeCall> {
+        let mut test = crate::test_session::TestSession::new(KID_RBS, &[]);
+        Session::calls(&test.check("kid.rb", KID))
+    }
+
+    fn call_at(calls: &[NodeCall], range: [usize; 4]) -> &NodeCall {
+        calls.iter().find(|call| call.range == range).unwrap()
+    }
+
+    /// A decl's name, and the file, line and column its type is written at.
+    type Named<'d> = (&'d str, Option<(&'d str, u32, u32)>);
+
+    fn decl_names(decls: &Option<Vec<CallDecl>>) -> Option<Vec<Named<'_>>> {
+        decls.as_ref().map(|decls| {
+            decls
+                .iter()
+                .map(|decl| {
+                    let location = decl
+                        .location
+                        .as_ref()
+                        .map(|(file, line, column)| (file.as_str(), *line, *column));
+                    (decl.name.as_str(), location)
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn code_is_the_source_checked() {
+        let mut test = crate::test_session::TestSession::new(KID_RBS, &[]);
+        assert_eq!(Session::code(&test.check("kid.rb", KID)), KID);
+    }
+
+    #[test]
+    fn calls_name_the_method_a_send_resolved_to_and_where_its_type_is_written() {
+        let calls = kid_calls();
+        assert_eq!(
+            decl_names(&call_at(&calls, [7, 13, 7, 21]).decls),
+            Some(vec![("::Kid#greet", Some(("test.rbs", 5, 13)))])
+        );
+        assert_eq!(
+            decl_names(&call_at(&calls, [7, 13, 7, 26]).decls),
+            Some(vec![("::String#size", Some(("core.rbs", 24, 12)))])
+        );
+    }
+
+    #[test]
+    fn calls_name_every_overload_of_a_call_none_of_them_accepts() {
+        assert_eq!(
+            decl_names(&call_at(&kid_calls(), [6, 11, 6, 19]).decls),
+            Some(vec![
+                ("::Kid#pick", Some(("test.rbs", 6, 12))),
+                ("::Kid#pick", Some(("test.rbs", 7, 12))),
+            ])
+        );
+    }
+
+    #[test]
+    fn calls_read_a_bare_super_through_the_super_it_was_checked_as() {
+        let calls = kid_calls();
+        let zsuper = call_at(&calls, [3, 4, 3, 9]);
+        assert_eq!(zsuper.kind, "zsuper");
+        assert_eq!(zsuper.decls.as_ref().map(Vec::len), None);
+        assert_eq!(
+            decl_names(&zsuper.super_decls),
+            Some(vec![("::Base#greet", Some(("test.rbs", 2, 13)))])
+        );
+    }
+
     #[test]
     fn positions_count_characters_from_line_one() {
         let lines = CharLines::new("aé\nbc".as_bytes());
