@@ -13,6 +13,7 @@ use crate::defs::SPECIAL_LVAR_NAMES;
 use crate::iface::{Block, Params, Pos, ProcType};
 use crate::literal_method_registry::ITERATION;
 use crate::local_assignments::{nodes, sym};
+use crate::supers::is_super;
 use crate::type_env::TypeEnv;
 
 type Id = *const Tree;
@@ -743,7 +744,9 @@ impl Construction<'_, '_> {
         let Some(method_block) = method_type.block.clone() else {
             if method_type.function.params.is_some() {
                 self.type_block_without_hint(ctx, block)?;
-                errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree, None));
+                if !block.node.node(0).is_some_and(is_super) {
+                    errors.push(("Ruby::UnexpectedBlockGiven", node as *const Tree, None));
+                }
                 *method_type = self.eliminate_vars(method_type, type_param_names);
             } else if block.body.is_some() {
                 self.type_block_without_hint(ctx, block)?;
@@ -1649,7 +1652,7 @@ impl Construction<'_, '_> {
             };
             return self.type_lambda(ctx, &block, hint);
         }
-        if send.kind != "send" && send.kind != "csend" {
+        if send.kind != "send" && send.kind != "csend" && !is_super(send) {
             return Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind));
         }
         let define_method = sym(send.children.get(1)).as_deref() == Some("define_method");
@@ -1706,7 +1709,7 @@ impl Construction<'_, '_> {
         };
         let result = if send.kind == "lambda" {
             self.type_lambda(ctx, &block, hint)
-        } else if send.kind == "send" || send.kind == "csend" {
+        } else if send.kind == "send" || send.kind == "csend" || is_super(send) {
             self.type_send_with(ctx, node, send, Some(block), hint)
         } else {
             Err(format!("{UNSUPPORTED} a `{}` with a block", send.kind))

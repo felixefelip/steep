@@ -11,6 +11,10 @@ use steep_types::TypeId;
 use crate::construction::{Construction, Context, Pair};
 use crate::shape::{Entry, MethodDef, Overload};
 
+pub(crate) fn is_super(node: &Tree) -> bool {
+    matches!(node.kind, "super" | "zsuper")
+}
+
 /// `Definition::Method#implemented_in`: the last def's.
 fn implemented_in(method: &Method) -> Option<Name> {
     method
@@ -48,7 +52,7 @@ impl Construction<'_, '_> {
     /// one with nothing above it.
     pub(crate) fn super_overloads(&mut self, ctx: &Context) -> Res<Option<Option<Vec<Overload>>>> {
         let Some(method) = ctx.method.clone() else {
-            return Err("method_context! outside a method".to_string());
+            return Err(String::new());
         };
         let Some(definition) = method.definition.clone() else {
             return Ok(None);
@@ -130,6 +134,17 @@ impl Construction<'_, '_> {
         }
     }
 
+    /// `fallback_to_any`, where nothing is above the method.
+    pub(crate) fn unexpected_super(&mut self, ctx: &Context, node: &Tree) -> Pair {
+        let note = unexpected_super(ctx);
+        self.typing
+            .borrow_mut()
+            .add_noted_error("Ruby::UnexpectedSuper", node, note);
+        let any = self.base_of(|k| k.any);
+        self.typing.borrow_mut().add_typing(node, any);
+        (any, ctx.clone())
+    }
+
     pub(crate) fn synthesize_super(
         &mut self,
         ctx: &Context,
@@ -143,13 +158,7 @@ impl Construction<'_, '_> {
         };
         let Some(overloads) = supers else {
             let constr = self.type_check_untyped_args(ctx, &arguments)?;
-            let note = unexpected_super(ctx);
-            self.typing
-                .borrow_mut()
-                .add_noted_error("Ruby::UnexpectedSuper", node, note);
-            let any = self.base_of(|k| k.any);
-            self.typing.borrow_mut().add_typing(node, any);
-            return Ok((any, constr));
+            return Ok(self.unexpected_super(&constr, node));
         };
         let entry = Entry {
             private: true,
@@ -220,13 +229,7 @@ impl Construction<'_, '_> {
             return Ok(self.fallback_to_any(node, ctx.clone()));
         };
         let Some(overloads) = supers else {
-            let note = unexpected_super(ctx);
-            self.typing
-                .borrow_mut()
-                .add_noted_error("Ruby::UnexpectedSuper", node, note);
-            let any = self.base_of(|k| k.any);
-            self.typing.borrow_mut().add_typing(node, any);
-            return Ok((any, ctx.clone()));
+            return Ok(self.unexpected_super(ctx, node));
         };
         let def_node = ctx
             .method

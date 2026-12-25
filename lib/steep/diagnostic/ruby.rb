@@ -117,7 +117,8 @@ module Steep
                  end
 
           loc = if send
-                  send.loc.selector.with(end_pos: send.loc.expression.end_pos) # steep:ignore NoMethod
+                  name = %i[super zsuper].include?(send.type) ? send.loc.keyword : send.loc.selector # steep:ignore NoMethod
+                  name.with(end_pos: send.loc.expression.end_pos)
                 else
                   node.loc.expression
                 end
@@ -168,7 +169,8 @@ module Steep
                  end
 
           loc = if send
-                  send.loc.selector.with(end_pos: send.loc.expression.end_pos) # steep:ignore NoMethod
+                  name = %i[super zsuper].include?(send.type) ? send.loc.keyword : send.loc.selector # steep:ignore NoMethod
+                  name.with(end_pos: send.loc.expression.end_pos)
                 else
                   node.loc.expression
                 end

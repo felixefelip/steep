@@ -5721,6 +5721,42 @@ EOF
     end
   end
 
+  def test_super_with_block_missing_arguments
+    with_checker <<-EOF do |checker|
+class TestSuper
+  def foo: (Integer) { () -> nil } -> nil
+  def bar: (key: Integer) { () -> nil } -> nil
+end
+
+class TestSuperChild < TestSuper
+  def foo: (Integer) { () -> nil } -> nil
+  def bar: (key: Integer) { () -> nil } -> nil
+end
+    EOF
+      source = parse_ruby(<<EOF)
+class TestSuperChild
+  def foo(x)
+    super() { nil }
+  end
+
+  def bar(key:)
+    super() { nil }
+  end
+end
+EOF
+
+      with_standard_construction(checker, source) do |construction, typing|
+        construction.synthesize(source.node)
+
+        assert_equal(
+          [Diagnostic::Ruby::InsufficientPositionalArguments, Diagnostic::Ruby::InsufficientKeywordArguments],
+          typing.errors.map(&:class)
+        )
+        assert_equal ["super()", "super()"], typing.errors.map { |error| error.location.source }
+      end
+    end
+  end
+
   def test_issue_512
     with_checker <<-EOF do |checker|
 module Issue512

@@ -937,6 +937,18 @@ mod tests {
         assert_eq!(names.block_body, text("::String"));
     }
 
+    #[test]
+    fn method_returns_type_a_super_called_with_a_block() {
+        let rbs = "class Base\n  def rows: () { (Integer) -> untyped } -> Integer\n  def named: (Integer) { (String) -> Symbol } -> String\nend\nclass Kid < Base\n  def rows: () { (Integer) -> untyped } -> Integer\n  def named: (Integer) { (String) -> Symbol } -> String\nend\n";
+        let source = "class Kid < Base\n  def rows\n    super { |row| row }\n  end\n\n  def named(count)\n    super(count) { |name| name.to_sym }\n  end\nend\n";
+        let mut test = crate::test_session::TestSession::new(rbs, &[]);
+        let checked = test.check("kid.rb", source);
+        let returns = test.session.method_returns(&checked).unwrap();
+
+        assert_eq!(returned(&returns, "rows").answer, text("::Integer"));
+        assert_eq!(returned(&returns, "named").answer, text("::String"));
+    }
+
     const KID_RBS: &str = "class Base\n  def greet: (Integer) -> String\nend\nclass Kid < Base\n  def greet: (Integer) -> String\n  def pick: (Integer) -> Integer\n          | (String) -> String\nend\n";
 
     const KID: &str = "class Kid < Base\n  def greet(n)\n    super\n  end\n\n  def go = pick(:s)\n  def size = greet(1).size\nend\n";

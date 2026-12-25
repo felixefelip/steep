@@ -1,0 +1,41 @@
+class Rows
+  @last: Integer?
+
+  def each_row: () { (Integer) -> untyped } -> Integer
+  def required: (Integer) { (String) -> Symbol } -> String
+  def keyword: (key: Integer) { (String) -> Symbol } -> String
+  def blockless: (Integer) -> Integer
+  def pairs: () { (Integer, String) -> void } -> Array[Integer]
+  def generic: [T] () { (Integer) -> T } -> Array[T]
+  def overloaded: () { (Integer) -> Integer } -> Integer
+                | (String) { (String) -> String } -> String
+  def value=: (Integer) -> Integer
+  def self.build: () { (Integer) -> void } -> Rows
+end
+
+class Kid < Rows
+  def each_row: () -> Integer
+  def required: (Integer) { (String) -> Symbol } -> String
+  def keyword: (key: Integer) { (String) -> Symbol } -> String
+  def blockless: (Integer) -> Integer
+  def pairs: () { (Integer, String) -> void } -> Array[Integer]
+  def generic: [T] () { (Integer) -> T } -> Array[T]
+  def overloaded: () { (Integer) -> Integer } -> Integer
+                | (String) { (String) -> String } -> String
+  def alone: () { (Integer) -> void } -> Integer
+  def undeclared_block: () { (Integer) -> void } -> untyped
+  def self.build: () { (Integer) -> void } -> Rows
+end
+
+class Grandkid < Kid
+  def required: (Integer) { (String) -> Symbol } -> String
+end
+
+module Rowed : Rows
+  def each_row: () { (Integer) -> untyped } -> Integer
+end
+
+class Collected < Array[Integer]
+  def map: [T] () { (Integer) -> T } -> Array[T]
+         | () -> Enumerator[Integer, Array[untyped]]
+end
