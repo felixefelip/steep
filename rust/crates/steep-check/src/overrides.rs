@@ -9,8 +9,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{Construction, Context};
-use crate::returned_values::LAMBDA_BODIES;
-use crate::supers::is_super;
+use crate::supers::super_call;
 
 impl Construction<'_, '_> {
     /// `Overrides#runs`: the bodies the call may run, keyed, each with the
@@ -26,16 +25,11 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         decl_names: &[String],
     ) -> Res<Option<Vec<(String, TypeId)>>> {
-        if node.kind == "super" {
+        if super_call(node) {
             let [decl] = decl_names else { return Ok(None) };
             let key = decl.trim_start_matches("::").to_string();
             return Ok(Some(vec![(key, receiver_type)]));
         }
-        // `exact_receiver?` reads the call's first child, a `super`'s argument.
-        let receiver = match node.node(0) {
-            Some(send) if LAMBDA_BODIES.contains(&node.kind) && is_super(send) => send.node(0),
-            _ => receiver,
-        };
         let exact_self = self.exact_self(ctx);
         self.runs_with(
             exact_self,

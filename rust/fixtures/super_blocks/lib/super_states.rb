@@ -38,3 +38,41 @@ class ConstStore < NamedStore
     super { |found| found }
   end
 end
+
+class Settings
+  @mode = :strict
+  def self.mode = @mode
+end
+
+class Reader
+  def read(source) = yield(source.mode)
+end
+
+class LoudReader < Reader
+  def read(source)
+    super { |mode| mode }
+  end
+
+  def reread(source)
+    read(source) { |mode| mode }
+  end
+end
+
+class DirectReader < Reader
+  def read(source)
+    super(Settings) { |mode| mode }
+  end
+end
+
+LoudReader.new.read(Settings) { |mode| mode }
+DirectReader.new.read(Settings) { |mode| mode }
+
+class Registry < Hash
+  def initialize(*names)
+    @names = names
+    super() { |hash, key| hash[key] = key }
+    @names
+  end
+end
+
+Registry.new(:a)

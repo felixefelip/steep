@@ -531,6 +531,7 @@ end
 # end
 require "steep/collection_readers"
 require "steep/array_writes"
+require "steep/super_calls"
 require "steep/splatted"
 require "steep/accumulators"
 require "steep/accumulators/returned_values"

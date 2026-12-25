@@ -451,7 +451,7 @@ impl crate::construction::Construction<'_, '_> {
         let [decl] = call.decl_names.as_slice() else {
             return Ok(None);
         };
-        if node.kind == "super" {
+        if crate::supers::super_call(node) {
             let key = decl.trim_start_matches("::").to_string();
             return Ok(Some(vec![(key, call.receiver_type)]));
         }

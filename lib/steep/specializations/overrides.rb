@@ -59,7 +59,7 @@ module Steep
         return nil unless call.is_a?(TypeInference::MethodCall::Typed) || call.is_a?(TypeInference::MethodCall::Error)
 
         key = Specializations.method_key(call.method_decls) or return nil
-        return { key => call.receiver_type } if node.type == :super
+        return { key => call.receiver_type } if SuperCalls.super_call?(node)
 
         run_keys(call, key, node, exact_self, self_type)
       end

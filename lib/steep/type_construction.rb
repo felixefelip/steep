@@ -1618,15 +1618,8 @@ module Steep
         when :super
           yield_self do
             if self_type && method_context!.method
-              if super_def = method_context!.super_method
-                super_method = Interface::Shape::Entry.new(
-                  method_name: method_context!.name,
-                  private_method: true,
-                  overloads: super_def.defs.map {|type_def|
-                    type = checker.factory.method_type(type_def.type)
-                    Interface::Shape::MethodOverload.new(type, [type_def])
-                  }
-                )
+              if method_context!.super_method
+                super_method = SuperCalls.entry(self)
 
                 call, constr = type_method_call(
                   node,
@@ -4412,17 +4405,6 @@ module Steep
           )
         end
 
-        if node.type == :block
-          send_node = node.children[0]
-          case send_node.type
-          when :super, :zsuper
-            method_name = method_context!.name or raise
-            return fallback_to_any(send_node) do
-              Diagnostic::Ruby::UnexpectedSuper.new(node: send_node, method: method_name)
-            end
-          end
-        end
-
         error =
           if send_dispatch
             Diagnostic::Ruby::UnresolvedSend.new(
@@ -4456,31 +4438,14 @@ module Steep
       # @type var constr: TypeConstruction
       # @type var receiver: Parser::AST::Node?
 
-      case send_node.type
-      when :super, :zsuper
-        receiver = nil
-        method_name = method_context!.name
-        arguments = send_node.children
+      return SuperCalls.with_block(self, node, block_params: block_params, block_body: block_body, tapp: tapp, hint: hint) if %i[super zsuper].include?(send_node.type)
 
-        if method_name.nil? || method_context!.super_method.nil?
-          return fallback_to_any(send_node) do
-            Diagnostic::Ruby::UnexpectedSuper.new(
-              node: send_node,
-              method: method_context&.name
-            )
-          end
-        end
-
+      receiver, method_name, *arguments = send_node.children
+      if receiver
+        recv_type, constr = synthesize(receiver)
+      else
         recv_type = AST::Types::Self.instance
         constr = self
-      else
-        receiver, method_name, *arguments = send_node.children
-        if receiver
-          recv_type, constr = synthesize(receiver)
-        else
-          recv_type = AST::Types::Self.instance
-          constr = self
-        end
       end
 
       if unwrap
@@ -6571,15 +6536,7 @@ module Steep
                 errors << error
               end
 
-              case node.children[0].type
-              when :super, :zsuper
-                unless method_context!.super_method
-                  errors << Diagnostic::Ruby::UnexpectedSuper.new(
-                    node: node.children[0],
-                    method: method_name
-                  )
-                end
-              else
+              unless SuperCalls.super_call?(node)
                 errors << Diagnostic::Ruby::UnexpectedBlockGiven.new(
                   node: node,
                   method_type: method_type

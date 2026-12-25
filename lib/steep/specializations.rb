@@ -452,7 +452,7 @@ module Steep
       # (`receiver_ivars`), read off the call where it is recorded already and
       # off the checker where it is being typed.
       def self.from_send(node, typing, call:, receiver_ivars:, receiver_contents:, class_states:, self_type:, exact_self:, block_self:)
-        block, node = node, node.children[0] if Accumulators::LAMBDA_BODIES.include?(node.type)
+        block, node = node, typing.explicit_super_of(node: node.children[0]) || node.children[0] if Accumulators::LAMBDA_BODIES.include?(node.type)
         _receiver, name, *args = node.type == :super ? [nil, nil, *node.children] : node.children
         # `send(:name, …)` resolved to `name`: the literal names the method,
         # and the arguments are the rest (`TypeConstruction::SendDispatch`).
