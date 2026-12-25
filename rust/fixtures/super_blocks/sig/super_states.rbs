@@ -1,0 +1,19 @@
+class Store
+  @name: Symbol?
+
+  attr_reader name: Symbol?
+  def fetch: (untyped key) { (untyped) -> untyped } -> untyped
+  def keep: (untyped name) { () -> untyped } -> untyped
+end
+
+class NamedStore < Store
+  def fetch: (untyped key) { (untyped) -> untyped } -> untyped
+  def keep: (untyped name) { () -> untyped } -> untyped
+  def first: () -> untyped
+  def second: () -> untyped
+  def kept: () -> untyped
+end
+
+class ConstStore < NamedStore
+  def fetch: (untyped key) { (untyped) -> untyped } -> untyped
+end

@@ -16,6 +16,7 @@ use crate::construction::{
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, MethodDef, Overload};
 use crate::subtyping::{Constraints, Variance};
+use crate::supers::is_super;
 use crate::type_env::{PureCall, TypeEnv};
 use crate::types::Substitution;
 
@@ -181,14 +182,27 @@ pub(crate) fn sym(child: Option<&Child>) -> Option<String> {
 }
 
 fn arguments(node: &Tree) -> Vec<&Tree> {
+    let skip = if is_super(node) { 0 } else { 2 };
     node.children
         .iter()
-        .skip(2)
+        .skip(skip)
         .filter_map(|c| match c {
             Child::Node(t) => Some(t),
             _ => None,
         })
         .collect()
+}
+
+fn called_name(ctx: &Context, send: &Tree) -> Option<String> {
+    if is_super(send) {
+        ctx.method.as_ref().map(|method| method.name.clone())
+    } else {
+        sym(send.children.get(1))
+    }
+}
+
+fn receiver_of(send: &Tree) -> Option<&Tree> {
+    send.node(0).filter(|_| !is_super(send))
 }
 
 /// `NodeHelper#value_node?`.
@@ -236,26 +250,27 @@ impl Construction<'_, '_> {
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
-        let (ty, ctx, unwidened, dispatched, receiver_type) =
-            match self.dispatch_send(ctx, node, send_node, block, hint)? {
-                Sent::Dispatched(dispatched) => dispatched,
-                Sent::Inlined(pair) => return Ok(pair),
-                Sent::Correlated((ty, ctx), receiver_type) => {
-                    let arguments = arguments(send_node);
-                    let ctx =
-                        self.after_call(ctx, node, send_node.node(0), receiver_type, &arguments)?;
-                    return Ok((ty, ctx));
-                }
-            };
+        let (ty, ctx, unwidened, dispatched, receiver_type) = match self
+            .dispatch_send(ctx, node, send_node, block, hint)?
+        {
+            Sent::Dispatched(dispatched) => dispatched,
+            Sent::Inlined(pair) => return Ok(pair),
+            Sent::Correlated((ty, ctx), receiver_type) => {
+                let arguments = arguments(send_node);
+                let ctx =
+                    self.after_call(ctx, node, receiver_of(send_node), receiver_type, &arguments)?;
+                return Ok((ty, ctx));
+            }
+        };
         let all_arguments = arguments(send_node);
         let (method_name, arguments) = match &dispatched {
             Some(name) => (name.clone(), all_arguments[1..].to_vec()),
             None => (
-                sym(send_node.children.get(1)).ok_or("method name")?,
+                called_name(&ctx, send_node).ok_or("method name")?,
                 all_arguments,
             ),
         };
-        let (ty, ctx) = match (send_node.node(0), unwidened, block) {
+        let (ty, ctx) = match (receiver_of(send_node), unwidened, block) {
             (Some(receiver), Some(unwidened), None) => {
                 let private = receiver.kind == "self";
                 self.fold_in_place(
@@ -271,7 +286,7 @@ impl Construction<'_, '_> {
             }
             _ => (ty, ctx),
         };
-        let ctx = self.after_call(ctx, node, send_node.node(0), receiver_type, &arguments)?;
+        let ctx = self.after_call(ctx, node, receiver_of(send_node), receiver_type, &arguments)?;
         Ok((ty, ctx))
     }
 
@@ -284,8 +299,11 @@ impl Construction<'_, '_> {
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<Sent> {
-        let receiver = send_node.node(0);
-        let method_name = sym(send_node.children.get(1)).ok_or("method name")?;
+        let receiver = receiver_of(send_node);
+        if is_super(send_node) && !matches!(self.super_overloads(ctx)?, Some(Some(_))) {
+            return Ok(Sent::Inlined(self.unexpected_super(ctx, send_node)));
+        }
+        let method_name = called_name(ctx, send_node).ok_or("method name")?;
         let arguments = arguments(send_node);
         let (mut recv_type, constr) = match receiver {
             Some(receiver) => self.synthesize(ctx, receiver, None, false)?,
@@ -424,6 +442,16 @@ impl Construction<'_, '_> {
                 }
                 (None, _) => self.synthesize_children_skipping(&constr, node, receiver)?,
             };
+            if node.kind == "block" && is_super(send_node) && shape.is_some() {
+                let (ty, ctx) = self.unexpected_super(&constr, send_node);
+                return Ok(Sent::Dispatched((
+                    ty,
+                    ctx,
+                    unwidened,
+                    dispatched,
+                    receiver_type,
+                )));
+            }
             let any = self.base_of(|k| k.any);
             let error = if let Some((name_node, _, reaches_private)) = &dispatch {
                 let spelling = sym(send_node.children.get(1)).ok_or("method name")?;

@@ -10,6 +10,7 @@ use steep_types::TypeId;
 
 use crate::construction::Note;
 use crate::subtyping::{Rel, Step, Why, R};
+use crate::supers::is_super;
 use crate::types::Steep;
 
 /// `Diagnostic::Ruby::<class>#location`, as byte offsets.
@@ -27,7 +28,12 @@ pub fn location(class: &str, node: Option<&Tree>, note: Option<&Note>) -> Option
             };
             match send {
                 Some(send) => {
-                    let (selector, whole) = (part(send, "selector"), expression(send));
+                    let name = if is_super(send) {
+                        "keyword"
+                    } else {
+                        "selector"
+                    };
+                    let (selector, whole) = (part(send, name), expression(send));
                     selector.zip(whole).map(|(selector, whole)| Range {
                         begin: selector.begin,
                         end: whole.end,
