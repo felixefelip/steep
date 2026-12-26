@@ -82,7 +82,7 @@ module Steep
         def reached_by(constr, call)
           receiver = call.is_a?(TypeInference::MethodCall::Typed) ? call.receiver_type : nil
           receiver = constr.self_type if receiver.is_a?(AST::Types::Self) && !constr.self_type.is_a?(AST::Types::Name::Singleton)
-          [named_classes(constr, call), reached_classes(constr, [receiver, *argument_types(constr, call_arguments(call.node))])]
+          [named_classes(constr, call), reached_classes(constr, [receiver, *argument_types(constr, call_arguments(constr.typing, call.node))])]
         end
 
         # A cached pure call stands for a later one written the same way only
@@ -185,8 +185,10 @@ module Steep
           end
         end
 
-        def call_arguments(node)
+        def call_arguments(typing, node)
           case node.type
+          when *Accumulators::LAMBDA_BODIES then SuperCalls.super_call?(node) ? call_arguments(typing, node.children[0]) : []
+          when :zsuper then typing.explicit_super_of(node: node)&.children || []
           when :send, :csend then node.children.drop(2)
           when :super then node.children
           else []

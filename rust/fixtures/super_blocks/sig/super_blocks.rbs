@@ -31,6 +31,15 @@ class Grandkid < Kid
   def required: (Integer) { (String) -> Symbol } -> String
 end
 
+class Reshaped < Rows
+  def required: (*Integer) ?{ (Integer) -> Integer } -> untyped
+  def keyword: (key: Integer) ?{ (Integer) -> Integer } -> untyped
+  def overloaded: (*untyped) ?{ (Integer) -> Integer } -> untyped
+  def generic: (*untyped) ?{ (String) -> Integer } -> untyped
+  def blockless: (*Integer) -> untyped
+  def pairs: (*untyped, **untyped) ?{ (String) -> void } -> untyped
+end
+
 module Rowed : Rows
   def each_row: () { (Integer) -> untyped } -> Integer
 end

@@ -1,6 +1,6 @@
-//! `:super`: the method the enclosing one overrides
-//! (`MethodContext#super_method`, as `for_new_method` finds it), called on
-//! `self`.
+//! `:super`, and `SuperCalls`, one called with a block: the method the
+//! enclosing one overrides (`MethodContext#super_method`, as
+//! `for_new_method` finds it), called on `self`.
 
 use std::rc::Rc;
 
@@ -8,11 +8,21 @@ use steep_rbs::definition::{Method, Name, Res};
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair};
+use crate::blocks::BlockCall;
+use crate::construction::{CallKind, Construction, Context, Pair};
+use crate::iface::Params;
+use crate::returned_values::LAMBDA_BODIES;
 use crate::shape::{Entry, MethodDef, Overload};
 
 pub(crate) fn is_super(node: &Tree) -> bool {
     matches!(node.kind, "super" | "zsuper")
+}
+
+/// `SuperCalls.super_call?`: whether the call recorded at `node` is a
+/// `super`'s, with a block or without.
+pub(crate) fn super_call(node: &Tree) -> bool {
+    node.kind == "super"
+        || (LAMBDA_BODIES.contains(&node.kind) && node.node(0).is_some_and(is_super))
 }
 
 /// `Definition::Method#implemented_in`: the last def's.
@@ -215,6 +225,139 @@ impl Construction<'_, '_> {
         }
     }
 
+    /// `SuperCalls.with_block`.
+    pub(crate) fn super_with_block(
+        &mut self,
+        ctx: &Context,
+        super_node: &Tree,
+        block: BlockCall<'_>,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let supers = match ctx.method {
+            Some(_) => self.super_overloads(ctx)?.flatten(),
+            None => None,
+        };
+        let (Some(overloads), Some(method)) = (supers, ctx.method.clone()) else {
+            return Ok(self.unexpected_super(ctx, super_node));
+        };
+        let entry = Entry {
+            private: true,
+            overloads: Rc::from(overloads),
+        };
+        let constr = self.widen_changed_in(ctx, &block)?;
+        let node = block.node;
+        let explicit = (super_node.kind == "zsuper")
+            .then(|| explicit_super(super_node, method.def_node()))
+            .flatten()
+            .map(|mut explicit| {
+                explicit
+                    .children
+                    .retain(|child| !matches!(child, Child::Node(n) if n.kind == "block_pass"));
+                Box::new(explicit)
+            });
+        let passed = match (&explicit, super_node.kind) {
+            (Some(explicit), _) => {
+                self.typing
+                    .borrow_mut()
+                    .add_explicit_super(super_node, explicit);
+                Some(&**explicit)
+            }
+            (None, "super") => Some(super_node),
+            _ => None,
+        };
+        let arguments: Option<Vec<&Tree>> =
+            passed.map(|passed| crate::local_assignments::nodes(passed).collect());
+        let receiver_type = self.base_of(|k| k.self_type);
+        let typed = match &arguments {
+            Some(arguments) => self.type_send_interface(
+                &constr,
+                node,
+                &entry,
+                constr.self_type(),
+                None,
+                receiver_type,
+                &method.name,
+                arguments,
+                Some(block),
+                hint,
+            ),
+            None => self.unnamed_arguments_call(&constr, &entry, &method.name, block, hint),
+        };
+        let result = typed.and_then(|(ty, constr)| {
+            let arguments = arguments.as_deref().unwrap_or_default();
+            let constr = self.after_call(constr, node, None, receiver_type, arguments)?;
+            Ok((ty, constr))
+        });
+        if let Some(explicit) = explicit {
+            self.typing.borrow_mut().keep(explicit);
+        }
+        result
+    }
+
+    /// `SuperCalls.unnamed_arguments_call`.
+    fn unnamed_arguments_call(
+        &mut self,
+        ctx: &Context,
+        entry: &Entry,
+        method_name: &str,
+        block: BlockCall<'_>,
+        hint: Option<TypeId>,
+    ) -> Res<Pair> {
+        let node = block.node;
+        let [overload] = &*entry.overloads else {
+            self.type_block_without_hint(ctx, &block)?;
+            let ty = self.returns_of(&entry.overloads);
+            self.typing.borrow_mut().add_typing(node, ty);
+            return Ok((ty, ctx.clone()));
+        };
+        let steep = &mut self.builder.factory.steep;
+        let mut method_type = steep.read_method_type(overload.method_type);
+        if method_type.function.params.is_some() {
+            method_type.function.params = Some(Params::default());
+        }
+        let entry = Entry {
+            private: true,
+            overloads: Rc::from([Overload {
+                method_type: steep.write_method_type(&method_type),
+                defs: overload.defs.clone(),
+            }]),
+        };
+        let receiver_type = self.base_of(|k| k.self_type);
+        let (call, constr) = self
+            .type_method_call(
+                ctx,
+                node,
+                &entry,
+                receiver_type,
+                method_name,
+                &[],
+                Some(block),
+                hint,
+            )?
+            .ok_or("a call of the one overload")?;
+        let mut typing = self.typing.borrow_mut();
+        if call.kind == CallKind::Error {
+            for error in &call.errors {
+                typing.add_pending(error);
+            }
+        }
+        typing.add_typing(node, call.return_type);
+        Ok((call.return_type, constr))
+    }
+
+    /// The union of what `overloads` declare to return.
+    fn returns_of(&mut self, overloads: &[Overload]) -> TypeId {
+        let steep = &mut self.builder.factory.steep;
+        let returns: Vec<TypeId> = overloads
+            .iter()
+            .map(|o| {
+                let function = crate::logic::function_of(steep, o.method_type);
+                crate::logic::return_of(steep, function)
+            })
+            .collect();
+        steep.union(&returns)
+    }
+
     pub(crate) fn synthesize_zsuper(
         &mut self,
         ctx: &Context,
@@ -250,15 +393,7 @@ impl Construction<'_, '_> {
             self.typing.borrow_mut().add_typing(node, ty);
             return Ok((ty, constr));
         }
-        let steep = &self.builder.factory.steep;
-        let returns: Vec<TypeId> = overloads
-            .iter()
-            .map(|o| {
-                let function = crate::logic::function_of(steep, o.method_type);
-                crate::logic::return_of(steep, function)
-            })
-            .collect();
-        let ty = self.builder.factory.steep.union(&returns);
+        let ty = self.returns_of(&overloads);
         let ty = self.keyed_memo_read_type(ctx, node, None)?.unwrap_or(ty);
         self.typing.borrow_mut().add_typing(node, ty);
         Ok((ty, ctx.clone()))

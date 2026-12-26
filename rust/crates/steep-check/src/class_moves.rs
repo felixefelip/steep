@@ -12,8 +12,9 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::class_calls::{sole_key, typed};
-use crate::construction::{sym, CallKind, CallRecord, Construction, Context, UNSUPPORTED};
+use crate::construction::{sym, CallKind, CallRecord, Construction, Context, Typing, UNSUPPORTED};
 use crate::constructor_bindings::canon::Sym;
+use crate::supers::super_call;
 use crate::type_env::{ClassState, PureReach};
 
 fn relative(name: &str) -> &str {
@@ -21,8 +22,18 @@ fn relative(name: &str) -> &str {
 }
 
 /// `ClassStates.call_arguments`.
-fn call_arguments(node: &Tree) -> Vec<&Tree> {
+fn call_arguments<'t>(typing: &'t Typing, node: &'t Tree) -> Vec<&'t Tree> {
     let skip = match node.kind {
+        "block" | "numblock" | "itblock" if super_call(node) => {
+            return node
+                .node(0)
+                .map_or_else(Vec::new, |call| call_arguments(typing, call));
+        }
+        "zsuper" => {
+            return typing
+                .explicit_super_of(node)
+                .map_or_else(Vec::new, |explicit| call_arguments(typing, explicit));
+        }
         "send" | "csend" => 2,
         "super" => 0,
         _ => return Vec::new(),
@@ -468,10 +479,11 @@ impl Construction<'_, '_> {
     ) -> Rc<PureReach> {
         let slot_base = self.slot_base(receiver);
         let typing = self.typing.borrow();
-        let argument_types = crate::local_assignments::argument_values(&call_arguments(node))
-            .into_iter()
-            .filter_map(|argument| typing.type_of(argument))
-            .collect();
+        let argument_types =
+            crate::local_assignments::argument_values(&call_arguments(&typing, node))
+                .into_iter()
+                .filter_map(|argument| typing.type_of(argument))
+                .collect();
         Rc::new(PureReach {
             typed,
             decl_names: decl_names.to_vec(),

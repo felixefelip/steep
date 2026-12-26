@@ -114,6 +114,24 @@ class Grandkid < Kid
   end
 end
 
+class Reshaped < Rows
+  def required(*)
+    super { |name| name.to_sym }
+    super { |name| name.size }
+    super { _1.to_sym }
+  end
+
+  def keyword(key:, &block)
+    super { |name| name.to_sym }
+    super(key: key) { |name| name.size }
+  end
+
+  def overloaded(*) = super { |value| value.anything }
+  def generic(*) = super { |count| count.to_s }
+  def blockless(*) = super { |x| x }
+  def pairs(*, **) = super { it }
+end
+
 module Rowed
   def each_row
     super { |row| row + 1 }

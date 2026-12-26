@@ -17,3 +17,26 @@ end
 class ConstStore < NamedStore
   def fetch: (untyped key) { (untyped) -> untyped } -> untyped
 end
+
+class Settings
+  self.@mode: Symbol?
+  def self.mode: () -> untyped
+end
+
+class Reader
+  def read: (untyped source) { (untyped) -> untyped } -> untyped
+end
+
+class LoudReader < Reader
+  def read: (untyped source) { (untyped) -> untyped } -> untyped
+  def reread: (untyped source) -> untyped
+end
+
+class DirectReader < Reader
+  def read: (untyped source) { (untyped) -> untyped } -> untyped
+end
+
+class Registry < Hash[untyped, untyped]
+  @names: untyped
+  def initialize: (*untyped names) -> void
+end

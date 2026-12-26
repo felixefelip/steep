@@ -292,6 +292,9 @@ impl Construction<'_, '_> {
         } else {
             (None, node)
         };
+        let checked = self.typing.borrow().checked_call_node(node);
+        // SAFETY: the node itself, or one the typing keeps.
+        let node = unsafe { &*checked };
         let mut args: Vec<&Tree> = if node.kind == "super" {
             nodes(node).collect()
         } else {
