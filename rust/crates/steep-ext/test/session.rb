@@ -69,10 +69,14 @@ expected = typing.each_typing.filter_map do |node, type|
   [loc.first_line, loc.column, loc.last_line, loc.last_column, answer(type)]
 end
 
-got = Dir.mktmpdir do |dir|
+REOPEN = "class String\n  def upcase = 1\nend\n"
+
+got, blocked = Dir.mktmpdir do |dir|
   session = SteepRust::Session.new(signatures, dir, [], false, false)
   checked = session.type_check(SOURCE, "session.rb", session.fork_registry)
-  session.typed_nodes(checked).map { _1[1, 5] }
+  registry = session.fork_registry
+  registry.ingest_source(REOPEN, "reopen.rb")
+  [session.typed_nodes(checked).map { _1[1, 5] }, registry.to_a]
 end
 
 missing = expected - got
@@ -80,4 +84,14 @@ extra = got - expected
 puts "expressions=#{expected.size} missing=#{missing.size} extra=#{extra.size}"
 missing.first(5).each { warn "missing #{_1.inspect}" }
 extra.first(5).each { warn "extra   #{_1.inspect}" }
-exit 1 unless missing.empty? && extra.empty?
+
+expected_blocked = Steep::Project::LiteralMethodRegistry.new.tap { _1.ingest_source(REOPEN) }.to_set.sort
+registry_matches = !blocked.empty? && blocked == expected_blocked
+puts "registry=#{blocked.size} matches=#{registry_matches}"
+exit 1 unless missing.empty? && extra.empty? && registry_matches
+
+warned = []
+Warning.singleton_class.prepend(Module.new { define_method(:warn) { |message, **| warned << message } })
+Dir.mktmpdir { |dir| SteepRust::Session.new(signatures, dir, [], false, false) }
+puts "warnings of a second session=#{warned.size}"
+exit 1 unless warned.empty?
