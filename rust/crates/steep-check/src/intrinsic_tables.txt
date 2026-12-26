@@ -1,0 +1,1516 @@
+T Steep::LiteralIntrinsics
+W ::Array#+
+W ::Array#-
+W ::Array#<<
+W ::Array#[]
+W ::Array#compact
+W ::Array#compact!
+W ::Array#concat
+W ::Array#empty?
+W ::Array#flatten
+W ::Array#freeze
+W ::Array#include?
+W ::Array#intersect?
+W ::Array#join
+W ::Array#last
+W ::Array#length
+W ::Array#prepend
+W ::Array#push
+W ::Array#size
+W ::Array#uniq
+W ::Array#uniq!
+W ::Array#unshift
+W ::BasicObject#method_missing
+W ::BasicObject#respond_to?
+W ::BasicObject#respond_to_missing?
+W ::BasicObject#to_a
+W ::BasicObject#to_ary
+W ::BasicObject#to_str
+W ::Comparable#method_missing
+W ::Comparable#respond_to?
+W ::Comparable#respond_to_missing?
+W ::Comparable#to_a
+W ::Comparable#to_ary
+W ::Comparable#to_str
+W ::Enumerable#to_set
+W ::Integer#%
+W ::Integer#*
+W ::Integer#**
+W ::Integer#+
+W ::Integer#-
+W ::Integer#/
+W ::Integer#<
+W ::Integer#<=
+W ::Integer#==
+W ::Integer#>
+W ::Integer#>=
+W ::Integer#abs
+W ::Integer#eql?
+W ::Integer#hash
+W ::Integer#succ
+W ::Integer#to_s
+W ::Kernel#Array
+W ::Kernel#freeze
+W ::Kernel#method_missing
+W ::Kernel#respond_to?
+W ::Kernel#respond_to_missing?
+W ::Kernel#to_a
+W ::Kernel#to_ary
+W ::Kernel#to_str
+W ::NilClass#method_missing
+W ::NilClass#respond_to?
+W ::NilClass#respond_to_missing?
+W ::NilClass#to_a
+W ::NilClass#to_ary
+W ::Object#method_missing
+W ::Object#respond_to?
+W ::Object#respond_to_missing?
+W ::Object#to_a
+W ::Object#to_ary
+W ::Object#to_str
+W ::Regexp#=~
+W ::Regexp#match?
+W ::Regexp.escape
+W ::Set#include?
+W ::String#*
+W ::String#+
+W ::String#==
+W ::String#=~
+W ::String#[]
+W ::String#capitalize
+W ::String#delete_suffix
+W ::String#downcase
+W ::String#empty?
+W ::String#eql?
+W ::String#gsub
+W ::String#hash
+W ::String#length
+W ::String#match?
+W ::String#method_missing
+W ::String#respond_to?
+W ::String#respond_to_missing?
+W ::String#reverse
+W ::String#rindex
+W ::String#split
+W ::String#start_with?
+W ::String#strip
+W ::String#sub
+W ::String#sub!
+W ::String#to_a
+W ::String#to_ary
+W ::String#to_s
+W ::String#to_sym
+W ::String#tr
+W ::String#upcase
+W ::Symbol#==
+W ::Symbol#=~
+W ::Symbol#eql?
+W ::Symbol#hash
+W ::Symbol#match?
+W ::Symbol#method_missing
+W ::Symbol#respond_to?
+W ::Symbol#respond_to_missing?
+W ::Symbol#to_a
+W ::Symbol#to_ary
+W ::Symbol#to_s
+W ::Symbol#to_str
+O ::Array#+
+O ::Array#-
+O ::Array#<<
+O ::Array#[]
+O ::Array#compact
+O ::Array#compact!
+O ::Array#concat
+O ::Array#empty?
+O ::Array#flatten
+O ::Array#freeze
+O ::Array#include?
+O ::Array#intersect?
+O ::Array#join
+O ::Array#last
+O ::Array#length
+O ::Array#prepend
+O ::Array#push
+O ::Array#size
+O ::Array#uniq
+O ::Array#uniq!
+O ::Array#unshift
+O ::Enumerable#to_set
+O ::Integer#%
+O ::Integer#*
+O ::Integer#**
+O ::Integer#+
+O ::Integer#-
+O ::Integer#/
+O ::Integer#<
+O ::Integer#<=
+O ::Integer#>
+O ::Integer#>=
+O ::Integer#abs
+O ::Integer#succ
+O ::Integer#to_s
+O ::Kernel#Array
+O ::Kernel#freeze
+O ::Regexp#=~
+O ::Regexp#match?
+O ::Regexp.escape
+O ::Set#include?
+O ::String#*
+O ::String#+
+O ::String#==
+O ::String#=~
+O ::String#[]
+O ::String#capitalize
+O ::String#delete_suffix
+O ::String#downcase
+O ::String#empty?
+O ::String#gsub
+O ::String#length
+O ::String#match?
+O ::String#reverse
+O ::String#rindex
+O ::String#split
+O ::String#start_with?
+O ::String#strip
+O ::String#sub
+O ::String#sub!
+O ::String#to_s
+O ::String#to_sym
+O ::String#tr
+O ::String#upcase
+O ::Symbol#=~
+O ::Symbol#match?
+O ::Symbol#to_s
+M Array ::Array#+
+M Array ::Array#-
+M Array ::Array#<<
+M Array ::Array#[]
+M Array ::Array#compact
+M Array ::Array#compact!
+M Array ::Array#concat
+M Array ::Array#empty?
+M Array ::Array#flatten
+M Array ::Array#freeze
+M Array ::Array#include?
+M Array ::Array#intersect?
+M Array ::Array#join
+M Array ::Array#last
+M Array ::Array#length
+M Array ::Array#prepend
+M Array ::Array#push
+M Array ::Array#size
+M Array ::Array#uniq
+M Array ::Array#uniq!
+M Array ::Array#unshift
+M BasicObject ::BasicObject#method_missing
+M BasicObject ::BasicObject#respond_to?
+M BasicObject ::BasicObject#respond_to_missing?
+M BasicObject ::BasicObject#to_a
+M BasicObject ::BasicObject#to_ary
+M BasicObject ::BasicObject#to_str
+M Comparable ::Comparable#method_missing
+M Comparable ::Comparable#respond_to?
+M Comparable ::Comparable#respond_to_missing?
+M Comparable ::Comparable#to_a
+M Comparable ::Comparable#to_ary
+M Comparable ::Comparable#to_str
+M Enumerable ::Enumerable#to_set
+M Integer ::Integer#%
+M Integer ::Integer#*
+M Integer ::Integer#**
+M Integer ::Integer#+
+M Integer ::Integer#-
+M Integer ::Integer#/
+M Integer ::Integer#<
+M Integer ::Integer#<=
+M Integer ::Integer#==
+M Integer ::Integer#>
+M Integer ::Integer#>=
+M Integer ::Integer#abs
+M Integer ::Integer#eql?
+M Integer ::Integer#hash
+M Integer ::Integer#succ
+M Integer ::Integer#to_s
+M Kernel ::Kernel#Array
+M Kernel ::Kernel#freeze
+M Kernel ::Kernel#method_missing
+M Kernel ::Kernel#respond_to?
+M Kernel ::Kernel#respond_to_missing?
+M Kernel ::Kernel#to_a
+M Kernel ::Kernel#to_ary
+M Kernel ::Kernel#to_str
+M NilClass ::NilClass#method_missing
+M NilClass ::NilClass#respond_to?
+M NilClass ::NilClass#respond_to_missing?
+M NilClass ::NilClass#to_a
+M NilClass ::NilClass#to_ary
+M Object ::Object#method_missing
+M Object ::Object#respond_to?
+M Object ::Object#respond_to_missing?
+M Object ::Object#to_a
+M Object ::Object#to_ary
+M Object ::Object#to_str
+M Regexp ::Regexp#=~
+M Regexp ::Regexp#match?
+M Regexp ::Regexp.escape
+M Set ::Set#include?
+M String ::String#*
+M String ::String#+
+M String ::String#==
+M String ::String#=~
+M String ::String#[]
+M String ::String#capitalize
+M String ::String#delete_suffix
+M String ::String#downcase
+M String ::String#empty?
+M String ::String#eql?
+M String ::String#gsub
+M String ::String#hash
+M String ::String#length
+M String ::String#match?
+M String ::String#method_missing
+M String ::String#respond_to?
+M String ::String#respond_to_missing?
+M String ::String#reverse
+M String ::String#rindex
+M String ::String#split
+M String ::String#start_with?
+M String ::String#strip
+M String ::String#sub
+M String ::String#sub!
+M String ::String#to_a
+M String ::String#to_ary
+M String ::String#to_s
+M String ::String#to_sym
+M String ::String#tr
+M String ::String#upcase
+M Symbol ::Symbol#==
+M Symbol ::Symbol#=~
+M Symbol ::Symbol#eql?
+M Symbol ::Symbol#hash
+M Symbol ::Symbol#match?
+M Symbol ::Symbol#method_missing
+M Symbol ::Symbol#respond_to?
+M Symbol ::Symbol#respond_to_missing?
+M Symbol ::Symbol#to_a
+M Symbol ::Symbol#to_ary
+M Symbol ::Symbol#to_s
+M Symbol ::Symbol#to_str
+X ::Array#- ::String#eql?
+X ::Array#- ::Symbol#eql?
+X ::Array#- ::Integer#eql?
+X ::Array#- ::String#hash
+X ::Array#- ::Symbol#hash
+X ::Array#- ::Integer#hash
+X ::Array#flatten ::String#to_ary
+X ::Array#flatten ::String#respond_to?
+X ::Array#flatten ::String#respond_to_missing?
+X ::Array#flatten ::String#method_missing
+X ::Array#flatten ::Symbol#to_ary
+X ::Array#flatten ::Symbol#respond_to?
+X ::Array#flatten ::Symbol#respond_to_missing?
+X ::Array#flatten ::Symbol#method_missing
+X ::Array#flatten ::Comparable#to_ary
+X ::Array#flatten ::Comparable#respond_to?
+X ::Array#flatten ::Comparable#respond_to_missing?
+X ::Array#flatten ::Comparable#method_missing
+X ::Array#flatten ::Object#to_ary
+X ::Array#flatten ::Object#respond_to?
+X ::Array#flatten ::Object#respond_to_missing?
+X ::Array#flatten ::Object#method_missing
+X ::Array#flatten ::Kernel#to_ary
+X ::Array#flatten ::Kernel#respond_to?
+X ::Array#flatten ::Kernel#respond_to_missing?
+X ::Array#flatten ::Kernel#method_missing
+X ::Array#flatten ::BasicObject#to_ary
+X ::Array#flatten ::BasicObject#respond_to?
+X ::Array#flatten ::BasicObject#respond_to_missing?
+X ::Array#flatten ::BasicObject#method_missing
+X ::Array#include? ::String#==
+X ::Array#include? ::Symbol#==
+X ::Array#include? ::Integer#==
+X ::Array#intersect? ::String#==
+X ::Array#intersect? ::Symbol#==
+X ::Array#intersect? ::Integer#==
+X ::Array#intersect? ::String#eql?
+X ::Array#intersect? ::Symbol#eql?
+X ::Array#intersect? ::Integer#eql?
+X ::Array#intersect? ::String#hash
+X ::Array#intersect? ::Symbol#hash
+X ::Array#intersect? ::Integer#hash
+X ::Array#join ::Symbol#to_s
+X ::Array#join ::Symbol#to_str
+X ::Array#join ::Symbol#to_ary
+X ::Array#join ::Symbol#respond_to?
+X ::Array#join ::Symbol#respond_to_missing?
+X ::Array#join ::Symbol#method_missing
+X ::Array#join ::Comparable#to_str
+X ::Array#join ::Comparable#to_ary
+X ::Array#join ::Comparable#respond_to?
+X ::Array#join ::Comparable#respond_to_missing?
+X ::Array#join ::Comparable#method_missing
+X ::Array#join ::Object#to_str
+X ::Array#join ::Object#to_ary
+X ::Array#join ::Object#respond_to?
+X ::Array#join ::Object#respond_to_missing?
+X ::Array#join ::Object#method_missing
+X ::Array#join ::Kernel#to_str
+X ::Array#join ::Kernel#to_ary
+X ::Array#join ::Kernel#respond_to?
+X ::Array#join ::Kernel#respond_to_missing?
+X ::Array#join ::Kernel#method_missing
+X ::Array#join ::BasicObject#to_str
+X ::Array#join ::BasicObject#to_ary
+X ::Array#join ::BasicObject#respond_to?
+X ::Array#join ::BasicObject#respond_to_missing?
+X ::Array#join ::BasicObject#method_missing
+X ::Array#uniq ::String#eql?
+X ::Array#uniq ::Symbol#eql?
+X ::Array#uniq ::Integer#eql?
+X ::Array#uniq ::String#hash
+X ::Array#uniq ::Symbol#hash
+X ::Array#uniq ::Integer#hash
+X ::Array#uniq! ::String#eql?
+X ::Array#uniq! ::Symbol#eql?
+X ::Array#uniq! ::Integer#eql?
+X ::Array#uniq! ::String#hash
+X ::Array#uniq! ::Symbol#hash
+X ::Array#uniq! ::Integer#hash
+X ::Enumerable#to_set ::String#eql?
+X ::Enumerable#to_set ::Symbol#eql?
+X ::Enumerable#to_set ::Integer#eql?
+X ::Enumerable#to_set ::String#hash
+X ::Enumerable#to_set ::Symbol#hash
+X ::Enumerable#to_set ::Integer#hash
+X ::Kernel#Array ::String#to_ary
+X ::Kernel#Array ::String#to_a
+X ::Kernel#Array ::String#respond_to?
+X ::Kernel#Array ::String#respond_to_missing?
+X ::Kernel#Array ::String#method_missing
+X ::Kernel#Array ::Symbol#to_ary
+X ::Kernel#Array ::Symbol#to_a
+X ::Kernel#Array ::Symbol#respond_to?
+X ::Kernel#Array ::Symbol#respond_to_missing?
+X ::Kernel#Array ::Symbol#method_missing
+X ::Kernel#Array ::NilClass#to_ary
+X ::Kernel#Array ::NilClass#to_a
+X ::Kernel#Array ::NilClass#respond_to?
+X ::Kernel#Array ::NilClass#respond_to_missing?
+X ::Kernel#Array ::NilClass#method_missing
+X ::Kernel#Array ::Comparable#to_ary
+X ::Kernel#Array ::Comparable#to_a
+X ::Kernel#Array ::Comparable#respond_to?
+X ::Kernel#Array ::Comparable#respond_to_missing?
+X ::Kernel#Array ::Comparable#method_missing
+X ::Kernel#Array ::Object#to_ary
+X ::Kernel#Array ::Object#to_a
+X ::Kernel#Array ::Object#respond_to?
+X ::Kernel#Array ::Object#respond_to_missing?
+X ::Kernel#Array ::Object#method_missing
+X ::Kernel#Array ::Kernel#to_ary
+X ::Kernel#Array ::Kernel#to_a
+X ::Kernel#Array ::Kernel#respond_to?
+X ::Kernel#Array ::Kernel#respond_to_missing?
+X ::Kernel#Array ::Kernel#method_missing
+X ::Kernel#Array ::BasicObject#to_ary
+X ::Kernel#Array ::BasicObject#to_a
+X ::Kernel#Array ::BasicObject#respond_to?
+X ::Kernel#Array ::BasicObject#respond_to_missing?
+X ::Kernel#Array ::BasicObject#method_missing
+X ::Set#include? ::String#==
+X ::Set#include? ::Symbol#==
+X ::Set#include? ::Integer#==
+X ::Set#include? ::String#eql?
+X ::Set#include? ::Symbol#eql?
+X ::Set#include? ::Integer#eql?
+X ::Set#include? ::String#hash
+X ::Set#include? ::Symbol#hash
+X ::Set#include? ::Integer#hash
+T Steep::ReflectionIntrinsics
+W ::Class#allocate
+W ::Class.new
+W ::Kernel#method
+W ::Kernel#respond_to?
+W ::Kernel#singleton_class
+W ::Method#parameters
+W ::Module#const_get
+W ::Module#const_set
+W ::Module#equal?
+W ::Module#instance_method
+W ::Module#name
+W ::Module#private_constant
+W ::Module#public_instance_method
+W ::Module#singleton_class?
+W ::Module#to_s
+W ::UnboundMethod#parameters
+O ::Class#allocate
+O ::Class.new
+O ::Kernel#method
+O ::Kernel#respond_to?
+O ::Kernel#singleton_class
+O ::Method#parameters
+O ::Module#const_get
+O ::Module#const_set
+O ::Module#equal?
+O ::Module#instance_method
+O ::Module#name
+O ::Module#private_constant
+O ::Module#public_instance_method
+O ::Module#singleton_class?
+O ::Module#to_s
+O ::UnboundMethod#parameters
+M Class ::Class#allocate
+M Kernel ::Kernel#method
+M Kernel ::Kernel#respond_to?
+M Kernel ::Kernel#singleton_class
+M Method ::Method#parameters
+M Module ::Module#const_get
+M Module ::Module#const_set
+M Module ::Module#equal?
+M Module ::Module#instance_method
+M Module ::Module#name
+M Module ::Module#private_constant
+M Module ::Module#public_instance_method
+M Module ::Module#singleton_class?
+M Module ::Module#to_s
+M UnboundMethod ::UnboundMethod#parameters
+T Steep::IterationIntrinsics
+W ::Array#any?
+W ::Array#collect
+W ::Array#collect!
+W ::Array#each
+W ::Array#filter_map
+W ::Array#flat_map
+W ::Array#map
+W ::Array#map!
+W ::BasicObject#method_missing
+W ::BasicObject#respond_to?
+W ::BasicObject#respond_to_missing?
+W ::BasicObject#to_a
+W ::BasicObject#to_ary
+W ::Comparable#method_missing
+W ::Comparable#respond_to?
+W ::Comparable#respond_to_missing?
+W ::Comparable#to_a
+W ::Comparable#to_ary
+W ::Enumerable#filter_map
+W ::Enumerable#flat_map
+W ::Kernel#method_missing
+W ::Kernel#respond_to?
+W ::Kernel#respond_to_missing?
+W ::Kernel#to_a
+W ::Kernel#to_ary
+W ::NilClass#method_missing
+W ::NilClass#respond_to?
+W ::NilClass#respond_to_missing?
+W ::NilClass#to_a
+W ::NilClass#to_ary
+W ::Object#method_missing
+W ::Object#respond_to?
+W ::Object#respond_to_missing?
+W ::Object#to_a
+W ::Object#to_ary
+W ::String#method_missing
+W ::String#respond_to?
+W ::String#respond_to_missing?
+W ::String#scan
+W ::String#to_a
+W ::String#to_ary
+W ::Symbol#method_missing
+W ::Symbol#respond_to?
+W ::Symbol#respond_to_missing?
+W ::Symbol#to_a
+W ::Symbol#to_ary
+W ::Symbol#to_proc
+O ::Array#any?
+O ::Array#collect
+O ::Array#collect!
+O ::Array#each
+O ::Array#map
+O ::Array#map!
+O ::Enumerable#filter_map
+O ::Enumerable#flat_map
+O ::String#scan
+M Array ::Array#any?
+M Array ::Array#collect
+M Array ::Array#collect!
+M Array ::Array#each
+M Array ::Array#filter_map
+M Array ::Array#flat_map
+M Array ::Array#map
+M Array ::Array#map!
+M BasicObject ::BasicObject#method_missing
+M BasicObject ::BasicObject#respond_to?
+M BasicObject ::BasicObject#respond_to_missing?
+M BasicObject ::BasicObject#to_a
+M BasicObject ::BasicObject#to_ary
+M Comparable ::Comparable#method_missing
+M Comparable ::Comparable#respond_to?
+M Comparable ::Comparable#respond_to_missing?
+M Comparable ::Comparable#to_a
+M Comparable ::Comparable#to_ary
+M Enumerable ::Enumerable#filter_map
+M Enumerable ::Enumerable#flat_map
+M Kernel ::Kernel#method_missing
+M Kernel ::Kernel#respond_to?
+M Kernel ::Kernel#respond_to_missing?
+M Kernel ::Kernel#to_a
+M Kernel ::Kernel#to_ary
+M NilClass ::NilClass#method_missing
+M NilClass ::NilClass#respond_to?
+M NilClass ::NilClass#respond_to_missing?
+M NilClass ::NilClass#to_a
+M NilClass ::NilClass#to_ary
+M Object ::Object#method_missing
+M Object ::Object#respond_to?
+M Object ::Object#respond_to_missing?
+M Object ::Object#to_a
+M Object ::Object#to_ary
+M String ::String#method_missing
+M String ::String#respond_to?
+M String ::String#respond_to_missing?
+M String ::String#scan
+M String ::String#to_a
+M String ::String#to_ary
+M Symbol ::Symbol#method_missing
+M Symbol ::Symbol#respond_to?
+M Symbol ::Symbol#respond_to_missing?
+M Symbol ::Symbol#to_a
+M Symbol ::Symbol#to_ary
+M Symbol ::Symbol#to_proc
+X ::Enumerable#filter_map ::Array#each
+X ::Enumerable#filter_map ::Array#filter_map
+X ::Enumerable#flat_map ::Array#each
+X ::Enumerable#flat_map ::Array#flat_map
+X ::Enumerable#flat_map ::String#to_ary
+X ::Enumerable#flat_map ::String#to_a
+X ::Enumerable#flat_map ::String#respond_to?
+X ::Enumerable#flat_map ::String#respond_to_missing?
+X ::Enumerable#flat_map ::String#method_missing
+X ::Enumerable#flat_map ::Symbol#to_ary
+X ::Enumerable#flat_map ::Symbol#to_a
+X ::Enumerable#flat_map ::Symbol#respond_to?
+X ::Enumerable#flat_map ::Symbol#respond_to_missing?
+X ::Enumerable#flat_map ::Symbol#method_missing
+X ::Enumerable#flat_map ::NilClass#to_ary
+X ::Enumerable#flat_map ::NilClass#to_a
+X ::Enumerable#flat_map ::NilClass#respond_to?
+X ::Enumerable#flat_map ::NilClass#respond_to_missing?
+X ::Enumerable#flat_map ::NilClass#method_missing
+X ::Enumerable#flat_map ::Comparable#to_ary
+X ::Enumerable#flat_map ::Comparable#to_a
+X ::Enumerable#flat_map ::Comparable#respond_to?
+X ::Enumerable#flat_map ::Comparable#respond_to_missing?
+X ::Enumerable#flat_map ::Comparable#method_missing
+X ::Enumerable#flat_map ::Object#to_ary
+X ::Enumerable#flat_map ::Object#to_a
+X ::Enumerable#flat_map ::Object#respond_to?
+X ::Enumerable#flat_map ::Object#respond_to_missing?
+X ::Enumerable#flat_map ::Object#method_missing
+X ::Enumerable#flat_map ::Kernel#to_ary
+X ::Enumerable#flat_map ::Kernel#to_a
+X ::Enumerable#flat_map ::Kernel#respond_to?
+X ::Enumerable#flat_map ::Kernel#respond_to_missing?
+X ::Enumerable#flat_map ::Kernel#method_missing
+X ::Enumerable#flat_map ::BasicObject#to_ary
+X ::Enumerable#flat_map ::BasicObject#to_a
+X ::Enumerable#flat_map ::BasicObject#respond_to?
+X ::Enumerable#flat_map ::BasicObject#respond_to_missing?
+X ::Enumerable#flat_map ::BasicObject#method_missing
+T Steep::StringMutation
+W ::BasicObject#!
+W ::BasicObject#!=
+W ::BasicObject#__id__
+W ::BasicObject#equal?
+W ::Comparable#<
+W ::Comparable#<=
+W ::Comparable#>
+W ::Comparable#>=
+W ::Comparable#between?
+W ::Comparable#clamp
+W ::Kernel#!~
+W ::Kernel#class
+W ::Kernel#clone
+W ::Kernel#dup
+W ::Kernel#frozen?
+W ::Kernel#instance_of?
+W ::Kernel#is_a?
+W ::Kernel#itself
+W ::Kernel#kind_of?
+W ::Kernel#nil?
+W ::Kernel#object_id
+W ::Kernel#respond_to?
+W ::String#%
+W ::String#*
+W ::String#+
+W ::String#+@
+W ::String#-@
+W ::String#<=>
+W ::String#==
+W ::String#===
+W ::String#=~
+W ::String#[]
+W ::String#ascii_only?
+W ::String#b
+W ::String#byteindex
+W ::String#byterindex
+W ::String#bytes
+W ::String#bytesize
+W ::String#byteslice
+W ::String#capitalize
+W ::String#casecmp
+W ::String#casecmp?
+W ::String#center
+W ::String#chars
+W ::String#chomp
+W ::String#chop
+W ::String#chr
+W ::String#codepoints
+W ::String#count
+W ::String#crypt
+W ::String#dedup
+W ::String#delete
+W ::String#delete_prefix
+W ::String#delete_suffix
+W ::String#downcase
+W ::String#dump
+W ::String#each_byte
+W ::String#each_char
+W ::String#each_codepoint
+W ::String#each_grapheme_cluster
+W ::String#each_line
+W ::String#empty?
+W ::String#encode
+W ::String#encoding
+W ::String#end_with?
+W ::String#eql?
+W ::String#freeze
+W ::String#getbyte
+W ::String#grapheme_clusters
+W ::String#gsub
+W ::String#hash
+W ::String#hex
+W ::String#include?
+W ::String#index
+W ::String#inspect
+W ::String#intern
+W ::String#length
+W ::String#lines
+W ::String#ljust
+W ::String#lstrip
+W ::String#match
+W ::String#match?
+W ::String#next
+W ::String#oct
+W ::String#ord
+W ::String#partition
+W ::String#reverse
+W ::String#rindex
+W ::String#rjust
+W ::String#rpartition
+W ::String#rstrip
+W ::String#scan
+W ::String#scrub
+W ::String#size
+W ::String#slice
+W ::String#split
+W ::String#squeeze
+W ::String#start_with?
+W ::String#strip
+W ::String#sub
+W ::String#succ
+W ::String#sum
+W ::String#swapcase
+W ::String#to_c
+W ::String#to_f
+W ::String#to_i
+W ::String#to_r
+W ::String#to_s
+W ::String#to_str
+W ::String#to_sym
+W ::String#tr
+W ::String#tr_s
+W ::String#undump
+W ::String#unicode_normalize
+W ::String#unicode_normalized?
+W ::String#unpack
+W ::String#unpack1
+W ::String#upcase
+W ::String#upto
+W ::String#valid_encoding?
+O ::BasicObject#!
+O ::BasicObject#!=
+O ::BasicObject#__id__
+O ::BasicObject#equal?
+O ::Comparable#<
+O ::Comparable#<=
+O ::Comparable#>
+O ::Comparable#>=
+O ::Comparable#between?
+O ::Comparable#clamp
+O ::Kernel#!~
+O ::Kernel#class
+O ::Kernel#clone
+O ::Kernel#dup
+O ::Kernel#frozen?
+O ::Kernel#instance_of?
+O ::Kernel#is_a?
+O ::Kernel#itself
+O ::Kernel#kind_of?
+O ::Kernel#nil?
+O ::Kernel#object_id
+O ::Kernel#respond_to?
+O ::String#%
+O ::String#*
+O ::String#+
+O ::String#+@
+O ::String#-@
+O ::String#<=>
+O ::String#==
+O ::String#===
+O ::String#=~
+O ::String#[]
+O ::String#ascii_only?
+O ::String#b
+O ::String#byteindex
+O ::String#byterindex
+O ::String#bytes
+O ::String#bytesize
+O ::String#byteslice
+O ::String#capitalize
+O ::String#casecmp
+O ::String#casecmp?
+O ::String#center
+O ::String#chars
+O ::String#chomp
+O ::String#chop
+O ::String#chr
+O ::String#codepoints
+O ::String#count
+O ::String#crypt
+O ::String#dedup
+O ::String#delete
+O ::String#delete_prefix
+O ::String#delete_suffix
+O ::String#downcase
+O ::String#dump
+O ::String#each_byte
+O ::String#each_char
+O ::String#each_codepoint
+O ::String#each_grapheme_cluster
+O ::String#each_line
+O ::String#empty?
+O ::String#encode
+O ::String#encoding
+O ::String#end_with?
+O ::String#eql?
+O ::String#freeze
+O ::String#getbyte
+O ::String#grapheme_clusters
+O ::String#gsub
+O ::String#hash
+O ::String#hex
+O ::String#include?
+O ::String#index
+O ::String#inspect
+O ::String#intern
+O ::String#length
+O ::String#lines
+O ::String#ljust
+O ::String#lstrip
+O ::String#match
+O ::String#match?
+O ::String#next
+O ::String#oct
+O ::String#ord
+O ::String#partition
+O ::String#reverse
+O ::String#rindex
+O ::String#rjust
+O ::String#rpartition
+O ::String#rstrip
+O ::String#scan
+O ::String#scrub
+O ::String#size
+O ::String#slice
+O ::String#split
+O ::String#squeeze
+O ::String#start_with?
+O ::String#strip
+O ::String#sub
+O ::String#succ
+O ::String#sum
+O ::String#swapcase
+O ::String#to_c
+O ::String#to_f
+O ::String#to_i
+O ::String#to_r
+O ::String#to_s
+O ::String#to_str
+O ::String#to_sym
+O ::String#tr
+O ::String#tr_s
+O ::String#undump
+O ::String#unicode_normalize
+O ::String#unicode_normalized?
+O ::String#unpack
+O ::String#unpack1
+O ::String#upcase
+O ::String#upto
+O ::String#valid_encoding?
+M BasicObject ::BasicObject#!
+M BasicObject ::BasicObject#!=
+M BasicObject ::BasicObject#__id__
+M BasicObject ::BasicObject#equal?
+M Comparable ::Comparable#<
+M Comparable ::Comparable#<=
+M Comparable ::Comparable#>
+M Comparable ::Comparable#>=
+M Comparable ::Comparable#between?
+M Comparable ::Comparable#clamp
+M Kernel ::Kernel#!~
+M Kernel ::Kernel#class
+M Kernel ::Kernel#clone
+M Kernel ::Kernel#dup
+M Kernel ::Kernel#frozen?
+M Kernel ::Kernel#instance_of?
+M Kernel ::Kernel#is_a?
+M Kernel ::Kernel#itself
+M Kernel ::Kernel#kind_of?
+M Kernel ::Kernel#nil?
+M Kernel ::Kernel#object_id
+M Kernel ::Kernel#respond_to?
+M String ::String#%
+M String ::String#*
+M String ::String#+
+M String ::String#+@
+M String ::String#-@
+M String ::String#<=>
+M String ::String#==
+M String ::String#===
+M String ::String#=~
+M String ::String#[]
+M String ::String#ascii_only?
+M String ::String#b
+M String ::String#byteindex
+M String ::String#byterindex
+M String ::String#bytes
+M String ::String#bytesize
+M String ::String#byteslice
+M String ::String#capitalize
+M String ::String#casecmp
+M String ::String#casecmp?
+M String ::String#center
+M String ::String#chars
+M String ::String#chomp
+M String ::String#chop
+M String ::String#chr
+M String ::String#codepoints
+M String ::String#count
+M String ::String#crypt
+M String ::String#dedup
+M String ::String#delete
+M String ::String#delete_prefix
+M String ::String#delete_suffix
+M String ::String#downcase
+M String ::String#dump
+M String ::String#each_byte
+M String ::String#each_char
+M String ::String#each_codepoint
+M String ::String#each_grapheme_cluster
+M String ::String#each_line
+M String ::String#empty?
+M String ::String#encode
+M String ::String#encoding
+M String ::String#end_with?
+M String ::String#eql?
+M String ::String#freeze
+M String ::String#getbyte
+M String ::String#grapheme_clusters
+M String ::String#gsub
+M String ::String#hash
+M String ::String#hex
+M String ::String#include?
+M String ::String#index
+M String ::String#inspect
+M String ::String#intern
+M String ::String#length
+M String ::String#lines
+M String ::String#ljust
+M String ::String#lstrip
+M String ::String#match
+M String ::String#match?
+M String ::String#next
+M String ::String#oct
+M String ::String#ord
+M String ::String#partition
+M String ::String#reverse
+M String ::String#rindex
+M String ::String#rjust
+M String ::String#rpartition
+M String ::String#rstrip
+M String ::String#scan
+M String ::String#scrub
+M String ::String#size
+M String ::String#slice
+M String ::String#split
+M String ::String#squeeze
+M String ::String#start_with?
+M String ::String#strip
+M String ::String#sub
+M String ::String#succ
+M String ::String#sum
+M String ::String#swapcase
+M String ::String#to_c
+M String ::String#to_f
+M String ::String#to_i
+M String ::String#to_r
+M String ::String#to_s
+M String ::String#to_str
+M String ::String#to_sym
+M String ::String#tr
+M String ::String#tr_s
+M String ::String#undump
+M String ::String#unicode_normalize
+M String ::String#unicode_normalized?
+M String ::String#unpack
+M String ::String#unpack1
+M String ::String#upcase
+M String ::String#upto
+M String ::String#valid_encoding?
+T Steep::ArrayMutation
+W ::Array#&
+W ::Array#+
+W ::Array#-
+W ::Array#<<
+W ::Array#<=>
+W ::Array#==
+W ::Array#all?
+W ::Array#any?
+W ::Array#concat
+W ::Array#count
+W ::Array#delete
+W ::Array#empty?
+W ::Array#eql?
+W ::Array#flatten
+W ::Array#hash
+W ::Array#include?
+W ::Array#inspect
+W ::Array#intersect?
+W ::Array#join
+W ::Array#length
+W ::Array#none?
+W ::Array#prepend
+W ::Array#push
+W ::Array#size
+W ::Array#to_s
+W ::Array#unshift
+W ::Array#|
+W ::BasicObject#!
+W ::BasicObject#!=
+W ::BasicObject#__id__
+W ::BasicObject#equal?
+W ::Kernel#!~
+W ::Kernel#class
+W ::Kernel#clone
+W ::Kernel#dup
+W ::Kernel#frozen?
+W ::Kernel#instance_of?
+W ::Kernel#is_a?
+W ::Kernel#itself
+W ::Kernel#kind_of?
+W ::Kernel#nil?
+W ::Kernel#object_id
+W ::Kernel#respond_to?
+O ::Array#&
+O ::Array#+
+O ::Array#-
+O ::Array#<=>
+O ::Array#==
+O ::Array#all?
+O ::Array#any?
+O ::Array#count
+O ::Array#empty?
+O ::Array#eql?
+O ::Array#flatten
+O ::Array#hash
+O ::Array#include?
+O ::Array#inspect
+O ::Array#intersect?
+O ::Array#join
+O ::Array#length
+O ::Array#none?
+O ::Array#size
+O ::Array#to_s
+O ::Array#|
+O ::BasicObject#!
+O ::BasicObject#!=
+O ::BasicObject#__id__
+O ::BasicObject#equal?
+O ::Kernel#!~
+O ::Kernel#class
+O ::Kernel#clone
+O ::Kernel#dup
+O ::Kernel#frozen?
+O ::Kernel#instance_of?
+O ::Kernel#is_a?
+O ::Kernel#itself
+O ::Kernel#kind_of?
+O ::Kernel#nil?
+O ::Kernel#object_id
+O ::Kernel#respond_to?
+M Array ::Array#&
+M Array ::Array#+
+M Array ::Array#-
+M Array ::Array#<<
+M Array ::Array#<=>
+M Array ::Array#==
+M Array ::Array#all?
+M Array ::Array#any?
+M Array ::Array#concat
+M Array ::Array#count
+M Array ::Array#delete
+M Array ::Array#empty?
+M Array ::Array#eql?
+M Array ::Array#flatten
+M Array ::Array#hash
+M Array ::Array#include?
+M Array ::Array#inspect
+M Array ::Array#intersect?
+M Array ::Array#join
+M Array ::Array#length
+M Array ::Array#none?
+M Array ::Array#prepend
+M Array ::Array#push
+M Array ::Array#size
+M Array ::Array#to_s
+M Array ::Array#unshift
+M Array ::Array#|
+M BasicObject ::BasicObject#!
+M BasicObject ::BasicObject#!=
+M BasicObject ::BasicObject#__id__
+M BasicObject ::BasicObject#equal?
+M Kernel ::Kernel#!~
+M Kernel ::Kernel#class
+M Kernel ::Kernel#clone
+M Kernel ::Kernel#dup
+M Kernel ::Kernel#frozen?
+M Kernel ::Kernel#instance_of?
+M Kernel ::Kernel#is_a?
+M Kernel ::Kernel#itself
+M Kernel ::Kernel#kind_of?
+M Kernel ::Kernel#nil?
+M Kernel ::Kernel#object_id
+M Kernel ::Kernel#respond_to?
+T Steep::HashMutation
+W ::BasicObject#!
+W ::BasicObject#!=
+W ::BasicObject#__id__
+W ::BasicObject#equal?
+W ::Enumerable#all?
+W ::Enumerable#count
+W ::Enumerable#filter_map
+W ::Enumerable#find
+W ::Enumerable#map
+W ::Enumerable#none?
+W ::Hash#==
+W ::Hash#[]
+W ::Hash#[]=
+W ::Hash#any?
+W ::Hash#clear
+W ::Hash#compact
+W ::Hash#delete
+W ::Hash#dig
+W ::Hash#each
+W ::Hash#empty?
+W ::Hash#eql?
+W ::Hash#except
+W ::Hash#fetch
+W ::Hash#fetch_values
+W ::Hash#has_key?
+W ::Hash#hash
+W ::Hash#include?
+W ::Hash#inspect
+W ::Hash#key
+W ::Hash#key?
+W ::Hash#keys
+W ::Hash#length
+W ::Hash#member?
+W ::Hash#merge
+W ::Hash#reject
+W ::Hash#select
+W ::Hash#size
+W ::Hash#slice
+W ::Hash#store
+W ::Hash#to_a
+W ::Hash#to_s
+W ::Hash#transform_values
+W ::Hash#values
+W ::Hash#values_at
+W ::Kernel#!~
+W ::Kernel#class
+W ::Kernel#clone
+W ::Kernel#dup
+W ::Kernel#frozen?
+W ::Kernel#instance_of?
+W ::Kernel#is_a?
+W ::Kernel#itself
+W ::Kernel#kind_of?
+W ::Kernel#nil?
+W ::Kernel#object_id
+W ::Kernel#respond_to?
+O ::BasicObject#!
+O ::BasicObject#!=
+O ::BasicObject#__id__
+O ::BasicObject#equal?
+O ::Enumerable#all?
+O ::Enumerable#count
+O ::Enumerable#filter_map
+O ::Enumerable#find
+O ::Enumerable#map
+O ::Enumerable#none?
+O ::Hash#==
+O ::Hash#[]
+O ::Hash#[]=
+O ::Hash#any?
+O ::Hash#clear
+O ::Hash#compact
+O ::Hash#delete
+O ::Hash#dig
+O ::Hash#empty?
+O ::Hash#eql?
+O ::Hash#except
+O ::Hash#fetch
+O ::Hash#fetch_values
+O ::Hash#has_key?
+O ::Hash#hash
+O ::Hash#include?
+O ::Hash#inspect
+O ::Hash#key
+O ::Hash#key?
+O ::Hash#keys
+O ::Hash#length
+O ::Hash#member?
+O ::Hash#merge
+O ::Hash#reject
+O ::Hash#select
+O ::Hash#size
+O ::Hash#slice
+O ::Hash#store
+O ::Hash#to_a
+O ::Hash#to_s
+O ::Hash#transform_values
+O ::Hash#values
+O ::Hash#values_at
+O ::Kernel#!~
+O ::Kernel#class
+O ::Kernel#clone
+O ::Kernel#dup
+O ::Kernel#frozen?
+O ::Kernel#instance_of?
+O ::Kernel#is_a?
+O ::Kernel#itself
+O ::Kernel#kind_of?
+O ::Kernel#nil?
+O ::Kernel#object_id
+O ::Kernel#respond_to?
+M BasicObject ::BasicObject#!
+M BasicObject ::BasicObject#!=
+M BasicObject ::BasicObject#__id__
+M BasicObject ::BasicObject#equal?
+M Enumerable ::Enumerable#all?
+M Enumerable ::Enumerable#count
+M Enumerable ::Enumerable#filter_map
+M Enumerable ::Enumerable#find
+M Enumerable ::Enumerable#map
+M Enumerable ::Enumerable#none?
+M Hash ::Hash#==
+M Hash ::Hash#[]
+M Hash ::Hash#[]=
+M Hash ::Hash#any?
+M Hash ::Hash#clear
+M Hash ::Hash#compact
+M Hash ::Hash#delete
+M Hash ::Hash#dig
+M Hash ::Hash#each
+M Hash ::Hash#empty?
+M Hash ::Hash#eql?
+M Hash ::Hash#except
+M Hash ::Hash#fetch
+M Hash ::Hash#fetch_values
+M Hash ::Hash#has_key?
+M Hash ::Hash#hash
+M Hash ::Hash#include?
+M Hash ::Hash#inspect
+M Hash ::Hash#key
+M Hash ::Hash#key?
+M Hash ::Hash#keys
+M Hash ::Hash#length
+M Hash ::Hash#member?
+M Hash ::Hash#merge
+M Hash ::Hash#reject
+M Hash ::Hash#select
+M Hash ::Hash#size
+M Hash ::Hash#slice
+M Hash ::Hash#store
+M Hash ::Hash#to_a
+M Hash ::Hash#to_s
+M Hash ::Hash#transform_values
+M Hash ::Hash#values
+M Hash ::Hash#values_at
+M Kernel ::Kernel#!~
+M Kernel ::Kernel#class
+M Kernel ::Kernel#clone
+M Kernel ::Kernel#dup
+M Kernel ::Kernel#frozen?
+M Kernel ::Kernel#instance_of?
+M Kernel ::Kernel#is_a?
+M Kernel ::Kernel#itself
+M Kernel ::Kernel#kind_of?
+M Kernel ::Kernel#nil?
+M Kernel ::Kernel#object_id
+M Kernel ::Kernel#respond_to?
+T Steep::ElementReads
+W ::BasicObject#!=
+W ::BasicObject#==
+W ::BasicObject#eql?
+W ::BasicObject#equal?
+W ::Regexp#!=
+W ::Regexp#==
+W ::Regexp#===
+W ::Regexp#=~
+W ::Regexp#eql?
+W ::Regexp#match
+W ::Regexp#match?
+W ::String#!=
+W ::String#%
+W ::String#+
+W ::String#<=>
+W ::String#==
+W ::String#===
+W ::String#=~
+W ::String#casecmp
+W ::String#casecmp?
+W ::String#count
+W ::String#delete
+W ::String#end_with?
+W ::String#eql?
+W ::String#gsub
+W ::String#gsub!
+W ::String#include?
+W ::String#index
+W ::String#match
+W ::String#match?
+W ::String#partition
+W ::String#rindex
+W ::String#rpartition
+W ::String#scan
+W ::String#split
+W ::String#start_with?
+W ::String#sub
+W ::String#sub!
+W ::String#tr
+O ::BasicObject#!=
+O ::BasicObject#==
+O ::BasicObject#eql?
+O ::BasicObject#equal?
+O ::Regexp#==
+O ::Regexp#===
+O ::Regexp#=~
+O ::Regexp#match
+O ::Regexp#match?
+O ::String#!=
+O ::String#%
+O ::String#+
+O ::String#<=>
+O ::String#==
+O ::String#===
+O ::String#=~
+O ::String#casecmp
+O ::String#casecmp?
+O ::String#count
+O ::String#delete
+O ::String#end_with?
+O ::String#eql?
+O ::String#gsub
+O ::String#gsub!
+O ::String#include?
+O ::String#index
+O ::String#match
+O ::String#match?
+O ::String#partition
+O ::String#rindex
+O ::String#rpartition
+O ::String#scan
+O ::String#split
+O ::String#start_with?
+O ::String#sub
+O ::String#sub!
+O ::String#tr
+M BasicObject ::BasicObject#!=
+M BasicObject ::BasicObject#==
+M BasicObject ::BasicObject#eql?
+M BasicObject ::BasicObject#equal?
+M Regexp ::Regexp#!=
+M Regexp ::Regexp#==
+M Regexp ::Regexp#===
+M Regexp ::Regexp#=~
+M Regexp ::Regexp#eql?
+M Regexp ::Regexp#match
+M Regexp ::Regexp#match?
+M String ::String#!=
+M String ::String#%
+M String ::String#+
+M String ::String#<=>
+M String ::String#==
+M String ::String#===
+M String ::String#=~
+M String ::String#casecmp
+M String ::String#casecmp?
+M String ::String#count
+M String ::String#delete
+M String ::String#end_with?
+M String ::String#eql?
+M String ::String#gsub
+M String ::String#gsub!
+M String ::String#include?
+M String ::String#index
+M String ::String#match
+M String ::String#match?
+M String ::String#partition
+M String ::String#rindex
+M String ::String#rpartition
+M String ::String#scan
+M String ::String#split
+M String ::String#start_with?
+M String ::String#sub
+M String ::String#sub!
+M String ::String#tr
+T Steep::ObjectStates::Tap
+W ::Kernel#tap
+O ::Kernel#tap
+M Kernel ::Kernel#tap
+T Steep::ObjectStates::Yields
+W ::Kernel#block_given?
+O ::Kernel#block_given?
+M Kernel ::Kernel#block_given?
+A ::Array#+ 1
+A ::Array#- 1
+A ::Array#<< 1
+A ::Array#[] 1..2
+A ::Array#compact 0
+A ::Array#compact! 0
+A ::Array#concat 0..
+A ::Array#empty? 0
+A ::Array#flatten 0..1
+A ::Array#freeze 0
+A ::Array#include? 1
+A ::Array#intersect? 1
+A ::Array#join 1
+A ::Array#last 0
+A ::Array#length 0
+A ::Array#prepend 0..
+A ::Array#push 0..
+A ::Array#size 0
+A ::Array#uniq 0
+A ::Array#uniq! 0
+A ::Array#unshift 0..
+A ::Enumerable#to_set 0
+A ::Integer#% 1
+A ::Integer#* 1
+A ::Integer#** 1
+A ::Integer#+ 1
+A ::Integer#- 1
+A ::Integer#/ 1
+A ::Integer#< 1
+A ::Integer#<= 1
+A ::Integer#> 1
+A ::Integer#>= 1
+A ::Integer#abs 0
+A ::Integer#succ 0
+A ::Integer#to_s 0
+A ::Kernel#Array 1 module_function
+A ::Kernel#freeze 0
+A ::Regexp#=~ 1
+A ::Regexp#match? 1..2
+A ::Regexp.escape 1
+A ::Set#include? 1
+A ::String#* 1
+A ::String#+ 1
+A ::String#== 1
+A ::String#=~ 1
+A ::String#[] 1..2
+A ::String#capitalize 0
+A ::String#delete_suffix 1
+A ::String#downcase 0
+A ::String#empty? 0
+A ::String#gsub 2
+A ::String#length 0
+A ::String#match? 1..2
+A ::String#reverse 0
+A ::String#rindex 1..2
+A ::String#split 1
+A ::String#start_with? 1..
+A ::String#strip 0
+A ::String#sub 2
+A ::String#sub! 2
+A ::String#to_s 0
+A ::String#to_sym 0
+A ::String#tr 2
+A ::String#upcase 0
+A ::Symbol#=~ 1
+A ::Symbol#match? 1..2
+A ::Symbol#to_s 0
+D allocate
+D const_added
+D const_get
+D const_missing
+D const_set
+D equal?
+D instance_method
+D method
+D name
+D new
+D parameters
+D private_constant
+D public_instance_method
+D respond_to?
+D respond_to_missing?
+D singleton_class
+D singleton_class?
+D to_s
+D to_str
+E !=
+E %
+E +
+E <=>
+E ==
+E ===
+E =~
+E casecmp
+E casecmp?
+E count
+E delete
+E end_with?
+E eql?
+E equal?
+E gsub
+E gsub!
+E include?
+E index
+E match
+E match?
+E partition
+E rindex
+E rpartition
+E scan
+E split
+E start_with?
+E sub
+E sub!
+E tr
+R !=
+R ==
+R eql?
+R equal?
+R match?

@@ -20,13 +20,5 @@ name = "construction_check"
 required-features = ["embed"]
 
 [[bin]]
-name = "postconditions_check"
-required-features = ["embed"]
-
-[[bin]]
-name = "specializations_check"
-required-features = ["embed"]
-
-[[bin]]
 name = "steep_check"
 required-features = ["embed"]
