@@ -333,7 +333,8 @@ impl RubyFolder {
 
     /// The Ruby this extension is loaded into, which has loaded `steep`.
     pub fn attached(ruby: &Ruby) -> Result<RubyFolder, String> {
-        toplevel::<bool>(ruby, &format!("{BRIDGE}; true")).map_err(|e| e.to_string())?;
+        let once = format!("unless defined?(::SteepRustFold)\n{BRIDGE}\nend; true");
+        toplevel::<bool>(ruby, &once).map_err(|e| e.to_string())?;
         Ok(RubyFolder {
             #[cfg(feature = "embed")]
             _cleanup: None,

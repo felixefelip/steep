@@ -109,6 +109,11 @@ impl Registry {
             .borrow_mut()
             .ingest_source(source.as_bytes(), &path_name);
     }
+
+    /// `LiteralMethodRegistry#to_set`, sorted.
+    fn to_a(&self) -> Vec<String> {
+        self.0 .0.borrow().to_set().into_iter().collect()
+    }
 }
 
 #[magnus::wrap(class = "SteepRust::Typing", free_immediately)]
@@ -591,5 +596,6 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_class("Typing", ruby.class_object())?;
     let registry = module.define_class("LiteralRegistry", ruby.class_object())?;
     registry.define_method("ingest_source", method!(Registry::ingest_source, 2))?;
+    registry.define_method("to_a", method!(Registry::to_a, 0))?;
     Ok(())
 }
