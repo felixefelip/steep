@@ -3,7 +3,7 @@
 #
 # usage: ruby session.rb <steep_rust, or path to a built steep_ext.so>
 require ARGV[0]
-require "steep"
+require "rbs"
 require "tmpdir"
 
 SOURCE = <<~RUBY
@@ -21,10 +21,40 @@ SOURCE = <<~RUBY
       upcase * count
     end
   end
+
+  # Each core method a literal folds through, and calls that must not fold.
+  words = ["b", "a", "b"].freeze
+  mixed = [:x, "y", nil, [1, ["z"]]]
+  [
+    "aBc".upcase, "aBc".downcase, "aBc".capitalize, "abc".reverse, " a ".strip, "é".length, "".empty?, "a b".to_sym, "a".to_s,
+    "a" + "b", "ab" * 3, "ab" * 60, "a.b".sub(".", "-"), "aab".sub(/a+/, "<\\\\0>"), "aa".gsub("a", "é"), "a" == "a", "abc"[1], "abc"[0, 2], "abc"[1..],
+    "abc"[9], "Foos".delete_suffix("s"), "a-b".tr("-", "_"), "a::b".split("::"), "a::b::c".rindex("::"), "abc".start_with?("x", "a"),
+    "abc".match?("b."), "abc" =~ /c/, "abc" =~ /x/, :abc.match?(/a/), :abc =~ /b/, :abc.to_s, /b/.match?("abc", 2), /é/.match?("é"), Regexp.escape("a.b")
+  ]
+  [
+    7 + 2, 7 - 9, 7 * 2, 7 / 2, 7 % 4, 7 / 0, 2 ** 10, 2 ** 200, 2 ** 300, 2 ** -1, 7 > 2, 7 < 2, 7 >= 7, 7 <= 6, -7.abs, 7.succ, 7.to_s
+  ]
+  [
+    words.length, words.size, words.last, [].empty?, words.join("-"), [:a, "b"].join(", "), [1, 2].join(","), words.include?("a"),
+    words.intersect?(["a"]), words + [1], words - ["b"], words.uniq, [1, nil].compact, words.to_set, words.to_set.include?("a"), [3, 4, 5][0, 2],
+    [3, 4, 5][1..], mixed.flatten, [["a"], [:b, ["c"]]].flatten, [["a", ["b"]]].flatten(1), Array(nil), Array("a"), Array([1]), words.freeze, "a".freeze
+  ]
 RUBY
 
 env = RBS::Environment.from_loader(RBS::EnvironmentLoader.new).resolve_type_names
 signatures = env.sources.grep(RBS::Source::RBS).map { [_1.buffer.name.to_s, _1.buffer.content] }
+
+# `steep_rust` needs none of Steep's Ruby code: a session is created, and folds,
+# before `steep` is loaded.
+folded = Dir.mktmpdir do |dir|
+  session = SteepRust::Session.new(signatures, dir, [], false, false)
+  checked = session.type_check('"a".upcase', "alone.rb", session.fork_registry)
+  session.typed_nodes(checked).any? { _1[5] == '"A"' }
+end
+puts "folds without steep=#{folded}"
+exit 1 unless folded && !defined?(Steep::Source)
+
+require "steep"
 
 def answer(type)
   return :logic if type.is_a?(Steep::AST::Types::Logic::Base)

@@ -1,6 +1,3 @@
-# The extension reads its literal and element tables off Steep's Ruby code.
-require "steep"
-
 begin
   # A checkout may be shared by several Rubies: `rake compile` keeps one build each.
   require "steep/#{Gem.ruby_api_version}/steep_ext"

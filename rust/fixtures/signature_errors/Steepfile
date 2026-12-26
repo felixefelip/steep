@@ -1,11 +1,33 @@
 D = Steep::Diagnostic
 
-%w[syntax env ancestors builder].each do |name|
-  target name.to_sym do
-    unreferenced!
-    signature "sig/#{name}"
-    check "lib/#{name}"
+target :syntax do
+  unreferenced!
+  signature "sig/syntax"
+  check "lib/syntax"
 
-    configure_code_diagnostics(D::Ruby.all_error)
-  end
+  configure_code_diagnostics(D::Ruby.all_error)
+end
+
+target :env do
+  unreferenced!
+  signature "sig/env"
+  check "lib/env"
+
+  configure_code_diagnostics(D::Ruby.all_error)
+end
+
+target :ancestors do
+  unreferenced!
+  signature "sig/ancestors"
+  check "lib/ancestors"
+
+  configure_code_diagnostics(D::Ruby.all_error)
+end
+
+target :builder do
+  unreferenced!
+  signature "sig/builder"
+  check "lib/builder"
+
+  configure_code_diagnostics(D::Ruby.all_error)
 end

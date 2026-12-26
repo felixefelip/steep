@@ -11,10 +11,9 @@ use magnus::{
     function, method, prelude::*, Error, RArray, RHash, RString, Ruby, TryConvert, Value,
 };
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
-use steep_check::constructor_bindings::uses::ElementNames;
-use steep_check::literal_method_registry::LiteralMethodRegistry;
-use steep_check::module_self_types::ModuleSelfTypes;
+use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::session::{self, CheckError, Formatted, Stores};
+use steep_check::sidecars;
 use steep_ruby::RubyFolder;
 
 fn parse_summary(ruby: &Ruby, source: String) -> Result<String, Error> {
@@ -123,10 +122,6 @@ fn error(ruby: &Ruby, message: impl Into<String>) -> Error {
     Error::new(ruby.exception_runtime_error(), message.into())
 }
 
-fn strings(ruby: &Ruby, code: &str) -> Result<Vec<String>, Error> {
-    steep_ruby::toplevel::<RArray>(ruby, code)?.to_vec()
-}
-
 impl Session {
     /// `signatures`: `[path, text]` in the order the environment loads them;
     /// `sources`: the files the literal method and constructor binding
@@ -142,32 +137,23 @@ impl Session {
         let folder = RubyFolder::attached(ruby).map_err(|e| error(ruby, e))?;
         let base = Path::new(&base_dir);
         let stores = Stores {
-            postconditions: folder.postconditions(base).map_err(|e| error(ruby, e))?.1,
-            specializations: folder.specializations(base).map_err(|e| error(ruby, e))?,
-            contracts: folder.contracts(base).map_err(|e| error(ruby, e))?,
-            callbacks: folder.callbacks(base).map_err(|e| error(ruby, e))?,
+            postconditions: sidecars::postconditions(base).1,
+            specializations: sidecars::specializations(base),
+            contracts: sidecars::contracts(base),
+            callbacks: sidecars::callbacks(base),
         };
-        let elements = ElementNames {
-            names: strings(ruby, "Steep::ElementReads::NAMES.map(&:to_s)")?
-                .into_iter()
-                .collect(),
-            receiver_names: strings(ruby, "Steep::ElementReads::RECEIVER_NAMES.map(&:to_s)")?
-                .into_iter()
-                .collect(),
-        };
-        let mut bindings =
-            ConstructorBindingRegistry::new(steep_check::evals_folds::Assumed::default(), elements);
+        let tables = Rc::new(Tables::embedded());
+        let mut bindings = ConstructorBindingRegistry::new(
+            steep_check::evals_folds::Assumed::default(),
+            tables.element_names.clone(),
+        );
         bindings.build(&sources);
-        let tables = Rc::new(folder.tables().map_err(|e| error(ruby, e))?);
         let mut registry = LiteralMethodRegistry::new(tables);
         for path in sources.iter().map(Path::new) {
             if path.is_file() && path.extension().is_none_or(|ext| ext != "erb") {
                 registry.ingest(path);
             }
         }
-        let module_self_types = folder
-            .yaml_file(&base.join(steep_check::module_self_types::SIDECAR_PATH))
-            .map_err(|e| error(ruby, e))?;
         let cwd = std::env::current_dir()
             .map_err(|e| error(ruby, e.to_string()))?
             .to_string_lossy()
@@ -179,7 +165,7 @@ impl Session {
             stores,
             bindings,
             registry,
-            ModuleSelfTypes::from_raw(module_self_types.as_ref()),
+            sidecars::module_self_types(base),
             cwd,
         )
         .map_err(|e| error(ruby, e))?;

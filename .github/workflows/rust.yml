@@ -139,6 +139,15 @@ jobs:
     - name: Record what LiteralMethodRegistry blocks, for each registry its tests build and for this repository
       working-directory: .
       run: bundle exec ruby rust/scripts/steep_registry.rb tmp/differential/registry.txt $PWD
+    - name: The tables and answers embedded in the port are the ones Ruby gives
+      working-directory: .
+      run: |
+        bundle exec ruby rust/scripts/intrinsic_tables.rb rust/crates/steep-check/src/intrinsic_tables.txt
+        bundle exec ruby rust/scripts/yaml_read_cases.rb rust/crates/steep-check/src/yaml_read_cases.txt
+        bundle exec ruby rust/scripts/erb_cases.rb rust/crates/steep-check/src/erb_cases.txt
+        bundle exec ruby rust/scripts/glob_cases.rb rust/crates/steep-check/src/glob_cases.txt
+        bundle exec ruby rust/scripts/diagnostic_templates.rb rust/crates/steep-check/src/project/diagnostic_templates.txt
+        git diff --exit-code rust/crates/steep-check/src
     - name: Registry matches
       working-directory: .
       run: ./rust/target/release/registry_check tmp/differential/registry.txt
@@ -261,66 +270,79 @@ jobs:
       env:
         MESSAGES: "1"
       run: ../../target/release/construction_check ../../../tmp/differential/super_blocks_resolved.tsv ../../../tmp/differential/super_blocks_construction.txt 1
-    - name: Check a project with steep check, saving its diagnostics, and write what steep_check reads of it
+    - name: Check a project with steep check, saving its diagnostics, and write what Steep reads of it
       working-directory: rust/fixtures/steep_check
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/steep_check.yml
-        bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/steep_check_manifest.txt
+        bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/steep_check_project.txt
     - name: steep_check reports the diagnostics steep check does
       working-directory: rust/fixtures/steep_check
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        ../../target/release/steep_check ../../../tmp/differential/steep_check_manifest.txt ../../../tmp/differential/steep_check.tsv
+        PROJECT=../../../tmp/differential/steep_check_project_rust.txt bundle exec ../../target/release/steep_check /dev/null
+        cmp ../../../tmp/differential/steep_check_project.txt ../../../tmp/differential/steep_check_project_rust.txt
+        bundle exec ../../target/release/steep_check ../../../tmp/differential/steep_check.tsv
         ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/steep_check.yml ../../../tmp/differential/steep_check.tsv
-    - name: Check a project whose signatures fail to load or build, saving its diagnostics, and write what steep_check reads of it
+    - name: Check a project whose signatures fail to load or build, saving its diagnostics, and write what Steep reads of it
       working-directory: rust/fixtures/signature_errors
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/signature_errors.yml
-        bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/signature_errors_manifest.txt
+        bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/signature_errors_project.txt
     - name: steep_check reports the signature errors steep check does
       working-directory: rust/fixtures/signature_errors
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        ../../target/release/steep_check ../../../tmp/differential/signature_errors_manifest.txt ../../../tmp/differential/signature_errors.tsv
+        PROJECT=../../../tmp/differential/signature_errors_project_rust.txt bundle exec ../../target/release/steep_check /dev/null
+        cmp ../../../tmp/differential/signature_errors_project.txt ../../../tmp/differential/signature_errors_project_rust.txt
+        bundle exec ../../target/release/steep_check ../../../tmp/differential/signature_errors.tsv
         ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/signature_errors.yml ../../../tmp/differential/signature_errors.tsv
-    - name: Record what the postconditions Runner reads of each file it checks (definitions reached, Inferrer entries, MethodEntryInferrer sequences, keys and params) and the sidecar it writes, the contracts sidecar Contracts::Runner writes, and what steep_check reads of each project
+    - name: Record what the postconditions Runner reads of each file it checks (definitions reached, Inferrer entries, MethodEntryInferrer sequences, keys and params) and the sidecar it writes, and the contracts sidecar Contracts::Runner writes
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls super_blocks; do
           (cd fixtures/$fixture &&
             bundle exec ruby -I ../../../lib ../../scripts/steep_postcondition_entries.rb . ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_postconditions.yml &&
-            bundle exec ruby -I ../../../lib ../../scripts/steep_contracts.rb . ../../../tmp/differential/${fixture}_contracts.yml &&
-            bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_entries_manifest.txt)
+            bundle exec ruby -I ../../../lib ../../scripts/steep_contracts.rb . ../../../tmp/differential/${fixture}_contracts.yml)
         done
     - name: steep_check reads each file as the postconditions Runner does, and writes the same postconditions and contracts sidecars
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls super_blocks; do
           (cd fixtures/$fixture &&
-            POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt POSTCONDITIONS_SIDECAR=../../../tmp/differential/${fixture}_postconditions_rust.yml CONTRACTS_SIDECAR=../../../tmp/differential/${fixture}_contracts_rust.yml ../../target/release/steep_check ../../../tmp/differential/${fixture}_entries_manifest.txt /dev/null &&
+            POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt POSTCONDITIONS_SIDECAR=../../../tmp/differential/${fixture}_postconditions_rust.yml CONTRACTS_SIDECAR=../../../tmp/differential/${fixture}_contracts_rust.yml bundle exec ../../target/release/steep_check /dev/null &&
             ruby ../../scripts/compare_postcondition_entries.rb ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_entries_rust.txt &&
             cmp ../../../tmp/differential/${fixture}_postconditions.yml ../../../tmp/differential/${fixture}_postconditions_rust.yml &&
             if [ -e ../../../tmp/differential/${fixture}_contracts.yml ] || [ -e ../../../tmp/differential/${fixture}_contracts_rust.yml ]; then
               cmp ../../../tmp/differential/${fixture}_contracts.yml ../../../tmp/differential/${fixture}_contracts_rust.yml
             fi)
         done
-    - name: Trace each check Specializations::Runner makes and what each generation settles on
+    - name: Trace each check Specializations::Runner makes and what each generation settles on, and what Steep reads of each project
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states keyword_defaults harvested_methods string_evals reflections arrived_contents union_order entered_records passed_self scanned_matches decided_records super_records kept_records range_literals exact_self_memos untyped_call_classes fallback_chain read_through left_self nested_defs state_order super_blocks; do
           (cd fixtures/$fixture &&
             bundle exec ruby -I ../../../lib ../../scripts/steep_specializations_trace.rb . ../../../tmp/differential/${fixture}_specializations_trace.txt ../../../tmp/differential/${fixture}_specializations &&
-            bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_specializations_manifest.txt)
+            bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_project.txt)
         done
     - name: steep_check's specializations Runner makes the same checks, settles on the same entries generation by generation, and writes the same sidecars
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
         for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states keyword_defaults harvested_methods string_evals reflections arrived_contents union_order entered_records passed_self scanned_matches decided_records super_records kept_records range_literals exact_self_memos untyped_call_classes fallback_chain read_through left_self nested_defs state_order super_blocks; do
           (cd fixtures/$fixture &&
+            PROJECT=../../../tmp/differential/${fixture}_project_rust.txt bundle exec ../../target/release/steep_check /dev/null &&
+            cmp ../../../tmp/differential/${fixture}_project.txt ../../../tmp/differential/${fixture}_project_rust.txt &&
             rm -f ../../../tmp/differential/${fixture}_specializations_trace_rust.txt ../../../tmp/differential/${fixture}_specializations_rust.yml ../../../tmp/differential/${fixture}_defined_methods_rust.yml ../../../tmp/differential/${fixture}_string_evals_rust.yml &&
-            SPECIALIZATIONS_TRACE=../../../tmp/differential/${fixture}_specializations_trace_rust.txt SPECIALIZATIONS_SIDECAR=../../../tmp/differential/${fixture}_specializations_rust.yml DEFINED_METHODS_SIDECAR=../../../tmp/differential/${fixture}_defined_methods_rust.yml STRING_EVALS_SIDECAR=../../../tmp/differential/${fixture}_string_evals_rust.yml ../../target/release/steep_check ../../../tmp/differential/${fixture}_specializations_manifest.txt /dev/null &&
+            SPECIALIZATIONS_TRACE=../../../tmp/differential/${fixture}_specializations_trace_rust.txt SPECIALIZATIONS_SIDECAR=../../../tmp/differential/${fixture}_specializations_rust.yml DEFINED_METHODS_SIDECAR=../../../tmp/differential/${fixture}_defined_methods_rust.yml STRING_EVALS_SIDECAR=../../../tmp/differential/${fixture}_string_evals_rust.yml bundle exec ../../target/release/steep_check /dev/null &&
             diff <(grep -v '^[CASRE.!]' ../../../tmp/differential/${fixture}_specializations_trace.txt) <(grep -v '^[CASRE.!]' ../../../tmp/differential/${fixture}_specializations_trace_rust.txt) &&
             diff <(grep '^[CA] ' ../../../tmp/differential/${fixture}_specializations_trace.txt) <(grep '^[CA] ' ../../../tmp/differential/${fixture}_specializations_trace_rust.txt) &&
             if [ -e ../../../tmp/differential/${fixture}_specializations/.steep_specializations.yml ] || [ -e ../../../tmp/differential/${fixture}_specializations_rust.yml ]; then

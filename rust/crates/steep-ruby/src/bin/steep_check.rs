@@ -1,15 +1,20 @@
-//! `steep check` of the project in the current directory, from the
-//! manifest `scripts/steep_project.rb` wrote for it: every source file
+//! `steep check` of the project in the current directory: every source file
 //! checked from its top level against the sidecars as they are on disk, and
 //! the diagnostics its target reports at the default severity level
 //! (`warning`), as `--save-expectations` records them.
 //!
-//! usage: steep_check <manifest> <out.tsv>
+//! usage: steep_check <out.tsv> [patterns...]
+//! The patterns narrow the sources as `steep check <patterns>` does. The
+//! project's signatures are the ones of the gems its `ruby` finds, so a
+//! project with a Gemfile runs this under `bundle exec`.
+//!
 //! out.tsv lines, one per diagnostic, in `Expectations#to_yaml` order:
 //! `<path> <start line> <start character> <end line> <end character>
 //! <SEVERITY> <code> <message>`, tab separated, lines 1-based, the message
 //! with `\` and newlines escaped.
 //!
+//! With `PROJECT=<path>`, writes there what it read of the project, as
+//! `scripts/steep_project.rb` writes what Steep reads, and checks nothing.
 //! With `POSTCONDITION_ENTRIES=<path>`, also writes there what the
 //! postconditions Runner reads of each file; with
 //! `POSTCONDITIONS_SIDECAR=<path>` and `CONTRACTS_SIDECAR=<path>`, the
@@ -27,26 +32,28 @@ use std::io::Write;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::Instant;
-use steep_types::collections::{HashMap, HashSet};
+use steep_types::collections::HashSet;
 
 use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::check::UNKNOWN_SELF_TYPE;
 use steep_check::construction::{Construction, FileSource, Note, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
-use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::contracts;
 use steep_check::contracts_runner;
 use steep_check::diagnostics;
 use steep_check::differential;
+use steep_check::erb;
 use steep_check::factory::Factory;
 use steep_check::ignores::{IgnoreRanges, Located};
-use steep_check::literal_method_registry::LiteralMethodRegistry;
+use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::method_entry_inference;
 use steep_check::module_self_types::{self, ModuleSelfTypes};
 use steep_check::postcondition_inference;
 use steep_check::postconditions_runner;
+use steep_check::project::{Project, Target};
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
+use steep_check::sidecars;
 use steep_check::signature_validation;
 use steep_check::source::{self, Lines};
 use steep_check::specializations::Reader as SpecializationsReader;
@@ -59,116 +66,22 @@ use steep_ruby::RubyFolder;
 use steep_syntax::Tree;
 use steep_types::Types;
 
-#[derive(Default)]
-struct Target {
-    name: String,
-    underscore_casts: bool,
-    implicitly_returns_nil: bool,
-    signatures: Vec<String>,
-    /// The project's signatures among `signatures`.
-    project: HashSet<String>,
-    /// The signatures the target validates.
-    own: Vec<String>,
-    sources: Vec<String>,
-    /// `code_diagnostics_config`: `None` where a diagnostic is not reported.
-    severities: HashMap<String, Option<String>>,
-}
-
-#[derive(Default)]
-struct Manifest {
-    targets: Vec<Target>,
-    registry_sources: Vec<String>,
-    literal_sources: Vec<String>,
-    folded: HashSet<String>,
-    /// No string evals sidecar: the specializations run starts taking every
-    /// eval as folded.
-    no_folds: bool,
-    elements: ElementNames,
-    /// Each ERB template's Ruby, as Herb extracts it.
-    erb: HashMap<String, Vec<u8>>,
-    /// `STEEP_ERB_CONVENTION` and `STEEP_MODULE_CONVENTION`.
-    erb_convention: bool,
-    module_convention: bool,
-}
-
-fn unhex(text: &str) -> Vec<u8> {
-    (0..text.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).expect("hex"))
-        .collect()
-}
-
 /// The constructor binding registry and the registries built on it, taking
 /// `folded` as the string evals placed in the program.
 fn build_bindings(
-    manifest: &Manifest,
+    project: &Project,
     folded: steep_check::evals_folds::Assumed,
     postconditions: &steep_check::postconditions::Store,
+    tables: &Tables,
 ) -> (RefCell<ConstructorBindingRegistry>, Registries) {
-    let mut bindings = ConstructorBindingRegistry::new(folded, manifest.elements.clone());
-    bindings.build(&manifest.registry_sources);
-    let registries = Registries::build(&manifest.registry_sources, &bindings);
+    let mut bindings = ConstructorBindingRegistry::new(folded, tables.element_names.clone());
+    bindings.build(&project.registry_sources);
+    let registries = Registries::build(&project.registry_sources, &bindings);
     bindings.set_definitions(
         postconditions.unreached_definitions.clone(),
         postconditions.conditional_definitions.clone(),
     );
     (RefCell::new(bindings), registries)
-}
-
-fn read_manifest(text: &str) -> Manifest {
-    let mut manifest = Manifest::default();
-    for line in text.lines() {
-        let (tag, rest) = line.split_once(' ').unwrap_or((line, ""));
-        let target = manifest.targets.last_mut();
-        match tag {
-            "X" if rest == "STEEP_ERB_CONVENTION" => manifest.erb_convention = true,
-            "X" if rest == "STEEP_MODULE_CONVENTION" => manifest.module_convention = true,
-            "X" => {}
-            "T" => {
-                let fields: Vec<&str> = rest.split(' ').collect();
-                manifest.targets.push(Target {
-                    name: fields[0].to_string(),
-                    underscore_casts: fields[1] == "1",
-                    implicitly_returns_nil: fields[2] == "1",
-                    ..Target::default()
-                });
-            }
-            "TS" => target.expect("a target").signatures.push(rest.to_string()),
-            "TP" => {
-                let target = target.expect("a target");
-                target.signatures.push(rest.to_string());
-                target.project.insert(rest.to_string());
-            }
-            "TG" => target.expect("a target").own.push(rest.to_string()),
-            "TC" => target.expect("a target").sources.push(rest.to_string()),
-            "TD" => {
-                let (code, severity) = rest.split_once(' ').expect("a severity");
-                let severity = (severity != "-").then(|| severity.to_string());
-                target
-                    .expect("a target")
-                    .severities
-                    .insert(code.to_string(), severity);
-            }
-            "F" => manifest.registry_sources.push(rest.to_string()),
-            "RF" => manifest.literal_sources.push(rest.to_string()),
-            "BE" => {
-                manifest.folded.insert(rest.to_string());
-            }
-            "BA" => manifest.no_folds = true,
-            "BN" => {
-                manifest.elements.names.insert(rest.to_string());
-            }
-            "BR" => {
-                manifest.elements.receiver_names.insert(rest.to_string());
-            }
-            "E" => {
-                let (path, hex) = rest.split_once(' ').unwrap_or((rest, ""));
-                manifest.erb.insert(path.to_string(), unhex(hex));
-            }
-            _ => panic!("unknown manifest line: {line}"),
-        }
-    }
-    manifest
 }
 
 /// A diagnostic as `Expectations::Diagnostic` holds it.
@@ -202,7 +115,8 @@ fn lsp_range(code: &[u8], begin: u32, end: u32) -> ((u32, u32), (u32, u32)) {
 /// `LSPFormatter#format` of a diagnostic, kept where the target reports it
 /// at the default severity level.
 fn report(list: &mut Vec<Reported>, target: &Target, code: &[u8], diagnostic: Located<String>) {
-    let severity = match target.severities.get(diagnostic.class) {
+    let name = diagnostic.class.trim_start_matches("Ruby::");
+    let severity = match target.severities.get(name) {
         Some(Some(severity)) => severity.clone(),
         Some(None) => return,
         None => "error".to_string(),
@@ -227,7 +141,7 @@ fn report(list: &mut Vec<Reported>, target: &Target, code: &[u8], diagnostic: Lo
 
 /// What `main` shares with each check of a target.
 struct Env<'e> {
-    manifest: &'e Manifest,
+    project: &'e Project,
     project_dir: &'e Path,
     cwd: &'e str,
     postconditions: &'e steep_check::postconditions::Store,
@@ -288,18 +202,18 @@ struct Prepared {
 
 fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Prepared {
     let Env {
-        manifest,
+        project,
         project_dir,
         cwd,
         module_self_types,
         absolute_paths,
         ..
     } = *env;
-    let mut code = match manifest.erb.get(path) {
-        Some(ruby) => ruby.clone(),
-        None => fs::read(path).expect("source"),
-    };
-    if let Some(class) = module_self_types::erb_class(path).filter(|_| manifest.erb_convention) {
+    let mut code = fs::read(path).expect("source");
+    if path.ends_with(".erb") {
+        code = erb::extract_ruby(&code);
+    }
+    if let Some(class) = module_self_types::erb_class(path).filter(|_| project.erb_convention) {
         code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
     }
     let entry = path
@@ -584,13 +498,13 @@ fn load_target(
 /// to `trace` where given.
 fn run_specializations(
     env: &Env,
-    manifest: &Manifest,
+    project: &Project,
     contracts: &contracts::Store,
     trace: Option<&str>,
 ) -> specializations_runner::Output {
     let mut written = specializations_runner::Output::default();
     let empty_store = steep_check::specializations::Store::default();
-    for target in manifest
+    for target in project
         .targets
         .iter()
         .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
@@ -649,42 +563,46 @@ fn run_specializations(
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let manifest = read_manifest(&fs::read_to_string(&args[1]).expect("the manifest"));
+    let Some((out, patterns)) = args.get(1..).and_then(<[String]>::split_first) else {
+        eprintln!("usage: steep_check <out.tsv> [patterns...]");
+        std::process::exit(2);
+    };
     let project_dir = std::env::current_dir().expect("the project dir");
     let started = Instant::now();
+    let project = Project::load(&project_dir, patterns).unwrap_or_else(|problem| {
+        eprintln!("{problem}");
+        std::process::exit(1);
+    });
+    if let Ok(path) = std::env::var("PROJECT") {
+        fs::write(path, project.canon()).expect("the project out");
+        return;
+    }
 
     // SAFETY: the first and only Ruby started, from the main thread.
-    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
-    let postconditions = ruby
-        .postconditions(&project_dir)
-        .expect("the postconditions sidecars")
-        .1;
-    let specializations = ruby
-        .specializations(&project_dir)
-        .expect("the specializations sidecar");
-    let contracts = ruby.contracts(&project_dir).expect("the contracts sidecar");
-    let callbacks = ruby
-        .callbacks(&project_dir)
-        .expect("the callbacks sidecars");
-    let module_self_types = if manifest.module_convention {
-        let raw = ruby
-            .yaml_file(&project_dir.join(module_self_types::SIDECAR_PATH))
-            .expect("the module self types sidecar");
-        ModuleSelfTypes::from_raw(raw.as_ref())
+    let ruby = unsafe { RubyFolder::start() }.expect("embedded Ruby");
+    let postconditions = sidecars::postconditions(&project_dir).1;
+    let specializations = sidecars::specializations(&project_dir);
+    let contracts = sidecars::contracts(&project_dir);
+    let callbacks = sidecars::callbacks(&project_dir);
+    let module_self_types = if project.module_convention {
+        sidecars::module_self_types(&project_dir)
     } else {
         ModuleSelfTypes::default()
     };
     let cwd = project_dir.to_string_lossy().into_owned();
 
-    let (bindings, registries) =
-        build_bindings(&manifest, manifest.folded.clone().into(), &postconditions);
-
-    let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
-    let mut registry = LiteralMethodRegistry::new(tables);
-    for path in &manifest.literal_sources {
+    let tables = Rc::new(Tables::embedded());
+    let (bindings, registries) = build_bindings(
+        &project,
+        project.folded.clone().unwrap_or_default().into(),
+        &postconditions,
+        &tables,
+    );
+    let mut registry = LiteralMethodRegistry::new(tables.clone());
+    for path in &project.literal_sources {
         registry.ingest(Path::new(path));
     }
-    for target in &manifest.targets {
+    for target in &project.targets {
         for path in target.sources.iter().filter(|p| !p.ends_with(".erb")) {
             registry.ingest(Path::new(path));
         }
@@ -701,7 +619,7 @@ fn main() {
     let runner_mode = entries_out.is_some() || sidecar_out.is_some();
     let mut runner = postconditions_runner::Runner::default();
     let env = Env {
-        manifest: &manifest,
+        project: &project,
         project_dir: &project_dir,
         cwd: &cwd,
         postconditions: &postconditions,
@@ -726,7 +644,7 @@ fn main() {
     };
     let mut failures = 0;
     let mut contracts_inferred: Vec<contracts_runner::Contract> = Vec::new();
-    for target in manifest
+    for target in project
         .targets
         .iter()
         .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
@@ -874,7 +792,7 @@ fn main() {
         }
     }
     if let Some(path) = contracts_out {
-        let analyzable: Vec<&Target> = manifest
+        let analyzable: Vec<&Target> = project
             .targets
             .iter()
             .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
@@ -913,14 +831,14 @@ fn main() {
     {
         // `Runner#run`: each run takes some string evals as folded, and runs
         // again under what it folded until the two agree.
-        let mut assumed = if manifest.no_folds {
-            steep_check::evals_folds::Assumed::all()
-        } else {
-            manifest.folded.clone().into()
+        let mut assumed = match &project.folded {
+            Some(folded) => folded.clone().into(),
+            None => steep_check::evals_folds::Assumed::all(),
         };
         let mut seen = [assumed.state()].into_iter().collect::<HashSet<_>>();
         loop {
-            let (bindings, registries) = build_bindings(&manifest, assumed, &postconditions);
+            let (bindings, registries) =
+                build_bindings(&project, assumed, &postconditions, &tables);
             let runner_env = Env {
                 absolute_paths: true,
                 record_branch_envs: false,
@@ -931,7 +849,7 @@ fn main() {
             };
             written = run_specializations(
                 &runner_env,
-                &manifest,
+                &project,
                 &contracts,
                 specializations_trace.as_deref(),
             );
@@ -978,7 +896,7 @@ fn main() {
         }
     }
 
-    let mut out = std::io::BufWriter::new(fs::File::create(&args[2]).expect("the output"));
+    let mut out = std::io::BufWriter::new(fs::File::create(out).expect("the output"));
     let mut total = 0;
     for (path, list) in &mut reported {
         list.sort_by(|a, b| {

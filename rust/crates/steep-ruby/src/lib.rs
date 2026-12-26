@@ -1,44 +1,57 @@
-//! The Ruby a Rust check calls into, embedded: the fork's literal intrinsics
-//! fold a literal by running the Ruby core method itself on its value
-//! (`LiteralIntrinsics.fold_values`), and so does the port (#818).
+//! The Ruby a Rust check calls into: a literal is folded by running the core
+//! method itself on its value (#818). Only Ruby is needed, none of Steep's
+//! code.
 
 #[cfg(feature = "embed")]
 use magnus::embed::Cleanup;
 use magnus::{prelude::*, RModule, Ruby};
-use std::path::{Path, PathBuf};
 use steep_check::literal::{Folder, Value};
-use steep_check::literal_method_registry::Tables;
-use steep_check::postconditions::{Parsed, Raw, Store, SIDECAR_NAME};
 use steep_types::TypeId;
 
 /// Encodes values for the bridge, one space-separated token each: `i<n>`,
 /// `s<hex>`, `y<hex>`, `t`, `f`, `n`, `a<count>` followed by its elements,
-/// `m<module name>`, `g<first>_<last>_<exclusive>`.
+/// `e<count>` the same for a set, `m<module name>`,
+/// `g<first>_<last>_<exclusive>`, `r<options>_<hex source>`, `h<index>`.
 const BRIDGE: &str = r#"
+require "set"
+
 module SteepRustFold
+  # The budgets of `LiteralIntrinsics`.
+  MAX_LITERAL_WIDTH = 64
+  MAX_COLLECTION_SIZE = 64
+  MAX_OPERAND_WIDTH = 4096
+  REGEXP_TIMEOUT = 0.05
+
+  # An element the fold has no value for, by its index among the call's.
+  Held = Struct.new(:index) do
+    def inspect = index.to_s
+  end
+
   module_function
 
   def decode(tokens)
     token = tokens.shift
     case token[0]
     when "i" then Integer(token[1..])
-    when "s" then [token[1..]].pack("H*").force_encoding(Encoding::UTF_8)
-    when "y" then [token[1..]].pack("H*").force_encoding(Encoding::UTF_8).to_sym
+    when "s" then text(token[1..])
+    when "y" then text(token[1..]).to_sym
     when "t" then true
     when "f" then false
     when "n" then nil
     when "a" then Array.new(Integer(token[1..])) { decode(tokens) }
     when "e" then ::Set.new(Array.new(Integer(token[1..])) { decode(tokens) })
+    when "h" then Held.new(Integer(token[1..]))
     when "m" then Object.const_get(token[1..])
-    when "h" then Steep::LiteralIntrinsics::Held.new(Integer(token[1..]))
     when "g"
       first, last, exclusive = token[1..].split("_", 3)
       ::Range.new(first.empty? ? nil : Integer(first), last.empty? ? nil : Integer(last), exclusive == "1")
     when "r"
       options, source = token[1..].split("_", 2)
-      ::Regexp.new([source].pack("H*").force_encoding(Encoding::UTF_8), Integer(options), timeout: Steep::LiteralIntrinsics::REGEXP_TIMEOUT)
+      ::Regexp.new(text(source), Integer(options), timeout: REGEXP_TIMEOUT)
     end
   end
+
+  def text(hex) = [hex].pack("H*").force_encoding(Encoding::UTF_8)
 
   def encode(value, out)
     case value
@@ -53,63 +66,17 @@ module SteepRustFold
       value.each { encode(_1, out) }
     when ::Set
       out << "e#{value.size}"
-      value.sort_by { Steep::LiteralIntrinsics.send(:folded_type, _1).to_s }.each { encode(_1, out) }
+      value.sort_by(&:inspect).each { encode(_1, out) }
     when ::Regexp then out << "r#{value.options}_#{value.source.b.unpack1("H*")}"
-    when Steep::LiteralIntrinsics::Held then out << "h#{value.type}"
+    when Held then out << "h#{value.index}"
     else raise ArgumentError, "no literal for #{value.class}"
     end
   end
 
-  REGISTRY = Steep::Project::LiteralMethodRegistry.new
-
   def regexp_options(source, flags)
-    ::Regexp.new([source].pack("H*").force_encoding(Encoding::UTF_8), Integer(flags)).options.to_s
+    ::Regexp.new(text(source), Integer(flags)).options.to_s
   rescue RegexpError
     ""
-  end
-
-  # `LiteralMethodRegistry::TABLES`, as `Tables::read` reads them.
-  def tables
-    registry = Steep::Project::LiteralMethodRegistry
-    out = []
-    registry::TABLES.each do |table|
-      out << "T #{table.name}"
-      table.watched_keys.sort.each { out << "W #{_1}" }
-      table::ENTRIES.keys.sort.each { out << "O #{_1}" }
-      registry::CORE_CLASSES.sort.each { |owner| table.method_keys_for(owner).sort.each { out << "M #{owner} #{_1}" } }
-      table::ENTRIES.sort.each do |key, entry|
-        entry.depends_on.each { out << "X #{key} #{_1}" } if entry.respond_to?(:depends_on) && entry.depends_on
-      end
-    end
-    Steep::ReflectionIntrinsics.dispatched_names.sort.each { out << "D #{_1}" }
-    out.join("\n")
-  end
-
-  # A sidecar as `YAML.safe_load` reads it, as `decode_yaml` reads it back;
-  # "x" where Psych refuses it.
-  def yaml(path)
-    out = []
-    yaml_encode(YAML.safe_load(File.read(path), aliases: true), out)
-    out.join(" ")
-  rescue Psych::Exception, LoadError
-    "x"
-  end
-
-  def yaml_encode(value, out)
-    case value
-    when Hash
-      out << "h#{value.size}"
-      value.each { |k, v| yaml_encode(k, out); yaml_encode(v, out) }
-    when Array
-      out << "a#{value.size}"
-      value.each { yaml_encode(_1, out) }
-    when String then out << "s#{value.b.unpack1("H*")}"
-    when Integer then out << "i#{value}"
-    when true then out << "t"
-    when false then out << "f"
-    when nil then out << "n"
-    else out << "o#{value.to_s.b.unpack1("H*")}"
-    end
   end
 
   def scan_matches(string, pattern)
@@ -120,37 +87,56 @@ module SteepRustFold
       match = Regexp.last_match or raise
       found << [match.pre_match, match.post_match, *match.to_a]
     end
-    return "" if found.size > Steep::LiteralIntrinsics::MAX_COLLECTION_SIZE
-
-    out = []
-    encode(found, out)
-    "=" + out.join(" ")
+    found.size > MAX_COLLECTION_SIZE ? "" : encoded(found)
   rescue Regexp::TimeoutError
     ""
   end
 
-  def self_independent(key)
-    Steep::LiteralIntrinsics.self_independent?(key, override_registry: REGISTRY) ? "1" : ""
-  end
-
+  # `LiteralIntrinsics.fold_values`, for operands its preflight took.
   def call(key, receiver, arguments)
-    if receiver.empty?
-      return "" unless Steep::LiteralIntrinsics::ENTRIES[key]&.module_function
-      receiver_value = nil
-    else
-      receiver_value = decode(receiver.split(" "))
-    end
+    receiver = decode(receiver.split(" ")) unless receiver.empty?
     tokens = arguments.split(" ")
     values = []
     values << decode(tokens) until tokens.empty?
-    folded = Steep::LiteralIntrinsics.fold_values(key: key, receiver: receiver_value, arguments: values, override_registry: REGISTRY)
-    return "" unless folded
+    return "" unless [receiver, *values].all? { affordable?(_1) }
 
-    out = []
-    encode(folded.first, out)
-    "=" + out.join(" ")
-  rescue ArgumentError
+    method = core_method(key) or return ""
+    budget = [MAX_LITERAL_WIDTH, width(receiver) + width(values)].max
+    value = method.bind_call(receiver, *values)
+    width(value) > budget ? "" : encoded(value)
+  rescue ArgumentError, EncodingError, RangeError, ZeroDivisionError, Regexp::TimeoutError
     ""
+  rescue StandardError => error
+    warn "steep: unexpected failure folding #{key}: #{error.class}: #{error.message}"
+    ""
+  end
+
+  # nil for a method this process has replaced: Ruby's own is not what the
+  # call would run. `Set` is written in Ruby until 3.5.
+  def core_method(key)
+    owner, dot, name = key.delete_prefix("::").match(/\A(\w+)([#.])(.+)\z/).captures
+    owner = Object.const_get(owner)
+    method = (dot == "." ? owner.singleton_class : owner).instance_method(name)
+    file, = method.source_location
+    method if file.nil? || file.start_with?("<internal:") || owner == ::Set
+  end
+
+  def encoded(value)
+    out = []
+    encode(value, out)
+    "=" + out.join(" ")
+  end
+
+  def affordable?(value)
+    return value.size <= MAX_COLLECTION_SIZE && width(value) <= MAX_OPERAND_WIDTH if collection?(value)
+
+    width(value) <= (value.is_a?(String) || value.is_a?(::Regexp) ? MAX_OPERAND_WIDTH : MAX_LITERAL_WIDTH)
+  end
+
+  def collection?(value) = value.is_a?(Array) || value.is_a?(::Set)
+
+  def width(value)
+    collection?(value) ? value.sum { width(_1) + 2 } : value.inspect.bytesize
   end
 end
 "#;
@@ -253,85 +239,32 @@ fn decode<'t>(tokens: &mut impl Iterator<Item = &'t str>, helds: &[TypeId]) -> O
     })
 }
 
-/// `Dir.glob("**/.steep_postconditions.yml")` below `dir`: no hidden
-/// directory, and no symlinked one followed.
-fn sidecars(dir: &Path, found: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if kind.is_dir() && !name.to_string_lossy().starts_with('.') {
-            sidecars(&path, found);
-        } else if !kind.is_dir() && name == SIDECAR_NAME {
-            found.push(path);
-        }
-    }
-}
-
-fn decode_yaml<'t>(tokens: &mut impl Iterator<Item = &'t str>) -> Option<Raw> {
-    let token = tokens.next()?;
-    let (tag, rest) = token.split_at(1);
-    Some(match tag {
-        "h" => {
-            let size: usize = rest.parse().ok()?;
-            let mut pairs = Vec::with_capacity(size);
-            for _ in 0..size {
-                let key = decode_yaml(tokens)?;
-                pairs.push((key, decode_yaml(tokens)?));
-            }
-            Raw::Hash(pairs)
-        }
-        "a" => {
-            let size: usize = rest.parse().ok()?;
-            Raw::Array(
-                (0..size)
-                    .map(|_| decode_yaml(tokens))
-                    .collect::<Option<_>>()?,
-            )
-        }
-        "s" => Raw::Str(String::from_utf8(unhex(rest)?).ok()?),
-        "i" => Raw::Int(rest.parse().ok()?),
-        "t" => Raw::Bool(true),
-        "f" => Raw::Bool(false),
-        "n" => Raw::Nil,
-        "o" => Raw::Other(String::from_utf8(unhex(rest)?).ok()?),
-        _ => return None,
-    })
-}
-
-/// A Ruby with the fork's `steep` loaded: embedded in this process, or the
-/// one an extension is loaded into.
+/// The Ruby whose core methods fold: embedded in this process, or the one an
+/// extension is loaded into.
 pub struct RubyFolder {
     #[cfg(feature = "embed")]
     _cleanup: Option<Cleanup>,
 }
 
 impl RubyFolder {
-    /// Starts Ruby, sets up the bundle of the repository `steep_lib` is the
-    /// `lib` of, and loads `steep` from it.
+    /// Starts Ruby, without the setup `bundle exec` leaves for the project's
+    /// own, which may be another version.
     ///
     /// # Safety
     /// Call once, from the main thread, before any other Ruby call.
     #[cfg(feature = "embed")]
-    pub unsafe fn start(steep_lib: &str) -> Result<RubyFolder, String> {
+    pub unsafe fn start() -> Result<RubyFolder, String> {
+        for name in ["RUBYOPT", "RUBYLIB", "BUNDLER_SETUP"] {
+            std::env::remove_var(name);
+        }
         let cleanup = unsafe { magnus::embed::init() };
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let gemfile = format!("{steep_lib}/../Gemfile");
-        let setup = format!(
-            "ENV['BUNDLE_GEMFILE'] = {gemfile:?}; require 'bundler/setup'; $LOAD_PATH.unshift({steep_lib:?}); require 'steep'; {BRIDGE}; true"
-        );
-        toplevel::<bool>(&ruby, &setup).map_err(|e| e.to_string())?;
-        Ok(RubyFolder {
-            _cleanup: Some(cleanup),
-        })
+        let mut folder = RubyFolder::attached(&ruby)?;
+        folder._cleanup = Some(cleanup);
+        Ok(folder)
     }
 
-    /// The Ruby this extension is loaded into, which has loaded `steep`.
+    /// The Ruby this extension is loaded into.
     pub fn attached(ruby: &Ruby) -> Result<RubyFolder, String> {
         let once = format!("unless defined?(::SteepRustFold)\n{BRIDGE}\nend; true");
         toplevel::<bool>(ruby, &once).map_err(|e| e.to_string())?;
@@ -340,133 +273,9 @@ impl RubyFolder {
             _cleanup: None,
         })
     }
-
-    /// The intrinsic tables the fork's Ruby declares, for a
-    /// `LiteralMethodRegistry`.
-    pub fn tables(&self) -> Result<Tables, String> {
-        let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let module: RModule = toplevel(&ruby, "SteepRustFold").map_err(|e| e.to_string())?;
-        let text: String = module.funcall("tables", ()).map_err(|e| e.to_string())?;
-        Ok(Tables::read(&text))
-    }
-
-    /// `Postconditions.load(base_dir)`: every `sig/**/.steep_postconditions.yml`
-    /// under `base_dir`, read by Psych in the order of their sorted paths.
-    pub fn postconditions(&self, base_dir: &Path) -> Result<(Vec<PathBuf>, Store), String> {
-        let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let module: RModule = toplevel(&ruby, "SteepRustFold").map_err(|e| e.to_string())?;
-        let mut paths = Vec::new();
-        sidecars(&base_dir.join("sig"), &mut paths);
-        paths.sort_by(|a, b| {
-            a.as_os_str()
-                .as_encoded_bytes()
-                .cmp(b.as_os_str().as_encoded_bytes())
-        });
-        let mut files = Vec::new();
-        for path in &paths {
-            let text: String = module
-                .funcall("yaml", (path.to_string_lossy().to_string(),))
-                .map_err(|e| e.to_string())?;
-            if text == "x" {
-                continue;
-            }
-            let mut tokens = text.split(' ').filter(|t| !t.is_empty());
-            files.push(decode_yaml(&mut tokens).ok_or("a sidecar's YAML")?);
-        }
-        let mut types = steep_types::Types::new();
-        let mut parse = |text: &str| match steep_rbs::fragment::parse_type(text, false, &mut types)
-        {
-            Ok(Some(_)) => Parsed::Type,
-            Ok(None) => Parsed::Empty,
-            Err(_) => Parsed::Error,
-        };
-        Ok((paths, Store::load(&files, &mut parse)))
-    }
-
-    /// `YAML.safe_load(path, aliases: true)`, as a `Raw`: `None` where the
-    /// file is missing or does not parse.
-    pub fn yaml_file(&self, path: &Path) -> Result<Option<Raw>, String> {
-        if !path.is_file() {
-            return Ok(None);
-        }
-        let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let module: RModule = toplevel(&ruby, "SteepRustFold").map_err(|e| e.to_string())?;
-        let text: String = module
-            .funcall("yaml", (path.to_string_lossy().to_string(),))
-            .map_err(|e| e.to_string())?;
-        if text == "x" {
-            return Ok(None);
-        }
-        let mut tokens = text.split(' ').filter(|t| !t.is_empty());
-        Ok(decode_yaml(&mut tokens))
-    }
-
-    /// `Specializations.load(base_dir)`: the sidecar and the harvested
-    /// bodies.
-    pub fn specializations(
-        &self,
-        base_dir: &Path,
-    ) -> Result<steep_check::specializations::Store, String> {
-        let sidecar = self.yaml_file(&base_dir.join(steep_check::specializations::SIDECAR_PATH))?;
-        let harvested =
-            self.yaml_file(&base_dir.join(steep_check::specializations::HARVESTED_PATH))?;
-        Ok(steep_check::specializations::Store::from_raw(
-            sidecar.as_ref(),
-            harvested.as_ref(),
-            &base_dir.to_string_lossy(),
-        ))
-    }
-
-    /// `Contracts.load(base_dir)`.
-    pub fn contracts(&self, base_dir: &Path) -> Result<steep_check::contracts::Store, String> {
-        let path = std::path::absolute(base_dir.join(steep_check::contracts::SIDECAR_PATH))
-            .map_err(|e| e.to_string())?;
-        let sidecar = self.yaml_file(&path)?;
-        Ok(sidecar
-            .as_ref()
-            .map(|raw| steep_check::contracts::Store::from_raw(raw, &path.to_string_lossy()))
-            .unwrap_or_default())
-    }
-
-    /// `Callbacks.load(base_dir)`: every `sig/**/.steep_callbacks.yml`, in
-    /// path order.
-    pub fn callbacks(&self, base_dir: &Path) -> Result<steep_check::callbacks::Store, String> {
-        let ruby = Ruby::get().map_err(|e| e.to_string())?;
-        let pattern = base_dir
-            .join("sig/**")
-            .join(steep_check::callbacks::SIDECAR_NAME);
-        let paths: Vec<String> = toplevel::<magnus::RArray>(
-            &ruby,
-            &format!("Dir.glob({:?}).sort", pattern.to_string_lossy()),
-        )
-        .and_then(|paths| paths.to_vec())
-        .map_err(|e| e.to_string())?;
-        let mut raws = Vec::new();
-        for path in paths {
-            if let Some(raw) = self.yaml_file(Path::new(&path))? {
-                raws.push(raw);
-            }
-        }
-        Ok(steep_check::callbacks::Store::from_raws(&raws))
-    }
-
-    /// `rust/crates/steep-ruby/../../../lib`: the fork this crate is built in.
-    pub fn repository_lib() -> String {
-        format!("{}/../../../lib", env!("CARGO_MANIFEST_DIR"))
-    }
 }
 
 impl Folder for RubyFolder {
-    fn self_independent(&mut self, key: &str) -> bool {
-        let Ok(ruby) = Ruby::get() else { return false };
-        let Ok(module) = toplevel::<RModule>(&ruby, "SteepRustFold") else {
-            return false;
-        };
-        module
-            .funcall::<_, _, String>("self_independent", (key,))
-            .is_ok_and(|answer| answer == "1")
-    }
-
     fn regexp_options(&mut self, source: &[u8], flags: u32) -> Option<u32> {
         let ruby = Ruby::get().ok()?;
         let module: RModule = toplevel(&ruby, "SteepRustFold").ok()?;
