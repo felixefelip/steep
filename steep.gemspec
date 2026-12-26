@@ -18,7 +18,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/soutaro/steep"
   spec.metadata["changelog_uri"] = "https://github.com/soutaro/steep/blob/master/CHANGELOG.md"
 
-  skip_dirs = %w(test spec features smoke sig gemfile_steep .github .vscode rust)
+  skip_dirs = %w(test spec features smoke sig gemfile_steep .github .vscode rust/fixtures rust/scripts)
   skip_files = %w(Gemfile Gemfile.lock rbs_collection.steep.yaml rbs_collection.steep.lock.yaml)
 
   spec.files         = `git ls-files -z`.split("\x0").reject {|f|
@@ -28,6 +28,7 @@ Gem::Specification.new do |spec|
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
+  spec.extensions    = ["rust/crates/steep-ext/extconf.rb"]
 
   spec.required_ruby_version = '>= 3.3.0'
 
@@ -47,4 +48,5 @@ Gem::Specification.new do |spec|
   spec.add_runtime_dependency "csv", ">= 3.0.9"
   spec.add_runtime_dependency "uri", ">= 0.12.0"
   spec.add_runtime_dependency "herb", ">= 0.9"
+  spec.add_runtime_dependency "rb_sys", "~> 0.9.130"
 end

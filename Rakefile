@@ -14,6 +14,24 @@ end
 
 task :default => :test
 
+# Bundler builds no extension of a gem used by `path:`, nor this checkout's.
+desc "Build the Rust extension into lib/steep"
+task :compile do
+  extconf = File.expand_path("rust/crates/steep-ext/extconf.rb", __dir__)
+  build_dir = File.expand_path("tmp/steep-ext/#{Gem.ruby_api_version}", __dir__)
+  lib_dir = File.expand_path("lib/steep/#{Gem.ruby_api_version}", __dir__)
+  library = "steep_ext.#{RbConfig::CONFIG["DLEXT"]}"
+
+  mkdir_p [build_dir, lib_dir]
+  chdir(build_dir) do
+    ruby extconf
+    sh "make"
+  end
+  # Renamed into place, so that a process that has the old one loaded keeps it.
+  cp File.join(build_dir, library), File.join(lib_dir, "#{library}.new")
+  mv File.join(lib_dir, "#{library}.new"), File.join(lib_dir, library)
+end
+
 namespace :test do
   desc "Run output test"
   task :output do

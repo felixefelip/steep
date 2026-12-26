@@ -391,3 +391,32 @@ jobs:
         cp rust/target/release/libsteep_ext.so tmp/differential/steep_ext.so
         bundle exec ruby rust/crates/steep-ext/test/smoke.rb $PWD/tmp/differential/steep_ext.so tmp/differential/parse-summary.tsv
         bundle exec ruby rust/crates/steep-ext/test/session.rb $PWD/tmp/differential/steep_ext.so
+
+  extension:
+    # The extension as its users get it: `rake compile` for a checkout used by
+    # `path:`, and the build `gem install` runs.
+    runs-on: ubuntu-latest
+    env:
+      RB_SYS_CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
+    defaults:
+      run:
+        working-directory: .
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "4.0"
+        bundler-cache: true
+    - name: Install libclang (bindgen)
+      run: sudo apt-get update && sudo apt-get install -y libclang-dev
+    - name: Compile in the checkout
+      run: bundle exec rake compile
+    - name: The checkout's extension matches
+      run: bundle exec ruby rust/crates/steep-ext/test/session.rb steep_rust
+    - name: Install the gem
+      run: |
+        gem build steep.gemspec --output "$RUNNER_TEMP/steep.gem"
+        gem install --no-document "$RUNNER_TEMP/steep.gem"
+    - name: The gem's extension matches
+      working-directory: ${{ runner.temp }}
+      run: ruby "$GITHUB_WORKSPACE/rust/crates/steep-ext/test/session.rb" steep_rust

@@ -1,7 +1,7 @@
 # Checks a source through `SteepRust::Session` against the core library and
 # compares what it typed with Steep's own `TypeCheckService.type_check`.
 #
-# usage: ruby session.rb <path to the built steep_ext.so>
+# usage: ruby session.rb <steep_rust, or path to a built steep_ext.so>
 require ARGV[0]
 require "steep"
 require "tmpdir"

@@ -130,11 +130,12 @@ jobs:
             spec = Gem::Package.new(ARGV[0]).spec
 
             raise "unexpected platform: #{spec.platform}" unless spec.platform.to_s == "ruby"
-            raise "the gem must not declare an extension" unless spec.extensions.empty?
+            raise "unexpected extensions: #{spec.extensions.inspect}" unless spec.extensions == ["rust/crates/steep-ext/extconf.rb"]
             raise "exe/steep is missing" unless spec.files.include?("exe/steep")
             raise "lib/steep.rb is missing" unless spec.files.include?("lib/steep.rb")
+            raise "rust/Cargo.lock is missing" unless spec.files.include?("rust/Cargo.lock")
 
-            excluded = spec.files.grep(%r{\A(test|spec|features|smoke|sig|gemfile_steep|\.github|\.vscode)/})
+            excluded = spec.files.grep(%r{\A(test|spec|features|smoke|sig|gemfile_steep|\.github|\.vscode|rust/fixtures|rust/scripts)/})
             raise "unexpected files in the gem: #{excluded.first(5).inspect}" unless excluded.empty?
 
             puts "#{spec.full_name}: #{spec.files.size} files"
@@ -145,6 +146,8 @@ jobs:
       # with it: that exercises the executable, the runtime dependencies, the RBS
       # environment setup, and the type checker itself, which is the failure metadata
       # cannot catch.
+      - name: Install libclang, which building the extension needs
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev
       - name: Check the gem by type checking with it
         run: |
           gem install --no-document "pkg/steep-$VERSION.gem"
@@ -154,6 +157,8 @@ jobs:
             echo "::error::\`steep --version\` reports \`$installed\`, not \`$VERSION\`."
             exit 1
           fi
+
+          ruby -e 'require "steep_rust"; SteepRust::Session'
 
           work=$(mktemp -d)
           mkdir -p "$work/lib" "$work/sig"
