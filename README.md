@@ -6,6 +6,8 @@ Install via RubyGems.
 
     $ gem install steep
 
+The gem builds a Rust extension, `steep_rust`, as it is installed: it needs [Rust](https://rustup.rs) and libclang (`libclang-dev` on Debian and Ubuntu). Bundler builds no extension for a gem used by `path:`; run `bundle exec rake compile` in that checkout, once per Ruby version.
+
 ### Requirements
 
 Steep requires Ruby 2.6 or later.
@@ -245,7 +247,7 @@ Use `bundle exec rake -T` to see all available tasks.
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+After checking out the repo, run `bin/setup` to install dependencies and `bundle exec rake compile` to build the Rust extension. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
 
 To install this gem onto your local machine, run `bundle exec rake install`. Releases are cut by the `Release gem` workflow rather than from a working copy -- see [doc/release.md](doc/release.md).
 

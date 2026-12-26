@@ -12,3 +12,4 @@
 /.vscode/*
 !/.vscode/steep-shared.code-snippets
 /rust/**/target/
+/lib/steep/*/steep_ext.*
