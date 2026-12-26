@@ -1,18 +1,18 @@
-# What `steep check` reads from a project before it type checks anything,
-# for `steep_check` to check the project from: the Steepfile's targets, the
-# signature files each target's environment loads (core, libraries, the
-# rbs collection, the project's own, in the order the environment adds
-# them), the source files it checks and the severities it reports them
-# with, the sources the project registries read, and each ERB template as
-# the Ruby Herb extracts from it.
+# What `steep check` reads from a project before it type checks anything, as
+# Steep reads it, to compare with what `steep_check` reads (its `PROJECT`
+# output): the Steepfile's targets, the signature files each target's
+# environment loads (core, libraries, the rbs collection, the project's own,
+# in the order the environment adds them), the source files it checks and the
+# severities it reports them with, and the sources the project registries
+# read.
 #
-# usage: ruby steep_project.rb <project dir> <manifest out> [patterns...]
+# usage: ruby steep_project.rb <project dir> <out> [patterns...]
 # The patterns narrow the sources as `steep check <patterns>` does.
 # Run with the project's own bundle and this repository's `lib` first on
 # the load path, as `steep check` would run there.
 #
-# manifest lines:
-#   X <variable>                      an environment variable the Steepfile set
+# lines:
+#   X <variable>                      a convention the environment or the Steepfile set
 #   T <name> <underscore casts> <implicitly returns nil>
 #   TS <absolute signature path>      the target's environment, in order
 #   TP <absolute signature path>      the same, for the project's own files, which
@@ -26,22 +26,17 @@
 #   BA                                no string evals sidecar: the
 #                                     specializations run starts taking every
 #                                     eval as folded
-#   E <relative path> <hex>           an ERB template's extracted Ruby
 require "steep"
 
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")
 command_line_patterns = ARGV[2..]
 class Probe; include Steep::Drivers::Utils::DriverHelper; attr_accessor :steepfile; def stdout = $stderr; end
-conventions = %w[STEEP_ERB_CONVENTION STEEP_MODULE_CONVENTION]
-before = conventions.select { ENV[_1] }
 project = Probe.new.load_config
-(conventions - before).each { OUT.write("X #{_1}\n") if ENV[_1] }
-before.each { OUT.write("X #{_1}\n") }
+%w[STEEP_ERB_CONVENTION STEEP_MODULE_CONVENTION].each { OUT.write("X #{_1}\n") if ENV[_1] }
 
 files = Steep::Services::FileLoader.new(base_dir: project.base_dir)
 literals = Steep::Project::LiteralMethodRegistry.new
-code_paths = []
 
 project.targets.each do |target|
   abort "groups are not supported yet" unless target.groups.empty?
@@ -51,7 +46,7 @@ project.targets.each do |target|
   seen = Set[]
   loader.each_dir do |source, dir|
     RBS::FileFinder.each_file(dir, skip_hidden: !source.is_a?(Pathname)) do |path|
-      OUT.write("TS #{path}\n") if seen.add?(path)
+      OUT.write("TS #{path.cleanpath}\n") if seen.add?(path)
     end
   end
   # `TypeCheckService#update_signature`: every target's signatures, in
@@ -73,12 +68,11 @@ project.targets.each do |target|
     next unless project.target_for_source_path(path) == target
 
     OUT.write("TC #{path}\n")
-    code_paths << path
   end
 
-  Steep::Diagnostic::Ruby::ALL.each do |klass|
+  Steep::Diagnostic::Ruby::ALL.sort_by(&:name).each do |klass|
     severity = target.code_diagnostics_config.fetch(klass, :error)
-    OUT.write("TD Ruby::#{klass.name.split("::").last} #{severity || "-"}\n")
+    OUT.write("TD #{klass.name.split("::").last} #{severity || "-"}\n")
   end
 end
 
@@ -94,8 +88,4 @@ end
 project.folded_evals.sort.each { OUT.write("BE #{_1}\n") }
 OUT.write("BA\n") unless Steep::Specializations::Evals::Folds.read(project.base_dir, absent: nil)
 
-code_paths.uniq.select { _1.extname == ".erb" }.each do |path|
-  ruby = Steep::Source.extract_ruby_from_erb(project.absolute_path(path).read)
-  OUT.write("E #{path} #{ruby.b.unpack1("H*")}\n")
-end
 OUT.close
