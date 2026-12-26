@@ -139,6 +139,12 @@ jobs:
     - name: Record what LiteralMethodRegistry blocks, for each registry its tests build and for this repository
       working-directory: .
       run: bundle exec ruby rust/scripts/steep_registry.rb tmp/differential/registry.txt $PWD
+    - name: The tables and YAML answers embedded in the port are the ones Ruby gives
+      working-directory: .
+      run: |
+        bundle exec ruby rust/scripts/intrinsic_tables.rb rust/crates/steep-check/src/intrinsic_tables.txt
+        bundle exec ruby rust/scripts/yaml_read_cases.rb rust/crates/steep-check/src/yaml_read_cases.txt
+        git diff --exit-code rust/crates/steep-check/src
     - name: Registry matches
       working-directory: .
       run: ./rust/target/release/registry_check tmp/differential/registry.txt

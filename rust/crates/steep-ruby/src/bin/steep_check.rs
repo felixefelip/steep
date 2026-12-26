@@ -33,20 +33,20 @@ use steep_check::builder::Builder as InterfaceBuilder;
 use steep_check::check::UNKNOWN_SELF_TYPE;
 use steep_check::construction::{Construction, FileSource, Note, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
-use steep_check::constructor_bindings::uses::ElementNames;
 use steep_check::contracts;
 use steep_check::contracts_runner;
 use steep_check::diagnostics;
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::ignores::{IgnoreRanges, Located};
-use steep_check::literal_method_registry::LiteralMethodRegistry;
+use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::method_entry_inference;
 use steep_check::module_self_types::{self, ModuleSelfTypes};
 use steep_check::postcondition_inference;
 use steep_check::postconditions_runner;
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
+use steep_check::sidecars;
 use steep_check::signature_validation;
 use steep_check::source::{self, Lines};
 use steep_check::specializations::Reader as SpecializationsReader;
@@ -83,7 +83,6 @@ struct Manifest {
     /// No string evals sidecar: the specializations run starts taking every
     /// eval as folded.
     no_folds: bool,
-    elements: ElementNames,
     /// Each ERB template's Ruby, as Herb extracts it.
     erb: HashMap<String, Vec<u8>>,
     /// `STEEP_ERB_CONVENTION` and `STEEP_MODULE_CONVENTION`.
@@ -104,8 +103,9 @@ fn build_bindings(
     manifest: &Manifest,
     folded: steep_check::evals_folds::Assumed,
     postconditions: &steep_check::postconditions::Store,
+    tables: &Tables,
 ) -> (RefCell<ConstructorBindingRegistry>, Registries) {
-    let mut bindings = ConstructorBindingRegistry::new(folded, manifest.elements.clone());
+    let mut bindings = ConstructorBindingRegistry::new(folded, tables.element_names.clone());
     bindings.build(&manifest.registry_sources);
     let registries = Registries::build(&manifest.registry_sources, &bindings);
     bindings.set_definitions(
@@ -155,12 +155,6 @@ fn read_manifest(text: &str) -> Manifest {
                 manifest.folded.insert(rest.to_string());
             }
             "BA" => manifest.no_folds = true,
-            "BN" => {
-                manifest.elements.names.insert(rest.to_string());
-            }
-            "BR" => {
-                manifest.elements.receiver_names.insert(rest.to_string());
-            }
             "E" => {
                 let (path, hex) = rest.split_once(' ').unwrap_or((rest, ""));
                 manifest.erb.insert(path.to_string(), unhex(hex));
@@ -654,33 +648,26 @@ fn main() {
     let started = Instant::now();
 
     // SAFETY: the first and only Ruby started, from the main thread.
-    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
-    let postconditions = ruby
-        .postconditions(&project_dir)
-        .expect("the postconditions sidecars")
-        .1;
-    let specializations = ruby
-        .specializations(&project_dir)
-        .expect("the specializations sidecar");
-    let contracts = ruby.contracts(&project_dir).expect("the contracts sidecar");
-    let callbacks = ruby
-        .callbacks(&project_dir)
-        .expect("the callbacks sidecars");
+    let ruby = unsafe { RubyFolder::start() }.expect("embedded Ruby");
+    let postconditions = sidecars::postconditions(&project_dir).1;
+    let specializations = sidecars::specializations(&project_dir);
+    let contracts = sidecars::contracts(&project_dir);
+    let callbacks = sidecars::callbacks(&project_dir);
     let module_self_types = if manifest.module_convention {
-        let raw = ruby
-            .yaml_file(&project_dir.join(module_self_types::SIDECAR_PATH))
-            .expect("the module self types sidecar");
-        ModuleSelfTypes::from_raw(raw.as_ref())
+        sidecars::module_self_types(&project_dir)
     } else {
         ModuleSelfTypes::default()
     };
     let cwd = project_dir.to_string_lossy().into_owned();
 
-    let (bindings, registries) =
-        build_bindings(&manifest, manifest.folded.clone().into(), &postconditions);
-
-    let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
-    let mut registry = LiteralMethodRegistry::new(tables);
+    let tables = Rc::new(Tables::embedded());
+    let (bindings, registries) = build_bindings(
+        &manifest,
+        manifest.folded.clone().into(),
+        &postconditions,
+        &tables,
+    );
+    let mut registry = LiteralMethodRegistry::new(tables.clone());
     for path in &manifest.literal_sources {
         registry.ingest(Path::new(path));
     }
@@ -920,7 +907,8 @@ fn main() {
         };
         let mut seen = [assumed.state()].into_iter().collect::<HashSet<_>>();
         loop {
-            let (bindings, registries) = build_bindings(&manifest, assumed, &postconditions);
+            let (bindings, registries) =
+                build_bindings(&manifest, assumed, &postconditions, &tables);
             let runner_env = Env {
                 absolute_paths: true,
                 record_branch_envs: false,
