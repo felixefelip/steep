@@ -8,6 +8,8 @@ license.workspace = true
 steep-types = { path = "../steep-types" }
 steep-rbs = { path = "../steep-rbs" }
 steep-syntax = { path = "../steep-syntax" }
+# Tied to steep-syntax's ruby-prism, see there.
+herb = "=0.12.0"
 regex = "1.13"
 indexmap = "2"
 self_cell = "1"

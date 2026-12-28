@@ -211,7 +211,16 @@ fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Prepared {
     } = *env;
     let mut code = fs::read(path).expect("source");
     if path.ends_with(".erb") {
-        code = erb::extract_ruby(&code);
+        match erb::extract_ruby(&code) {
+            Ok(ruby) => code = ruby.into_bytes(),
+            Err(message) => {
+                return Prepared {
+                    code,
+                    parsed: Err(source::ParseError::Syntax(message)),
+                    entry: None,
+                };
+            }
+        }
     }
     if let Some(class) = module_self_types::erb_class(path).filter(|_| project.erb_convention) {
         code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());

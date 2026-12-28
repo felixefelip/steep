@@ -144,7 +144,6 @@ jobs:
       run: |
         bundle exec ruby rust/scripts/intrinsic_tables.rb rust/crates/steep-check/src/intrinsic_tables.txt
         bundle exec ruby rust/scripts/yaml_read_cases.rb rust/crates/steep-check/src/yaml_read_cases.txt
-        bundle exec ruby rust/scripts/erb_cases.rb rust/crates/steep-check/src/erb_cases.txt
         bundle exec ruby rust/scripts/glob_cases.rb rust/crates/steep-check/src/glob_cases.txt
         bundle exec ruby rust/scripts/diagnostic_templates.rb rust/crates/steep-check/src/project/diagnostic_templates.txt
         git diff --exit-code rust/crates/steep-check/src
