@@ -88,6 +88,7 @@ pub mod record;
 mod record_fold;
 pub mod reflection;
 pub mod registries;
+pub mod reported;
 mod rescue;
 pub mod returned_values;
 mod send;

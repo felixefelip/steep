@@ -12,6 +12,7 @@ use steep_syntax::{Child, Tree};
 use crate::construction::sym;
 use crate::constructor_bindings::helpers::{const_to_name, each_stmt};
 use crate::constructor_bindings::registry::ConstructorBindingRegistry;
+use crate::constructor_bindings::uses::ElementNames;
 use crate::contracts::AttrAliases;
 
 /// `DelegationAnalyzer::DelegationInfo`.
@@ -31,6 +32,24 @@ pub struct Registries {
     pub delegations: HashMap<String, HashMap<String, DelegationInfo>>,
     pub return_forwarding: HashMap<String, BTreeSet<String>>,
     pub return_aliases: ReturnAliases,
+}
+
+/// The constructor binding registry over `paths`, taking `folded` as the
+/// string evals placed in the program, and the registries built on it.
+pub fn build(
+    paths: &[String],
+    folded: crate::evals_folds::Assumed,
+    postconditions: &crate::postconditions::Store,
+    elements: ElementNames,
+) -> (ConstructorBindingRegistry, Registries) {
+    let mut bindings = ConstructorBindingRegistry::new(folded, elements);
+    bindings.build(paths);
+    let registries = Registries::build(paths, &bindings);
+    bindings.set_definitions(
+        postconditions.unreached_definitions.clone(),
+        postconditions.conditional_definitions.clone(),
+    );
+    (bindings, registries)
 }
 
 impl Registries {

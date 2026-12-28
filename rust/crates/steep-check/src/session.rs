@@ -24,7 +24,8 @@ use crate::literal::Folder;
 use crate::literal_method_registry::LiteralMethodRegistry;
 use crate::module_self_types::ModuleSelfTypes;
 use crate::reflection::DescendantIndex;
-use crate::registries::Registries;
+use crate::registries::{self, Registries};
+use crate::reported::{self, Unparsed};
 use crate::source;
 use crate::types::Steep;
 
@@ -41,8 +42,8 @@ struct Owner {
     entries: Entries,
     stores: Stores,
     bindings: RefCell<ConstructorBindingRegistry>,
-    registry: LiteralMethodRegistry,
-    registries: Registries,
+    registry: RefCell<LiteralMethodRegistry>,
+    registries: RefCell<Registries>,
 }
 
 struct Checker<'a> {
@@ -76,6 +77,14 @@ pub struct Checked {
     typing: Typing,
 }
 
+/// A diagnostic as the language server sends it: the range's lines 0-based,
+/// its columns in characters.
+pub struct Diagnostic {
+    pub class: &'static str,
+    pub range: ((u32, u32), (u32, u32)),
+    pub message: String,
+}
+
 /// A type as rbs_infer's `TypeFormatter` reads it before it rewrites the
 /// text.
 #[derive(Debug, PartialEq)]
@@ -87,7 +96,7 @@ pub enum Formatted {
 
 pub enum CheckError {
     /// `Parser::SyntaxError` or `AnnotationParser::SyntaxError`.
-    Unparsed,
+    Unparsed(Unparsed),
     Failed(String),
 }
 
@@ -118,8 +127,8 @@ impl Session {
             entries,
             stores,
             bindings: RefCell::new(bindings),
-            registry,
-            registries: Registries::default(),
+            registry: RefCell::new(registry),
+            registries: RefCell::default(),
         };
         let cell = Cell::new(owner, move |owner| {
             let builder = Builder::new(
@@ -152,7 +161,31 @@ impl Session {
     /// A copy of the registry the session was built with, for a check to
     /// read once it has scanned sources of its own.
     pub fn fork_registry(&self) -> LiteralMethodRegistry {
-        self.cell.borrow_owner().registry.fork()
+        self.cell.borrow_owner().registry.borrow().fork()
+    }
+
+    /// Reads the project's sources again: the registries `steep check` builds
+    /// over `sources`, and the literal method registry over `literal`.
+    pub fn read_project(
+        &mut self,
+        sources: &[String],
+        literal: &[String],
+        folded: crate::evals_folds::Assumed,
+    ) {
+        let owner = self.cell.borrow_owner();
+        let mut registry = owner.registry.borrow().emptied();
+        for path in literal {
+            registry.ingest(std::path::Path::new(path));
+        }
+        let (bindings, registries) = registries::build(
+            sources,
+            folded,
+            &owner.stores.postconditions,
+            registry.tables().element_names.clone(),
+        );
+        owner.registry.replace(registry);
+        owner.bindings.replace(bindings);
+        owner.registries.replace(registries);
     }
 
     /// `TypeCheckService.type_check` of `code` parsed under `path`, with the
@@ -164,15 +197,79 @@ impl Session {
         registry: &LiteralMethodRegistry,
         folder: &RefCell<F>,
     ) -> Result<Checked, CheckError> {
-        let underscore_casts = self.underscore_casts;
-        let entry = std::env::var_os("STEEP_MODULE_CONVENTION")
-            .filter(|_| path.ends_with(".rb"))
-            .and_then(|_| self.module_self_types.entry_for(path, &self.cwd))
-            .cloned();
+        let entry = self.module_self_types_of(path);
         let code = match &entry {
             Some(entry) => crate::module_self_types::inject(code, path, entry),
             None => code.to_vec(),
         };
+        self.check_code(code, path, path.to_string(), entry, registry, folder)
+    }
+
+    /// `TypeCheckService#typecheck_source` of the file at `path`, relative to
+    /// the project, holding `source`: its diagnostics.
+    pub fn diagnostics<F: Folder + 'static>(
+        &mut self,
+        source: &[u8],
+        path: &str,
+        registry: &LiteralMethodRegistry,
+        folder: &RefCell<F>,
+    ) -> Result<Vec<Diagnostic>, String> {
+        let entry = self.module_self_types_of(path);
+        let erb_convention = std::env::var_os("STEEP_ERB_CONVENTION").is_some();
+        let absolute = std::path::Path::new(&self.cwd)
+            .join(path)
+            .to_string_lossy()
+            .into_owned();
+        let checked = reported::parsed_code(source.to_vec(), path, erb_convention, entry.as_ref())
+            .map_err(CheckError::Unparsed)
+            .and_then(|code| self.check_code(code, path, absolute, entry, registry, folder));
+        let (code, located) = match checked {
+            Ok(checked) => {
+                let (located, unlocated) =
+                    reported::of_checked(&checked.typing, &checked._parsed, &checked.code);
+                if let Some(class) = unlocated.first() {
+                    return Err(format!("{path}: {class} has no location"));
+                }
+                (checked.code, located)
+            }
+            Err(CheckError::Unparsed(unparsed)) => {
+                let diagnostic = unparsed
+                    .diagnostic(path)
+                    .ok_or_else(|| format!("{path}: {}", unparsed.error))?;
+                (unparsed.code, vec![diagnostic])
+            }
+            Err(CheckError::Failed(message)) => return Err(format!("{path}: {message}")),
+        };
+        Ok(located
+            .into_iter()
+            .map(|diagnostic| Diagnostic {
+                class: diagnostic.class,
+                range: reported::lsp_range(&code, diagnostic.range),
+                message: diagnostic.item,
+            })
+            .collect())
+    }
+
+    /// The sidecar's entry `Source.parse` applies to `path`.
+    fn module_self_types_of(&self, path: &str) -> Option<crate::postconditions::Raw> {
+        std::env::var_os("STEEP_MODULE_CONVENTION")
+            .filter(|_| path.ends_with(".rb"))
+            .and_then(|_| self.module_self_types.entry_for(path, &self.cwd))
+            .cloned()
+    }
+
+    /// Checks `code` parsed under `path`, its definitions known by
+    /// `source_path`.
+    fn check_code<F: Folder + 'static>(
+        &mut self,
+        code: Vec<u8>,
+        path: &str,
+        source_path: String,
+        entry: Option<crate::postconditions::Raw>,
+        registry: &LiteralMethodRegistry,
+        folder: &RefCell<F>,
+    ) -> Result<Checked, CheckError> {
+        let underscore_casts = self.underscore_casts;
         self.cell.with_dependent_mut(|owner, checker| {
             let Checker {
                 builder,
@@ -180,13 +277,17 @@ impl Session {
                 descendants,
                 reader,
             } = checker;
-            let mut parsed =
-                source::parse(&code, path, &mut builder.factory).map_err(|_| CheckError::Unparsed)?;
-            if let Some(entry) = &entry {
-                source::attach_scope_annotations(&mut parsed, &code, entry, &mut builder.factory)
-                    .map_err(|_| CheckError::Unparsed)?;
-            }
-            let parsed = Box::new(parsed);
+            let factory = &mut builder.factory;
+            let parsed = source::parse(&code, path, factory).and_then(|mut parsed| {
+                if let Some(entry) = &entry {
+                    source::attach_scope_annotations(&mut parsed, &code, entry, factory)?;
+                }
+                Ok(parsed)
+            });
+            let parsed = match parsed {
+                Ok(parsed) => Box::new(parsed),
+                Err(error) => return Err(CheckError::Unparsed(Unparsed { error, code })),
+            };
             let Some(tree) = parsed.node.as_ref() else {
                 return Ok(Checked {
                     code,
@@ -196,7 +297,8 @@ impl Session {
             };
             let typing = RefCell::new(Typing::default());
             let result = {
-                let file = FileSource::of_parsed(tree, &parsed, &code, path.to_string(), entry);
+                let file = FileSource::of_parsed(tree, &parsed, &code, source_path, entry);
+                let registries = owner.registries.borrow();
                 builder.reset_check_cache();
                 builder.push_bounds(0, Vec::new());
                 let mut construction = Construction {
@@ -209,7 +311,7 @@ impl Session {
                     postconditions: &owner.stores.postconditions,
                     specializations: reader,
                     contracts: &owner.stores.contracts,
-                    registries: &owner.registries,
+                    registries: &registries,
                     callbacks: &owner.stores.callbacks,
                     source: &file,
                     typing: &typing,
