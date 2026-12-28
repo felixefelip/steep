@@ -6,14 +6,13 @@
 use std::path::Path;
 
 use steep_check::postconditions::canon;
-use steep_ruby::RubyFolder;
+use steep_check::sidecars;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dir = Path::new(&args[1]);
     let expected = std::fs::read_to_string(&args[2]).expect("the Ruby store");
-    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
-    let (paths, store) = ruby.postconditions(dir).expect("the sidecars");
+    let (paths, store) = sidecars::postconditions(dir);
     let mut actual: Vec<String> = paths
         .iter()
         .map(|p| format!("S {}", p.strip_prefix(dir).unwrap_or(p).display()))

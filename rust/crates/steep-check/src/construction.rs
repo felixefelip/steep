@@ -1369,8 +1369,9 @@ impl Construction<'_, '_> {
 
     /// `LiteralIntrinsics.self_independent?`.
     pub(crate) fn self_independent(&mut self, key: &str) -> bool {
-        use crate::literal_method_registry::LITERAL;
-        self.registry.entry_open(LITERAL, key) && self.folder.borrow_mut().self_independent(key)
+        self.registry
+            .literal_entry(key)
+            .is_some_and(|entry| entry.module_function)
     }
 
     fn steep(&mut self) -> &mut crate::types::Steep {

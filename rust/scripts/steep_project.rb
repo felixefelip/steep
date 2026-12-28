@@ -22,7 +22,7 @@
 #   TD <diagnostic code> <severity>   `-` where the diagnostic is not reported
 #   F <relative path>                 the sources the registries read
 #   RF <relative path>                the sources the literal method registry read
-#   BE <eval> / BN <name> / BR <name> as `construction_check` reads them
+#   BE <eval> as `construction_check` reads them
 #   BA                                no string evals sidecar: the
 #                                     specializations run starts taking every
 #                                     eval as folded
@@ -93,8 +93,6 @@ end
 
 project.folded_evals.sort.each { OUT.write("BE #{_1}\n") }
 OUT.write("BA\n") unless Steep::Specializations::Evals::Folds.read(project.base_dir, absent: nil)
-Steep::ElementReads::NAMES.each { OUT.write("BN #{_1}\n") }
-Steep::ElementReads::RECEIVER_NAMES.each { OUT.write("BR #{_1}\n") }
 
 code_paths.uniq.select { _1.extname == ".erb" }.each do |path|
   ruby = Steep::Source.extract_ruby_from_erb(project.absolute_path(path).read)

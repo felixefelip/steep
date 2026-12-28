@@ -9,9 +9,9 @@ use std::fs;
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::postconditions::{q, Raw};
+use steep_check::sidecars;
 use steep_check::specializations::{Exit, Parser, Value};
 use steep_rbs::definition::Builder;
-use steep_ruby::RubyFolder;
 use steep_types::Types;
 
 fn canon(factory: &Factory, value: Option<Value>) -> String {
@@ -67,8 +67,7 @@ fn main() {
     let dir = std::env::current_dir().expect("the project dir");
     let prefix = format!("{}/", dir.display());
     let relative = |site: &str| site.strip_prefix(&prefix).unwrap_or(site).to_string();
-    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
-    let store = ruby.specializations(&dir).expect("the sidecar");
+    let store = sidecars::specializations(&dir);
     let mut types = Types::new();
     let entries = differential::entries(&args[1], &mut types);
     let mut factory = Factory::new(Builder::new(&entries, types));

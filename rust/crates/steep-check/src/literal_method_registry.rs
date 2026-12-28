@@ -9,6 +9,8 @@ use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
+use crate::constructor_bindings::uses::ElementNames;
+
 /// `CORE_CLASSES`.
 const CORE_CLASSES: &[&str] = &[
     "String",
@@ -76,11 +78,56 @@ pub struct Table {
 pub struct Tables {
     pub tables: Vec<Table>,
     pub dispatched_names: HashSet<String>,
+    /// Each of `LiteralIntrinsics::ENTRIES`.
+    pub literal_entries: HashMap<String, LiteralEntry>,
+    /// `ElementReads::NAMES` and `RECEIVER_NAMES`.
+    pub element_names: ElementNames,
+}
+
+/// How many arguments a `LiteralIntrinsics` entry takes, and whether it
+/// answers from them alone, whatever `self` is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LiteralEntry {
+    pub min: usize,
+    pub max: Option<usize>,
+    pub module_function: bool,
+}
+
+impl LiteralEntry {
+    /// `<arity> [module_function]`, the arity as Ruby writes `1`, `1..2` or
+    /// `1..`.
+    fn read(text: &str) -> Option<LiteralEntry> {
+        let (arity, module_function) = match text.split_once(' ') {
+            Some((arity, flag)) => (arity, flag == "module_function"),
+            None => (text, false),
+        };
+        let (min, max) = match arity.split_once("..") {
+            Some((min, "")) => (min.parse().ok()?, None),
+            Some((min, max)) => (min.parse().ok()?, Some(max.parse().ok()?)),
+            None => (arity.parse().ok()?, Some(arity.parse().ok()?)),
+        };
+        Some(LiteralEntry {
+            min,
+            max,
+            module_function,
+        })
+    }
+
+    pub fn takes(&self, arguments: usize) -> bool {
+        self.min <= arguments && self.max.is_none_or(|max| arguments <= max)
+    }
 }
 
 impl Tables {
-    /// Reads the lines `scripts/steep_registry.rb` and the fold bridge
-    /// write (`T`, `W`, `O`, `M`, `X`, `D`); `false` for any other line.
+    /// The tables the fork's Ruby declares, as `scripts/intrinsic_tables.rb`
+    /// writes them.
+    pub fn embedded() -> Tables {
+        Tables::read(include_str!("intrinsic_tables.txt"))
+    }
+
+    /// Reads a line `scripts/intrinsic_tables.rb` or
+    /// `scripts/steep_registry.rb` writes about a table; `false` for any
+    /// other.
     pub fn read_line(&mut self, line: &str) -> bool {
         let (tag, rest) = line.split_once(' ').unwrap_or((line, ""));
         let table = self.tables.last_mut();
@@ -111,18 +158,33 @@ impl Tables {
                     .or_default()
                     .push(dependency.to_string());
             }
+            ("A", _) => {
+                let entry = rest
+                    .split_once(' ')
+                    .and_then(|(key, text)| Some((key, LiteralEntry::read(text)?)));
+                let Some((key, entry)) = entry else {
+                    return false;
+                };
+                self.literal_entries.insert(key.to_string(), entry);
+            }
             ("D", _) => {
                 self.dispatched_names.insert(rest.to_string());
+            }
+            ("E", _) => {
+                self.element_names.names.insert(rest.to_string());
+            }
+            ("R", _) => {
+                self.element_names.receiver_names.insert(rest.to_string());
             }
             _ => return false,
         }
         true
     }
 
-    pub fn read(text: &str) -> Tables {
+    fn read(text: &str) -> Tables {
         let mut tables = Tables::default();
         for line in text.lines() {
-            tables.read_line(line);
+            assert!(tables.read_line(line), "an intrinsic table's line: {line}");
         }
         tables
     }
@@ -227,6 +289,13 @@ impl LiteralMethodRegistry {
             .table(table)
             .and_then(|table| table.depends_on.get(key));
         dependencies.is_none_or(|keys| keys.iter().all(|dependency| !self.blocked(dependency)))
+    }
+
+    /// The `LiteralIntrinsics` entry for `key`, where neither it nor what it
+    /// leans on is blocked.
+    pub fn literal_entry(&self, key: &str) -> Option<LiteralEntry> {
+        let entry = *self.tables.literal_entries.get(key)?;
+        self.entry_open(LITERAL, key).then_some(entry)
     }
 
     /// The intrinsic table named `name`.

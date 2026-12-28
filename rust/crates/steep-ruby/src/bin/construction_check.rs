@@ -37,12 +37,13 @@ use steep_check::diagnostics;
 use steep_check::differential;
 use steep_check::factory::Factory;
 use steep_check::literal::Folder;
-use steep_check::literal_method_registry::LiteralMethodRegistry;
+use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::method_context::MethodContext;
 use steep_check::postconditions::Store;
 use steep_check::record::{fields, preorder, unescape, Records};
 use steep_check::reflection::DescendantIndex;
 use steep_check::registries::Registries;
+use steep_check::sidecars;
 use steep_check::source;
 use steep_check::specializations::{
     Reader as SpecializationsReader, Store as SpecializationsStore,
@@ -744,31 +745,28 @@ fn main() {
     };
 
     // SAFETY: the first and only Ruby started, from the main thread.
-    let ruby = unsafe { RubyFolder::start(&RubyFolder::repository_lib()) }.expect("embedded Ruby");
+    let ruby = unsafe { RubyFolder::start() }.expect("embedded Ruby");
     let postconditions = if with_postconditions {
         let dir = std::env::current_dir().expect("the project dir");
-        ruby.postconditions(&dir)
-            .expect("the postconditions sidecars")
-            .1
+        sidecars::postconditions(&dir).1
     } else {
         Store::default()
     };
     let specializations = if with_specializations {
         let dir = std::env::current_dir().expect("the project dir");
-        ruby.specializations(&dir)
-            .expect("the specializations sidecar")
+        sidecars::specializations(&dir)
     } else {
         SpecializationsStore::default()
     };
     let contracts = if with_contracts {
         let dir = std::env::current_dir().expect("the project dir");
-        ruby.contracts(&dir).expect("the contracts sidecar")
+        sidecars::contracts(&dir)
     } else {
         ContractsStore::default()
     };
     let callbacks = if with_callbacks {
         let dir = std::env::current_dir().expect("the project dir");
-        ruby.callbacks(&dir).expect("the callbacks sidecars")
+        sidecars::callbacks(&dir)
     } else {
         CallbacksStore::default()
     };
@@ -776,7 +774,7 @@ fn main() {
         postconditions.unreached_definitions.clone(),
         postconditions.conditional_definitions.clone(),
     );
-    let tables = Rc::new(ruby.tables().expect("the intrinsic tables"));
+    let tables = Rc::new(Tables::embedded());
     let mut registry = LiteralMethodRegistry::new(tables);
     for path in &registry_sources {
         registry.ingest(Path::new(path));

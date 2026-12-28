@@ -11,3 +11,4 @@ steep-syntax = { path = "../steep-syntax" }
 regex = "1.13"
 indexmap = "2"
 self_cell = "1"
+unsafe-libyaml = "0.2.11"

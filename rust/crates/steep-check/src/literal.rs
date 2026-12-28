@@ -1,12 +1,13 @@
 //! The fork's literal intrinsics (`LiteralIntrinsics`): a call on literal
 //! operands answered by running the Ruby core method on their values. The
-//! running is a `Folder`'s, which calls Ruby itself (`fold_values`); this side
-//! turns types into values and back.
+//! running is a `Folder`'s, which calls Ruby itself; this side decides whether
+//! the call folds and turns types into values and back.
 
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::literal_method_registry::{LiteralMethodRegistry, LITERAL};
+use crate::literal_method_registry::LiteralMethodRegistry;
+use crate::literal_preflight;
 use crate::types::Steep;
 
 /// A literal operand's value, as Ruby holds it.
@@ -33,16 +34,13 @@ pub enum Value {
     Held(TypeId),
 }
 
-/// Runs `LiteralIntrinsics.fold_values`: `Some(value)` for the value the
-/// method `key` answers, `None` where the table declines.
+/// Runs Ruby's own core methods on literal values.
 pub trait Folder {
+    /// What the core method `key` answers, `None` where it raises or its
+    /// operands or its answer are over the budgets of
+    /// `LiteralIntrinsics.fold_values`. `receiver` is `None` for a method
+    /// that answers the same whatever it is called on.
     fn fold(&mut self, key: &str, receiver: Option<&Value>, arguments: &[Value]) -> Option<Value>;
-
-    /// `LiteralIntrinsics.self_independent?` with no method reopened:
-    /// whether `key` answers from its arguments alone.
-    fn self_independent(&mut self, _key: &str) -> bool {
-        false
-    }
 
     /// `Regexp.new(source, flags).options`, `None` where Ruby rejects the
     /// pattern. Without Ruby, every pattern is taken as valid, and one
@@ -462,8 +460,8 @@ pub fn fold(
     Some(steep.union(&results))
 }
 
-/// `fold_key`: operands to values, `fold_values` in Ruby, the value back to a
-/// type.
+/// `fold_key` and the checks of `fold_values`: operands to values, the method
+/// run in Ruby, the value back to a type.
 pub(crate) fn fold_key(
     steep: &mut Steep,
     folder: &mut dyn Folder,
@@ -472,21 +470,24 @@ pub(crate) fn fold_key(
     receiver: TypeId,
     arguments: &[TypeId],
 ) -> Option<TypeId> {
-    if !registry.entry_open(LITERAL, key) {
+    let entry = registry.literal_entry(key)?;
+    if !entry.takes(arguments.len()) || !arguments.iter().all(|&t| operand(steep, t)) {
         return None;
     }
-    if !arguments.iter().all(|&t| operand(steep, t)) {
-        return None;
-    }
-    let receiver = if operand(steep, receiver) {
-        operand_value(steep, receiver)
-    } else {
+    let receiver = if entry.module_function {
         None
+    } else if operand(steep, receiver) {
+        Some(operand_value(steep, receiver)?)
+    } else {
+        return None;
     };
     let arguments: Vec<Value> = arguments
         .iter()
         .map(|&t| operand_value(steep, t))
         .collect::<Option<_>>()?;
+    if !literal_preflight::passes(key, receiver.as_ref().unwrap_or(&Value::Nil), &arguments)? {
+        return None;
+    }
     let value = folder.fold(key, receiver.as_ref(), &arguments)?;
     folded_type(steep, &value)
 }
