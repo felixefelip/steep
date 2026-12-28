@@ -1,0 +1,53 @@
+module Steep
+  module Services
+    # Type checks sources with the Rust extension, one session per target
+    #
+    class ExtensionChecker
+      # The environment variable that turns the extension on
+      #
+      ENV_NAME: String
+
+      class Session
+        attr_accessor env: RBS::Environment
+
+        attr_accessor native: untyped
+
+        attr_accessor sources_read: bool
+
+        def initialize: (RBS::Environment env, untyped native, bool sources_read) -> void
+      end
+
+      attr_reader project: Project
+
+      @sessions: Hash[Symbol, Session]
+
+      # Returns `nil` unless `ENV_NAME` is set
+      #
+      def self.for: (Project project) -> ExtensionChecker?
+
+      def initialize: (project: Project) -> void
+
+      def supports?: (SignatureService signature_service) -> bool
+
+      # The registries are read again from the project's files at the next check
+      #
+      def sources_changed: () -> void
+
+      def diagnostics: (
+        target: Project::Target,
+        signature_service: SignatureService,
+        path: Pathname,
+        text: String,
+        unsaved: Hash[Pathname, String]
+      ) -> Array[Diagnostic::ExtensionDiagnostic]
+
+      private
+
+      def session_for: (Project::Target target, RBS::Environment env) -> Session
+
+      def new_session: (Project::Target target, RBS::Environment env) -> untyped
+
+      def project_sources: () -> [Array[String], Array[String]]
+    end
+  end
+end

@@ -40,22 +40,21 @@ use steep_check::construction::{Construction, FileSource, Note, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::contracts;
 use steep_check::contracts_runner;
-use steep_check::diagnostics;
 use steep_check::differential;
-use steep_check::erb;
 use steep_check::factory::Factory;
-use steep_check::ignores::{IgnoreRanges, Located};
+use steep_check::ignores::Located;
 use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::method_entry_inference;
-use steep_check::module_self_types::{self, ModuleSelfTypes};
+use steep_check::module_self_types::ModuleSelfTypes;
 use steep_check::postcondition_inference;
 use steep_check::postconditions_runner;
 use steep_check::project::{Project, Target};
 use steep_check::reflection::DescendantIndex;
-use steep_check::registries::Registries;
+use steep_check::registries::{self, Registries};
+use steep_check::reported::{self, Unparsed};
 use steep_check::sidecars;
 use steep_check::signature_validation;
-use steep_check::source::{self, Lines};
+use steep_check::source;
 use steep_check::specializations::Reader as SpecializationsReader;
 use steep_check::specializations_runner;
 use steep_rbs::ast::{self, Signature};
@@ -66,21 +65,16 @@ use steep_ruby::RubyFolder;
 use steep_syntax::Tree;
 use steep_types::Types;
 
-/// The constructor binding registry and the registries built on it, taking
-/// `folded` as the string evals placed in the program.
+/// `registries::build` over the project's sources.
 fn build_bindings(
     project: &Project,
     folded: steep_check::evals_folds::Assumed,
     postconditions: &steep_check::postconditions::Store,
     tables: &Tables,
 ) -> (RefCell<ConstructorBindingRegistry>, Registries) {
-    let mut bindings = ConstructorBindingRegistry::new(folded, tables.element_names.clone());
-    bindings.build(&project.registry_sources);
-    let registries = Registries::build(&project.registry_sources, &bindings);
-    bindings.set_definitions(
-        postconditions.unreached_definitions.clone(),
-        postconditions.conditional_definitions.clone(),
-    );
+    let elements = tables.element_names.clone();
+    let (bindings, registries) =
+        registries::build(&project.registry_sources, folded, postconditions, elements);
     (RefCell::new(bindings), registries)
 }
 
@@ -91,25 +85,6 @@ struct Reported {
     severity: String,
     code: String,
     message: String,
-}
-
-/// `Parser::Source::Range#as_lsp_range` of the character offsets `begin`
-/// and `end`, lines 0-based.
-fn lsp_range(code: &[u8], begin: u32, end: u32) -> ((u32, u32), (u32, u32)) {
-    let text = String::from_utf8_lossy(code);
-    let position = |offset: u32| {
-        let (mut line, mut column) = (0, 0);
-        for c in text.chars().take(offset as usize) {
-            if c == '\n' {
-                line += 1;
-                column = 0;
-            } else {
-                column += 1;
-            }
-        }
-        (line, column)
-    };
-    (position(begin), position(end))
 }
 
 /// `LSPFormatter#format` of a diagnostic, kept where the target reports it
@@ -124,12 +99,7 @@ fn report(list: &mut Vec<Reported>, target: &Target, code: &[u8], diagnostic: Lo
     if !matches!(severity.as_str(), "error" | "warning") {
         return;
     }
-    let (begin, end) = diagnostic.range;
-    let (start, end) = lsp_range(
-        code,
-        diagnostics::char_offset(code, begin),
-        diagnostics::char_offset(code, end),
-    );
+    let (start, end) = reported::lsp_range(code, diagnostic.range);
     list.push(Reported {
         start,
         end,
@@ -196,11 +166,11 @@ enum Event<'v, 'a> {
 /// A source of a target, read and parsed as `Source.parse` reads it.
 struct Prepared {
     code: Vec<u8>,
-    parsed: Result<source::Source, source::ParseError>,
+    parsed: source::Source,
     entry: Option<steep_check::postconditions::Raw>,
 }
 
-fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Prepared {
+fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Result<Prepared, Unparsed> {
     let Env {
         project,
         project_dir,
@@ -209,29 +179,12 @@ fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Prepared {
         absolute_paths,
         ..
     } = *env;
-    let mut code = fs::read(path).expect("source");
-    if path.ends_with(".erb") {
-        match erb::extract_ruby(&code) {
-            Ok(ruby) => code = ruby.into_bytes(),
-            Err(message) => {
-                return Prepared {
-                    code,
-                    parsed: Err(source::ParseError::Syntax(message)),
-                    entry: None,
-                };
-            }
-        }
-    }
-    if let Some(class) = module_self_types::erb_class(path).filter(|_| project.erb_convention) {
-        code.extend(format!("\n# @type self_method: {class}#__rbs_infer__body").bytes());
-    }
     let entry = path
         .ends_with(".rb")
         .then(|| module_self_types.entry_for(path, cwd))
         .flatten();
-    if let Some(entry) = entry {
-        code = module_self_types::inject(&code, path, entry);
-    }
+    let source = fs::read(path).expect("source");
+    let code = reported::parsed_code(source, path, project.erb_convention, entry)?;
     // The Runners parse each file under its absolute path.
     let parsed_path = if absolute_paths {
         project_dir.join(path).to_string_lossy().into_owned()
@@ -244,10 +197,13 @@ fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Prepared {
         }
         Ok(parsed)
     });
-    Prepared {
-        code,
-        parsed,
-        entry: entry.cloned(),
+    match parsed {
+        Ok(parsed) => Ok(Prepared {
+            code,
+            parsed,
+            entry: entry.cloned(),
+        }),
+        Err(error) => Err(Unparsed { error, code }),
     }
 }
 
@@ -384,12 +340,12 @@ fn load_target(
             .sources
             .iter()
             .filter(|p| p.ends_with(".rb"))
-            .map(|path| (path, prepare(env, path, &mut builder)))
+            .filter_map(|path| Some((path, prepare(env, path, &mut builder).ok()?)))
             .collect();
         let files: Vec<(String, FileSource)> = prepared
             .iter()
             .filter_map(|(path, prepared)| {
-                let parsed = prepared.parsed.as_ref().ok()?;
+                let parsed = &prepared.parsed;
                 let tree = parsed.node.as_ref()?;
                 Some((
                     path.to_string(),
@@ -422,28 +378,13 @@ fn load_target(
             code,
             parsed,
             entry,
-        } = prepare(env, path, &mut builder);
-        let parsed = match parsed {
-            Ok(parsed) => parsed,
-            Err(error) => {
-                let diagnostic = match error {
-                    source::ParseError::Annotation { message, range } => Some(Located {
-                        class: "Ruby::AnnotationSyntaxError",
-                        range: (range.begin, range.end),
-                        item: format!("Type annotation has a syntax error: {message}"),
-                    }),
-                    source::ParseError::Syntax(_) => {
-                        steep_syntax::syntax_error(&code, path).map(|(message, range)| Located {
-                            class: "Ruby::SyntaxError",
-                            range: (range.begin, range.end),
-                            item: format!("SyntaxError: {message}"),
-                        })
-                    }
-                };
+        } = match prepare(env, path, &mut builder) {
+            Ok(prepared) => prepared,
+            Err(unparsed) => {
                 visit(Event::Unparsed {
                     path,
-                    code: &code,
-                    diagnostic,
+                    code: &unparsed.code,
+                    diagnostic: unparsed.diagnostic(path),
                 });
                 continue;
             }
@@ -619,7 +560,7 @@ fn main() {
     let folder: RefCell<RubyFolder> = RefCell::new(ruby);
     let loaded = started.elapsed().as_secs_f64();
 
-    let mut reported: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
+    let mut reports: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
     let mut entries_out = std::env::var("POSTCONDITION_ENTRIES")
         .ok()
         .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
@@ -672,7 +613,7 @@ fn main() {
                     if !own_paths.contains(&*problem.buffer) {
                         continue;
                     }
-                    reported
+                    reports
                         .entry(relative(&problem.buffer))
                         .or_default()
                         .push(Reported {
@@ -690,7 +631,7 @@ fn main() {
                 diagnostic,
             } => match diagnostic {
                 Some(diagnostic) => {
-                    let list = reported.entry(path.to_string()).or_default();
+                    let list = reports.entry(path.to_string()).or_default();
                     report(list, target, code, diagnostic);
                 }
                 None => {
@@ -753,35 +694,13 @@ fn main() {
                     failures += 1;
                     return;
                 }
-                let errors = typing.diagnostics();
-                let mut located = Vec::new();
-                for error in &errors {
-                    // SAFETY: every error node is a node of the tree being
-                    // checked or one the typing keeps.
-                    let node = error.node.map(|n| unsafe { &*n });
-                    let note = error.note.as_deref();
-                    match diagnostics::location(error.class, node, note) {
-                        Some(range) => located.push(Located {
-                            class: error.class,
-                            range,
-                            item: diagnostics::message(error.class, node, note),
-                        }),
-                        None => {
-                            eprintln!("{path}: {} has no location", error.class);
-                            failures += 1;
-                        }
-                    }
+                let (located, unlocated) = reported::of_checked(typing, parsed, code);
+                for class in unlocated {
+                    eprintln!("{path}: {class} has no location");
+                    failures += 1;
                 }
-                let lines = Lines::new(code);
-                let (kept, made) =
-                    IgnoreRanges::new(&parsed.ignores, &lines).filter(code, &lines, located);
-                let made = made.into_iter().map(|d| Located {
-                    class: d.class,
-                    range: d.range,
-                    item: diagnostics::message(d.class, None, None),
-                });
-                let list = reported.entry(path.to_string()).or_default();
-                for diagnostic in kept.into_iter().chain(made) {
+                let list = reports.entry(path.to_string()).or_default();
+                for diagnostic in located {
                     report(list, target, code, diagnostic);
                 }
             }
@@ -907,7 +826,7 @@ fn main() {
 
     let mut out = std::io::BufWriter::new(fs::File::create(out).expect("the output"));
     let mut total = 0;
-    for (path, list) in &mut reported {
+    for (path, list) in &mut reports {
         list.sort_by(|a, b| {
             (a.start, a.end, &a.code, &a.severity, &a.message).cmp(&(
                 b.start,

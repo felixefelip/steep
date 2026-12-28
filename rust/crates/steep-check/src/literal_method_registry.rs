@@ -251,6 +251,20 @@ impl LiteralMethodRegistry {
         }
     }
 
+    /// A registry that has read no source, sharing this one's tables and what
+    /// it already scanned.
+    pub fn emptied(&self) -> LiteralMethodRegistry {
+        LiteralMethodRegistry {
+            tables: self.tables.clone(),
+            state: RefCell::default(),
+            scans: self.scans.clone(),
+        }
+    }
+
+    pub fn tables(&self) -> &Tables {
+        &self.tables
+    }
+
     /// `dup` (`initialize_copy`): the blocked keys and names, mixins
     /// resolved, and nothing else but the scans.
     pub fn fork(&self) -> LiteralMethodRegistry {

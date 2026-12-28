@@ -28,9 +28,13 @@ module Steep
 
       def validate_severity: (Class | :default klass, severity?) -> void
 
-      def format: (Diagnostic::Ruby::Base | Diagnostic::Signature::Base) -> LSPDiagnostic::json?
+      def format: (Diagnostic::Ruby::Base | Diagnostic::Signature::Base | Diagnostic::ExtensionDiagnostic) -> LSPDiagnostic::json?
 
-      def severity_for: (Diagnostic::Ruby::Base | Diagnostic::Signature::Base) -> LSPDiagnosticSeverity::t?
+      # The class the severity is configured for
+      #
+      def class_of: (Diagnostic::Ruby::Base | Diagnostic::Signature::Base | Diagnostic::ExtensionDiagnostic) -> Class
+
+      def severity_for: (Diagnostic::Ruby::Base | Diagnostic::Signature::Base | Diagnostic::ExtensionDiagnostic) -> LSPDiagnosticSeverity::t?
     end
   end
 end

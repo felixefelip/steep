@@ -4,7 +4,7 @@
 //! (felixefelip/steep#929).
 
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use magnus::{
@@ -86,6 +86,7 @@ fn resolve_type_names(source: String) -> Option<bool> {
 struct Inner {
     session: session::Session,
     folder: RefCell<RubyFolder>,
+    base_dir: PathBuf,
 }
 
 /// One Ruby VM runs this extension and calls it only while it holds the GVL,
@@ -172,7 +173,43 @@ impl Session {
         Ok(Session(Shared(RefCell::new(Inner {
             session,
             folder: RefCell::new(folder),
+            base_dir: base.to_path_buf(),
         }))))
+    }
+
+    /// `Session::read_project`, with the string evals the last run folded.
+    fn read_project(rb_self: &Session, sources: Vec<String>, literal: Vec<String>) {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let folded = steep_check::evals_folds::read(&inner.base_dir).unwrap_or_default();
+        inner
+            .session
+            .read_project(&sources, &literal, folded.into());
+    }
+
+    /// `[class, [first_line, column, last_line, last_column], message]` of
+    /// each diagnostic of the file at `path`, lines 0-based.
+    fn diagnostics(
+        ruby: &Ruby,
+        rb_self: &Session,
+        source: String,
+        path: String,
+        registry: &Registry,
+    ) -> Result<RArray, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let Inner {
+            session, folder, ..
+        } = &mut *inner;
+        let registry = registry.0 .0.borrow();
+        let found = session
+            .diagnostics(source.as_bytes(), &path, &registry, folder)
+            .map_err(|message| error(ruby, message))?;
+        let out = ruby.ary_new();
+        for diagnostic in found {
+            let (start, end) = diagnostic.range;
+            let range = (start.0, start.1, end.0, end.1);
+            out.push((diagnostic.class, range, diagnostic.message))?;
+        }
+        Ok(out)
     }
 
     fn fork_registry(rb_self: &Session) -> Registry {
@@ -190,11 +227,13 @@ impl Session {
         registry: &Registry,
     ) -> Result<Option<Typing>, Error> {
         let mut inner = rb_self.0 .0.borrow_mut();
-        let Inner { session, folder } = &mut *inner;
+        let Inner {
+            session, folder, ..
+        } = &mut *inner;
         let registry = registry.0 .0.borrow();
         match session.check(source.as_bytes(), &path, &registry, folder) {
             Ok(checked) => Ok(Some(Typing(Shared((session.identity(), checked))))),
-            Err(CheckError::Unparsed) => Ok(None),
+            Err(CheckError::Unparsed(_)) => Ok(None),
             Err(CheckError::Failed(message)) => Err(error(ruby, message)),
         }
     }
@@ -545,6 +584,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let session = module.define_class("Session", ruby.class_object())?;
     session.define_singleton_method("new", function!(Session::new, 5))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;
+    session.define_method("read_project", method!(Session::read_project, 2))?;
+    session.define_method("diagnostics", method!(Session::diagnostics, 3))?;
     session.define_method("fork_registry", method!(Session::fork_registry, 0))?;
     session.define_method("typed_nodes", method!(Session::typed_nodes, 1))?;
     session.define_method("self_method", method!(Session::self_method, 1))?;

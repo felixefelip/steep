@@ -22,7 +22,7 @@ module Steep
 
         attr_reader ignores: Source::IgnoreRanges?
 
-        attr_reader errors: Array[Diagnostic::Ruby::Base]?
+        attr_reader errors: Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?
 
         def initialize: (
           path: Pathname,
@@ -30,12 +30,15 @@ module Steep
           content: String,
           typing: Typing?,
           ignores: Source::IgnoreRanges?,
-          errors: Array[Diagnostic::Ruby::Base]?
+          errors: Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?,
+          ?typecheck: (^() -> SourceFile)?
         ) -> void
 
         def self.with_syntax_error: (path: Pathname, content: String, error: Diagnostic::Ruby::SyntaxError | Diagnostic::Ruby::AnnotationSyntaxError) -> SourceFile
 
         def self.with_typing: (path: Pathname, content: String, typing: Typing, ignores: Source::IgnoreRanges, node: Parser::AST::Node?) -> SourceFile
+
+        def self.with_diagnostics: (path: Pathname, content: String, diagnostics: Array[Diagnostic::ExtensionDiagnostic]) { () -> SourceFile } -> SourceFile
 
         def self.no_data: (path: Pathname, content: String) -> SourceFile
 
@@ -43,7 +46,13 @@ module Steep
 
         # Diagnostics filtered by `ignores`
         #
-        def diagnostics: () -> Array[Diagnostic::Ruby::Base]
+        def diagnostics: () -> Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]
+
+        private
+
+        # What the Ruby checker finds of a file the extension checked
+        #
+        def typechecked: () -> SourceFile?
       end
 
       def initialize: (project: Project) -> void
@@ -80,11 +89,13 @@ module Steep
       # * Returns `nil` if the type check doesn't complete.
       # * Returns an array if the type check complete and detects no/some errors.
       #
-      def typecheck_source: (path: Pathname, target: Project::Target?) -> Array[Diagnostic::Ruby::Base]?
+      def typecheck_source: (path: Pathname, target: Project::Target?) -> Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?
 
       def update_signature: (changes: Server::ChangeBuffer::changes) -> void
 
       def update_sources: (changes: Server::ChangeBuffer::changes) -> void
+
+      def extension_check_file: (target: Project::Target, subtyping: Subtyping::Check, path: Pathname, text: String) -> SourceFile
 
       def type_check_file: (target: Project::Target, subtyping: Subtyping::Check, path: Pathname, text: String) { () -> RBS::Resolver::ConstantResolver } -> SourceFile
 

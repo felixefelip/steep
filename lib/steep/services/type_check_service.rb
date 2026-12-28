@@ -23,19 +23,21 @@ module Steep
         attr_reader :path
         attr_reader :target
         attr_reader :content
-        attr_reader :node
-        attr_reader :typing
         attr_reader :errors
-        attr_reader :ignores
 
-        def initialize(path:, node:, content:, typing:, ignores:, errors:)
+        def initialize(path:, node:, content:, typing:, ignores:, errors:, typecheck: nil)
           @path = path
           @node = node
           @content = content
           @typing = typing
           @ignores = ignores
           @errors = errors
+          @typecheck = typecheck
         end
+
+        def node = typechecked ? typechecked.node : @node
+        def typing = typechecked ? typechecked.typing : @typing
+        def ignores = typechecked ? typechecked.ignores : @ignores
 
         def self.with_syntax_error(path:, content:, error:)
           new(path: path, node: false, content: content, errors: [error], typing: nil, ignores: nil)
@@ -43,6 +45,12 @@ module Steep
 
         def self.with_typing(path:, content:, typing:, node:, ignores:)
           new(path: path, node: node, content: content, errors: nil, typing: typing, ignores: ignores)
+        end
+
+        # The extension reported `diagnostics`; what else is asked of the file
+        # comes from `typecheck`, the Ruby checker, the first time it is needed.
+        def self.with_diagnostics(path:, content:, diagnostics:, &typecheck)
+          new(path: path, content: content, node: false, errors: diagnostics, typing: nil, ignores: nil, typecheck: typecheck)
         end
 
         def self.no_data(path:, content:)
@@ -53,10 +61,11 @@ module Steep
           self.class.new(
             path: path,
             content: content,
-            node: node,
+            node: @node,
             errors: errors,
-            typing: typing,
-            ignores: ignores
+            typing: @typing,
+            ignores: @ignores,
+            typecheck: @typecheck
           )
         end
 
@@ -110,10 +119,19 @@ module Steep
             []
           end
         end
+
+        private
+
+        def typechecked
+          return unless @typecheck
+
+          @typechecked ||= @typecheck.call
+        end
       end
 
       def initialize(project:)
         @project = project
+        @extension_checker = ExtensionChecker.for(project)
 
         @source_files = {}
         @signature_services = project.targets.each.with_object({}) do |target, hash| #$ Hash[Symbol, SignatureService]
@@ -278,7 +296,12 @@ module Steep
 
             if subtyping
               text = source_files.fetch(path).content
-              file = type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
+              file =
+                if @extension_checker&.supports?(signature_service)
+                  extension_check_file(target: target, subtyping: subtyping, path: path, text: text)
+                else
+                  type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
+                end
               source_files[path] = file
 
               file.diagnostics
@@ -356,6 +379,29 @@ module Steep
         project.invalidate_return_alias_registry! if any_change
         project.invalidate_literal_method_registry! if any_change
         @literal_method_registry = nil if any_change
+        @extension_checker&.sources_changed if any_change
+      end
+
+      def extension_check_file(target:, subtyping:, path:, text:)
+        signature_service = signature_services.fetch(target.name)
+        diagnostics = Steep.logger.tagged "#extension_check_file(#{path}@#{target.name})" do
+          @extension_checker.diagnostics(
+            target: target,
+            signature_service: signature_service,
+            path: path,
+            text: text,
+            unsaved: source_files.each_value.reject { _1.path.extname == ".erb" }.to_h { [_1.path, _1.content] }
+          )
+        end
+
+        SourceFile.with_diagnostics(path: path, content: text, diagnostics: diagnostics) do
+          type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
+        end
+      rescue EncodingError
+        SourceFile.no_data(path: path, content: "")
+      rescue RuntimeError => exn
+        Steep.log_error(exn)
+        SourceFile.no_data(path: path, content: text)
       end
 
       def type_check_file(target:, subtyping:, path:, text:)

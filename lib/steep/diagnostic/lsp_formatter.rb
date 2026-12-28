@@ -43,7 +43,9 @@ module Steep
         if severity
           range = diagnostic.location&.as_lsp_range || raise("#{diagnostic.class} object (#{diagnostic.full_message}) instance must have `#location`")
 
-          if diagnostic.is_a?(Ruby::Base)
+          diagnostic_class = class_of(diagnostic)
+
+          if diagnostic_class <= Ruby::Base
             description = {
               href: "https://github.com/soutaro/steep/tree/v#{VERSION}/manual/ruby-diagnostics.md##{URI.encode_uri_component(diagnostic.diagnostic_code)}"
             } #: LSP::Interface::CodeDescription::json
@@ -51,10 +53,9 @@ module Steep
 
           tags = [] #: Array[LSP::Constant::DiagnosticTag::t]
 
-          case diagnostic
-          when Ruby::DeprecatedReference
+          if diagnostic_class <= Ruby::DeprecatedReference
             tags << LSP::Constant::DiagnosticTag::DEPRECATED
-          when Signature::DeprecatedTypeName
+          elsif diagnostic_class <= Signature::DeprecatedTypeName
             tags << LSP::Constant::DiagnosticTag::DEPRECATED
             severity = LSP::Constant::DiagnosticSeverity::WARNING
           end
@@ -73,8 +74,12 @@ module Steep
         end
       end
 
+      def class_of(diagnostic)
+        diagnostic.is_a?(ExtensionDiagnostic) ? diagnostic.diagnostic_class : diagnostic.class
+      end
+
       def severity_for(diagnostic)
-        case config.fetch(diagnostic.class, default_severity)
+        case config.fetch(class_of(diagnostic), default_severity)
         when ERROR
           LSP::Constant::DiagnosticSeverity::ERROR
         when WARNING
