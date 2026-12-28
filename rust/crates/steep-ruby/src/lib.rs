@@ -247,12 +247,16 @@ pub struct RubyFolder {
 }
 
 impl RubyFolder {
-    /// Starts Ruby.
+    /// Starts Ruby, without the setup `bundle exec` leaves for the project's
+    /// own, which may be another version.
     ///
     /// # Safety
     /// Call once, from the main thread, before any other Ruby call.
     #[cfg(feature = "embed")]
     pub unsafe fn start() -> Result<RubyFolder, String> {
+        for name in ["RUBYOPT", "RUBYLIB", "BUNDLER_SETUP"] {
+            std::env::remove_var(name);
+        }
         let cleanup = unsafe { magnus::embed::init() };
         let ruby = Ruby::get().map_err(|e| e.to_string())?;
         let mut folder = RubyFolder::attached(&ruby)?;

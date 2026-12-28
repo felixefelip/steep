@@ -5,14 +5,21 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use steep_types::collections::HashSet;
 
 use steep_syntax::Tree;
 
 use crate::constructor_bindings::SourceText;
+use crate::postconditions::Raw;
+use crate::project::clean;
+use crate::yaml_read;
 
 /// `Evals::SCHEMA_VERSION`.
 pub const SCHEMA_VERSION: i64 = 4;
+
+/// `Evals::DEFAULT_OUTPUT_PATH`.
+const SIDECAR_PATH: &str = "sig/generated/.steep_string_evals.yml";
 
 /// `ClassMemoAnalyzer::STRING_EVALS`.
 const STRING_EVALS: &[&str] = &[
@@ -177,6 +184,23 @@ impl Folds {
         sites.sort();
         sites
     }
+}
+
+/// `Folds.read`: the evals the last run folded, `None` where no sidecar of
+/// this version says.
+pub fn read(base_dir: &Path) -> Option<HashSet<String>> {
+    let raw = yaml_read::load(&std::fs::read(base_dir.join(SIDECAR_PATH)).ok()?)?;
+    let (Raw::Int(SCHEMA_VERSION), Raw::Array(sites)) = (raw.get("version"), raw.get("folded"))
+    else {
+        return None;
+    };
+    let absolute = |site: &Raw| {
+        let site = site.str()?;
+        let (path, text) = site.split_once(':').unwrap_or((site, ""));
+        let path = base_dir.join(path);
+        Some(format!("{}:{text}", clean(&path.to_string_lossy())))
+    };
+    Some(sites.iter().filter_map(absolute).collect())
 }
 
 /// `Folds.defines_only?`: a chunk that runs nothing but definitions.
