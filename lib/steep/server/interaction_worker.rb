@@ -15,7 +15,7 @@ module Steep
         super(project: project, reader: reader, writer: writer)
         @queue = queue
         @mutex = Mutex.new
-        @service = Services::TypeCheckService.new(project: project, extension_checker: nil)
+        @service = Services::TypeCheckService.new(project: project)
         @buffered_changes = {}
         @last_job_mutex = Mutex.new
       end
@@ -158,7 +158,8 @@ module Steep
               file = service.source_files[job.path] or return
               subtyping = service.signature_services.fetch(target.name).current_subtyping or return
 
-              provider = Services::CompletionProvider::Ruby.new(source_text: file.content, path: job.path, subtyping: subtyping, contracts: project.contracts, postconditions: project.postconditions, literal_method_registry: service.literal_method_registry, delegation_registry: project.delegation_registry, return_alias: project.return_alias_registry)
+              extension = service.extension_cursor(target: target, path: job.path, subtyping: subtyping)
+              provider = Services::CompletionProvider::Ruby.new(source_text: file.content, path: job.path, subtyping: subtyping, contracts: project.contracts, postconditions: project.postconditions, literal_method_registry: service.literal_method_registry, delegation_registry: project.delegation_registry, return_alias: project.return_alias_registry, extension: extension)
 
               if (prefix_size, items = provider.run_at_comment(line: job.line, column: job.column))
                 completion_items = items.map { format_completion_item(_1) }
@@ -435,7 +436,8 @@ module Steep
               Source.parse(file.content, path: file.path, factory: subtyping.factory)
                 .without_unrelated_defs(line: job.line, column: job.column)
 
-            provider = Services::SignatureHelpProvider.new(source: source, subtyping: subtyping, contracts: project.contracts, postconditions: project.postconditions, literal_method_registry: service.literal_method_registry, delegation_registry: project.delegation_registry, return_alias: project.return_alias_registry)
+            extension = service.extension_cursor(target: target, path: job.path, subtyping: subtyping)
+            provider = Services::SignatureHelpProvider.new(source: source, subtyping: subtyping, contracts: project.contracts, postconditions: project.postconditions, literal_method_registry: service.literal_method_registry, delegation_registry: project.delegation_registry, return_alias: project.return_alias_registry, extension: extension)
 
             if (items, index = provider.run(line: job.line, column: job.column))
               signatures = items.map do |item|

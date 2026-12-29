@@ -19,8 +19,9 @@ module Steep
         attr_reader :delegation_registry
         attr_reader :return_alias
 
-        def initialize(source_text:, path:, subtyping:, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry:, delegation_registry:, return_alias: Steep::Project::ReturnAliasRegistry.new)
+        def initialize(source_text:, path:, subtyping:, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry:, delegation_registry:, return_alias: Steep::Project::ReturnAliasRegistry.new, extension:)
           @source_text = source_text
+          @extension = extension
           @path = path
           @subtyping = subtyping
           @contracts = contracts
@@ -35,6 +36,12 @@ module Steep
         def type_check!(text, line:, column:)
           @modified_text = text
 
+          if @extension
+            @typing = @extension.call(text, line: line, column: column)
+            @source = typing.source
+            return
+          end
+
           Steep.measure "parsing" do
             @source = Source
                         .parse(text, path: path, factory: subtyping.factory)
@@ -44,7 +51,7 @@ module Steep
           Steep.measure "typechecking" do
             location = source.buffer.loc_to_pos([line, column])
             resolver = ::RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
-            @typing = TypeCheckService.type_check(
+            checked = TypeCheckService.type_check(
               source: source,
               subtyping: subtyping,
               constant_resolver: resolver,
@@ -59,6 +66,7 @@ module Steep
               return_forwarding: Project::ReturnForwardingRegistry.new,
               return_alias: return_alias
             )
+            @typing = CursorTyping.new(typing: checked, subtyping: subtyping)
           end
         end
 
@@ -224,15 +232,13 @@ module Steep
 
           items = [] #: Array[item]
 
-          context = typing.cursor_context.context or raise
-
           case
           when node.type == :send && node.children[0] == nil && at_end?(position, of: (_ = node.loc).selector)
             # foo ←
             prefix = node.children[1].to_s
 
-            method_items_for_receiver_type(context.self_type, include_private: true, prefix: prefix, position: position, items: items)
-            local_variable_items_for_context(context, position: position, prefix: prefix, items: items)
+            method_items_for_receiver(nil, include_private: true, prefix: prefix, position: position, items: items)
+            local_variable_items(position: position, prefix: prefix, items: items)
 
             if (send_node, block_node = deconstruct_sendish_and_block_nodes(*parents))
               keyword_argument_items_for_method(
@@ -246,64 +252,38 @@ module Steep
 
           when node.type == :lvar && at_end?(position, of: node.loc)
             # foo ← (lvar)
-            local_variable_items_for_context(context, position: position, prefix: node.children[0].to_s, items: items)
+            local_variable_items(position: position, prefix: node.children[0].to_s, items: items)
 
           when node.type == :send && node.children[0] && at_end?(position, of: (_ = node.loc).selector)
             # foo.ba ←
-            receiver_type =
-              case (type = typing.type_of(node: node.children[0]))
-              when AST::Types::Self
-                context.self_type
-              else
-                type
-              end
             prefix = node.children[1].to_s
 
-            method_items_for_receiver_type(receiver_type, include_private: false, prefix: prefix, position: position, items: items)
+            method_items_for_receiver(node.children[0], include_private: false, prefix: prefix, position: position, items: items)
 
           when node.type == :csend && node.children[0] && at_end?(position, of: (_ = node.loc).selector)
             # foo&.ba ←
-            receiver_type =
-              case (type = typing.type_of(node: node.children[0]))
-              when AST::Types::Self
-                context.self_type
-              else
-                unwrap_optional(type)
-              end
             prefix = node.children[1].to_s
 
-            method_items_for_receiver_type(receiver_type, include_private: false, prefix: prefix, position: position, items: items)
+            method_items_for_receiver(node.children[0], unwrap_optional: true, include_private: false, prefix: prefix, position: position, items: items)
 
           when node.type == :const && node.children[0] == nil && at_end?(position, of: node.loc)
             # Foo ← (const)
             prefix = node.children[1].to_s
 
-            method_items_for_receiver_type(context.self_type, include_private: false, prefix: prefix, position: position, items: items)
-            constant_items_for_context(context, prefix: prefix, position: position, items: items)
+            method_items_for_receiver(nil, include_private: false, prefix: prefix, position: position, items: items)
+            constant_items(prefix: prefix, position: position, items: items)
 
           when node.type == :const && node.children[0] && at_end?(position, of: node.loc)
             # Foo::Ba ← (const)
             parent_node = node.children[0]
-            parent_type = typing.type_of(node: parent_node)
+            prefix = node.children[1].to_s
 
-            if parent_type
-              prefix = node.children[1].to_s
-
-              method_items_for_receiver_type(parent_type, include_private: false, prefix: prefix, position: position, items: items)
-              constant_items_for_context(context, parent: parent_node, prefix: prefix, position: position, items: items)
-            end
+            method_items_for_receiver(parent_node, include_private: false, prefix: prefix, position: position, items: items)
+            constant_items(parent: parent_node, prefix: prefix, position: position, items: items)
 
           when node.type == :send && at_end?(position, of: (_ = node.loc).dot) && (_ = node.loc).dot.source == "."
             # foo.← ba
-            receiver_type =
-              case (type = typing.type_of(node: node.children[0]))
-              when AST::Types::Self
-                context.self_type
-              else
-                type
-              end
-
-            method_items_for_receiver_type(receiver_type, include_private: false, prefix: "", position: position, items: items)
+            method_items_for_receiver(node.children[0], include_private: false, prefix: "", position: position, items: items)
 
           when node.type == :send && at_end?(position, of: (_ = node.loc).dot) && (_ = node.loc).dot.source == "::"
             # foo::← ba
@@ -311,25 +291,17 @@ module Steep
 
           when node.type == :csend && at_end?(position, of: (_ = node.loc).dot)
             # foo&.← ba
-            receiver_type =
-              case (type = typing.type_of(node: node.children[0]))
-              when AST::Types::Self
-                context.self_type
-              else
-                unwrap_optional(type)
-              end
-
-            method_items_for_receiver_type(receiver_type, include_private: false, prefix: "", position: position, items: items)
+            method_items_for_receiver(node.children[0], unwrap_optional: true, include_private: false, prefix: "", position: position, items: items)
 
           when node.type == :ivar && at_end?(position, of: node.loc)
             # @fo ←
-            instance_variable_items_for_context(context, position: position, prefix: node.children[0].to_s, items: items)
+            instance_variable_items(position: position, prefix: node.children[0].to_s, items: items)
 
           else
-            method_items_for_receiver_type(context.self_type, include_private: true, prefix: "", position: position, items: items)
-            local_variable_items_for_context(context, position: position, prefix: "", items: items)
-            instance_variable_items_for_context(context, position: position, prefix: "", items: items)
-            constant_items_for_context(context, position: position, prefix: "", items: items)
+            method_items_for_receiver(nil, include_private: true, prefix: "", position: position, items: items)
+            local_variable_items(position: position, prefix: "", items: items)
+            instance_variable_items(position: position, prefix: "", items: items)
+            constant_items(position: position, prefix: "", items: items)
           end
 
           items
@@ -345,17 +317,8 @@ module Steep
 
           if at_end?(shift_pos, of: node.loc)
             begin
-              context = typing.cursor_context.context or raise
-              receiver_type =
-                case (type = typing.type_of(node: node))
-                when AST::Types::Self
-                  context.self_type
-                else
-                  type
-                end
-
               items = [] #: Array[item]
-              method_items_for_receiver_type(receiver_type, include_private: false, prefix: "", position: position, items: items)
+              method_items_for_receiver(node, include_private: false, prefix: "", position: position, items: items)
               items
             rescue Typing::UnknownNodeError
               []
@@ -375,17 +338,8 @@ module Steep
 
           if at_end?(shift_pos, of: node.loc)
             begin
-              context = typing.cursor_context.context or raise
-              receiver_type =
-                case (type = typing.type_of(node: node))
-                when AST::Types::Self
-                  context.self_type
-                else
-                  unwrap_optional(type)
-                end
-
               items = [] #: Array[item]
-              method_items_for_receiver_type(receiver_type, include_private: false, prefix: "", position: position, items: items)
+              method_items_for_receiver(node, unwrap_optional: true, include_private: false, prefix: "", position: position, items: items)
               items
             rescue Typing::UnknownNodeError
               []
@@ -405,12 +359,10 @@ module Steep
           case node&.type
           when :const
             # Constant:: ←
-            context = typing.cursor_context.context or raise
-            constant_items_for_context(context, parent: node, position: position, items: items, prefix: "")
+            constant_items(parent: node, position: position, items: items, prefix: "")
           when nil
             # :: ←
-            context = typing.cursor_context.context or raise
-            constant_items_for_context(context, parent: nil, position: position, items: items, prefix: "")
+            constant_items(parent: nil, position: position, items: items, prefix: "")
           end
 
           if node
@@ -428,17 +380,15 @@ module Steep
 
           return [] unless node
 
-          context = typing.cursor_context.context or raise
           items = [] #: Array[item]
-          instance_variable_items_for_context(context, prefix: "@", position: position, items: items)
+          instance_variable_items(prefix: "@", position: position, items: items)
           items
         end
 
         def items_for_rbs(position:, buffer:)
           items = [] #: Array[item]
 
-          context = typing.cursor_context.context or raise
-          completion = TypeName.new(env: context.env, context: context.module_context.nesting, dirs: [])
+          completion = TypeName.new(env: env, context: typing.nesting, dirs: [])
           prefix = TypeName::Prefix.parse(buffer, line: position.line, column: position.column)
 
           size = prefix&.size || 0
@@ -446,7 +396,7 @@ module Steep
 
           completion.find_type_names(prefix).each do |name|
             if (absolute, relative = completion.resolve_name_in_context(name))
-              items << TypeNameItem.new(relative_type_name: relative, absolute_type_name: absolute, env: context.env, range: range)
+              items << TypeNameItem.new(relative_type_name: relative, absolute_type_name: absolute, env: env, range: range)
             end
           end
 
@@ -484,73 +434,53 @@ module Steep
           end
         end
 
-        def method_items_for_receiver_type(type, include_private:, prefix:, position:, items:)
+        # The methods of what `receiver` is, or of `self` without one.
+        def method_items_for_receiver(receiver, include_private:, prefix:, position:, items:, unwrap_optional: false)
           range = range_for(position, prefix: prefix)
-          context = typing.cursor_context.context or raise
+          methods = typing.methods_of(node: receiver, prefix: prefix, include_private: include_private, unwrap_optional: unwrap_optional) or return
 
-          config =
-            if (module_type = context.module_context&.module_type) && (instance_type = context.module_context&.instance_type)
-              Interface::Builder::Config.new(
-                self_type: context.self_type,
-                class_type: module_type,
-                instance_type: instance_type,
-                variable_bounds: context.variable_context.upper_bounds
-              )
+          methods.overloads.each do |name, overloads|
+            next if disallowed_method?(name)
+            next unless word_name?(name.to_s)
+
+            if methods.named
+              # Simple method type
+              all_decls = Set.new(overloads.flat_map {|overload| overload.method_decls.to_a }).sort_by {|decl| decl.method_name.to_s }
+              all_members = Set.new(all_decls.flat_map {|decl| decl.method_def.member })
+              all_members.each do |member|
+                associated_decl = all_decls.find {|decl| decl.method_def.member == member } or next
+                member_overloads = overloads.select {|overload| overload.method_decls.any? {|decl| decl.method_def.member == member }}
+                annotations = associated_decl.method_def.member_annotations
+                items << SimpleMethodNameItem.new(
+                  identifier: name,
+                  range: range,
+                  receiver_type: methods.type,
+                  method_name: associated_decl.method_name,
+                  method_types: member_overloads.map(&:method_type),
+                  method_member: member,
+                  deprecated: AnnotationsHelper.deprecated_annotation?(annotations) ? true : false
+                )
+              end
             else
-              Interface::Builder::Config.new(self_type: context.self_type, variable_bounds: context.variable_context.upper_bounds)
-            end
+              generated_overloads, defined_overloads = overloads.partition {|overload| overload.method_decls.empty? }
 
-          if shape = subtyping.builder.shape(type, config)
-            shape = shape.public_shape unless include_private
+              unless defined_overloads.empty?
+                items << ComplexMethodNameItem.new(
+                  identifier: name,
+                  range: range,
+                  receiver_type: methods.type,
+                  method_types: defined_overloads.map(&:method_type),
+                  method_decls: defined_overloads.flat_map { _1.method_decls.to_a }.sort_by {|decl| decl.method_name.to_s }
+                )
+              end
 
-            shape.methods.each do |name, method_entry|
-              next if disallowed_method?(name)
-
-              if name.to_s.start_with?(prefix)
-                if word_name?(name.to_s)
-                  case type
-                  when AST::Types::Name::Instance, AST::Types::Name::Interface, AST::Types::Name::Singleton
-                    # Simple method type
-                    all_decls = Set.new(method_entry.overloads.flat_map {|overload| overload.method_decls(name) }).sort_by {|decl| decl.method_name.to_s }
-                    all_members = Set.new(all_decls.flat_map {|decl| decl.method_def.member })
-                    all_members.each do |member|
-                      associated_decl = all_decls.find {|decl| decl.method_def.member == member } or next
-                      overloads = method_entry.overloads.select {|overload| overload.method_defs.any? {|defn| defn.member == member }}
-                      annotations = associated_decl.method_def.member_annotations
-                      items << SimpleMethodNameItem.new(
-                        identifier: name,
-                        range: range,
-                        receiver_type: type,
-                        method_name: associated_decl.method_name,
-                        method_types: overloads.map {|overload| subtyping.factory.method_type_1(overload.method_type) },
-                        method_member: member,
-                        deprecated: AnnotationsHelper.deprecated_annotation?(annotations) ? true : false
-                      )
-                    end
-                  else
-                    generated_overloads, defined_overloads =
-                      method_entry.overloads.partition {|overload| overload.method_defs.empty? }
-
-                    unless defined_overloads.empty?
-                      items << ComplexMethodNameItem.new(
-                        identifier: name,
-                        range: range,
-                        receiver_type: type,
-                        method_types: defined_overloads.map { subtyping.factory.method_type_1(_1.method_type) },
-                        method_decls: defined_overloads.flat_map { _1.method_decls(name).to_a }.sort_by {|decl| decl.method_name.to_s }
-                      )
-                    end
-
-                    unless generated_overloads.empty?
-                      items << GeneratedMethodNameItem.new(
-                        identifier: name,
-                        range: range,
-                        receiver_type: type,
-                        method_types: generated_overloads.map { subtyping.factory.method_type_1(_1.method_type) }
-                      )
-                    end
-                  end
-                end
+              unless generated_overloads.empty?
+                items << GeneratedMethodNameItem.new(
+                  identifier: name,
+                  range: range,
+                  receiver_type: methods.type,
+                  method_types: generated_overloads.map(&:method_type)
+                )
               end
             end
           end
@@ -560,47 +490,36 @@ module Steep
           name =~ /\w/ ? true : false
         end
 
-        def local_variable_items_for_context(context, position:, prefix:, items:)
+        def local_variable_items(position:, prefix:, items:)
           range = range_for(position, prefix: prefix)
-          context.type_env.local_variable_types.each do |name, pair|
-            type, _ = pair
+          typing.local_variable_types.each do |name, type|
+            next if name.start_with?(TypeInference::CaseWhen::SUBJECT_PREFIX)
 
+            items << LocalVariableItem.new(identifier: name, range: range, type: type) if name.start_with?(prefix)
+          end
+        end
+
+        def constant_items(position:, prefix:, items:, parent: nil)
+          range = range_for(position, prefix: prefix)
+
+          if !parent
+            consts = typing.constant_env.constants
+          elsif parent.type == :const
+            const_name = typing.constant_name(node: parent) or raise "Unknown constant: #{parent}"
+            consts = typing.constant_env.children(const_name)
+          end
+
+          consts&.each do |name, (type, full_name, _)|
             if name.to_s.start_with?(prefix)
-              items << LocalVariableItem.new(identifier: name, range: range, type: type)
+              items << ConstantItem.new(env: env, identifier: name, range: range, type: type, full_name: full_name)
             end
           end
         end
 
-        def constant_items_for_context(context, parent: nil, position:, prefix:, items:)
+        def instance_variable_items(position:, prefix:, items:)
           range = range_for(position, prefix: prefix)
-
-          if parent
-            case parent.type
-            when :const
-              const_name = typing.source_index.reference(constant_node: parent) or raise "Unknown node in source_index: #{parent}"
-              consts = context.type_env.constant_env.children(const_name)
-            end
-          else
-            consts = context.type_env.constant_env.constants
-          end
-
-          if consts
-            consts.each do |name, tuple|
-              type, full_name, _ = tuple
-
-              if name.to_s.start_with?(prefix)
-                items << ConstantItem.new(env: env, identifier: name, range: range, type: type, full_name: full_name)
-              end
-            end
-          end
-        end
-
-        def instance_variable_items_for_context(context, position:, prefix:, items:)
-          range = range_for(position, prefix: prefix)
-          context.type_env.instance_variable_types.each do |name, type|
-            if name.to_s.start_with?(prefix)
-              items << InstanceVariableItem.new(identifier: name, range: range, type: type)
-            end
+          typing.instance_variable_types.each do |name, type|
+            items << InstanceVariableItem.new(identifier: name, range: range, type: type) if name.to_s.start_with?(prefix)
           end
         end
 
@@ -611,39 +530,22 @@ module Steep
 
           case call
           when TypeInference::MethodCall::Typed, TypeInference::MethodCall::Error
-            context = typing.cursor_context.context or raise
-            type = call.receiver_type
-            type = type.subst(Interface::Substitution.build([], self_type: context.self_type, module_type: context.module_context&.module_type, instance_type: context.module_context&.instance_type))
+            range = range_for(position, prefix: prefix)
+            kwargs = argument_nodes.find { |arg| arg.type == :kwargs }&.children || []
+            used_kwargs = kwargs.filter_map { |arg| arg.type == :pair && arg.children.first.children.first }
 
-            config = Interface::Builder::Config.new(self_type: type, variable_bounds: context.variable_context.upper_bounds)
-            if shape = subtyping.builder.shape(type, config)
-              shape = shape.public_shape if private_send?(call_node)
-              if method = shape.methods[call.method_name]
-                method.overloads.each.with_index do |overload, i|
-                  defn = overload.method_decls(call.method_name).to_a[0]&.method_def
-                  if defn && defn.type.type
-                    range = range_for(position, prefix: prefix)
-                    kwargs = argument_nodes.find { |arg| arg.type == :kwargs }&.children || []
-                    used_kwargs = kwargs.filter_map { |arg| arg.type == :pair && arg.children.first.children.first }
+            typing.call_overloads(node: call_node, public: private_send?(call_node)).each do |overload|
+              function = overload.method_def&.type&.type
+              next unless function.is_a?(::RBS::Types::Function)
 
-                    if defn.type.type.is_a?(::RBS::Types::UntypedFunction)
-                      kwargs = [] #: Array[Symbol]
-                    else
-                      kwargs = defn.type.type.required_keywords.keys + defn.type.type.optional_keywords.keys
-                    end
-
-                    kwargs.each do |name|
-                      if name.to_s.start_with?(prefix) && !used_kwargs.include?(name)
-                        items << KeywordArgumentItem.new(identifier: "#{name}:", range: range)
-                      end
-                    end
-                  end
+              (function.required_keywords.keys + function.optional_keywords.keys).each do |name|
+                if name.to_s.start_with?(prefix) && !used_kwargs.include?(name)
+                  items << KeywordArgumentItem.new(identifier: "#{name}:", range: range)
                 end
               end
             end
           end
         end
-
 
         def index_for(string, line:, column:)
           index = 0
@@ -665,15 +567,6 @@ module Steep
           # instances of new classes, so don't show it as
           # an LSP option
           name == :initialize
-        end
-
-        def unwrap_optional(type)
-          if type.is_a?(AST::Types::Union) && type.types.include?(AST::Builtin.nil_type)
-            types = type.types.reject { |t| t == AST::Builtin.nil_type }
-            AST::Types::Union.new(types: types)
-          else
-            type
-          end
         end
       end
     end

@@ -43,9 +43,9 @@ module Steep
 
       def last_argument_nodes_for: (argument_nodes: Array[Parser::AST::Node], line: Integer, column: Integer) -> Array[Parser::AST::Node]?
 
-      def signature_help_for: (Parser::AST::Node, Array[Parser::AST::Node], Array[Parser::AST::Node]?, Typing) -> [Array[Item], Integer?]?
+      def signature_help_for: (Parser::AST::Node, Array[Parser::AST::Node], Array[Parser::AST::Node]?, CursorTyping::t) -> [Array[Item], Integer?]?
 
-      def type_check!: (line: Integer, column: Integer) -> Typing
+      def type_check!: (line: Integer, column: Integer) -> CursorTyping::t
     end
   end
 end

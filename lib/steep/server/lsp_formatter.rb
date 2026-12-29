@@ -41,11 +41,7 @@ module Steep
             method_types = method_decls.map(&:method_type)
 
             if call.is_a?(TypeInference::MethodCall::Special)
-              method_types = [
-                call.actual_method_type.with(
-                  type: call.actual_method_type.type.with(return_type: call.return_type)
-                )
-              ]
+              method_types = [call.actual_method_type]
 
               header = <<~MD
                 **💡 Custom typing rule applies**

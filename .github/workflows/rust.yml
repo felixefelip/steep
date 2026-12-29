@@ -441,11 +441,18 @@ jobs:
         for fixture in steep_check signature_errors literal_method_registry argument_keys; do
           (cd "rust/fixtures/$fixture" && bundle exec ruby -I ../../../lib ../../scripts/compare_checkers.rb)
         done
+    - name: The language server's hovers, completions, signature helps and definitions are the Ruby checker's
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+      run: |
+        for fixture in steep_check diagnostics constructor_bindings contracts specialized_calls; do
+          (cd "rust/fixtures/$fixture" && bundle exec ruby -I ../../../lib ../../scripts/compare_positions.rb)
+        done
     - name: The language server's tests pass through the extension
       env:
         STEEP_EXTENSION_CHECK: "1"
       run: |
-        for test in type_check_service type_check_worker goto_service lsp; do
+        for test in type_check_service type_check_worker ruby_hover goto_service interaction_worker lsp; do
           bundle exec ruby -Itest -Ilib "test/${test}_test.rb"
         done
     - name: Install the gem

@@ -1,6 +1,9 @@
 module Steep
   module TypeInference
     class CaseWhen
+      # How the local that holds a `case`'s subject is named, before a random part.
+      SUBJECT_PREFIX = "__case_when:"
+
       class WhenPatterns
         include NodeHelper
 
@@ -147,6 +150,7 @@ module Steep
           if body_node
             body_constr = body_constr.for_branch(body_node)
             body_constr = apply_argument_facts(body_constr, arg_facts, patterns) unless arg_facts.empty?
+            constr.typing.cursor_context.set_node_context(body_node, body_constr.context)
             type, body_constr = body_constr.synthesize(body_node, hint: hint, condition: condition)
           else
             type = AST::Builtin.nil_type
@@ -212,7 +216,7 @@ module Steep
 
         type, constr = yield(condition_node)
 
-        @var_name = "__case_when:#{SecureRandom.alphanumeric(5)}__".to_sym
+        @var_name = "#{SUBJECT_PREFIX}#{SecureRandom.alphanumeric(5)}__".to_sym
         @value_node, @assignment_node = rewrite_condition_node(var_name, condition_node)
 
         @initial_constr = constr.update_type_env do |env|

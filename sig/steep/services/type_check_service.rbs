@@ -121,6 +121,14 @@ module Steep
       #
       def extension?: (Project::Target target) -> boolish
 
+      # Answers what the extension types at a position of a text of `path`, or `nil` if the Ruby checker does
+      #
+      def extension_cursor: (target: Project::Target, path: Pathname, subtyping: Subtyping::Check) -> (^(String text, line: Integer, column: Integer) -> ExtensionTyping)?
+
+      # The text of each source whose content is not the saved one
+      #
+      def unsaved_sources: () -> Hash[Pathname, String]
+
       # `#typecheck_source` through the extension
       #
       def extension_typecheck_source: (path: Pathname, target: Project::Target) -> Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?
