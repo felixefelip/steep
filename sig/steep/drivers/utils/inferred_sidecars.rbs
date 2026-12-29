@@ -2,6 +2,8 @@ module Steep
   module Drivers
     module Utils
       class InferredSidecars
+        NAMES: Hash[Services::SidecarInference::kind, String]
+
         attr_reader stdout: IO
 
         attr_reader stderr: IO
@@ -12,15 +14,13 @@ module Steep
 
         private
 
-        def contracts_and_specializations: (Project) -> void
+        def print_answers: (Services::SidecarInference, *Services::SidecarInference::kind) -> void
 
-        def postconditions: (Project) -> void
+        def print_postconditions: (Hash[String, Hash[String, String]] methods) -> void
 
-        def contracts: (Project, ?out: IO | StringIO) -> void
+        def print_specializations: (Services::SidecarInference::Specializations found) -> void
 
-        def specializations: (Project, ?out: IO | StringIO) -> void
-
-        def print_inferred: (String title, Array[String] lines, ?Pathname? path, ?out: IO | StringIO) -> void
+        def print_inferred: (String title, Array[String] lines, ?Pathname? path) -> void
       end
     end
   end

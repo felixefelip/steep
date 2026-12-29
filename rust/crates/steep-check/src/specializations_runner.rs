@@ -83,6 +83,8 @@ pub struct Output {
     pub selves: Vec<(String, Vec<String>)>,
     /// `receivers`: by site, relative to the project.
     pub receivers: Vec<(String, Vec<String>)>,
+    /// `unrecorded_receivers`: by site, relative to the project.
+    pub unrecorded_receivers: Vec<(String, String)>,
     pub exits: Vec<(String, Vec<(String, crate::postconditions::Raw)>)>,
     pub loaded: WrittenClasses,
     /// `HarvestedMethods#signatures`: each method a block was found to
@@ -793,6 +795,12 @@ impl<'c, 'a> Runner<'c, 'a> {
             .receivers
             .iter()
             .map(|(site, types)| (self.relative(site), types.clone()))
+            .collect();
+        output.unrecorded_receivers = self
+            .record
+            .borrow()
+            .unrecorded()
+            .map(|(site, ty)| (self.relative(site), ty.clone()))
             .collect();
         let file_states = self.file_states.borrow();
         output.loaded = sidecar_classes(steep, &file_states.loaded());

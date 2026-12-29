@@ -89,6 +89,14 @@ module Steep
       #
       def self.reject_inline_sources: (Project project) -> void
 
+      # The signatures the loader loads, in that order
+      #
+      def self.library_files: (::RBS::EnvironmentLoader loader) -> Array[Pathname]
+
+      # The files `ConstructorBindingRegistry` and `LiteralMethodRegistry` read
+      #
+      def self.project_sources: (Project project) -> [Array[String], Array[String]]
+
       def self.library_error: ([Pathname, Diagnostic::ExtensionDiagnostic] problem, String text) -> Diagnostic::ExtensionDiagnostic
 
       def initialize: (project: Project) -> void
@@ -145,8 +153,6 @@ module Steep
       def by_path: (Array[problem] problems) -> diagnostics
 
       def read_sources: (TargetState state) -> void
-
-      def project_sources: () -> [Array[String], Array[String]]
     end
   end
 end

@@ -263,6 +263,16 @@ impl Record {
         self.untupled.insert(key.to_string());
     }
 
+    /// The sites whose receiver the checker typed but the record holds as
+    /// `untyped`, with that type.
+    pub fn unrecorded(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.unwritten.iter().filter(|(site, _)| {
+            self.receivers
+                .get(*site)
+                .is_none_or(|types| types.len() == 1 && types[0] == UNTYPED)
+        })
+    }
+
     /// `Receivers.record` into the whole-file record: a site read by two
     /// targets keeps what both typed it as, and one a target could not type
     /// is `untyped` for good.
