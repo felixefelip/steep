@@ -237,6 +237,45 @@ class TypeCheckWorkerTest < Minitest::Test
     end
   end
 
+  def test_between_jobs
+    in_tmpdir do
+      project = Project.new(steepfile_path: current_dir + "Steepfile")
+      Project::DSL.parse(project, <<~RUBY)
+        target :lib do
+          check "lib"
+        end
+      RUBY
+
+      worker = Server::TypeCheckWorker.new(
+        project: project,
+        assignment: assignment,
+        commandline_args: [],
+        reader: worker_reader,
+        writer: worker_writer
+      )
+      handled = [] #: Array[Symbol]
+      worker.service.define_singleton_method(:update) do |changes:|
+        sleep 0.1
+        handled.concat(changes.keys)
+      end
+
+      run_worker(worker) do
+        worker.queue << TypeCheckWorker::StartTypeCheckJob.new(guid: "1", changes: { before: [] })
+
+        result = worker.between_jobs do
+          worker.queue << TypeCheckWorker::StartTypeCheckJob.new(guid: "2", changes: { after: [] })
+          sleep 0.3
+          handled.dup
+        end
+        resumed = worker.between_jobs { handled.dup }
+        shutdown!
+
+        assert_equal [:before], result
+        assert_equal [:before, :after], resumed
+      end
+    end
+  end
+
   def test_handle_job_start_typecheck
     in_tmpdir do
       with_master_read_queue do
