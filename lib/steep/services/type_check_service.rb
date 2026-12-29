@@ -4,7 +4,6 @@ module Steep
       attr_reader :project
       attr_reader :signature_validation_diagnostics
       attr_reader :source_files
-      attr_reader :signature_services
 
       # The on-disk project index plus every in-memory source buffer. The
       # latter matters to editor checks: an unsaved `class String` reopen must
@@ -129,9 +128,10 @@ module Steep
         end
       end
 
-      def initialize(project:)
+      def initialize(project:, extension_checker: ExtensionChecker.for(project))
         @project = project
-        @extension_checker = ExtensionChecker.for(project)
+        @extension_checker = extension_checker
+        @pending_signatures = {} #: Hash[Symbol, Server::ChangeBuffer::changes]
 
         @source_files = {}
         @signature_services = project.targets.each.with_object({}) do |target, hash| #$ Hash[Symbol, SignatureService]
@@ -141,6 +141,19 @@ module Steep
         @signature_validation_diagnostics = project.targets.each.with_object({}) do |target, hash| #$ Hash[Symbol, Hash[Pathname, Array[Diagnostic::Signature::Base]]]
           hash[target.name] = {}
         end
+
+        project.targets.each { extension_checker.add_target(_1, signature_services.fetch(_1.name)) } if extension_checker
+      end
+
+      # The signatures the extension checks are given to these only here, for
+      # what still reads them in Ruby.
+      def signature_services
+        while pending = @pending_signatures.shift
+          target_name, changes = pending
+          @signature_services.fetch(target_name).update(changes)
+        end
+
+        @signature_services
       end
 
       def signature_diagnostics
@@ -148,6 +161,17 @@ module Steep
         signature_diagnostics = {}
 
         project.targets.each do |target|
+          if extension?(target)
+            @extension_checker.each_signature_path(target) { signature_diagnostics[_1] ||= [] }
+
+            validated = signature_validation_diagnostics.fetch(target.name)
+            problems = @extension_checker.loading_problems(target)
+            (problems.empty? ? validated : problems).each do |path, diagnostics|
+              signature_diagnostics[path]&.push(*diagnostics)
+            end
+            next
+          end
+
           service = signature_services.fetch(target.name)
 
           service.each_rbs_path do |path|
@@ -204,6 +228,11 @@ module Steep
       def validate_signature(path:, target:)
         Steep.logger.tagged "#validate_signature(path=#{path})" do
           Steep.measure "validation" do
+            if extension?(target)
+              diagnostics = @extension_checker.validate(target: target, path: path)
+              next signature_validation_diagnostics.fetch(target.name)[path] = diagnostics
+            end
+
             service = signature_services.fetch(target.name)
 
             unless target.possible_signature_file?(path) || target.possible_inline_source_file?(path) || service.env_rbs_paths.include?(path)
@@ -291,17 +320,14 @@ module Steep
 
         Steep.logger.tagged "#typecheck_source(path=#{path})" do
           Steep.measure "typecheck" do
+            next extension_typecheck_source(path: path, target: target) if extension?(target)
+
             signature_service = signature_services.fetch(target.name)
             subtyping = signature_service.current_subtyping
 
             if subtyping
               text = source_files.fetch(path).content
-              file =
-                if @extension_checker&.supports?(signature_service)
-                  extension_check_file(target: target, subtyping: subtyping, path: path, text: text)
-                else
-                  type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
-                end
+              file = type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
               source_files[path] = file
 
               file.diagnostics
@@ -351,7 +377,11 @@ module Steep
               end
 
               unless target_changes.empty?
-                signature_services.fetch(target.name).update(target_changes)
+                if texts = @extension_checker&.update_signatures(target, target_changes)
+                  (@pending_signatures[target.name] ||= {}).merge!(texts)
+                else
+                  signature_services.fetch(target.name).update(target_changes)
+                end
               end
             end
           end
@@ -382,20 +412,37 @@ module Steep
         @extension_checker&.sources_changed if any_change
       end
 
-      def extension_check_file(target:, subtyping:, path:, text:)
-        signature_service = signature_services.fetch(target.name)
+      def extension?(target)
+        @extension_checker&.supports?(target)
+      end
+
+      def extension_typecheck_source(path:, target:)
+        text = source_files.fetch(path).content
+
+        if (problems = @extension_checker.loading_problems(target)).empty?
+          file = extension_check_file(target: target, path: path, text: text)
+          source_files[path] = file
+          file.diagnostics
+        else
+          # As in `typecheck_source`, `validate_signature` reports the ones of the project's own files. (#2176)
+          errors = @extension_checker.library_problems(target, problems)
+          errors.map { ExtensionChecker.library_error(_1, text) } unless errors.empty?
+        end
+      end
+
+      def extension_check_file(target:, path:, text:)
         diagnostics = Steep.logger.tagged "#extension_check_file(#{path}@#{target.name})" do
-          @extension_checker.diagnostics(
-            target: target,
-            signature_service: signature_service,
-            path: path,
-            text: text,
-            unsaved: source_files.each_value.reject { _1.path.extname == ".erb" }.to_h { [_1.path, _1.content] }
-          )
+          unsaved = source_files.each_value.reject { _1.path.extname == ".erb" }.to_h { [_1.path, _1.content] }
+          @extension_checker.diagnostics(target: target, path: path, text: text, unsaved: unsaved)
         end
 
         SourceFile.with_diagnostics(path: path, content: text, diagnostics: diagnostics) do
-          type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
+          signature_service = signature_services.fetch(target.name)
+          if subtyping = signature_service.current_subtyping
+            type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
+          else
+            SourceFile.no_data(path: path, content: text)
+          end
         end
       rescue EncodingError
         SourceFile.no_data(path: path, content: "")

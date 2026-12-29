@@ -1,41 +1,86 @@
 module Steep
   module Services
-    # Type checks sources with the Rust extension, one session per target
+    # Type checks sources and validates signatures with the Rust extension, one session per target
     #
     class ExtensionChecker
+      type diagnostics = Hash[Pathname, Array[Diagnostic::ExtensionDiagnostic]]
+
+      # `[path, code, [start_line, start_column, end_line, end_column], message]`
+      type problem = [String, String, Diagnostic::ExtensionDiagnostic::range, String]
+
       # The environment variable that turns the extension on
       #
       ENV_NAME: String
 
-      class Session
-        attr_accessor env: RBS::Environment
+      class TargetState
+        attr_reader target: Project::Target
 
-        attr_accessor native: untyped
+        # The path and text of each signature of the target's libraries, in load order
+        attr_reader libraries: Array[[String, String]]
+
+        # The text of each signature of the project's own, in load order
+        attr_reader files: Hash[Pathname, String]
+
+        attr_reader validated: diagnostics
+
+        attr_accessor session: untyped
+
+        # What keeps the signatures from loading
+        attr_accessor problems: diagnostics
 
         attr_accessor sources_read: bool
 
-        def initialize: (RBS::Environment env, untyped native, bool sources_read) -> void
+        @loaded: bool
+
+        def initialize: (target: Project::Target, libraries: Array[[String, String]]) -> void
+
+        def loaded?: () -> bool
+
+        def valid?: () -> bool
+
+        def loaded!: () -> void
+
+        def write: (Pathname path, String text) -> void
       end
 
       attr_reader project: Project
 
-      @sessions: Hash[Symbol, Session]
+      @states: Hash[Symbol, TargetState]
 
       # Returns `nil` unless `ENV_NAME` is set
       #
       def self.for: (Project project) -> ExtensionChecker?
 
+      def self.library_error: ([Pathname, Diagnostic::ExtensionDiagnostic] problem, String text) -> Diagnostic::ExtensionDiagnostic
+
       def initialize: (project: Project) -> void
 
-      def supports?: (SignatureService signature_service) -> bool
+      # Takes the libraries of the target from the service that loaded them
+      #
+      def add_target: (Project::Target target, SignatureService signature_service) -> void
+
+      def supports?: (Project::Target target) -> bool
+
+      # Returns the changes as whole texts, or `nil` if the Ruby checker has the target
+      #
+      def update_signatures: (Project::Target target, Server::ChangeBuffer::changes changes) -> Server::ChangeBuffer::changes?
 
       # The registries are read again from the project's files at the next check
       #
       def sources_changed: () -> void
 
+      def each_signature_path: (Project::Target target) { (Pathname) -> void } -> void
+
+      def loading_problems: (Project::Target target) -> diagnostics
+
+      # The ones of `problems` that are not in the project's own files
+      #
+      def library_problems: (Project::Target target, diagnostics problems) -> Array[[Pathname, Diagnostic::ExtensionDiagnostic]]
+
+      def validate: (target: Project::Target, path: Pathname) -> Array[Diagnostic::ExtensionDiagnostic]
+
       def diagnostics: (
         target: Project::Target,
-        signature_service: SignatureService,
         path: Pathname,
         text: String,
         unsaved: Hash[Pathname, String]
@@ -43,9 +88,11 @@ module Steep
 
       private
 
-      def session_for: (Project::Target target, RBS::Environment env) -> Session
+      def loaded: (Project::Target target) -> TargetState
 
-      def new_session: (Project::Target target, RBS::Environment env) -> untyped
+      def by_path: (Array[problem] problems) -> diagnostics
+
+      def read_sources: (TargetState state) -> void
 
       def project_sources: () -> [Array[String], Array[String]]
     end

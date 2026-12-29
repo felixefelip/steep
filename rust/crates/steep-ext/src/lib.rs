@@ -11,10 +11,13 @@ use magnus::{
     function, method, prelude::*, Error, RArray, RHash, RString, Ruby, TryConvert, Value,
 };
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
+use steep_check::environment::{self, File};
 use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::session::{self, CheckError, Formatted, Stores};
 use steep_check::sidecars;
+use steep_rbs::loading::Problem;
 use steep_ruby::RubyFolder;
+use steep_types::Types;
 
 fn parse_summary(ruby: &Ruby, source: String) -> Result<String, Error> {
     steep_rbs::summarize(&source)
@@ -123,7 +126,98 @@ fn error(ruby: &Ruby, message: impl Into<String>) -> Error {
     Error::new(ruby.exception_runtime_error(), message.into())
 }
 
+fn stores(base: &Path) -> Stores {
+    Stores {
+        postconditions: sidecars::postconditions(base).1,
+        specializations: sidecars::specializations(base),
+        contracts: sidecars::contracts(base),
+        callbacks: sidecars::callbacks(base),
+    }
+}
+
+fn current_dir(ruby: &Ruby) -> Result<String, Error> {
+    let dir = std::env::current_dir().map_err(|e| error(ruby, e.to_string()))?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+/// `[buffer, code, [first_line, column, last_line, last_column], message]`
+/// of each problem, lines 0-based.
+fn problem_rows(ruby: &Ruby, problems: Vec<Problem>) -> Result<RArray, Error> {
+    let out = ruby.ary_new();
+    for problem in problems {
+        let (start, end) = (problem.location.start, problem.location.end);
+        let line = |line: u32| line.saturating_sub(1);
+        let range = (line(start.0), start.1, line(end.0), end.1);
+        out.push((&*problem.buffer, problem.code, range, problem.message))?;
+    }
+    Ok(out)
+}
+
 impl Session {
+    /// A session with no signatures, for `reload` to give it some.
+    fn unloaded(
+        ruby: &Ruby,
+        base_dir: String,
+        implicitly_returns_nil: bool,
+        underscore_casts: bool,
+    ) -> Result<Session, Error> {
+        Session::new(
+            ruby,
+            Vec::new(),
+            base_dir,
+            Vec::new(),
+            implicitly_returns_nil,
+            underscore_casts,
+        )
+    }
+
+    /// Replaces the session's `signatures`, each `[path, text, whether it is
+    /// the project's]` in the order the environment loads them, keeping what
+    /// it read of the project's sources. Answers the problems that keep them
+    /// from loading, and then leaves the session as it was.
+    ///
+    /// The one before is freed here: Ruby's GC does not know its size, and
+    /// would let one build up for each edit.
+    fn reload(
+        ruby: &Ruby,
+        rb_self: &Session,
+        signatures: Vec<(String, String, bool)>,
+    ) -> Result<RArray, Error> {
+        let files: Vec<File> = signatures
+            .iter()
+            .map(|(path, text, project)| File {
+                path,
+                name: path,
+                text,
+                project: *project,
+            })
+            .collect();
+        let mut types = Types::new();
+        let (resolved, entries) = match environment::load(&files, &mut types) {
+            Ok(loaded) => loaded,
+            Err(problems) => return problem_rows(ruby, problems),
+        };
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let base = inner.base_dir.clone();
+        inner
+            .session
+            .reload(
+                resolved,
+                entries,
+                types,
+                stores(&base),
+                sidecars::module_self_types(&base),
+            )
+            .map_err(|e| error(ruby, e))?;
+        Ok(ruby.ary_new())
+    }
+
+    /// The problems of the signature files at `paths`, as `load` gives them.
+    fn validate(ruby: &Ruby, rb_self: &Session, paths: Vec<String>) -> Result<RArray, Error> {
+        let problems = rb_self.0 .0.borrow_mut().session.validate(&paths);
+        problem_rows(ruby, problems)
+    }
+
     /// `signatures`: `[path, text]` in the order the environment loads them;
     /// `sources`: the files the literal method and constructor binding
     /// registries read, as their `from_paths` read them.
@@ -137,12 +231,7 @@ impl Session {
     ) -> Result<Session, Error> {
         let folder = RubyFolder::attached(ruby).map_err(|e| error(ruby, e))?;
         let base = Path::new(&base_dir);
-        let stores = Stores {
-            postconditions: sidecars::postconditions(base).1,
-            specializations: sidecars::specializations(base),
-            contracts: sidecars::contracts(base),
-            callbacks: sidecars::callbacks(base),
-        };
+        let stores = stores(base);
         let tables = Rc::new(Tables::embedded());
         let mut bindings = ConstructorBindingRegistry::new(
             steep_check::evals_folds::Assumed::default(),
@@ -155,10 +244,7 @@ impl Session {
                 registry.ingest(path);
             }
         }
-        let cwd = std::env::current_dir()
-            .map_err(|e| error(ruby, e.to_string()))?
-            .to_string_lossy()
-            .into_owned();
+        let cwd = current_dir(ruby)?;
         let session = session::Session::new(
             &signatures,
             implicitly_returns_nil,
@@ -583,6 +669,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("inject_defs", function!(inject_defs, 3))?;
     let session = module.define_class("Session", ruby.class_object())?;
     session.define_singleton_method("new", function!(Session::new, 5))?;
+    session.define_singleton_method("unloaded", function!(Session::unloaded, 3))?;
+    session.define_method("validate", method!(Session::validate, 1))?;
+    session.define_method("reload", method!(Session::reload, 1))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;
     session.define_method("read_project", method!(Session::read_project, 2))?;
     session.define_method("diagnostics", method!(Session::diagnostics, 3))?;

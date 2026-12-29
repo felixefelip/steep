@@ -47,5 +47,10 @@ class LSPFormatterTest < Minitest::Test
     assert_equal({ start: { line: 0, character: 1 }, end: { line: 2, character: 3 } }, json[:range])
     assert_equal [LSP::Constant::DiagnosticTag::DEPRECATED], json[:tags]
     assert_operator json[:codeDescription][:href], :end_with?, "#Ruby%3A%3ADeprecatedReference"
+
+    json = formatter.format(diagnostic["RBS::DeprecatedTypeName"])
+    assert_equal "RBS::DeprecatedTypeName", json[:code]
+    assert_equal LSP::Constant::DiagnosticSeverity::WARNING, json[:severity]
+    assert_equal [LSP::Constant::DiagnosticTag::DEPRECATED], json[:tags]
   end
 end

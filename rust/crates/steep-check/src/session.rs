@@ -8,6 +8,7 @@ use self_cell::self_cell;
 use steep_rbs::ast;
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::{Builder as DefinitionBuilder, Entries};
+use steep_rbs::loading::Problem;
 use steep_syntax::{Child, Tree};
 use steep_types::collections::{HashMap, HashSet};
 use steep_types::{Subst, TypeId, Types};
@@ -39,6 +40,8 @@ pub struct Stores {
 }
 
 struct Owner {
+    /// The signatures `validate` reads, where the session keeps them.
+    resolved: Vec<ast::Signature>,
     entries: Entries,
     stores: Stores,
     bindings: RefCell<ConstructorBindingRegistry>,
@@ -64,6 +67,7 @@ self_cell!(
 
 pub struct Session {
     cell: Cell,
+    implicitly_returns_nil: bool,
     underscore_casts: bool,
     module_self_types: ModuleSelfTypes,
     cwd: String,
@@ -122,8 +126,37 @@ impl Session {
             })
             .collect::<Result<Vec<_>, _>>()?;
         let (_, entries) = crate::differential::environment_from(&parsed, &mut types);
+        Session::over(
+            Vec::new(),
+            entries,
+            types,
+            implicitly_returns_nil,
+            underscore_casts,
+            stores,
+            bindings,
+            registry,
+            module_self_types,
+            cwd,
+        )
+    }
+
+    /// The session of a loaded environment.
+    #[allow(clippy::too_many_arguments)]
+    pub fn over(
+        resolved: Vec<ast::Signature>,
+        entries: Entries,
+        mut types: Types,
+        implicitly_returns_nil: bool,
+        underscore_casts: bool,
+        stores: Stores,
+        bindings: ConstructorBindingRegistry,
+        registry: LiteralMethodRegistry,
+        module_self_types: ModuleSelfTypes,
+        cwd: String,
+    ) -> Result<Session, String> {
         let resolver = ConstantResolver::new(&entries, &mut types).map_err(|e| e.to_string())?;
         let owner = Owner {
+            resolved,
             entries,
             stores,
             bindings: RefCell::new(bindings),
@@ -145,6 +178,7 @@ impl Session {
         });
         Ok(Session {
             cell,
+            implicitly_returns_nil,
             underscore_casts,
             module_self_types,
             cwd,
@@ -203,6 +237,64 @@ impl Session {
             None => code.to_vec(),
         };
         self.check_code(code, path, path.to_string(), entry, registry, folder)
+    }
+
+    /// The session over another environment and the sidecars as they are now,
+    /// keeping what it read of the project's sources: that says nothing of
+    /// the signatures.
+    pub fn reload(
+        &mut self,
+        resolved: Vec<ast::Signature>,
+        entries: Entries,
+        types: Types,
+        stores: Stores,
+        module_self_types: ModuleSelfTypes,
+    ) -> Result<(), String> {
+        let owner = self.cell.borrow_owner();
+        let next = Session::over(
+            resolved,
+            entries,
+            types,
+            self.implicitly_returns_nil,
+            self.underscore_casts,
+            stores,
+            ConstructorBindingRegistry::new(
+                crate::evals_folds::Assumed::default(),
+                owner.registry.borrow().tables().element_names.clone(),
+            ),
+            owner.registry.borrow().emptied(),
+            module_self_types,
+            self.cwd.clone(),
+        )?;
+        let kept = next.cell.borrow_owner();
+        kept.registry.swap(&owner.registry);
+        kept.bindings.swap(&owner.bindings);
+        kept.registries.swap(&owner.registries);
+        *self = next;
+        Ok(())
+    }
+
+    /// `TypeCheckService#validate_signature` of each signature file in
+    /// `paths`, in one list.
+    pub fn validate(&mut self, paths: &[String]) -> Vec<Problem> {
+        self.cell.with_dependent_mut(|owner, checker| {
+            let resolved: Vec<&ast::Signature> = owner.resolved.iter().collect();
+            let wanted: HashSet<&str> = paths.iter().map(String::as_str).collect();
+            let own: Vec<usize> = (0..resolved.len())
+                .filter(|&at| {
+                    let buffer = resolved[at].spans.buffer.as_deref();
+                    buffer.is_some_and(|buffer| wanted.contains(buffer))
+                })
+                .collect();
+            checker
+                .builder
+                .with_fresh_caches(|builder| {
+                    crate::signature_validation::validate(&resolved, &own, builder)
+                })
+                .into_iter()
+                .flatten()
+                .collect()
+        })
     }
 
     /// `TypeCheckService#typecheck_source` of the file at `path`, relative to

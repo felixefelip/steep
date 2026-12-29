@@ -3,6 +3,8 @@ module Steep
     # A diagnostic the Rust extension located and worded
     #
     class ExtensionDiagnostic
+      type range = [Integer, Integer, Integer, Integer]
+
       class Location
         attr_accessor as_lsp_range: LanguageServer::Protocol::Interface::Range::json
 
@@ -17,11 +19,11 @@ module Steep
 
       # `range` is `[first_line, first_column, last_line, last_column]`, lines 0-based
       #
-      def initialize: (diagnostic_code: String, range: [Integer, Integer, Integer, Integer], full_message: String) -> void
+      def initialize: (diagnostic_code: String, range: range, full_message: String) -> void
 
-      # The class of `Diagnostic::Ruby` that `diagnostic_code` names
+      # The class of `Diagnostic::Ruby` or `Diagnostic::Signature` that `diagnostic_code` names
       #
-      def diagnostic_class: () -> singleton(Ruby::Base)
+      def diagnostic_class: () -> (singleton(Ruby::Base) | singleton(Signature::Base))
     end
   end
 end

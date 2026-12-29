@@ -490,6 +490,7 @@ dependencies = [
  "steep-check",
  "steep-rbs",
  "steep-ruby",
+ "steep-types",
 ]
 
 [[package]]

@@ -1,11 +1,44 @@
 module Steep
   module Services
-    # Type checks sources with the Rust extension, one session per target
-    # (felixefelip/steep#946).
+    # Type checks sources and validates signatures with the Rust extension, one
+    # session per target (felixefelip/steep#946).
     class ExtensionChecker
       ENV_NAME = "STEEP_EXTENSION_CHECK"
 
-      Session = _ = Struct.new(:env, :native, :sources_read)
+      # A target's signatures, the text of the project's own in `files`, and
+      # what the extension made of them: the problems by path that keep them
+      # from loading, or its session on them.
+      class TargetState
+        attr_reader :target, :libraries, :files, :validated
+        attr_accessor :session, :problems, :sources_read
+
+        def initialize(target:, libraries:)
+          @target = target
+          @libraries = libraries
+          @files = {} #: Hash[Pathname, String]
+          @validated = {} #: Hash[Pathname, Array[Diagnostic::ExtensionDiagnostic]]
+          @problems = {} #: Hash[Pathname, Array[Diagnostic::ExtensionDiagnostic]]
+          @loaded = false
+          @sources_read = false
+        end
+
+        def loaded? = @loaded
+
+        def valid? = problems.empty?
+
+        def loaded!
+          @loaded = true
+        end
+
+        # A changed file loads after the others, as `RBS::Environment` has it
+        # once it is unloaded and added again.
+        def write(path, text)
+          files.delete(path)
+          files[path] = text
+          validated.clear
+          @loaded = false
+        end
+      end
 
       attr_reader :project
 
@@ -16,51 +49,130 @@ module Steep
         new(project: project)
       end
 
-      def initialize(project:)
-        @project = project
-        @sessions = {} #: Hash[Symbol, Session]
+      # `problem` of a library's signature, reported on the whole of a source.
+      def self.library_error((path, problem), text)
+        header, detail = problem.full_message.split("\n", 2)
+        start = problem.location.as_lsp_range[:start]
+        lines = [
+          "Type checking failed due to error in library RBS file",
+          header,
+          "(#{path}:#{start[:line] + 1}:#{start[:character]})"
+        ]
+        lines << "" << detail if detail
+
+        Diagnostic::ExtensionDiagnostic.new(
+          diagnostic_code: "Ruby::LibraryRBSError",
+          range: [0, 0, text.count("\n"), text.size - ((text.rindex("\n") || -1) + 1)],
+          full_message: lines.join("\n")
+        )
       end
 
-      # The extension does not read inline RBS declarations.
-      def supports?(signature_service)
-        signature_service.latest_env.each_ruby_source.none?
+      def initialize(project:)
+        @project = project
+        @states = {} #: Hash[Symbol, TargetState]
+      end
+
+      # A target whose libraries do not load stays with the Ruby checker.
+      def add_target(target, signature_service)
+        return unless signature_service.status.is_a?(SignatureService::LoadedStatus)
+
+        libraries = signature_service.latest_env.each_rbs_source.map { |source| [source.buffer.name.to_s, source.buffer.content] }
+        @states[target.name] = TargetState.new(target: target, libraries: libraries)
+      end
+
+      def supports?(target)
+        @states.key?(target.name)
+      end
+
+      # Each changed path with its whole text, or `nil` where the target is the
+      # Ruby checker's: the extension does not read inline RBS declarations.
+      def update_signatures(target, changes)
+        state = @states[target.name] or return
+
+        if changes.each_key.any? { _1.extname != ".rbs" }
+          @states.delete(target.name)
+          return
+        end
+
+        changes.to_h do |path, content_changes|
+          text = content_changes.inject(state.files.fetch(path, "")) { |old, change| change.apply_to(old) }
+          state.write(path, text)
+          [path, [ContentChange.string(text)]]
+        end
       end
 
       def sources_changed
-        @sessions.each_value { _1.sources_read = false }
+        @states.each_value { _1.sources_read = false }
+      end
+
+      def each_signature_path(target, &block)
+        state = @states.fetch(target.name)
+        state.libraries.each { |path, _| yield Pathname(path) }
+        state.files.each_key(&block)
+      end
+
+      # What keeps the target's signatures from loading, by path.
+      def loading_problems(target)
+        loaded(target).problems
+      end
+
+      def library_problems(target, problems)
+        files = @states.fetch(target.name).files
+        problems.reject { |path, _| files.key?(path) }.flat_map { |path, found| found.map { [path, _1] } }
+      end
+
+      def validate(target:, path:)
+        state = loaded(target)
+        return state.problems.fetch(path, []) unless state.valid?
+
+        if state.validated.empty? && state.files.key?(path)
+          state.files.each_key { state.validated[_1] = [] }
+          state.validated.merge!(by_path(state.session.validate(state.files.keys.map(&:to_s))))
+        end
+
+        state.validated[path] ||= by_path(state.session.validate([path.to_s])).fetch(path, [])
       end
 
       # `unsaved` is the text of each source the editor holds, by path.
-      def diagnostics(target:, signature_service:, path:, text:, unsaved:)
-        session = session_for(target, signature_service.latest_env)
-        registry = session.native.fork_registry
+      def diagnostics(target:, path:, text:, unsaved:)
+        state = loaded(target)
+        read_sources(state)
+        registry = state.session.fork_registry
         unsaved.each { |source_path, content| registry.ingest_source(content, source_path.to_s) }
 
-        session.native.diagnostics(text, path.to_s, registry).map do |code, range, message|
+        state.session.diagnostics(text, path.to_s, registry).map do |code, range, message|
           Diagnostic::ExtensionDiagnostic.new(diagnostic_code: code, range: range, full_message: message)
         end
       end
 
       private
 
-      def session_for(target, env)
-        session = @sessions[target.name]
-        unless session && session.env.equal?(env)
-          session = Session.new(env, new_session(target, env), false)
-          @sessions[target.name] = session
-        end
+      def loaded(target)
+        state = @states.fetch(target.name)
+        return state if state.loaded?
 
-        unless session.sources_read
-          session.native.read_project(*project_sources)
-          session.sources_read = true
-        end
-
-        session
+        signatures =
+          state.libraries.map { |path, text| [path, text, false] } +
+          state.files.map { |path, text| [path.to_s, text, true] }
+        state.session ||= SteepRust::Session.unloaded(project.base_dir.to_s, target.implicitly_returns_nil, target.underscore_casts)
+        problems = state.session.reload(signatures)
+        state.problems = by_path(problems)
+        state.loaded!
+        state
       end
 
-      def new_session(target, env)
-        signatures = env.each_rbs_source.map { |source| [source.buffer.name.to_s, source.buffer.content] }
-        SteepRust::Session.new(signatures, project.base_dir.to_s, [], target.implicitly_returns_nil, target.underscore_casts)
+      def by_path(problems)
+        problems.each_with_object({}) do |(path, code, range, message), paths| #$ Hash[Pathname, Array[Diagnostic::ExtensionDiagnostic]]
+          diagnostic = Diagnostic::ExtensionDiagnostic.new(diagnostic_code: code, range: range, full_message: message)
+          (paths[Pathname(path)] ||= []) << diagnostic
+        end
+      end
+
+      def read_sources(state)
+        return if state.sources_read
+
+        state.session.read_project(*project_sources)
+        state.sources_read = true
       end
 
       # The files `ConstructorBindingRegistry` and `LiteralMethodRegistry` read.

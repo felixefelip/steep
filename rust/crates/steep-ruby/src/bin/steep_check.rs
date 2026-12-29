@@ -40,7 +40,7 @@ use steep_check::construction::{Construction, FileSource, Note, Typing};
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::contracts;
 use steep_check::contracts_runner;
-use steep_check::differential;
+use steep_check::environment;
 use steep_check::factory::Factory;
 use steep_check::ignores::Located;
 use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
@@ -57,10 +57,9 @@ use steep_check::signature_validation;
 use steep_check::source;
 use steep_check::specializations::Reader as SpecializationsReader;
 use steep_check::specializations_runner;
-use steep_rbs::ast::{self, Signature};
 use steep_rbs::constant_resolver::ConstantResolver;
 use steep_rbs::definition::Builder;
-use steep_rbs::loading::{self, Problem};
+use steep_rbs::loading::Problem;
 use steep_ruby::RubyFolder;
 use steep_syntax::Tree;
 use steep_types::Types;
@@ -266,53 +265,30 @@ fn load_target(
         .iter()
         .map(|path| fs::read_to_string(path).expect("signature"))
         .collect();
-    let syntax: Vec<Problem> = target
+    let names: Vec<String> = target
         .signatures
         .iter()
-        .zip(&texts)
-        .filter(|(path, _)| target.project.contains(*path))
-        .filter_map(|(path, text)| {
-            let (location, message) = loading::syntax_error(text, &relative(path))?;
-            let buffer: Rc<str> = Rc::from(path.as_str());
-            Some(Problem::error(
-                Some(&buffer),
-                location,
-                "RBS::SyntaxError",
-                message,
-            ))
-        })
+        .map(|path| relative(path))
         .collect();
-    if !syntax.is_empty() {
-        visit(Event::Problems(syntax));
-        return;
-    }
-    let parsed: Vec<Signature> = target
+    let files: Vec<environment::File> = target
         .signatures
         .iter()
+        .zip(&names)
         .zip(&texts)
-        .map(|(path, text)| {
-            ast::read_buffer(text, Some(path), &mut types).unwrap_or_else(|e| panic!("{path}: {e}"))
+        .map(|((path, name), text)| environment::File {
+            path,
+            name,
+            text,
+            project: target.project.contains(path),
         })
         .collect();
-    let flagged: Vec<(&Signature, bool)> = parsed
-        .iter()
-        .zip(&target.signatures)
-        .map(|(signature, path)| (signature, target.project.contains(path)))
-        .collect();
-    let environment_errors = loading::environment_errors(&flagged, &mut types);
-    if !environment_errors.is_empty() {
-        visit(Event::Problems(environment_errors));
-        return;
-    }
-    let (resolved, entries) = differential::environment_from(&parsed, &mut types);
-    let ancestor_errors = {
-        let resolved: Vec<&Signature> = resolved.iter().collect();
-        loading::ancestor_errors(&resolved, &entries, &types)
+    let (resolved, entries) = match environment::load(&files, &mut types) {
+        Ok(loaded) => loaded,
+        Err(problems) => {
+            visit(Event::Problems(problems));
+            return;
+        }
     };
-    if !ancestor_errors.is_empty() {
-        visit(Event::Problems(ancestor_errors));
-        return;
-    }
     let resolver =
         RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
     let mut builder = InterfaceBuilder::new(
