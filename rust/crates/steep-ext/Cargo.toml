@@ -11,4 +11,5 @@ crate-type = ["cdylib"]
 magnus = "0.9.4"
 steep-rbs = { path = "../steep-rbs" }
 steep-check = { path = "../steep-check" }
+steep-types = { path = "../steep-types" }
 steep-ruby = { path = "../steep-ruby", default-features = false }

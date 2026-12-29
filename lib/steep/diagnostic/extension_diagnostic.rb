@@ -19,7 +19,7 @@ module Steep
       end
 
       def diagnostic_class
-        Diagnostic.const_get(diagnostic_code)
+        Diagnostic.const_get(diagnostic_code.sub(/\ARBS::/, "Signature::"))
       end
     end
   end

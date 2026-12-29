@@ -15,7 +15,7 @@ module Steep
         super(project: project, reader: reader, writer: writer)
         @queue = queue
         @mutex = Mutex.new
-        @service = Services::TypeCheckService.new(project: project)
+        @service = Services::TypeCheckService.new(project: project, extension_checker: nil)
         @buffered_changes = {}
         @last_job_mutex = Mutex.new
       end

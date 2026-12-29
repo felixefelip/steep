@@ -40,6 +40,7 @@ mod delegations;
 pub mod diagnostics;
 pub mod differential;
 pub mod entered_self;
+pub mod environment;
 pub mod erb;
 pub mod evals;
 pub mod evals_folds;

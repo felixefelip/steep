@@ -3,11 +3,11 @@ module Steep
     class TypeCheckService
       attr_reader project: Project
 
-      attr_reader signature_validation_diagnostics: Hash[Symbol, Hash[Pathname, Array[Diagnostic::Signature::Base]]]
+      type signature_diagnostic = Diagnostic::Signature::Base | Diagnostic::ExtensionDiagnostic
+
+      attr_reader signature_validation_diagnostics: Hash[Symbol, Hash[Pathname, Array[signature_diagnostic]]]
 
       attr_reader source_files: Hash[Pathname, SourceFile]
-
-      attr_reader signature_services: Hash[Symbol, SignatureService]
 
       class SourceFile
         attr_reader path: Pathname
@@ -55,22 +55,36 @@ module Steep
         def typechecked: () -> SourceFile?
       end
 
-      def initialize: (project: Project) -> void
+      @extension_checker: ExtensionChecker?
+
+      # The signatures the extension was given and `@signature_services` was not
+      #
+      @pending_signatures: Hash[Symbol, Server::ChangeBuffer::changes]
+
+      @signature_services: Hash[Symbol, SignatureService]
+
+      # `extension_checker` is `nil` for the Ruby checker alone
+      #
+      def initialize: (project: Project, ?extension_checker: ExtensionChecker?) -> void
+
+      # The signature service of each target, up to date
+      #
+      def signature_services: () -> Hash[Symbol, SignatureService]
 
       # Returns the diagnostics of signature files -- RBS files and inline RBS declarations
       #
       # The diagnostics are pulled from the signature services.
       #
-      def signature_diagnostics: () -> Hash[Pathname, Array[Diagnostic::Signature::Base]]
+      def signature_diagnostics: () -> Hash[Pathname, Array[signature_diagnostic]]
 
-      def diagnostics: () -> Hash[Pathname, Array[Diagnostic::Ruby::Base | Diagnostic::Signature::Base]]
+      def diagnostics: () -> Hash[Pathname, Array[Diagnostic::Ruby::Base | signature_diagnostic]]
 
       # Yields diagnostics reported on each path
       #
       # * Signature diagnostics contains everything reported to each target
       #
-      def each_diagnostics: () { ([Pathname, Array[Diagnostic::Ruby::Base] | Array[Diagnostic::Signature::Base]]) -> void } -> void
-                          | () -> Enumerator[[Pathname, Array[Diagnostic::Ruby::Base] | Array[Diagnostic::Signature::Base]], void]
+      def each_diagnostics: () { ([Pathname, Array[Diagnostic::Ruby::Base] | Array[signature_diagnostic]]) -> void } -> void
+                          | () -> Enumerator[[Pathname, Array[Diagnostic::Ruby::Base] | Array[signature_diagnostic]], void]
 
       # Record the changes to the files managed by the service
       #
@@ -82,7 +96,7 @@ module Steep
       #
       # Updates `#signature_validation_diagnostics` of the file and returns the diagnostics of the target-path pair.
       #
-      def validate_signature: (path: Pathname, target: Project::Target) -> Array[Diagnostic::Signature::Base]
+      def validate_signature: (path: Pathname, target: Project::Target) -> Array[signature_diagnostic]
 
       # Type check the code of given path and updates the `#source_files`
       #
@@ -95,7 +109,15 @@ module Steep
 
       def update_sources: (changes: Server::ChangeBuffer::changes) -> void
 
-      def extension_check_file: (target: Project::Target, subtyping: Subtyping::Check, path: Pathname, text: String) -> SourceFile
+      # Returns `true` if the extension checks the target
+      #
+      def extension?: (Project::Target target) -> boolish
+
+      # `#typecheck_source` through the extension
+      #
+      def extension_typecheck_source: (path: Pathname, target: Project::Target) -> Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?
+
+      def extension_check_file: (target: Project::Target, path: Pathname, text: String) -> SourceFile
 
       def type_check_file: (target: Project::Target, subtyping: Subtyping::Check, path: Pathname, text: String) { () -> RBS::Resolver::ConstantResolver } -> SourceFile
 
