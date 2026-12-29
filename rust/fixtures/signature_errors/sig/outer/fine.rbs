@@ -1,0 +1,3 @@
+class Fine
+  def one: () -> Integer
+end

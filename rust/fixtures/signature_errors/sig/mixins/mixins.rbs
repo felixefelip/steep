@@ -1,0 +1,68 @@
+interface _Named
+  def name: () -> String
+end
+
+interface _Titled
+  def name: () -> String
+end
+
+interface _Both
+  include _Named
+  include _Titled
+end
+
+interface _Nested
+  include _Named
+  def title: () -> String
+end
+
+class OwnMethod
+  include _Named
+  def name: () -> String
+end
+
+class OwnAttribute
+  include _Named
+  attr_reader name: String
+end
+
+class OwnSingleton
+  extend _Named
+  def name: () -> Integer
+  def self.name: () -> String
+end
+
+class TwoInterfaces
+  include _Named
+  include _Titled
+end
+
+class ThroughInterface
+  include _Nested
+  include _Titled
+end
+
+class SameInterfaceTwice
+  include _Named
+  include _Nested
+end
+
+module Mixin
+  include _Named
+  def name: () -> String
+end
+
+class Host
+  include Mixin
+end
+
+class Child < OwnMethod
+end
+
+class TwiceOnSingleton
+  def two: () -> void
+  def self.two: () -> void
+  def self.two: () -> Integer
+  attr_reader self.one: Integer
+  attr_reader self.one: Integer
+end

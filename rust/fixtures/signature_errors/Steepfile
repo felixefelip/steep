@@ -31,3 +31,19 @@ target :builder do
 
   configure_code_diagnostics(D::Ruby.all_error)
 end
+
+target :outer do
+  unreferenced!
+  signature "sig/outer"
+  check "lib/outer"
+
+  configure_code_diagnostics(D::Ruby.all_error)
+end
+
+target :mixins do
+  unreferenced!
+  signature "sig/mixins"
+  check "lib/mixins"
+
+  configure_code_diagnostics(D::Ruby.all_error)
+end

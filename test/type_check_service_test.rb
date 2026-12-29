@@ -3,6 +3,11 @@ require_relative "test_helper"
 class TypeCheckServiceTest < Minitest::Test
   include Steep
   include TestHelper
+  include ShellHelper
+
+  def dirs
+    @dirs ||= []
+  end
 
   ContentChange = Services::ContentChange
   TypeCheckService = Services::TypeCheckService
@@ -18,10 +23,6 @@ class TypeCheckServiceTest < Minitest::Test
         target :main do
           check "lib/main.rb"
           signature "sig/main.rbs"
-        end
-
-        target :inline do
-          check "lib/inline.rb", inline: true
         end
 
         target :test do
@@ -40,10 +41,13 @@ class TypeCheckServiceTest < Minitest::Test
       Pathname("sig/core.rbs") => [ContentChange.string("")],
       Pathname("lib/main.rb") => [ContentChange.string("")],
       Pathname("sig/main.rbs") => [ContentChange.string("")],
-      Pathname("lib/inline.rb") => [ContentChange.string("")],
       Pathname("test/core_test.rb") => [ContentChange.string("")],
       Pathname("sig/core_test.rbs") => [ContentChange.string("")],
     }
+  end
+
+  def assert_diagnostic(expected, diagnostic)
+    assert_equal expected, diagnostic.diagnostic_class
   end
 
   def test_update_file__signature
@@ -133,12 +137,9 @@ RUBY
       service.typecheck_source(path: Pathname("lib/core.rb"), target: project.targets.find { _1.name == :core })
 
       service.source_files[Pathname("lib/core.rb")].tap do |file|
-        assert_any!(file.errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Ruby::SyntaxError, error
-          assert_equal 1, error.location.line
-          assert_equal 13, error.location.column
-          assert_equal 2, error.location.last_line
-          assert_equal 0, error.location.last_column
+        assert_any!(file.diagnostics, size: 1) do |error|
+          assert_diagnostic Diagnostic::Ruby::SyntaxError, error
+          assert_equal({ start: { line: 0, character: 13 }, end: { line: 1, character: 0 } }, error.location.as_lsp_range)
         end
       end
     end
@@ -165,6 +166,22 @@ RUBY
     end
   end
 
+  def test_typecheck__encoding_error_of_another_file
+    service = Services::TypeCheckService.new(project: project)
+    service.update(changes: reset_changes)
+    broken = "寿限無寿限無".encode(Encoding::EUC_JP).force_encoding(Encoding::UTF_8)
+    service.update(
+      changes: {
+        Pathname("lib/core.rb") => [ContentChange.string(broken)],
+        Pathname("lib/main.rb") => [ContentChange.string("1 + ''\n")]
+      }
+    )
+
+    service.typecheck_source(path: Pathname("lib/main.rb"), target: project.targets.find { _1.name == :main })
+
+    assert_equal ["Ruby::UnresolvedOverloading"], service.diagnostics[Pathname("lib/main.rb")].map(&:diagnostic_code)
+  end
+
   def test_type_check__ruby_annotation_syntax_error
     service = Services::TypeCheckService.new(project: project)
     service.update(changes: reset_changes)
@@ -180,10 +197,10 @@ RUBY
       service.typecheck_source(path: Pathname("lib/core.rb"), target: project.targets.find { _1.name == :core })
 
       service.source_files[Pathname("lib/core.rb")].tap do |file|
-        assert_any!(file.errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Ruby::AnnotationSyntaxError, error
-          assert_equal "Array[", error.location.source
-          assert_equal "Syntax error caused by token `pEOF`", error.message
+        assert_any!(file.diagnostics, size: 1) do |error|
+          assert_diagnostic Diagnostic::Ruby::AnnotationSyntaxError, error
+          assert_equal({ start: { line: 1, character: 16 }, end: { line: 1, character: 22 } }, error.location.as_lsp_range)
+          assert_equal "Type annotation has a syntax error: Syntax error caused by token `pEOF`", error.full_message
         end
       end
     end
@@ -215,7 +232,7 @@ RUBY
 
       service.diagnostics[Pathname("lib/main.rb")].tap do |errors|
         assert_equal 1, errors.size
-        assert_instance_of Diagnostic::Ruby::UnresolvedOverloading, errors[0]
+        assert_diagnostic Diagnostic::Ruby::UnresolvedOverloading, errors[0]
       end
     end
   end
@@ -285,14 +302,12 @@ RUBY
 
       service.diagnostics[Pathname("lib/core.rb")].tap do |errors|
         assert_any!(errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Ruby::UnknownConstant, errors[0]
-          assert_equal :CoreTest, error.name
+          assert_equal "Cannot find the declaration of constant: `CoreTest`", error.full_message
         end
       end
       service.diagnostics[Pathname("lib/main.rb")].tap do |errors|
         assert_any!(errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Ruby::UnknownConstant, errors[0]
-          assert_equal :CoreTest, error.name
+          assert_equal "Cannot find the declaration of constant: `CoreTest`", error.full_message
         end
       end
       assert_equal [], service.diagnostics.dig(Pathname("test/core_test.rb"))
@@ -317,7 +332,7 @@ RUBY
 
       service.diagnostics[Pathname("sig/core.rbs")].tap do |errors|
         assert_any!(errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Signature::InvalidTypeApplication, error
+          assert_diagnostic Diagnostic::Signature::InvalidTypeApplication, error
         end
       end
 
@@ -373,12 +388,12 @@ RBS
 
       service.diagnostics[Pathname("sig/core.rbs")].tap do |errors|
         assert_any!(errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Signature::UnknownTypeName, error
+          assert_diagnostic Diagnostic::Signature::UnknownTypeName, error
         end
       end
       service.diagnostics[Pathname("sig/main.rbs")].tap do |errors|
         assert_any!(errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Signature::UnknownTypeName, error
+          assert_diagnostic Diagnostic::Signature::UnknownTypeName, error
         end
       end
       assert_empty service.diagnostics[Pathname("sig/core_test.rbs")]
@@ -402,9 +417,9 @@ RBS
 
       # SyntaxError is reported to all of the targets
       service.diagnostics[Pathname("sig/core.rbs")].tap do |errors|
-        assert_equal 4, errors.size
+        assert_equal 3, errors.size
         errors.each do |error|
-          assert_instance_of Diagnostic::Signature::SyntaxError, error
+          assert_diagnostic Diagnostic::Signature::SyntaxError, error
         end
       end
     end
@@ -426,8 +441,8 @@ RBS
 
       service.diagnostics[Pathname("sig/core.rbs")].tap do |errors|
         assert_any!(errors, size: 1) do |error|
-          assert_instance_of Diagnostic::Signature::UnknownTypeName, errors[0]
-          assert_equal "Cannot find type `::Foo::Bar`", error.header_line
+          assert_diagnostic Diagnostic::Signature::UnknownTypeName, errors[0]
+          assert_equal "Cannot find type `::Foo::Bar`", error.full_message
         end
       end
     end
@@ -475,8 +490,8 @@ RBS
       service.typecheck_source(path: Pathname("lib/core.rb"), target: project.targets.find { _1.name == :core })
 
       assert_equal(
-        [Diagnostic::Ruby::NoMethod, Diagnostic::Ruby::InvalidIgnoreComment, Diagnostic::Ruby::InvalidIgnoreComment],
-        service.diagnostics[Pathname("lib/core.rb")].map {|d| d.class }
+        ["Ruby::NoMethod", "Ruby::InvalidIgnoreComment", "Ruby::InvalidIgnoreComment"],
+        service.diagnostics[Pathname("lib/core.rb")].map(&:diagnostic_code)
       )
     end
   end
@@ -509,332 +524,13 @@ RUBY
       service.typecheck_source(path: Pathname("lib/core.rb"), target: project.targets.find { _1.name == :core })
 
       assert_any!(service.diagnostics[Pathname("lib/core.rb")]) do |error|
-        assert_instance_of Diagnostic::Ruby::RedundantIgnoreComment, error
-        assert_equal "steep:ignore", error.location.source
+        assert_diagnostic Diagnostic::Ruby::RedundantIgnoreComment, error
+        assert_equal({ start: { line: 1, character: 12 }, end: { line: 1, character: 24 } }, error.location.as_lsp_range)
       end
 
       assert_any!(service.diagnostics[Pathname("lib/core.rb")]) do |error|
-        assert_instance_of Diagnostic::Ruby::RedundantIgnoreComment, error
-        assert_equal "steep:ignore:start\n1+2\n# steep:ignore:end", error.location.source
-      end
-    end
-  end
-
-  def test_update__inline
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RBS)],
-class Inline
-  def foo #: String
-    ""
-  end
-end
-RBS
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_empty diagnostics
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_empty diagnostics
-    end
-  end
-
-  def test_update__inline__type_error #: void
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RBS)],
-class Inline
-  def foo #: String
-    123
-  end
-end
-RBS
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Ruby::MethodBodyTypeMismatch, error
-      end
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_empty diagnostics
-    end
-  end
-
-  def test_update__inline__validation_error #: void
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RBS)],
-class Inline
-  def foo #: String)
-    ""
-  end
-end
-RBS
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_empty diagnostics
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InlineDiagnostic, error
-        assert_instance_of RBS::InlineParser::Diagnostic::AnnotationSyntaxError, error.diagnostic
-        assert_equal ": String)", error.location.source
-      end
-    end
-  end
-
-  def test_update__inline__mixin_unknown_type_name
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("sig/core.rbs") => [ContentChange.string(<<RBS)],
-module M[T]
-  def foo: () -> T
-end
-RBS
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RUBY)],
-class Example
-  include M #[Str]
-end
-RUBY
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::UnknownTypeName, error
-        assert_equal ::RBS::TypeName.parse("Str"), error.name
-        assert_equal "Cannot find type `Str`", error.header_line
-      end
-    end
-  end
-
-  def test_update__inline__mixin_passing_unexpected_type_arguments
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RBS)],
-module M
-end
-
-class A
-  include M #[String, Integer]
-end
-
-class B
-  extend M #[String]
-end
-RBS
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Ruby::UnexpectedError, error
-        assert_instance_of RBS::InvalidTypeApplicationError, error.error
-      end
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-
-      # Check for too many type arguments error
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InvalidTypeApplication, error
-        assert_equal ::RBS::TypeName.new(name: :M, namespace: RBS::Namespace.root), error.name
-        assert_equal 2, error.args.size
-        assert_equal [], error.params
-        assert_equal "include M", error.location.source
-        assert_equal "Type `::M` is not generic but used as a generic type with 2 arguments", error.header_line
-      end
-
-      # Check for too few type arguments error
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InvalidTypeApplication, error
-        assert_equal ::RBS::TypeName.new(name: :M, namespace: RBS::Namespace.root), error.name
-        assert_equal 1, error.args.size
-        assert_equal [], error.params
-        assert_equal "extend M", error.location.source
-        assert_equal "Type `::M` is not generic but used as a generic type with 1 arguments", error.header_line
-      end
-    end
-  end
-
-  def test_update__inline__inheritance_non_constant_super_class
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RUBY)],
-class MyClass
-end
-
-klass = MyClass
-
-# Super class is not a constant - this should be detected as a limitation
-class Foo < klass
-  #: () -> String
-  def test
-    "foo"
-  end
-end
-RUBY
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      assert_empty diagnostics
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InlineDiagnostic, error
-        assert_instance_of RBS::InlineParser::Diagnostic::NonConstantSuperClassName, error.diagnostic
-        assert_equal "klass", error.location.source
-      end
-    end
-  end
-
-  def test_update__inline__inheritance_generic_missing_type_args
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("sig/core.rbs") => [ContentChange.string(<<RBS)],
-class SuperClass[T]
-  def foo: () -> T
-end
-RBS
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RUBY)],
-class ChildClass < SuperClass
-end
-
-class ChildClass2 < SuperClass #[String, void]
-end
-RUBY
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_nil diagnostics
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InvalidTypeApplication, error
-        assert_equal "SuperClass", error.location.source
-      end
-
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InvalidTypeApplication, error
-        assert_equal "SuperClass #[String, void]", error.location.source
-      end
-    end
-  end
-
-  def test_update__inline__instance_variable_duplication
-    service = Services::TypeCheckService.new(project: project)
-
-    {
-      Pathname("lib/inline.rb") => [ContentChange.string(<<RUBY)],
-class Person
-  # @rbs @name: String
-  # @rbs @age: Integer
-  # @rbs @name: String? -- This is a duplicate
-
-  def initialize(name, age)
-    @name = name
-    @age = age
-  end
-end
-RUBY
-    }.tap do |changes|
-      service.update(changes: changes)
-
-      assert_operator service.source_files, :key?, Pathname("lib/inline.rb")
-      assert_operator service, :signature_file?, Pathname("lib/inline.rb")
-      assert_operator service, :source_file?, Pathname("lib/inline.rb")
-    end
-
-    service.typecheck_source(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      # Type checking may pass or fail depending on when the duplication is detected
-    end
-
-    service.validate_signature(path: Pathname("lib/inline.rb"), target: project.targets.find { _1.name == :inline }).tap do |diagnostics|
-      assert_instance_of Array, diagnostics
-      # The duplication error is reported during signature validation
-      assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Signature::InstanceVariableDuplicationError, error
-        assert_equal :@name, error.variable_name
-        assert_equal RBS::TypeName.new(name: :Person, namespace: RBS::Namespace.root), error.type_name
-        assert_equal "Duplicated instance variable name `@name` in `::Person`", error.header_line
-        assert_equal "@rbs @name: String? -- This is a duplicate", error.location.source
+        assert_diagnostic Diagnostic::Ruby::RedundantIgnoreComment, error
+        assert_equal({ start: { line: 7, character: 2 }, end: { line: 9, character: 18 } }, error.location.as_lsp_range)
       end
     end
   end
@@ -868,10 +564,38 @@ RUBY
       diagnostics = service.typecheck_source(path: Pathname("lib/core.rb"), target: project.targets.find { _1.name == :core })
       refute_nil diagnostics, "Library-originated diagnostics should be reported on source files"
       assert_any!(diagnostics) do |error|
-        assert_instance_of Diagnostic::Ruby::LibraryRBSError, error
-        assert_equal Pathname("lib/core.rb"), Pathname(error.location.buffer.name)
-        assert_instance_of Diagnostic::Signature::SuperclassMismatch, error.error
+        assert_diagnostic Diagnostic::Ruby::LibraryRBSError, error
+        assert_match(/Different superclasses are specified for `::Integer`/, error.full_message)
       end
+    end
+  end
+
+  def test_typecheck_source__library_syntax_error
+    in_tmpdir do
+      library = current_dir + "sigs/broken/1.0"
+      library.mkpath
+      (library + "broken.rbs").write("class Broken\n")
+
+      project = Project.new(steepfile_path: current_dir + "Steepfile")
+      Project::DSL.eval(project) do
+        target :app do
+          repo_path "sigs"
+          library "broken"
+          check "lib"
+          signature "sig"
+        end
+      end
+
+      service = Services::TypeCheckService.new(project: project)
+      service.update(
+        changes: {
+          Pathname("sig/app.rbs") => [ContentChange.string("class App\nend\n")],
+          Pathname("lib/app.rb") => [ContentChange.string("1 + 2\n")]
+        }
+      )
+
+      diagnostics = service.typecheck_source(path: Pathname("lib/app.rb"), target: project.targets[0])
+      assert_equal ["Ruby::LibraryRBSError"], diagnostics.map(&:diagnostic_code)
     end
   end
 

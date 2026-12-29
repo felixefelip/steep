@@ -260,10 +260,10 @@ fn load_target(
             .strip_prefix(project_dir)
             .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
     };
-    let texts: Vec<String> = target
+    let texts: Vec<Vec<u8>> = target
         .signatures
         .iter()
-        .map(|path| fs::read_to_string(path).expect("signature"))
+        .map(|path| fs::read(path).expect("signature"))
         .collect();
     let names: Vec<String> = target
         .signatures
@@ -289,8 +289,7 @@ fn load_target(
             return;
         }
     };
-    let resolver =
-        RefCell::new(ConstantResolver::new(&entries, &mut types).expect("constant table"));
+    let resolver = ConstantResolver::new(&entries, &mut types).map(RefCell::new);
     let mut builder = InterfaceBuilder::new(
         Factory::new(Builder::new(&entries, types)),
         target.implicitly_returns_nil,
@@ -311,7 +310,11 @@ fn load_target(
         target.name,
         started.elapsed().as_secs_f64() - loaded
     );
+    if let Err(error) = &resolver {
+        eprintln!("target {}: no source checked: {error}", target.name);
+    }
     if let Some(specialize) = specialize {
+        let Ok(resolver) = &resolver else { return };
         let prepared: Vec<(&String, Prepared)> = target
             .sources
             .iter()
@@ -338,7 +341,7 @@ fn load_target(
             .collect();
         specialize(Loaded {
             builder: &mut builder,
-            resolver: &resolver,
+            resolver,
             descendants: &descendants,
             files: &files,
         });
@@ -368,6 +371,7 @@ fn load_target(
         let Some(tree) = parsed.node.as_ref() else {
             continue;
         };
+        let Ok(resolver) = &resolver else { continue };
         let file = file_source(env, path, tree, &parsed, &code, entry);
 
         let mut typing = Typing::default();
@@ -377,7 +381,7 @@ fn load_target(
         builder.push_bounds(0, Vec::new());
         let mut construction = Construction {
             builder: &mut builder,
-            resolver: &resolver,
+            resolver,
             folder,
             registry,
             bindings,

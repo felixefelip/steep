@@ -22,6 +22,8 @@ module Steep
               end
             end
           end.tap do |project|
+            Services::ExtensionChecker.reject_inline_sources(project)
+
             project.targets.each do |target|
               case result = target.options.load_collection_lock
               when nil, RBS::Collection::Config::Lockfile

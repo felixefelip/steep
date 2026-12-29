@@ -106,8 +106,8 @@
         character: 28
     severity: ERROR
     message: |-
-      Cannot pass a value of type `::Proc` as a block-pass-argument of type `^(::Integer) -> T(25)`
-        ::Proc <: ^(::Integer) -> T(25)
+      Cannot pass a value of type `::Proc` as a block-pass-argument of type `^(::Integer) -> T(3)`
+        ::Proc <: ^(::Integer) -> T(3)
     code: Ruby::BlockTypeMismatch
   - range:
       start:
@@ -118,8 +118,8 @@
         character: 20
     severity: ERROR
     message: |-
-      Cannot pass a value of type `::Proc` as a block-pass-argument of type `^(::Integer) -> T(26)`
-        ::Proc <: ^(::Integer) -> T(26)
+      Cannot pass a value of type `::Proc` as a block-pass-argument of type `^(::Integer) -> T(4)`
+        ::Proc <: ^(::Integer) -> T(4)
     code: Ruby::BlockTypeMismatch
 - file: e.rb
   diagnostics:

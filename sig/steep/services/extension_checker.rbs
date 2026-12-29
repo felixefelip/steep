@@ -40,9 +40,11 @@ module Steep
         def source_range: (Diagnostic::ExtensionDiagnostic::range) -> Parser::Source::Range
       end
 
-      # The environment variable that turns the extension on
+      # A project that reads RBS declarations from Ruby sources
       #
-      ENV_NAME: String
+      class InlineSourcesError < StandardError
+        def initialize: (Symbol target_name) -> void
+      end
 
       class TargetState
         attr_reader target: Project::Target
@@ -79,23 +81,25 @@ module Steep
 
       @states: Hash[Symbol, TargetState]
 
-      # Returns `nil` unless `ENV_NAME` is set
+      # Raises `LoadError` if the extension is not built for this Ruby
       #
-      def self.for: (Project project) -> ExtensionChecker?
+      def self.load_extension: () -> void
+
+      # Raises `InlineSourcesError` if a target or group has inline sources
+      #
+      def self.reject_inline_sources: (Project project) -> void
 
       def self.library_error: ([Pathname, Diagnostic::ExtensionDiagnostic] problem, String text) -> Diagnostic::ExtensionDiagnostic
 
       def initialize: (project: Project) -> void
 
-      # Takes the libraries of the target from the service that loaded them
+      # Reads the libraries of the target `loader` lists
       #
-      def add_target: (Project::Target target, SignatureService signature_service) -> void
+      def add_target: (Project::Target target, ::RBS::EnvironmentLoader loader) -> void
 
-      def supports?: (Project::Target target) -> bool
-
-      # Returns the changes as whole texts, or `nil` if the Ruby checker has the target
+      # Returns the changes as whole texts
       #
-      def update_signatures: (Project::Target target, Server::ChangeBuffer::changes changes) -> Server::ChangeBuffer::changes?
+      def update_signatures: (Project::Target target, Server::ChangeBuffer::changes changes) -> Server::ChangeBuffer::changes
 
       # The registries are read again from the project's files at the next check
       #

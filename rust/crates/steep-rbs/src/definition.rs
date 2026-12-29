@@ -2679,7 +2679,7 @@ impl<'a> Builder<'a> {
         let methods = Rc::new(
             methods
                 .validate()
-                .map_err(|e| format!("{e} in {type_name}"))?,
+                .map_err(|e| format!("{e} member {type_name} instance in {type_name}"))?,
         );
         self.instance_methods
             .insert(type_name.clone(), methods.clone());
@@ -2723,7 +2723,7 @@ impl<'a> Builder<'a> {
         let methods = Rc::new(
             methods
                 .validate()
-                .map_err(|e| format!("{e} in {type_name}"))?,
+                .map_err(|e| format!("{e} member {type_name} singleton in {type_name}"))?,
         );
         self.singleton_methods
             .insert(type_name.clone(), methods.clone());
@@ -2745,7 +2745,7 @@ impl<'a> Builder<'a> {
         let methods = Rc::new(
             methods
                 .validate()
-                .map_err(|e| format!("{e} in {type_name}"))?,
+                .map_err(|e| format!("{e} member {type_name} instance in {type_name}"))?,
         );
         self.interface_methods
             .insert(type_name.clone(), methods.clone());
@@ -2829,11 +2829,14 @@ impl<'a> Builder<'a> {
                 overload_annotations,
                 ..
             }) => {
-                if methods.contains_key(name) {
-                    return Err(format!("DuplicatedMethodDefinitionError {name}"));
-                }
                 let is_instance =
                     matches!(kind, MethodKind::Instance | MethodKind::SingletonInstance);
+                if methods.contains_key(name) {
+                    return Err(format!(
+                        "DuplicatedMethodDefinitionError {name} member {defined_in} {}",
+                        if is_instance { "instance" } else { "singleton" }
+                    ));
+                }
                 let member = original_member.clone().expect("member");
                 let defs = overloads
                     .iter()
@@ -2869,8 +2872,11 @@ impl<'a> Builder<'a> {
                 ty,
                 ..
             }) => {
-                if methods.contains_key(name) {
-                    return Err(format!("DuplicatedMethodDefinitionError {name}"));
+                if let Some(duplicated) = methods.get(name) {
+                    return Err(format!(
+                        "DuplicatedMethodDefinitionError {name} member {} instance",
+                        duplicated.defs[0].defined_in
+                    ));
                 }
                 let attr_type = self.sub(subst, *ty);
                 let setter = name.ends_with('=');
@@ -2990,7 +2996,10 @@ impl<'a> Builder<'a> {
     ) -> Res<()> {
         let mut new_methods: HashMap<Name, Rc<Method>> = HashMap::default();
         let mut seen: HashSet<Name> = HashSet::default();
-        for (iface, args) in interfaces {
+        for (index, (iface, args)) in interfaces.iter().enumerate() {
+            if interfaces[..index].contains(&interfaces[index]) {
+                continue;
+            }
             let methods = self.build_interface_methods(iface)?;
             let subst_ = if args.is_empty() {
                 subst.clone()
@@ -3004,7 +3013,7 @@ impl<'a> Builder<'a> {
             for mdef in methods.sorted()? {
                 if !seen.insert(mdef.name.clone()) {
                     return Err(format!(
-                        "DuplicatedInterfaceMethodDefinitionError {}",
+                        "DuplicatedInterfaceMethodDefinitionError {} mixin {iface} {module_name}",
                         mdef.name
                     ));
                 }
@@ -3194,13 +3203,15 @@ impl<'a> Builder<'a> {
             for (name, args) in &one.self_types {
                 let subst = env.tapp_subst(name, args, &mut self.types);
                 if is_interface(name) {
-                    self.define_interface(&mut definition, name, &subst)?;
+                    self.define_interface(&mut definition, name, &subst)
                 } else {
-                    self.define_instance(&mut definition, name, &subst, true)?;
+                    self.define_instance(&mut definition, name, &subst, true)
                 }
+                .map_err(|error| raised_in(error, &type_name))?;
             }
         }
-        self.define_instance(&mut definition, &type_name, &Subst::default(), true)?;
+        self.define_instance(&mut definition, &type_name, &Subst::default(), true)
+            .map_err(|error| raised_in(error, &type_name))?;
         let definition = Rc::new(definition);
         self.instance_cache.insert(type_name, definition.clone());
         Ok(definition)
@@ -3229,7 +3240,8 @@ impl<'a> Builder<'a> {
         }
         for (name, args) in &one.extended_modules {
             let tapp = env.tapp_subst(name, args, &mut self.types);
-            self.define_instance(&mut definition, name, &tapp, false)?;
+            self.define_instance(&mut definition, name, &tapp, false)
+                .map_err(|error| raised_in(error, type_name))?;
         }
         let interfaces = self.interface_ancestors_with_sources(&one.extended_interfaces);
         self.import_methods(
@@ -3239,7 +3251,8 @@ impl<'a> Builder<'a> {
             &interfaces,
             &Subst::default(),
             None,
-        )?;
+        )
+        .map_err(|error| raised_in(error, type_name))?;
         let entry = &env.classes[type_name];
         for decl in &entry.decls {
             for member in &decl.members {
@@ -3500,11 +3513,22 @@ impl<'a> Builder<'a> {
         let interface_params = env.interfaces[type_name].params.clone();
         self.validate_type_params(type_name, &interface_params, &one, &methods)?;
         let mut definition = Definition::default();
-        self.define_interface(&mut definition, type_name, &subst)?;
+        self.define_interface(&mut definition, type_name, &subst)
+            .map_err(|error| raised_in(error, type_name))?;
         let definition = Rc::new(definition);
         self.interface_cache
             .insert(type_name.clone(), definition.clone());
         Ok(definition)
+    }
+}
+
+/// `error` with the type being built, unless it names one: a duplicated
+/// method is that type's, whichever ancestor of it defines the method.
+fn raised_in(error: String, type_name: &str) -> String {
+    if error.starts_with("Duplicated") && !error.contains(" in ") {
+        format!("{error} in {type_name}")
+    } else {
+        error
     }
 }
 

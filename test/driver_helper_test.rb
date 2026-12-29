@@ -42,6 +42,22 @@ class DriverHelperTest < Minitest::Test
     end
   end
 
+  def test_load_config_error__inline_sources
+    in_tmpdir do
+      path = current_dir.join("Steepfile")
+      path.write(<<~RUBY)
+        target :app do
+          group :lib do
+            check "lib", inline: true
+          end
+        end
+      RUBY
+
+      error = assert_raises(Steep::Services::ExtensionChecker::InlineSourcesError) { Test.new.load_config(path: path) }
+      assert_match(/`inline: true` is not supported: target `app`/, error.message)
+    end
+  end
+
   def test_load_config_successful__collection_disabled
     in_tmpdir do
       path = current_dir.join("Steepfile")
