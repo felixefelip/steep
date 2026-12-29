@@ -78,6 +78,7 @@ struct Query {
     block_body_type: String,
     break_context: Option<(String, String)>,
     instance_definition: Option<(String, bool)>,
+    module_definition: Option<String>,
     checker_bounds: Vec<(String, String)>,
     decided: Vec<(usize, String)>,
     call_keys: Vec<(usize, String)>,
@@ -214,6 +215,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<String>, Bindings, Vec<Query>) {
                 block_body_type: "-".to_string(),
                 break_context: None,
                 instance_definition: None,
+                module_definition: None,
                 checker_bounds: Vec::new(),
                 decided: Vec::new(),
                 call_keys: Vec::new(),
@@ -292,6 +294,7 @@ fn read_queries(text: &str) -> (bool, bool, Vec<String>, Bindings, Vec<Query>) {
                 query.instance_definition =
                     (f[1] != "-").then(|| (unescape(f[1]), f[2] == "singleton"))
             }
+            ("MO", _) => query.module_definition = (f[1] != "-").then(|| unescape(f[1])),
             ("Y", _) => query
                 .decided
                 .push((f[1].parse().unwrap(), f[2].to_string())),
@@ -470,7 +473,7 @@ fn replay<'a>(
             .as_ref()
             .map(|(name, singleton)| (Rc::from(name.as_str()), *singleton)),
         nesting: query.nesting.as_deref().map(context_key),
-        module_definition: None,
+        module_definition: query.module_definition.as_deref().map(Rc::from),
         implement_name: None,
         defined: Default::default(),
     };

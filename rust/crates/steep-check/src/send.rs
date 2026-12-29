@@ -11,7 +11,7 @@ use steep_types::{Symbol, TypeId};
 
 use crate::blocks::BlockCall;
 use crate::construction::{
-    CallDecls, CallKind, CallRecord, Construction, Context, DeclLocation, Pair, UNSUPPORTED,
+    CallDecls, CallKind, CallRecord, Construction, Context, DeclLocation, Pair,
 };
 use crate::iface::{MethodType, Params, Pos};
 use crate::shape::{Entry, MethodDef, Overload};
@@ -371,9 +371,6 @@ impl Construction<'_, '_> {
                 hint,
             )?;
             if let Some(pair) = inlined {
-                if block.is_some() {
-                    return Err(format!("{UNSUPPORTED} a delegation inlined with a block"));
-                }
                 return Ok(Sent::Inlined(pair));
             }
             let correlated = self.try_correlated_paths(
@@ -770,21 +767,23 @@ impl Construction<'_, '_> {
                 block_call,
             );
         }
-        let block = block_call.is_some();
         let contents = crate::types::state_contents(&self.builder.factory.steep, receiver_type);
         if self.is_kind(receiver_type, |k| k.record) || contents.is_some() {
-            if block {
-                return Err(format!(
-                    "{UNSUPPORTED} `HashMutation.widen_receiver` with a block"
-                ));
-            }
             let Some(record) = contents else {
-                return self.widen_record(ctx, receiver, receiver_type, method_name, private);
+                return self.widen_record(
+                    ctx,
+                    receiver,
+                    receiver_type,
+                    method_name,
+                    private,
+                    block_call,
+                );
             };
-            let (ty, ctx) = self.widen_record(ctx, receiver, record, method_name, private)?;
+            let (ty, ctx) =
+                self.widen_record(ctx, receiver, record, method_name, private, block_call)?;
             let hash = self.untyped_hash();
             let keys = self.method_keys(&ctx, hash, method_name, private)?;
-            let writes = self.only(&keys, crate::object_states::WRITES);
+            let writes = block_call.is_some() || self.only(&keys, crate::object_states::WRITES);
             let kept = ty == record || !writes;
             return Ok((if kept { receiver_type } else { ty }, ctx));
         }
@@ -793,7 +792,13 @@ impl Construction<'_, '_> {
             return Ok((receiver_type, ctx.clone()));
         }
         let keys = self.string_method_keys(ctx, method_name, private)?;
-        if self.string_preserves(ctx, method_name, &keys, block, &mut Vec::new())? {
+        if self.string_preserves(
+            ctx,
+            method_name,
+            &keys,
+            block_call.is_some(),
+            &mut Vec::new(),
+        )? {
             return Ok((receiver_type, ctx.clone()));
         }
         let name = sym(receiver.children.first());
@@ -816,42 +821,43 @@ impl Construction<'_, '_> {
         receiver_type: TypeId,
         method_name: &str,
         private: bool,
+        block: Option<&crate::blocks::BlockCall>,
     ) -> Res<(TypeId, Context)> {
         let any = self.base_of(|k| k.any);
         let k = self.builder.factory.steep.k.name_instance;
         let hash = self.builder.factory.steep.intern(k, "::Hash", &[any, any]);
         let keys = self.method_keys(ctx, hash, method_name, private)?;
-        let (receiver_type, consumed) = match self.consumed(ctx, receiver, receiver_type, &keys)? {
-            Some((flat, consumed)) => (flat, Some(consumed)),
-            None => (receiver_type, None),
-        };
+        let (receiver_type, consumed) =
+            match self.consumed(ctx, receiver, receiver_type, &keys, block.is_some())? {
+                Some((flat, consumed)) => (flat, Some(consumed)),
+                None => (receiver_type, None),
+            };
         let ctx = consumed.as_ref().unwrap_or(ctx);
-        if self.hash_reads(&keys) {
+        if self.hash_reads(&keys) && block.is_none_or(|block| self.reads_elements_in(block.node)) {
             return Ok((receiver_type, ctx.clone()));
         }
+        let writes = block.is_none() && self.only(&keys, crate::object_states::WRITES);
         if receiver.kind == "lvar" || self.entered_with(ctx, receiver) {
             let hash = self.unknown_contents(ctx, receiver);
-            if self.only(&keys, crate::object_states::WRITES) {
+            if writes {
                 return Ok((hash, ctx.clone()));
             }
             return Ok((hash, self.refined(ctx.clone(), receiver, hash)));
         }
-        if self.only(&keys, crate::object_states::WRITES) {
+        if writes {
             if let Some((state, ivar)) = self.read_off_state(receiver)? {
                 let back = self.builder.factory.steep.kids(state)[0];
                 return Ok((self.declared_on(back, &ivar), ctx.clone()));
             }
         }
-        if self.only(&keys, crate::object_states::WRITES)
-            && self.path(ctx, receiver, true)?.is_some()
-        {
+        if writes && self.path(ctx, receiver, true)?.is_some() {
             return Ok((self.unknown_contents(ctx, receiver), ctx.clone()));
         }
         let Some(ivar) = self.memo_held_ivar(ctx, receiver, receiver_type)? else {
             return Ok((receiver_type, ctx.clone()));
         };
         let declared = self.declared_hash(ctx, &ivar);
-        if self.only(&keys, crate::record_fold::STORES) {
+        if block.is_none() && self.only(&keys, crate::record_fold::STORES) {
             return Ok((declared, ctx.clone()));
         }
         Ok((
@@ -1490,9 +1496,8 @@ impl Construction<'_, '_> {
             ("lvar", Some(name)) => ctx.env.refine_types(&[(name, narrowed)], &[], &[]),
             ("ivar", Some(name)) => ctx.env.refine_types(&[], &[(name, narrowed)], &[]),
             ("send", _) if ctx.env.pure_call(receiver).is_some() => {
-                return Err(format!(
-                    "{UNSUPPORTED} an attribute write subtracting from a pure call's type"
-                ));
+                let read = std::rc::Rc::new(receiver.clone());
+                ctx.env.refine_types(&[], &[], &[(read, narrowed)])
             }
             _ => return Ok(ctx.clone()),
         };

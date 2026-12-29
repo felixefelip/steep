@@ -3,4 +3,6 @@ class Unsupported
   def flipped: (Integer value) -> void
   def matched: (Integer value) -> void
   def scanned: (String value) -> void
+  def annotated: () -> void
+  def spread: (**Integer) -> void
 end

@@ -8,7 +8,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
-use crate::construction::{sym, Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{sym, Construction, Context, Pair};
 use crate::defs::ForwardArg;
 use crate::iface::{Block, Function, MethodType, Params, Pos, ProcType};
 use crate::iterations::SYMBOL_TO_PROC;
@@ -42,9 +42,10 @@ impl Construction<'_, '_> {
                 && sym(value.children.get(1)).as_deref() == Some("method")
                 && self.is_instance_of(ty, "::Method")
             {
-                return Err(format!("{UNSUPPORTED} `&receiver.method(:name)`"));
-            }
-            if value.kind == "sym" {
+                if let Some(proc_type) = self.method_to_proc(ctx, value)? {
+                    ty = proc_type;
+                }
+            } else if value.kind == "sym" {
                 if let Some(proc_type) = self.symbol_to_proc(ctx, value, hint)? {
                     ty = proc_type;
                 }
@@ -54,6 +55,41 @@ impl Construction<'_, '_> {
             ty = self.try_convert(ctx, ty, "to_proc")?.unwrap_or(ty);
         }
         Ok(ty)
+    }
+
+    /// `&receiver.method(:name)`: the proc of the method's first overload
+    /// that takes one argument.
+    fn method_to_proc(&mut self, ctx: &Context, value: &Tree) -> Res<Option<TypeId>> {
+        let receiver_type = match value.node(0) {
+            Some(receiver) => self.typing.borrow().type_of(receiver),
+            None => Some(ctx.self_type()),
+        };
+        let receiver_type = receiver_type.ok_or("no type for the receiver")?;
+        let name = value
+            .node(2)
+            .and_then(|argument| sym(argument.children.first()))
+            .ok_or("method name")?;
+        let Some(shape) = self.calculate_interface(ctx, receiver_type, true)? else {
+            return Ok(None);
+        };
+        let Some(entry) = self.builder.entry(&shape.methods, &name)? else {
+            return Ok(None);
+        };
+        let steep = &mut self.builder.factory.steep;
+        let method_type = entry
+            .overloads
+            .iter()
+            .map(|overload| steep.read_method_type(overload.method_type))
+            .find(accepts_one_arg);
+        Ok(method_type
+            .filter(|method_type| method_type.type_params.is_empty())
+            .map(|method_type| {
+                steep.write_proc(&ProcType {
+                    function: method_type.function,
+                    block: method_type.block,
+                    self_type: None,
+                })
+            }))
     }
 
     /// `&:name` against a proc hint taking one argument: `Symbol#to_proc`
@@ -444,3 +480,16 @@ impl Construction<'_, '_> {
 
 /// `TypeConstruction::ITERATED_ELEMENT`.
 const ITERATED_ELEMENT: &str = "*element";
+
+/// `MethodType#accept_one_arg?`, which takes a method requiring more
+/// positional arguments too.
+fn accepts_one_arg(method_type: &MethodType) -> bool {
+    let block_required = method_type
+        .block
+        .as_ref()
+        .is_some_and(|block| !block.optional);
+    !block_required
+        && method_type.function.params.as_ref().is_some_and(|params| {
+            params.keywords.requireds.is_empty() && !params.positionals.is_empty()
+        })
+}

@@ -1852,7 +1852,7 @@ impl Construction<'_, '_> {
                 let any = self.any();
                 Ok(self.add_typing(node, any, ctx.clone()))
             }
-            "for" => Err(format!("{UNSUPPORTED} `for`")),
+            "for" => self.synthesize_for(ctx, node),
             _ => {
                 self.typing
                     .borrow_mut()

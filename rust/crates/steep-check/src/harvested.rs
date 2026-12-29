@@ -3,14 +3,99 @@
 //! it is written at, as each of those methods.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
-use steep_rbs::definition::Res;
+use steep_rbs::definition::{Definition, Res};
 use steep_syntax::{Child, Tree};
 use steep_types::{Symbol, TypeId};
 
 use crate::construction::{Construction, Context, Pair};
 
 impl Construction<'_, '_> {
+    /// `DefinedMethods.check` of a `define_method(:name) { … }` in a class
+    /// body: the method it defines checked as a `def` of it would be, where
+    /// the class declares it.
+    pub(crate) fn check_defined(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        name: &str,
+        singleton: bool,
+    ) -> Res<Option<Pair>> {
+        let (self_type, definition) = if singleton {
+            let definition = ctx.module_definition.clone().map(|owner| (owner, true));
+            (ctx.module_type, definition)
+        } else {
+            (ctx.instance_type, ctx.instance_definition.clone())
+        };
+        if singleton
+            && !ctx
+                .instance_type
+                .is_some_and(|ty| self.is_kind(ty, |k| k.name_instance))
+        {
+            return Ok(None);
+        }
+        let (Some(self_type), Some((owner, on_singleton))) = (self_type, definition) else {
+            return Ok(None);
+        };
+        let builder = &mut self.builder.factory.builder;
+        let definition = if on_singleton {
+            builder.build_singleton(&owner)?
+        } else {
+            builder.build_instance(&owner)?
+        };
+        if definition.method(name).is_none() || !self.module_defines(ctx, singleton) {
+            return Ok(None);
+        }
+        let send = node.node(0).ok_or("block call")?;
+        let mut constr = ctx.clone();
+        for index in [0, 2] {
+            if let Some(child) = send.node(index) {
+                constr = self.synthesize(&constr, child, None, false)?.1;
+            }
+        }
+        let definition = (owner, on_singleton, definition);
+        self.check_block_method(&constr, node, name, self_type, definition, Vec::new())?;
+        {
+            let mut defined = ctx.defined.borrow_mut();
+            let methods = if singleton {
+                &mut defined.module
+            } else {
+                &mut defined.instance
+            };
+            methods.insert(name.to_string());
+        }
+        let symbol = self.instance("::Symbol");
+        let k = self.builder.factory.steep.k.literal;
+        let atom = format!("y:{}", crate::literal::escape(name.as_bytes()));
+        let literal = self.builder.factory.steep.intern(k, &atom, &[]);
+        let mut typing = self.typing.borrow_mut();
+        typing.add_typing(send, symbol);
+        typing.add_typing(node, literal);
+        Ok(Some((literal, constr)))
+    }
+
+    /// `module_define_method?`.
+    fn module_defines(&mut self, ctx: &Context, singleton: bool) -> bool {
+        let self_type = ctx.self_type();
+        if !self.is_kind(self_type, |k| k.singleton) {
+            return false;
+        }
+        let name: Rc<str> = self.atom_text(self_type).into();
+        let builder = &mut self.builder.factory.builder;
+        let definition = if singleton {
+            builder.build_instance(&"::Class".into())
+        } else {
+            builder.build_singleton(&name)
+        };
+        definition.is_ok_and(|definition| {
+            definition
+                .method("define_method")
+                .and_then(|method| method.defs().last())
+                .is_some_and(|def| def.defined_in().as_ref() == "::Module")
+        })
+    }
+
     /// `harvested_check`: a block a run found to be a method's body,
     /// checked after the call it is written at as that method: under the
     /// arguments a run checks it with, or, where its frame is checked under
@@ -122,7 +207,7 @@ impl Construction<'_, '_> {
         owner: &str,
         name: &str,
         singleton: bool,
-        definition: std::rc::Rc<steep_rbs::definition::Definition>,
+        definition: Rc<Definition>,
         self_type: Option<TypeId>,
     ) -> Res<()> {
         let self_type = if let Some(self_type) = self_type {
@@ -134,15 +219,23 @@ impl Construction<'_, '_> {
             self.builder.factory.instance_type(owner)
         };
         let captured = self.captured_locals(ctx, node);
+        let definition = (owner.into(), singleton, definition);
+        self.check_block_method(ctx, node, name, self_type, definition, captured)
+    }
+
+    /// The block `node` checked as the body of the method `name`.
+    fn check_block_method(
+        &mut self,
+        ctx: &Context,
+        node: &Tree,
+        name: &str,
+        self_type: TypeId,
+        definition: (Rc<str>, bool, Rc<Definition>),
+        captured: Vec<(String, TypeId)>,
+    ) -> Res<()> {
         let params = node.node(1).ok_or("block params")?;
-        let (method, _) = self.for_new_method(
-            ctx,
-            name,
-            node,
-            params,
-            Some(self_type),
-            Some((owner.into(), singleton, definition)),
-        )?;
+        let (method, _) =
+            self.for_new_method(ctx, name, node, params, Some(self_type), Some(definition))?;
         let bounds: Vec<(Symbol, Option<TypeId>)> =
             method.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         self.builder.push_bounds(0, bounds);

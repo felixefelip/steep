@@ -20,4 +20,20 @@ class Unsupported
   def scanned(value)
     /(?<word>x)/ =~ value.nope
   end
+
+  def spread(**)
+    { **, a: 1 }.nope
+  end
+
+  def annotated
+    # @type const ANNOTATED: Integer
+    # @type instance: Integer
+    # @type module: Integer
+    # @dynamic unknown
+    ANNOTATED.nope
+    [1].each do |number|
+      # @type const ANNOTATED: Integer
+      number.nope
+    end
+  end
 end

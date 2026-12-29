@@ -6,7 +6,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{Construction, Context, Pair, UNSUPPORTED};
+use crate::construction::{Construction, Context, Pair};
 use crate::literal::escape;
 
 /// The `Record` key a `sym`, `int`, `str`, `true` or `false` node writes,
@@ -139,7 +139,7 @@ impl Construction<'_, '_> {
                         value_types.push(value);
                     }
                 }
-                _ => return Err(format!("{UNSUPPORTED} `{}`", element.kind)),
+                _ => return Err(String::new()),
             }
         }
         key_types.retain(|&t| !self.untyped(t));

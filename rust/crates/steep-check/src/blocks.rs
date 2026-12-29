@@ -1666,7 +1666,17 @@ impl Construction<'_, '_> {
         }
         let define_method = sym(send.children.get(1)).as_deref() == Some("define_method");
         if define_method && ctx.method.is_none() {
-            return Err(format!("{UNSUPPORTED} `DefinedMethods.check`"));
+            if let Some((name, singleton)) = crate::collector::defined_literal(node) {
+                if let Some(pair) = self.check_defined(ctx, node, &name, singleton)? {
+                    return Ok(pair);
+                }
+                let block = BlockCall {
+                    node,
+                    params,
+                    body: node.node(2),
+                };
+                return self.type_send_with(ctx, node, send, Some(block), hint);
+            }
         }
         let block = BlockCall {
             node,
@@ -1838,6 +1848,46 @@ impl Construction<'_, '_> {
 
 impl Construction<'_, '_> {
     /// `type_lambda`: a `lambda { ... }` block typed as the `Proc` it builds.
+    /// The block a lambda takes, as its `&block` is annotated: a proc, or an
+    /// optional one.
+    fn annotated_block(&mut self, node: &Tree, ty: TypeId) -> Res<Block> {
+        let expanded = self.builder.factory.deep_expand_alias(ty)?.unwrap_or(ty);
+        let steep = &self.builder.factory.steep;
+        let (proc, optional) = if steep.is_proc(expanded) {
+            (Some(expanded), false)
+        } else {
+            let members = steep.kids(expanded);
+            let nilable = steep.kind(expanded) == steep.k.union
+                && members.len() == 2
+                && members.iter().any(|&t| steep.kind(t) == steep.k.nil);
+            let proc = members.iter().copied().find(|&t| steep.is_proc(t));
+            (proc.filter(|_| nilable), true)
+        };
+        if let Some(proc) = proc {
+            let proc = steep.read_proc(proc);
+            return Ok(Block {
+                function: proc.function,
+                optional,
+                self_type: proc.self_type,
+            });
+        }
+        let note = crate::construction::Note::says(format!(
+            "Proc type is expected but `{}` is specified",
+            self.type_s(ty)
+        ));
+        self.typing
+            .borrow_mut()
+            .add_noted_error("Ruby::ProcTypeExpected", node, note);
+        Ok(Block {
+            function: crate::iface::Function {
+                params: Some(Params::default()),
+                return_type: self.base_of(|k| k.any),
+            },
+            optional: false,
+            self_type: None,
+        })
+    }
+
     pub(crate) fn type_lambda(
         &mut self,
         ctx: &Context,
@@ -1916,15 +1966,13 @@ impl Construction<'_, '_> {
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
                 .1;
         }
-        if params.of(BlockParamKind::Block).any(|p| p.ty.is_some()) {
-            return Err(format!(
-                "{UNSUPPORTED} an annotated block parameter of a lambda"
-            ));
-        }
-        let lambda_block = params
-            .of(BlockParamKind::Block)
-            .next()
-            .and(block_hint.clone());
+        let lambda_block = match params.of(BlockParamKind::Block).next() {
+            Some(param) => match param.ty {
+                Some(ty) => Some(self.annotated_block(unsafe { &*param.node }, ty)?),
+                None => block_hint.clone(),
+            },
+            None => None,
+        };
         let return_type = match block.body {
             Some(body) => {
                 let ty = self.synthesize_block(&constr, block.node, Some(body), return_hint)?;

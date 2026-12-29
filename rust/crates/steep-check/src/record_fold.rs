@@ -891,6 +891,7 @@ impl Construction<'_, '_> {
         receiver: &Tree,
         receiver_type: TypeId,
         keys: &[String],
+        block: bool,
     ) -> Res<Option<(TypeId, Context)>> {
         let held = self.holder_of(ctx, receiver)?;
         let holder = match &held {
@@ -903,7 +904,7 @@ impl Construction<'_, '_> {
         let nested = self
             .holder_record(ctx, &holder)
             .is_some_and(|record| self.nested_in(record));
-        if !nested || self.steps_only(keys) {
+        if !nested || (!block && self.steps_only(keys)) {
             return Ok(None);
         }
         let flat = if held.is_some() {
