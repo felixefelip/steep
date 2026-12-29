@@ -1355,6 +1355,57 @@ mod tests {
         assert_eq!(hash_answers(INSTANCE, false), (vec![], (true, 1)));
     }
 
+    fn report(signatures: &str, source: &str) -> Report {
+        let mut test = crate::test_session::TestSession::new(signatures, &[("box.rb", source)]);
+        test.session
+            .report(
+                source.as_bytes(),
+                "box.rb",
+                &test.registry,
+                &RefCell::new(crate::literal::NoFolding),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn report_places_each_constant_and_method_the_file_defines() {
+        let signatures = "class Box\n  def count: () -> Integer\n  def self.make: () -> Box\nend\nBox::MAX: Integer\n";
+        let source = "class Box\n  def count = 1\n  def self.make = new\nend\nBox::MAX = 3\n";
+
+        assert_eq!(
+            report(signatures, source).definitions,
+            [
+                ("::Box".to_string(), ((0, 6), (0, 9))),
+                ("::Box#count".to_string(), ((1, 6), (1, 11))),
+                ("::Box.make".to_string(), ((2, 11), (2, 15))),
+                ("::Box::MAX".to_string(), ((4, 0), (4, 8))),
+            ]
+        );
+    }
+
+    #[test]
+    fn report_counts_typed_untyped_and_wrong_calls() {
+        let signatures = "class Object\n  def any: () -> untyped\nend\n";
+        let source = "1.to_s\nany.size\n1.missing\n";
+
+        assert_eq!(
+            report(signatures, source).calls,
+            Some(CallCounts {
+                typed: 2,
+                untyped: 1,
+                errors: 1
+            })
+        );
+    }
+
+    #[test]
+    fn a_keyword_block_parameter_does_not_keep_a_file_from_being_checked() {
+        let report = report("", "[1].map { |k:| 1.missing }\n");
+        let classes: Vec<&str> = report.diagnostics.iter().map(|d| d.class).collect();
+
+        assert_eq!(classes, ["Ruby::NoMethod"]);
+    }
+
     #[test]
     fn positions_count_characters_from_line_one() {
         let lines = CharLines::new("aé\nbc".as_bytes());
