@@ -639,6 +639,9 @@ impl Construction<'_, '_> {
         self.check_reopened_modules(ctx, body, ctx.block_body_type.or(hint))?;
         self.typing
             .borrow_mut()
+            .set_cursor_after(body, node, &after);
+        self.typing
+            .borrow_mut()
             .add_block_exit(node, after.env.clone());
         if let Some(annotated) = ctx.block_body_type {
             let result = self.check_relation(ctx, body_type, annotated)?;
@@ -671,6 +674,9 @@ impl Construction<'_, '_> {
         let params = BlockParams::from_node(block.params, &annots)?;
         self.fork_block_layers(ctx, block)?;
         let mut constr = self.for_block(ctx, block, &params, None, None, None, true, None, None)?;
+        self.typing
+            .borrow_mut()
+            .set_body_cursor(block.node, &constr);
         for param in params.ordered().iter().flat_map(|p| p.singles()) {
             constr = self
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?
@@ -818,6 +824,9 @@ impl Construction<'_, '_> {
             Some(method_type.function.return_type),
         )?;
         self.typing.borrow_mut().new_child();
+        self.typing
+            .borrow_mut()
+            .set_body_cursor(block.node, &block_constr);
         let result = self.given_block_body(
             ctx,
             node,
@@ -1899,6 +1908,9 @@ impl Construction<'_, '_> {
             return_hint,
             None,
         )?;
+        self.typing
+            .borrow_mut()
+            .set_body_cursor(block.node, &constr);
         for param in params.ordered().iter().flat_map(|p| p.singles()) {
             constr = self
                 .synthesize(&constr, unsafe { &*param.node }, param.ty, false)?

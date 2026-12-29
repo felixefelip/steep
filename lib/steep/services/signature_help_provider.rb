@@ -37,8 +37,9 @@ module Steep
       attr_reader :delegation_registry
       attr_reader :return_alias
 
-      def initialize(source:, subtyping:, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry:, delegation_registry:, return_alias: Steep::Project::ReturnAliasRegistry.new)
+      def initialize(source:, subtyping:, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry:, delegation_registry:, return_alias: Steep::Project::ReturnAliasRegistry.new, extension:)
         @source = source
+        @extension = extension
         @subtyping = subtyping
         @buffer = source.buffer
         @contracts = contracts
@@ -89,11 +90,13 @@ module Steep
       end
 
       def type_check!(line:, column:)
+        return @extension.call(buffer.content, line: line, column: column) if @extension
+
         source = self.source.without_unrelated_defs(line: line, column: column)
         resolver = RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
         pos = self.source.buffer.loc_to_pos([line, column])
 
-        TypeCheckService.type_check(
+        typing = TypeCheckService.type_check(
           source: source,
           subtyping: subtyping,
           constant_resolver: resolver,
@@ -108,6 +111,7 @@ module Steep
           return_forwarding: Project::ReturnForwardingRegistry.new,
           return_alias: return_alias
         )
+        CursorTyping.new(typing: typing, subtyping: subtyping)
       end
 
       def last_argument_nodes_for(argument_nodes:, line:, column:)
@@ -130,33 +134,18 @@ module Steep
 
       def signature_help_for(node, argument, last_argument, typing)
         call = typing.call_of(node: node)
-        context = typing.cursor_context.context or raise
 
         items = [] #: Array[Item]
         index = nil #: Integer?
 
         case call
         when MethodCall::Typed, MethodCall::Error
-          type = call.receiver_type
-          config = Interface::Builder::Config.new(self_type: context.self_type, variable_bounds: context.variable_context.upper_bounds)
+          typing.call_overloads(node: node, public: private_send?(node)).each.with_index do |overload, i|
+            defn = overload.method_def
+            active_parameter = active_parameter_for(defn&.type, argument, last_argument, node)
+            items << Item.new(overload.method_type, defn&.comment, active_parameter)
 
-          if shape = subtyping.builder.shape(type, config)
-            shape = shape.public_shape if private_send?(node)
-
-            if method = shape.methods[call.method_name]
-              method.overloads.each.with_index do |overload, i|
-                defn = overload.method_defs[0]
-
-                active_parameter = active_parameter_for(defn&.type, argument, last_argument, node)
-                items << Item.new(subtyping.factory.method_type_1(overload.method_type), defn&.comment, active_parameter)
-
-                if call.is_a?(MethodCall::Typed)
-                  if call.method_decls.intersect?(overload.method_decls(call.method_name).to_set)
-                    index = i
-                  end
-                end
-              end
-            end
+            index = i if call.is_a?(MethodCall::Typed) && call.method_decls.to_set.intersect?(overload.method_decls.to_set)
           end
         when MethodCall::Untyped, MethodCall::NoMethodError
           return

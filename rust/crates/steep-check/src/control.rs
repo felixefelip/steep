@@ -191,6 +191,7 @@ impl Construction<'_, '_> {
                 let branch = constr.with_env((*truthy.env).clone());
                 let branch = self.for_branch(&branch, clause)?;
                 let branch = self.argument_facts_for_condition(branch, cond);
+                self.typing.borrow_mut().set_node_cursor(clause, &branch);
                 Some(self.synthesize(&branch, clause, hint, false)?)
             }
             None => None,
@@ -199,6 +200,7 @@ impl Construction<'_, '_> {
             Some(clause) => {
                 let branch = constr.with_env((*falsy.env).clone());
                 let branch = self.for_branch(&branch, clause)?;
+                self.typing.borrow_mut().set_node_cursor(clause, &branch);
                 Some(self.synthesize(&branch, clause, hint, false)?)
             }
             None => None,
@@ -299,6 +301,7 @@ impl Construction<'_, '_> {
             (&left_falsy, &left_truthy)
         };
         let branch = constr.with_env((*taken.env).clone());
+        self.typing.borrow_mut().set_node_cursor(right, &branch);
         let branch = self.for_branch(&branch, right)?;
         let right_hint = if and { hint } else { Some(left_truthy.ty) };
         let (right_type, right_ctx) = self.synthesize(&branch, right, right_hint, true)?;

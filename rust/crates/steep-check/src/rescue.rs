@@ -163,7 +163,10 @@ impl Construction<'_, '_> {
         };
 
         match resbody.node(2) {
-            Some(body) => self.synthesize(&branch, body, hint, false),
+            Some(body) => {
+                self.typing.borrow_mut().set_node_cursor(body, &branch);
+                self.synthesize(&branch, body, hint, false)
+            }
             None => Ok((self.base_of(|k| k.nil), body_ctx.clone())),
         }
     }

@@ -453,10 +453,23 @@ module Steep
         end
       end
 
+      # Checks a text of the source at `path` around a position with the
+      # extension, or `nil` where the target is the Ruby checker's.
+      def extension_cursor(target:, path:, subtyping:)
+        return unless extension?(target)
+
+        ->(text, line:, column:) do
+          @extension_checker.check_at(target: target, path: path, text: text, line: line, column: column, unsaved: unsaved_sources, subtyping: subtyping)
+        end
+      end
+
+      def unsaved_sources
+        source_files.each_value.reject { _1.path.extname == ".erb" }.to_h { [_1.path, _1.content] }
+      end
+
       def extension_check_file(target:, path:, text:)
         report = Steep.logger.tagged "#extension_check_file(#{path}@#{target.name})" do
-          unsaved = source_files.each_value.reject { _1.path.extname == ".erb" }.to_h { [_1.path, _1.content] }
-          @extension_checker.report(target: target, path: path, text: text, unsaved: unsaved)
+          @extension_checker.report(target: target, path: path, text: text, unsaved: unsaved_sources)
         end
 
         SourceFile.with_report(path: path, content: text, report: report)

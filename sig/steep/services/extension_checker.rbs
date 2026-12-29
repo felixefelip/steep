@@ -118,7 +118,23 @@ module Steep
         unsaved: Hash[Pathname, String]
       ) -> Report
 
+      # What the extension types at the cursor, for `subtyping` to read its definitions
+      #
+      def check_at: (
+        target: Project::Target,
+        path: Pathname,
+        text: String,
+        line: Integer,
+        column: Integer,
+        unsaved: Hash[Pathname, String],
+        subtyping: Subtyping::Check
+      ) -> ExtensionTyping
+
       private
+
+      # The target's session with the sources read, and its registry with the unsaved ones
+      #
+      def ready: (Project::Target target, Hash[Pathname, String] unsaved) -> [untyped, untyped]
 
       def loaded: (Project::Target target) -> TargetState
 

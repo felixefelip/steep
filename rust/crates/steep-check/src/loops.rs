@@ -43,6 +43,7 @@ impl Construction<'_, '_> {
             Some(body) => {
                 let entry =
                     self.loop_body_context(&constr.with_env((*body_env).clone()), body, hint)?;
+                self.typing.borrow_mut().set_node_cursor(body, &entry);
                 let (_, after) = self.synthesize(&entry, body, None, false)?;
                 let joined = constr
                     .env
@@ -69,6 +70,7 @@ impl Construction<'_, '_> {
         let constr = match node.node(1) {
             Some(body) => {
                 let entry = self.loop_body_context(&cond_ctx, body, hint)?;
+                self.typing.borrow_mut().set_node_cursor(body, &entry);
                 let (_, after) = self.synthesize(&entry, body, None, false)?;
                 let joined = cond_ctx.env.join(
                     &[&cond_ctx.env, &after.env],

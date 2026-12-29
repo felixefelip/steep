@@ -5,6 +5,8 @@ use Steep::NodeHelper::condition_loc, Steep::NodeHelper::keyword_loc
 module Steep
   module TypeInference
     class CaseWhen
+      SUBJECT_PREFIX: String
+
       class WhenPatterns
         include NodeHelper
 

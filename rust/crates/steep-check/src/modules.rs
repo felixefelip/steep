@@ -749,6 +749,9 @@ impl Construction<'_, '_> {
                     &name,
                     Some((super_node, "class")),
                 )?;
+                if let Some(found) = &found {
+                    self.typing.borrow_mut().add_superclass(found, super_node);
+                }
                 found
             }
             Some(super_node) => {
@@ -761,6 +764,8 @@ impl Construction<'_, '_> {
             self.for_class(ctx, node, class_name.as_deref(), super_name.as_deref())?;
         let exit = self.with_bounds(&body, |this| {
             this.type_declared_name(&body, name_node);
+            this.typing.borrow_mut().set_node_cursor(node, &body);
+            this.typing.borrow_mut().set_body_cursor(node, &body);
             let super_node = node.node(1);
             let runs = this.inherited_runs(&body, super_node)?;
             let mut entered = this.class_states_entered(&body, ctx, runs)?;
@@ -793,6 +798,8 @@ impl Construction<'_, '_> {
         let (body, annots) = self.for_module(ctx, node, module_name.as_deref())?;
         let exit = self.with_bounds(&body, |this| {
             this.type_declared_name(&body, name_node);
+            this.typing.borrow_mut().set_node_cursor(node, &body);
+            this.typing.borrow_mut().set_body_cursor(node, &body);
             let exit = match node.node(1) {
                 Some(statements) => {
                     let entered = this.class_states_entered(&body, ctx, false)?;
@@ -828,6 +835,8 @@ impl Construction<'_, '_> {
             self.typing.borrow_mut().add_typing(node, nil);
             return Ok((nil, constr));
         };
+        self.typing.borrow_mut().set_node_cursor(node, &body);
+        self.typing.borrow_mut().set_body_cursor(node, &body);
         self.with_bounds(&body, |this| {
             if let Some(statements) = node.node(1) {
                 this.synthesize(&body, statements, None, false)?;

@@ -6,13 +6,42 @@ use steep_types::TypeId;
 use crate::literal::{range_atom, regexp_atom, unescape};
 use crate::types::Steep;
 
+/// The words Steep's own text and RBS differ in.
+struct Words {
+    /// A block's or a proc's parameters nothing is known of.
+    unknown: &'static str,
+    /// `void`, which RBS does not parse inside another type.
+    void: &'static str,
+    /// Whether a type parameter is written with its variance.
+    variance: bool,
+}
+
+const STEEP: Words = Words {
+    unknown: "",
+    void: "void",
+    variance: true,
+};
+
+const RBS: Words = Words {
+    unknown: "(?)",
+    void: RBS_VOID,
+    variance: false,
+};
+
+/// The type variable `rbs_method_type` writes for `void`.
+pub const RBS_VOID: &str = "Void__";
+
 pub fn to_s(steep: &Steep, ty: TypeId) -> String {
+    text(steep, &STEEP, ty)
+}
+
+fn text(steep: &Steep, words: &Words, ty: TypeId) -> String {
     let mut out = String::new();
-    write(steep, ty, &mut out);
+    write(steep, ty, words, &mut out);
     out
 }
 
-fn write(steep: &Steep, ty: TypeId, out: &mut String) {
+fn write(steep: &Steep, ty: TypeId, words: &Words, out: &mut String) {
     let k = &steep.k;
     let kind = steep.kind(ty);
     let atom = steep.types.text(steep.atom(ty));
@@ -25,7 +54,7 @@ fn write(steep: &Steep, ty: TypeId, out: &mut String) {
         (k.top, "top"),
         (k.bot, "bot"),
         (k.boolean, "bool"),
-        (k.void, "void"),
+        (k.void, words.void),
         (k.nil, "nil"),
     ];
     if let Some((_, text)) = fixed.iter().find(|(fixed, _)| *fixed == kind) {
@@ -34,7 +63,7 @@ fn write(steep: &Steep, ty: TypeId, out: &mut String) {
         out.push_str(atom);
         if !kids.is_empty() {
             out.push('[');
-            joined(steep, kids, ", ", out);
+            joined(steep, kids, ", ", words, out);
             out.push(']');
         }
     } else if kind == k.singleton {
@@ -54,21 +83,22 @@ fn write(steep: &Steep, ty: TypeId, out: &mut String) {
             steep,
             kids,
             if kind == k.union { " | " } else { " & " },
+            words,
             out,
         );
         out.push(')');
     } else if kind == k.tuple {
         out.push('[');
-        joined(steep, kids, ", ", out);
+        joined(steep, kids, ", ", words, out);
         out.push(']');
     } else if kind == k.finite_set {
         out.push_str("Set{");
-        joined(steep, kids, ", ", out);
+        joined(steep, kids, ", ", words, out);
         out.push('}');
     } else if kind == k.record {
-        record(steep, kids, out);
+        record(steep, kids, words, out);
     } else if kind == k.object_state {
-        object_state(steep, ty, out);
+        object_state(steep, ty, words, out);
     } else if kind == k.anonymous_class {
         out.push_str(&format!("anonymous_class({atom})"));
     } else if kind == k.meta_class {
@@ -76,34 +106,34 @@ fn write(steep: &Steep, ty: TypeId, out: &mut String) {
     } else if kind == k.method_object {
         method_object(atom, out);
     } else if kind == k.proc {
-        proc(steep, atom, kids, out);
+        proc(steep, atom, kids, words, out);
     } else if kind == k.closed_proc {
         let digest = atom.split_once('|').map_or("", |(_, digest)| digest);
         out.push_str(&format!("proc(&{{{digest}}})"));
     } else if kind == k.block {
-        block(steep, atom, kids, out);
+        block(steep, atom, kids, words, out);
     } else if kind == k.function {
         let (params, return_type) = function_parts(steep, ty);
         match params {
-            Some(params) => write_params(steep, params, out),
+            Some(params) => write_params(steep, params, words, out),
             None => out.push_str("(?)"),
         }
         out.push_str(" -> ");
-        write(steep, return_type, out);
+        write(steep, return_type, words, out);
     } else if kind == k.params {
-        write_params(steep, ty, out);
+        write_params(steep, ty, words, out);
     } else {
         let name = steep.types.text(kind);
         out.push_str(&format!("<% Steep::AST::Types::{name} %>"));
     }
 }
 
-fn joined(steep: &Steep, kids: &[TypeId], separator: &str, out: &mut String) {
+fn joined(steep: &Steep, kids: &[TypeId], separator: &str, words: &Words, out: &mut String) {
     for (index, &kid) in kids.iter().enumerate() {
         if index > 0 {
             out.push_str(separator);
         }
-        write(steep, kid, out);
+        write(steep, kid, words, out);
     }
 }
 
@@ -122,7 +152,7 @@ fn literal_text(atom: &str) -> String {
 }
 
 /// `Record#to_s`: its fields by the text of their keys.
-fn record(steep: &Steep, fields: &[TypeId], out: &mut String) {
+fn record(steep: &Steep, fields: &[TypeId], words: &Words, out: &mut String) {
     let mut entries: Vec<(Vec<u8>, String, bool, TypeId)> = fields
         .iter()
         .map(|&field| {
@@ -142,7 +172,7 @@ fn record(steep: &Steep, fields: &[TypeId], out: &mut String) {
         }
         out.push_str(key);
         out.push_str(" => ");
-        write(steep, *value, out);
+        write(steep, *value, words, out);
     }
     out.push_str(" }");
 }
@@ -165,16 +195,16 @@ pub fn record_key_text(steep: &Steep, field: TypeId) -> String {
 }
 
 /// `ObjectState#to_s`: `back{@a: T, []: contents}`.
-fn object_state(steep: &Steep, state: TypeId, out: &mut String) {
+fn object_state(steep: &Steep, state: TypeId, words: &Words, out: &mut String) {
     let kids = steep.kids(state);
-    write(steep, kids[0], out);
+    write(steep, kids[0], words, out);
     out.push('{');
     let mut parts: Vec<String> = crate::types::state_ivars(steep, state)
         .into_iter()
-        .map(|(name, value)| format!("{name}: {}", to_s(steep, value)))
+        .map(|(name, value)| format!("{name}: {}", text(steep, words, value)))
         .collect();
     if let Some(contents) = crate::types::state_contents(steep, state) {
-        parts.push(format!("[]: {}", to_s(steep, contents)));
+        parts.push(format!("[]: {}", text(steep, words, contents)));
     }
     out.push_str(&parts.join(", "));
     out.push('}');
@@ -205,68 +235,70 @@ fn function_parts(steep: &Steep, function: TypeId) -> (Option<TypeId>, TypeId) {
 }
 
 /// `Proc#to_s`: `^(params) [self: S] block -> R`.
-fn proc(steep: &Steep, atom: &str, kids: &[TypeId], out: &mut String) {
+fn proc(steep: &Steep, atom: &str, kids: &[TypeId], words: &Words, out: &mut String) {
     let flags = atom.as_bytes();
     let has_block = flags.first() == Some(&b'1');
     let has_self = flags.get(1) == Some(&b'1');
     let (params, return_type) = function_parts(steep, kids[0]);
     out.push('^');
-    if let Some(params) = params {
-        write_params(steep, params, out);
+    match params {
+        Some(params) => write_params(steep, params, words, out),
+        None => out.push_str(words.unknown),
     }
     out.push(' ');
     if has_self {
         let self_type = kids[1 + usize::from(has_block)];
-        out.push_str(&format!("[self: {}] ", to_s(steep, self_type)));
+        out.push_str(&format!("[self: {}] ", text(steep, words, self_type)));
     }
     if has_block {
-        write(steep, kids[1], out);
+        write(steep, kids[1], words, out);
         out.push(' ');
     }
     out.push_str("-> ");
-    write(steep, return_type, out);
+    write(steep, return_type, words, out);
 }
 
 /// `Interface::Block#to_s`: `?{ (params) [self: S] -> R }`.
-fn block(steep: &Steep, atom: &str, kids: &[TypeId], out: &mut String) {
+fn block(steep: &Steep, atom: &str, kids: &[TypeId], words: &Words, out: &mut String) {
     let flags = atom.as_bytes();
     if flags.first() == Some(&b'1') {
         out.push('?');
     }
     let (params, return_type) = function_parts(steep, kids[0]);
     out.push_str("{ ");
-    if let Some(params) = params {
-        write_params(steep, params, out);
+    match params {
+        Some(params) => write_params(steep, params, words, out),
+        None => out.push_str(words.unknown),
     }
     out.push(' ');
     if flags.get(1) == Some(&b'1') {
-        out.push_str(&format!("[self: {}] ", to_s(steep, kids[1])));
+        out.push_str(&format!("[self: {}] ", text(steep, words, kids[1])));
     }
     out.push_str("-> ");
-    write(steep, return_type, out);
+    write(steep, return_type, words, out);
     out.push_str(" }");
 }
 
 /// `Params#to_s`: the leading required positionals, the optionals before the
 /// rest, the rest, then the keywords. A required positional after an
 /// optional or the rest is not written.
-fn write_params(steep: &Steep, params: TypeId, out: &mut String) {
+fn write_params(steep: &Steep, params: TypeId, words: &Words, out: &mut String) {
     let kinds = steep.types.text(steep.atom(params)).as_bytes();
     let kids = steep.kids(params);
     let mut parts: Vec<String> = Vec::new();
     let leading = kinds.iter().take_while(|&&kind| kind == b'r').count();
     for &ty in &kids[..leading] {
-        parts.push(to_s(steep, ty));
+        parts.push(text(steep, words, ty));
     }
     let rest = kinds.iter().position(|&kind| kind == b'*');
     let before_rest = rest.unwrap_or(kinds.len());
     for (index, &kind) in kinds[..before_rest].iter().enumerate() {
         if kind == b'o' {
-            parts.push(format!("?{}", to_s(steep, kids[index])));
+            parts.push(format!("?{}", text(steep, words, kids[index])));
         }
     }
     if let Some(rest) = rest {
-        parts.push(format!("*{}", to_s(steep, kids[rest])));
+        parts.push(format!("*{}", text(steep, words, kids[rest])));
     }
     let keywords = kids[kinds.len()];
     let has_rest = steep.types.text(steep.atom(keywords)) == "1";
@@ -282,7 +314,7 @@ fn write_params(steep: &Steep, params: TypeId, out: &mut String) {
                 continue;
             }
             let name = steep.types.text(steep.atom(key));
-            let value = to_s(steep, steep.kids(key)[0]);
+            let value = text(steep, words, steep.kids(key)[0]);
             parts.push(format!(
                 "{}{name}: {value}",
                 if optional { "?" } else { "" }
@@ -290,7 +322,7 @@ fn write_params(steep: &Steep, params: TypeId, out: &mut String) {
         }
     }
     if has_rest {
-        parts.push(format!("**{}", to_s(steep, keys[keys.len() - 1])));
+        parts.push(format!("**{}", text(steep, words, keys[keys.len() - 1])));
     }
     out.push('(');
     out.push_str(&parts.join(", "));
@@ -451,43 +483,61 @@ fn regexp_inspect(source: &[u8], options: u32) -> String {
 
 /// `Interface::MethodType#to_s`: `[T] (params) { block } -> R`.
 pub fn method_type(steep: &mut Steep, method_type: &crate::iface::MethodType) -> String {
+    method_text(steep, method_type, &STEEP)
+}
+
+/// `method_type` as RBS parses it.
+pub fn rbs_method_type(steep: &mut Steep, method_type: &crate::iface::MethodType) -> String {
+    method_text(steep, method_type, &RBS)
+}
+
+fn method_text(steep: &mut Steep, method_type: &crate::iface::MethodType, words: &Words) -> String {
     let mut out = String::new();
     if !method_type.type_params.is_empty() {
         let params: Vec<String> = method_type
             .type_params
             .iter()
-            .map(|param| type_param(steep, param))
+            .map(|param| param_text(steep, param, words))
             .collect();
         out.push_str(&format!("[{}] ", params.join(", ")));
     }
-    if let Some(params) = &method_type.function.params {
-        let params = steep.write_params(params);
-        write_params(steep, params, &mut out);
+    match &method_type.function.params {
+        Some(params) => {
+            let params = steep.write_params(params);
+            write_params(steep, params, words, &mut out);
+        }
+        None => out.push_str(words.unknown),
     }
     if let Some(block) = &method_type.block {
         let block = steep.write_block(block);
         out.push(' ');
-        write(steep, block, &mut out);
+        write(steep, block, words, &mut out);
     }
     out.push_str(" -> ");
-    write(steep, method_type.function.return_type, &mut out);
+    write(steep, method_type.function.return_type, words, &mut out);
     out
 }
 
 /// `Interface::TypeParam#to_s`.
 pub(crate) fn type_param(steep: &Steep, param: &crate::iface::TypeParam) -> String {
+    param_text(steep, param, &STEEP)
+}
+
+fn param_text(steep: &Steep, param: &crate::iface::TypeParam, words: &Words) -> String {
     let mut out = String::new();
-    if param.unchecked {
-        out.push_str("unchecked ");
-    }
-    match param.variance.as_str() {
-        "covariant" => out.push_str("out "),
-        "contravariant" => out.push_str("in "),
-        _ => {}
+    if words.variance {
+        if param.unchecked {
+            out.push_str("unchecked ");
+        }
+        match param.variance.as_str() {
+            "covariant" => out.push_str("out "),
+            "contravariant" => out.push_str("in "),
+            _ => {}
+        }
     }
     out.push_str(steep.types.text(param.name));
     if let Some(bound) = param.upper_bound {
-        out.push_str(&format!(" < {}", to_s(steep, bound)));
+        out.push_str(&format!(" < {}", text(steep, words, bound)));
     }
     out
 }

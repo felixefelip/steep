@@ -1,0 +1,129 @@
+module Steep
+  module Services
+    # `CursorTyping` answered by the Rust extension
+    #
+    class ExtensionTyping
+      # A type the extension wrote
+      class Type
+        attr_reader text: String
+
+        def initialize: (String text) -> void
+      end
+
+      class Function
+        attr_reader return_type: Type
+
+        def initialize: (Type return_type) -> void
+      end
+
+      class MethodType
+        attr_reader text: String
+
+        attr_reader type: Function
+
+        def initialize: (String text, Function `type`) -> void
+      end
+
+      class MethodContext
+        attr_reader name: Symbol
+
+        attr_reader method: RBS::Definition::Method?
+
+        attr_reader method_type: Type?
+
+        def initialize: (name: Symbol, method: RBS::Definition::Method?, method_type: Type?) -> void
+      end
+
+      # `[name, [[path, line, column]?]]` of each definition of a method
+      type decls = Array[[String, [String, Integer, Integer]?]]
+
+      # `[type name, singleton]` of each type a receiver is of
+      type owners = Array[[String, bool]]
+
+      METHOD_NAME: Regexp
+
+      # The type variable the extension writes for a `void`
+      VOID: Symbol
+
+      attr_reader source: Source
+
+      attr_reader subtyping: Subtyping::Check
+
+      @session: untyped
+
+      @checked: untyped
+
+      @locals: Array[[String, String]]
+
+      @ivars: Array[[String, String]]
+
+      @nesting: Array[String?]
+
+      @constant_context: Array[String?]
+
+      @type_params: Array[String]
+
+      @method: [String?, [String, bool]?, String?]
+
+      @voids: RBS::Substitution?
+
+      # `checked` is what `session` answered of `source` at the cursor
+      #
+      def initialize: (source: Source, subtyping: Subtyping::Check, session: untyped, checked: untyped) -> void
+
+      def type_of: (node: Parser::AST::Node) -> Type
+
+      def type_names_of: (node: Parser::AST::Node) -> Array[RBS::TypeName]
+
+      def call_of: (node: Parser::AST::Node) -> TypeInference::MethodCall::t
+
+      def narrowed_type_of: (node: Parser::AST::Node) -> Type?
+
+      def constant_name: (node: Parser::AST::Node) -> RBS::TypeName?
+
+      def variable_type: (Symbol name) -> Type?
+
+      def local_variable_types: () -> Hash[Symbol, Type]
+
+      def instance_variable_types: () -> Hash[Symbol, Type]
+
+      def constant_env: () -> TypeInference::ConstantEnv
+
+      def method_context: () -> MethodContext?
+
+      def nesting: () -> RBS::Resolver::context
+
+      def type_param_names: () -> Array[Symbol]
+
+      def call_overloads: (node: Parser::AST::Node, public: boolish) -> Array[CursorTyping::Overload]
+
+      def methods_of: (node: Parser::AST::Node?, prefix: String, include_private: bool, ?unwrap_optional: bool) -> CursorTyping::Methods?
+
+      private
+
+      def builder: () -> RBS::DefinitionBuilder
+
+      def key: (Parser::AST::Node) -> [String, [Integer, Integer, Integer, Integer]]
+
+      def known: (:type | :call op, Parser::AST::Node node, untyped answer) -> untyped
+
+      def types: (Array[[String, String]] variables) -> Hash[Symbol, Type]
+
+      def type_name: (String name) -> RBS::TypeName
+
+      def context_of: (Array[String?] names) -> RBS::Resolver::context
+
+      def overloads: (Array[[String, decls]] found, owners owners) -> Array[CursorTyping::Overload]
+
+      def voids: () -> RBS::Substitution
+
+      def method_decls: (decls decls, owners owners) -> Array[TypeInference::MethodCall::MethodDecl]
+
+      def method_decl: (String name, [String, Integer, Integer]? location, owners owners) -> TypeInference::MethodCall::MethodDecl?
+
+      def definition: (RBS::TypeName type_name, bool singleton) -> RBS::Definition
+
+      def written_at: (RBS::Location[untyped, untyped]? location) -> [String, Integer, Integer]?
+    end
+  end
+end

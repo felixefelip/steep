@@ -485,10 +485,13 @@ impl Construction<'_, '_> {
         node: &Tree,
         args_node: &Tree,
         self_type: Option<TypeId>,
-        definition: Option<(Rc<str>, Rc<Definition>)>,
+        definition: Option<(Rc<str>, bool, Rc<Definition>)>,
     ) -> Res<(Context, MethodParams)> {
-        let except_name = definition.as_ref().map(|(name, _)| name.clone());
-        let definition = definition.map(|(_, definition)| definition);
+        let except_name = definition.as_ref().map(|(name, ..)| name.clone());
+        let defined_on = definition
+            .as_ref()
+            .map(|(name, singleton, _)| (name.clone(), *singleton));
+        let definition = definition.map(|(.., definition)| definition);
         let annotated = ctx
             .annotated_methods
             .iter()
@@ -589,6 +592,10 @@ impl Construction<'_, '_> {
             params_known: method_type.as_ref().map(|t| t.function.params.is_some()),
             forward_arg_type: params.forward_arg.clone(),
             definition: definition.clone(),
+            defined_on,
+            method_type: method_type
+                .as_ref()
+                .map(|t| self.builder.factory.steep.write_method_type(t)),
         });
 
         let mut locals: Vec<(String, TypeId)> = Vec::new();
@@ -906,7 +913,7 @@ impl Construction<'_, '_> {
                 } else {
                     builder.build_instance(&type_name)?
                 };
-                Some((type_name, definition))
+                Some((type_name, singleton, definition))
             }
             None => None,
         };
@@ -916,9 +923,18 @@ impl Construction<'_, '_> {
             new.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         self.builder.push_bounds(0, bounds);
         self.add_method_definition(&new, node, '#');
+        self.typing.borrow_mut().set_node_cursor(node, &new);
+        self.typing.borrow_mut().set_body_cursor(node, &new);
         let result = self
             .def_body(&new, node, args_node, body, true)
-            .and_then(|pair| self.record_exit(&new, node, &pair));
+            .and_then(|pair| {
+                if let Some(body) = body {
+                    self.typing
+                        .borrow_mut()
+                        .set_cursor_after(body, node, &pair.1);
+                }
+                self.record_exit(&new, node, &pair)
+            });
         self.builder.pop_bounds(0);
         result?;
         ctx.defined.borrow_mut().instance.insert(name.clone());
@@ -951,11 +967,13 @@ impl Construction<'_, '_> {
         let definition = if kind == steep.k.name_instance {
             Some((
                 type_name.clone(),
+                false,
                 self.builder.factory.builder.build_instance(&type_name)?,
             ))
         } else if kind == steep.k.singleton {
             Some((
                 type_name.clone(),
+                true,
                 self.builder.factory.builder.build_singleton(&type_name)?,
             ))
         } else {
@@ -967,6 +985,8 @@ impl Construction<'_, '_> {
             self.for_new_method(ctx, &name, node, args_node, Some(self_type), definition)?;
         let singleton = kind == self.builder.factory.steep.k.singleton;
         self.add_method_definition(&new, node, if singleton { '.' } else { '#' });
+        self.typing.borrow_mut().set_node_cursor(node, &new);
+        self.typing.borrow_mut().set_body_cursor(node, &new);
         let constr = self.synthesize_children(&new, args_node)?;
         for arg in nodes(args_node) {
             self.synthesize(&constr, arg, None, false)?;
@@ -1106,8 +1126,9 @@ impl Construction<'_, '_> {
         {
             return Ok(None);
         }
+        let on_singleton = kind == steep.k.singleton;
         let builder = &mut self.builder.factory.builder;
-        let definition = if kind == steep.k.singleton {
+        let definition = if on_singleton {
             builder.build_singleton(&type_name)
         } else {
             builder.build_instance(&type_name)
@@ -1130,7 +1151,7 @@ impl Construction<'_, '_> {
                 node,
                 args_node,
                 Some(self_type),
-                Some((type_name.clone(), definition)),
+                Some((type_name.clone(), on_singleton, definition)),
             )?;
             let bounds: Vec<(Symbol, Option<TypeId>)> =
                 new.upper_bounds().map(|(n, t)| (n, Some(t))).collect();

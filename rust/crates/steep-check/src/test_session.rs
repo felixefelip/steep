@@ -128,6 +128,20 @@ impl TestSession {
         }
     }
 
+    /// `code` checked at `cursor`, a line from 1 and a column.
+    pub fn check_at(&mut self, path: &str, code: &str, cursor: (usize, usize)) -> Checked {
+        match self.session.check_at(
+            code.as_bytes(),
+            path,
+            &self.registry,
+            &RefCell::new(NoFolding),
+            cursor,
+        ) {
+            Ok(checked) => checked,
+            Err(_) => panic!("{path} did not check"),
+        }
+    }
+
     pub fn check(&mut self, path: &str, code: &str) -> Checked {
         match self.session.check(
             code.as_bytes(),

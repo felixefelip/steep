@@ -218,19 +218,14 @@ module Steep
 
         target = type_check.project.target_for_path(relative_path) or return []
         source = type_check.source_files.fetch(relative_path)
-        typing, signature = type_check_path(target: target, path: relative_path, content: source.content, line: line, column: column)
+        typing = type_check_path(target: target, path: relative_path, content: source.content, line: line, column: column)
 
         typing or return []
-        signature or return []
 
         node, *_parents = typing.source.find_nodes(line: line, column: column)
         node or return []
 
-        type = typing.type_of(node: node)
-
-        subtyping = signature.current_subtyping or return []
-
-        each_type_name(type).uniq.each do |name|
+        typing.type_names_of(node: node).each do |name|
           type_name_locations(name, locations: locations)
         end
 
@@ -244,28 +239,6 @@ module Steep
             loc
           end
         end.uniq
-      end
-
-      def each_type_name(type, &block)
-        if block
-          case type
-          when AST::Types::Name::Instance, AST::Types::Name::Alias, AST::Types::Name::Singleton, AST::Types::Name::Interface
-            yield type.name
-          when AST::Types::Literal
-            yield type.back_type.name
-          when AST::Types::Nil
-            yield RBS::TypeName.new(name: :NilClass, namespace: RBS::Namespace.root)
-          when AST::Types::Boolean
-            yield RBS::BuiltinNames::TrueClass.name
-            yield RBS::BuiltinNames::FalseClass.name
-          end
-
-          type.each_child do |child|
-            each_type_name(child, &block)
-          end
-        else
-          enum_for :each_type_name, type
-        end
       end
 
       def test_ast_location(loc, line:, column:)
@@ -302,16 +275,16 @@ module Steep
 
           if queries.empty?
             source = type_check.source_files.fetch(relative_path, nil) or return []
-            typing, signature, subtyping = type_check_path(target: target, path: relative_path, content: source.content, line: line, column: column)
-            if typing && signature && subtyping
-              queries.concat query_at_implementation(typing, subtyping, line: line, column: column)
+            typing = type_check_path(target: target, path: relative_path, content: source.content, line: line, column: column)
+            if typing
+              queries.concat query_at_implementation(typing, line: line, column: column)
             end
           end
         when target = type_check.project.target_for_source_path(relative_path)
           source = type_check.source_files.fetch(relative_path, nil) or return []
-          typing, _signature, subtyping = type_check_path(target: target, path: relative_path, content: source.content, line: line, column: column)
-          if typing && subtyping
-            queries.concat query_at_implementation(typing, subtyping, line: line, column: column)
+          typing = type_check_path(target: target, path: relative_path, content: source.content, line: line, column: column)
+          if typing
+            queries.concat query_at_implementation(typing, line: line, column: column)
           end
         when target_names = type_check.signature_file?(path) #: Array[Symbol]
           target_names.each do |target_name|
@@ -374,7 +347,7 @@ module Steep
         queries
       end
 
-      def query_at_implementation(typing, subtyping, line:, column:)
+      def query_at_implementation(typing, line:, column:)
         queries = [] #: Array[query]
 
         locator = Locator::Ruby.new(typing.source)
@@ -389,14 +362,14 @@ module Steep
           when :const, :casgn
             named_location = (_ = node.location) #: Parser::AST::_NamedLocation
             if test_ast_location(named_location.name, line: line, column: column)
-              if name = typing.source_index.reference(constant_node: node)
+              if name = typing.constant_name(node: node)
                 queries << ConstantQuery.new(name: name, from: :ruby)
               end
             end
           when :def, :defs
             named_location = (_ = node.location) #: Parser::AST::_NamedLocation
             if test_ast_location(named_location.name, line: line, column: column)
-              if method_context = typing.cursor_context.context&.method_context
+              if method_context = typing.method_context
                 if method = method_context.method
                   method.defs.each do |defn|
                     singleton_method =
@@ -439,21 +412,15 @@ module Steep
             end
           end
         when Locator::TypeAssertionResult
-          context = typing.cursor_context.context or raise
-          nesting = context.module_context.nesting
-          type_vars = context.variable_context.type_params.map(&:name)
           pos = typing.source.buffer.loc_to_pos([line, column])
 
-          if pair = result.locate_type_name(pos, nesting, subtyping, type_vars)
+          if pair = result.locate_type_name(pos, typing.nesting, typing.subtyping, typing.type_param_names)
             queries << TypeNameQuery.new(name: pair[0])
           end
         when Locator::TypeApplicationResult
-          context = typing.cursor_context.context or raise
-          nesting = context.module_context.nesting
-          type_vars = context.variable_context.type_params.map(&:name)
           pos = typing.source.buffer.loc_to_pos([line, column])
 
-          if pair = result.locate_type_name(pos, nesting, subtyping, type_vars)
+          if pair = result.locate_type_name(pos, typing.nesting, typing.subtyping, typing.type_param_names)
             queries << TypeNameQuery.new(name: pair[0])
           end
         end
@@ -464,29 +431,30 @@ module Steep
       def type_check_path(target:, path:, content:, line:, column:)
         signature_service = type_check.signature_services.fetch(target.name)
         subtyping = signature_service.current_subtyping or return
+        if extension = type_check.extension_cursor(target: target, path: path, subtyping: subtyping)
+          return extension.call(content, line: line, column: column)
+        end
+
         source = Source.parse(content, path: path, factory: subtyping.factory)
         source = source.without_unrelated_defs(line: line, column: column)
         resolver = RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
         loc = source.buffer.loc_to_pos([line, column])
-        [
-          Services::TypeCheckService.type_check(
-            source: source,
-            subtyping: subtyping,
-            constant_resolver: resolver,
-            cursor: loc,
-            contracts: project.contracts,
-            postconditions: project.postconditions,
-            callbacks: project.callbacks,
-            specializations: project.specializations,
-            literal_method_registry: project.literal_method_registry,
-            delegation_registry: project.delegation_registry,
-            constructor_bindings: project.constructor_binding_registry,
-            return_forwarding: project.return_forwarding_registry,
-            return_alias: project.return_alias_registry
-          ),
-          signature_service,
-          subtyping
-        ]
+        typing = Services::TypeCheckService.type_check(
+          source: source,
+          subtyping: subtyping,
+          constant_resolver: resolver,
+          cursor: loc,
+          contracts: project.contracts,
+          postconditions: project.postconditions,
+          callbacks: project.callbacks,
+          specializations: project.specializations,
+          literal_method_registry: project.literal_method_registry,
+          delegation_registry: project.delegation_registry,
+          constructor_bindings: project.constructor_binding_registry,
+          return_forwarding: project.return_forwarding_registry,
+          return_alias: project.return_alias_registry
+        )
+        CursorTyping.new(typing: typing, subtyping: subtyping)
       rescue
         nil
       end

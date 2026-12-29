@@ -31,6 +31,10 @@ pub struct MethodContext {
     pub forward_arg_type: Option<crate::defs::ForwardArg>,
     /// The definition `for_new_method` was given.
     pub definition: Option<std::rc::Rc<steep_rbs::definition::Definition>>,
+    /// The type that definition is of, and whether it is the singleton's.
+    pub defined_on: Option<(std::rc::Rc<str>, bool)>,
+    /// `method_type`.
+    pub method_type: Option<TypeId>,
 }
 
 impl MethodContext {

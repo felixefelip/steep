@@ -1,0 +1,6 @@
+class Unsupported
+  def redone: (Integer value) -> void
+  def flipped: (Integer value) -> void
+  def matched: (Integer value) -> void
+  def scanned: (String value) -> void
+end
