@@ -148,7 +148,7 @@ impl BlockParams {
                     BlockParamKind::Rest
                 }
                 "blockarg" => BlockParamKind::Block,
-                other => return Err(format!("{UNSUPPORTED} a block parameter `{other}`")),
+                _ => continue,
             };
             params.push(BlockParam {
                 ty: var.as_deref().and_then(|v| annots.var(v)),

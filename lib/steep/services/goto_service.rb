@@ -535,29 +535,18 @@ module Steep
         locations
       end
 
-      def constant_definition_in_ruby(name, locations:)
+      # Inline sources are type checked too, but they don't have a Ruby definition to go to.
+      # Their declarations are found through the RBS lookup instead.
+      def each_ruby_source
         type_check.source_files.each do |path, source|
-          if typing = source.typing
-            # Inline sources are type checked too, but they don't have a Ruby definition to go to.
-            # Their declarations are found through the RBS lookup instead.
-            target = project.target_for_source_path(path) or next
-            entry = typing.source_index.entry(constant: name)
-            entry.definitions.each do |node|
-              case node.type
-              when :const
-                locations << [target, node.location.expression]
-              when :casgn
-                parent = node.children[0]
-                location =
-                  if parent
-                    parent.location.expression.join(node.location.name)
-                  else
-                    node.location.name
-                  end
-                locations << [target, location]
-              end
-            end
-          end
+          target = project.target_for_source_path(path) or next
+          yield target, source
+        end
+      end
+
+      def constant_definition_in_ruby(name, locations:)
+        each_ruby_source do |target, source|
+          source.definitions_of(name).each { locations << [target, _1] }
         end
 
         locations
@@ -565,29 +554,14 @@ module Steep
 
       def method_locations(name, in_ruby:, in_rbs:, locations:)
         if in_ruby
-          type_check.source_files.each do |path, source|
-            if typing = source.typing
-              # Inline sources are type checked too, but they don't have a Ruby definition to go to.
-              # Their declarations are found through the RBS lookup instead.
-              target = project.target_for_source_path(path) or next
-              entry = typing.source_index.entry(method: name)
+          each_ruby_source do |target, source|
+            ranges = source.definitions_of(name)
 
-              if entry.definitions.empty?
-                if name.is_a?(SingletonMethodName) && name.method_name == :new
-                  initialize = InstanceMethodName.new(method_name: :initialize, type_name: name.type_name)
-                  entry = typing.source_index.entry(method: initialize)
-                end
-              end
-
-              entry.definitions.each do |node|
-                case node.type
-                when :def
-                  locations << [target, node.location.name]
-                when :defs
-                  locations << [target, node.location.name]
-                end
-              end
+            if ranges.empty? && name.is_a?(SingletonMethodName) && name.method_name == :new
+              ranges = source.definitions_of(InstanceMethodName.new(method_name: :initialize, type_name: name.type_name))
             end
+
+            ranges.each { locations << [target, _1] }
           end
         end
 

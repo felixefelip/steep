@@ -35,22 +35,8 @@ module Steep
       end
 
       def calc_stats(target, file:)
-        if typing = file.typing
-          typed = 0
-          untyped = 0
-          errors = 0
-          typing.method_calls.each_value do |call|
-            case call
-            when TypeInference::MethodCall::Typed
-              typed += 1
-            when TypeInference::MethodCall::Untyped
-              untyped += 1
-            when TypeInference::MethodCall::Error, TypeInference::MethodCall::NoMethodError
-              errors += 1
-            else
-              raise
-            end
-          end
+        if counts = file.call_counts
+          typed, untyped, errors = counts
 
           SuccessStats.new(
             target: target,

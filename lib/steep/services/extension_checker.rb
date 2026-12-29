@@ -5,6 +5,36 @@ module Steep
     class ExtensionChecker
       ENV_NAME = "STEEP_EXTENSION_CHECK"
 
+      # What the extension answered of the source at `path` holding `text`.
+      # `calls` is `nil` where it does not parse.
+      class Report
+        attr_reader :diagnostics, :calls
+
+        def initialize(path:, text:, diagnostics:, calls:, definitions:)
+          @path = path
+          @text = text
+          @diagnostics = diagnostics
+          @calls = calls
+          @definitions = definitions
+        end
+
+        # Where the constant or method `name` is defined.
+        def definitions_of(name)
+          @definitions.filter_map { |defined, range| source_range(range) if defined == name }
+        end
+
+        private
+
+        def source_range((first_line, first_column, last_line, last_column))
+          @buffer ||= ::Parser::Source::Buffer.new(@path.to_s, 1, source: @text)
+          ::Parser::Source::Range.new(
+            @buffer,
+            @buffer.line_range(first_line + 1).begin_pos + first_column,
+            @buffer.line_range(last_line + 1).begin_pos + last_column
+          )
+        end
+      end
+
       # A target's signatures, the text of the project's own in `files`, and
       # what the extension made of them: the problems by path that keep them
       # from loading, or its session on them.
@@ -134,15 +164,17 @@ module Steep
       end
 
       # `unsaved` is the text of each source the editor holds, by path.
-      def diagnostics(target:, path:, text:, unsaved:)
+      def report(target:, path:, text:, unsaved:)
         state = loaded(target)
         read_sources(state)
         registry = state.session.fork_registry
         unsaved.each { |source_path, content| registry.ingest_source(content, source_path.to_s) }
 
-        state.session.diagnostics(text, path.to_s, registry).map do |code, range, message|
+        rows, calls, definitions = state.session.report(text, path.to_s, registry)
+        diagnostics = rows.map do |code, range, message|
           Diagnostic::ExtensionDiagnostic.new(diagnostic_code: code, range: range, full_message: message)
         end
+        Report.new(path: path, text: text, diagnostics: diagnostics, calls: calls, definitions: definitions)
       end
 
       private

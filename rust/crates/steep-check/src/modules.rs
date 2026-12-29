@@ -734,6 +734,11 @@ impl Construction<'_, '_> {
     pub(crate) fn synthesize_class(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
         let name_node = node.node(0).ok_or("class name")?;
         let (constr, class_name) = self.declared_name(ctx, name_node, "class")?;
+        if let Some(class_name) = &class_name {
+            self.typing
+                .borrow_mut()
+                .add_definition(class_name, name_node);
+        }
         let super_name = match node.node(1) {
             Some(super_node) if super_node.kind == "const" => {
                 let name = sym(super_node.children.get(1)).ok_or("superclass name")?;
@@ -780,6 +785,11 @@ impl Construction<'_, '_> {
     pub(crate) fn synthesize_module(&mut self, ctx: &Context, node: &Tree) -> Res<Pair> {
         let name_node = node.node(0).ok_or("module name")?;
         let (_, module_name) = self.declared_name(ctx, name_node, "module")?;
+        if let Some(module_name) = &module_name {
+            self.typing
+                .borrow_mut()
+                .add_definition(module_name, name_node);
+        }
         let (body, annots) = self.for_module(ctx, node, module_name.as_deref())?;
         let exit = self.with_bounds(&body, |this| {
             this.type_declared_name(&body, name_node);

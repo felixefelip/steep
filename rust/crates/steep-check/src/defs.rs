@@ -915,6 +915,7 @@ impl Construction<'_, '_> {
         let bounds: Vec<(Symbol, Option<TypeId>)> =
             new.upper_bounds().map(|(n, t)| (n, Some(t))).collect();
         self.builder.push_bounds(0, bounds);
+        self.add_method_definition(&new, node, '#');
         let result = self
             .def_body(&new, node, args_node, body, true)
             .and_then(|pair| self.record_exit(&new, node, &pair));
@@ -964,6 +965,8 @@ impl Construction<'_, '_> {
         let args_node = node.node(2).ok_or("args")?;
         let (new, _params) =
             self.for_new_method(ctx, &name, node, args_node, Some(self_type), definition)?;
+        let singleton = kind == self.builder.factory.steep.k.singleton;
+        self.add_method_definition(&new, node, if singleton { '.' } else { '#' });
         let constr = self.synthesize_children(&new, args_node)?;
         for arg in nodes(args_node) {
             self.synthesize(&constr, arg, None, false)?;
@@ -986,6 +989,25 @@ impl Construction<'_, '_> {
         };
         self.typing.borrow_mut().add_typing(node, ty);
         Ok((ty, ctx.clone()))
+    }
+
+    /// Indexes the method `node` defines, `separator` between its owner and
+    /// its name.
+    fn add_method_definition(&mut self, new: &Context, node: &Tree, separator: char) {
+        let Some(method_context) = &new.method else {
+            return;
+        };
+        let definition = method_context
+            .definition
+            .as_ref()
+            .and_then(|definition| definition.method(&method_context.name)?.defs().last());
+        if let Some(definition) = definition {
+            let owner = definition
+                .implemented_in()
+                .unwrap_or_else(|| definition.defined_in());
+            let name = format!("{owner}{separator}{}", method_context.name);
+            self.typing.borrow_mut().add_definition(&name, node);
+        }
     }
 
     fn def_body(

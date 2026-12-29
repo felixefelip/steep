@@ -22,21 +22,22 @@ module Steep
         attr_reader :path
         attr_reader :target
         attr_reader :content
-        attr_reader :errors
+        attr_reader :node
+        attr_reader :typing
+        attr_reader :ignores
+        attr_reader :report
 
-        def initialize(path:, node:, content:, typing:, ignores:, errors:, typecheck: nil)
+        def initialize(path:, node:, content:, typing:, ignores:, errors:, report: nil)
           @path = path
           @node = node
           @content = content
           @typing = typing
           @ignores = ignores
           @errors = errors
-          @typecheck = typecheck
+          @report = report
         end
 
-        def node = typechecked ? typechecked.node : @node
-        def typing = typechecked ? typechecked.typing : @typing
-        def ignores = typechecked ? typechecked.ignores : @ignores
+        def errors = report ? report.diagnostics : @errors
 
         def self.with_syntax_error(path:, content:, error:)
           new(path: path, node: false, content: content, errors: [error], typing: nil, ignores: nil)
@@ -46,10 +47,8 @@ module Steep
           new(path: path, node: node, content: content, errors: nil, typing: typing, ignores: ignores)
         end
 
-        # The extension reported `diagnostics`; what else is asked of the file
-        # comes from `typecheck`, the Ruby checker, the first time it is needed.
-        def self.with_diagnostics(path:, content:, diagnostics:, &typecheck)
-          new(path: path, content: content, node: false, errors: diagnostics, typing: nil, ignores: nil, typecheck: typecheck)
+        def self.with_report(path:, content:, report:)
+          new(path: path, content: content, node: false, errors: nil, typing: nil, ignores: nil, report: report)
         end
 
         def self.no_data(path:, content:)
@@ -60,12 +59,35 @@ module Steep
           self.class.new(
             path: path,
             content: content,
-            node: @node,
-            errors: errors,
-            typing: @typing,
-            ignores: @ignores,
-            typecheck: @typecheck
+            node: node,
+            errors: @errors,
+            typing: typing,
+            ignores: ignores,
+            report: report
           )
+        end
+
+        # How many calls are typed, untyped and wrong, or `nil` where the
+        # source was not checked.
+        def call_counts
+          return report.calls if report
+          return unless typing
+
+          calls = typing.method_calls.values
+          [
+            calls.count { _1.is_a?(TypeInference::MethodCall::Typed) },
+            calls.count { _1.is_a?(TypeInference::MethodCall::Untyped) },
+            calls.count { _1.is_a?(TypeInference::MethodCall::Error) || _1.is_a?(TypeInference::MethodCall::NoMethodError) }
+          ]
+        end
+
+        # Where the source defines the constant or method `name`.
+        def definitions_of(name)
+          return report.definitions_of(name.to_s) if report
+          return [] unless typing
+
+          entry = name.is_a?(RBS::TypeName) ? typing.source_index.entry(constant: name) : typing.source_index.entry(method: name)
+          entry.definitions.map { definition_range(_1) }
         end
 
         def diagnostics
@@ -121,10 +143,11 @@ module Steep
 
         private
 
-        def typechecked
-          return unless @typecheck
+        def definition_range(node)
+          return node.location.expression if node.type == :const
 
-          @typechecked ||= @typecheck.call
+          parent = node.children[0] if node.type == :casgn
+          parent ? parent.location.expression.join(node.location.name) : node.location.name
         end
       end
 
@@ -431,19 +454,12 @@ module Steep
       end
 
       def extension_check_file(target:, path:, text:)
-        diagnostics = Steep.logger.tagged "#extension_check_file(#{path}@#{target.name})" do
+        report = Steep.logger.tagged "#extension_check_file(#{path}@#{target.name})" do
           unsaved = source_files.each_value.reject { _1.path.extname == ".erb" }.to_h { [_1.path, _1.content] }
-          @extension_checker.diagnostics(target: target, path: path, text: text, unsaved: unsaved)
+          @extension_checker.report(target: target, path: path, text: text, unsaved: unsaved)
         end
 
-        SourceFile.with_diagnostics(path: path, content: text, diagnostics: diagnostics) do
-          signature_service = signature_services.fetch(target.name)
-          if subtyping = signature_service.current_subtyping
-            type_check_file(target: target, subtyping: subtyping, path: path, text: text) { signature_service.latest_constant_resolver }
-          else
-            SourceFile.no_data(path: path, content: text)
-          end
-        end
+        SourceFile.with_report(path: path, content: text, report: report)
       rescue EncodingError
         SourceFile.no_data(path: path, content: "")
       rescue RuntimeError => exn

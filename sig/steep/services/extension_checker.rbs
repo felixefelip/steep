@@ -8,6 +8,38 @@ module Steep
       # `[path, code, [start_line, start_column, end_line, end_column], message]`
       type problem = [String, String, Diagnostic::ExtensionDiagnostic::range, String]
 
+      # `[typed, untyped, errors]`
+      type call_counts = [Integer, Integer, Integer]
+
+      class Report
+        attr_reader diagnostics: Array[Diagnostic::ExtensionDiagnostic]
+
+        attr_reader calls: call_counts?
+
+        @path: Pathname
+
+        @text: String
+
+        # Each defined name, as its `to_s` writes it, and where it is defined
+        @definitions: Array[[String, Diagnostic::ExtensionDiagnostic::range]]
+
+        @buffer: untyped
+
+        def initialize: (
+          path: Pathname,
+          text: String,
+          diagnostics: Array[Diagnostic::ExtensionDiagnostic],
+          calls: call_counts?,
+          definitions: Array[[String, Diagnostic::ExtensionDiagnostic::range]]
+        ) -> void
+
+        def definitions_of: (String name) -> Array[Parser::Source::Range]
+
+        private
+
+        def source_range: (Diagnostic::ExtensionDiagnostic::range) -> Parser::Source::Range
+      end
+
       # The environment variable that turns the extension on
       #
       ENV_NAME: String
@@ -79,12 +111,12 @@ module Steep
 
       def validate: (target: Project::Target, path: Pathname) -> Array[Diagnostic::ExtensionDiagnostic]
 
-      def diagnostics: (
+      def report: (
         target: Project::Target,
         path: Pathname,
         text: String,
         unsaved: Hash[Pathname, String]
-      ) -> Array[Diagnostic::ExtensionDiagnostic]
+      ) -> Report
 
       private
 

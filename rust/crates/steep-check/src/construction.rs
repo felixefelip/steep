@@ -167,6 +167,14 @@ pub enum CallKind {
     Unreachable,
 }
 
+/// What `steep stats` reports of a file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CallCounts {
+    pub typed: usize,
+    pub untyped: usize,
+    pub errors: usize,
+}
+
 /// A method type's buffer and where it starts in it, as line and column.
 pub type DeclLocation = (steep_rbs::definition::Name, (u32, u32));
 
@@ -301,6 +309,9 @@ pub(crate) struct Layer {
     /// `contract_receiver_types`: the receiver each contracted call passed,
     /// as `to_s` writes it.
     contract_receiver_types: Vec<(String, String)>,
+    /// `source_index`'s definitions: each name as `to_s` writes it, a
+    /// constant's or a method's, with the node that defines it.
+    definitions: indexmap::IndexSet<(Rc<str>, Id)>,
 }
 
 /// `branch_envs`: the env an `if` was entered with, and the envs its
@@ -473,6 +484,33 @@ impl Typing {
         below
             .contract_receiver_types
             .extend(layer.contract_receiver_types);
+        below.definitions.extend(layer.definitions);
+    }
+
+    /// `source_index.add_definition`.
+    pub(crate) fn add_definition(&mut self, name: &str, node: &Tree) {
+        self.top().definitions.insert((Rc::from(name), node as Id));
+    }
+
+    pub fn definitions(&self) -> impl Iterator<Item = (&str, Id)> + '_ {
+        self.layers
+            .iter()
+            .flat_map(|layer| layer.definitions.iter())
+            .map(|(name, node)| (&**name, *node))
+    }
+
+    /// How many calls the check recorded of each kind.
+    pub fn call_counts(&self) -> CallCounts {
+        let mut counts = CallCounts::default();
+        for call in self.layers.iter().flat_map(|layer| layer.calls.values()) {
+            match call.kind {
+                CallKind::Typed => counts.typed += 1,
+                CallKind::Untyped => counts.untyped += 1,
+                CallKind::Error | CallKind::NoMethod => counts.errors += 1,
+                CallKind::Unreachable => {}
+            }
+        }
+        counts
     }
 
     /// `observe_contract_call_site`.
@@ -2017,6 +2055,7 @@ impl Construction<'_, '_> {
         let (constant_type, constr, constant) =
             self.synthesize_constant_decl(ctx, node, parent, &name)?;
         if let Some(constant) = &constant {
+            self.typing.borrow_mut().add_definition(constant, node);
             let location = node.loc.as_ref().and_then(|l| l.get("name"));
             self.check_deprecation_constant(constant, node, location);
         }
