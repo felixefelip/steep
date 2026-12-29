@@ -10,13 +10,10 @@
 # usage: bundle exec ruby compare_checkers.rb
 require "steep"
 
-ENV_NAME = Steep::Services::ExtensionChecker::ENV_NAME
-
-def service(extension)
-  ENV[ENV_NAME] = extension ? "1" : nil
+def service(**checker)
   project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
   Steep::Project::DSL.parse(project, project.steepfile_path.read, filename: "Steepfile")
-  Steep::Services::TypeCheckService.new(project: project)
+  Steep::Services::TypeCheckService.new(project: project, **checker)
 end
 
 def load_changes(project)
@@ -66,7 +63,7 @@ def check(service, signatures)
     end
   end
   checked = service.source_files.keys.sort.map do |path|
-    target = project.target_for_source_path(path) || project.target_for_inline_source_path(path)
+    target = project.target_for_source_path(path)
     config = (project.group_for_source_path(path) || target)&.code_diagnostics_config || {}
     formatter = Steep::Diagnostic::LSPFormatter.new(config)
     [path, [*formatted(formatter, service.typecheck_source(path: path, target: target)), *kept(service, path)]]
@@ -74,7 +71,7 @@ def check(service, signatures)
   (validated + checked).to_h
 end
 
-services = [service(false), service(true)]
+services = [service(extension_checker: nil), service]
 changes = load_changes(services[0].project)
 sources, signatures = changes.partition { |path, _| path.extname != ".rbs" }.map(&:to_h)
 failed = 0

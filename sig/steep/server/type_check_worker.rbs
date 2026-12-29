@@ -102,6 +102,14 @@ module Steep
         def initialize: (id: String) -> void
       end
 
+      class PauseJob
+        attr_reader reached: Thread::Queue
+
+        attr_reader resumed: Thread::Queue
+
+        def initialize: (reached: Thread::Queue, resumed: Thread::Queue) -> void
+      end
+
       class GotoJob
         type kind = :implementation | :definition | :type_definition
 
@@ -135,6 +143,8 @@ module Steep
       attr_reader child_pids: Array[Integer]
 
       attr_reader need_to_warmup: bool
+
+      def between_jobs: [T] () { () -> T } -> T
 
       include ChangeBuffer
 

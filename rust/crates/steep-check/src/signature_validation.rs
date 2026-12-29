@@ -1521,27 +1521,44 @@ impl<'s> Validator<'s, '_, '_> {
     }
 }
 
+#[derive(Clone, Copy)]
+enum RaisedAt<'e> {
+    Ancestor(&'e str),
+    /// An overload of a method.
+    Method(&'e str, Option<usize>),
+    /// The method, an instance's or a singleton's, in one of the ancestors.
+    Member(&'e str, MethodKind),
+    /// The mixin of an interface, in a type or an interface it includes.
+    Mixin(&'e str, &'e str),
+}
+
 /// What the definition builder raises, as the error it carries, and the
 /// type whose declarations raise it.
 struct Raised<'e> {
     kind: &'e str,
     subject: &'e str,
-    source: Option<(&'e str, &'e str, Option<usize>)>,
+    source: Option<RaisedAt<'e>>,
     type_name: &'e str,
 }
 
-/// `<Kind>Error <subject> [ancestor <name> | method <name> <overload>] in <type>`.
+/// `<Kind>Error <subject> [ancestor <name> | method <name> <overload> |
+/// member <type> <instance | singleton> | mixin <interface> <type>] in <type>`.
 fn raised(error: &str) -> Option<Raised<'_>> {
     let (head, type_name) = error.rsplit_once(" in ")?;
     let mut words = head.split(' ');
     let kind = words.next()?.strip_suffix("Error")?;
     let subject = words.next()?;
     let source = match words.next() {
-        Some("ancestor") => Some(("ancestor", words.next()?, None)),
-        Some("method") => {
-            let name = words.next()?;
-            Some(("method", name, words.next()?.parse().ok()))
-        }
+        Some("ancestor") => Some(RaisedAt::Ancestor(words.next()?)),
+        Some("method") => Some(RaisedAt::Method(words.next()?, words.next()?.parse().ok())),
+        Some("member") => Some(RaisedAt::Member(
+            words.next()?,
+            match words.next()? {
+                "singleton" => MethodKind::Singleton,
+                _ => MethodKind::Instance,
+            },
+        )),
+        Some("mixin") => Some(RaisedAt::Mixin(words.next()?, words.next()?)),
         _ => None,
     };
     Some(Raised {
@@ -1579,6 +1596,34 @@ impl<'s> Validator<'s, '_, '_> {
             .collect()
     }
 
+    /// Where `owner`, or an interface it mixes in, mixes in `interface`.
+    fn mixin_of(&self, interface: &str, owner: &str) -> Option<(At<'s>, Option<&'s Site>)> {
+        let mixins: Vec<_> = self
+            .each_member(&self.declarations(owner))
+            .into_iter()
+            .filter_map(|(member, at, site)| {
+                let (Member::Include(applied) | Member::Extend(applied)) = member else {
+                    return None;
+                };
+                let written = applied.name.render(self.b.factory.builder.types());
+                self.index
+                    .interfaces
+                    .contains_key(written.as_str())
+                    .then_some((written, at, site))
+            })
+            .collect();
+        mixins
+            .iter()
+            .rev()
+            .find(|(name, _, _)| name == interface)
+            .map(|(_, at, site)| (*at, *site))
+            .or_else(|| {
+                mixins
+                    .iter()
+                    .find_map(|(name, _, _)| self.mixin_of(interface, name))
+            })
+    }
+
     fn text(&self, symbol: Symbol) -> String {
         self.b.factory.builder.types().text(symbol).to_string()
     }
@@ -1606,23 +1651,45 @@ impl<'s> Validator<'s, '_, '_> {
         let Some(raised) = raised(message) else {
             return silent;
         };
-        let decls = self.declarations(raised.type_name);
+        let (owner, defined_kind) = match raised.source {
+            Some(RaisedAt::Member(owner, kind)) => (owner, Some(kind)),
+            _ => (raised.type_name, None),
+        };
+        let decls = self.declarations(owner);
         let members = self.each_member(&decls);
         let (subject, type_name) = (raised.subject, raised.type_name);
+        let duplicated = || {
+            format!("Non-overloading method definition of `{subject}` in `{type_name}` cannot be duplicated")
+        };
         match raised.kind {
+            "DuplicatedInterfaceMethodDefinition" => {
+                let Some(RaisedAt::Mixin(interface, owner)) = raised.source else {
+                    return silent;
+                };
+                self.mixin_of(interface, owner).map_or(silent, |(at, site)| {
+                    error_at(at, site, "RBS::DuplicatedMethodDefinition", duplicated())
+                })
+            }
             "DuplicatedMethodDefinition" => members
                 .iter()
                 .find(|(member, _, _)| {
-                    let overloading = matches!(member, Member::Def { overloading: true, .. });
-                    !overloading && self.defines(member).iter().any(|m| m == subject)
+                    let defined = match member {
+                        Member::Def {
+                            kind, overloading, ..
+                        } => {
+                            !overloading
+                                && (*kind == MethodKind::SingletonInstance
+                                    || Some(*kind) == defined_kind)
+                        }
+                        Member::Attr { singleton, .. } => {
+                            *singleton == (defined_kind == Some(MethodKind::Singleton))
+                        }
+                        _ => false,
+                    };
+                    defined && self.defines(member).iter().any(|m| m == subject)
                 })
                 .map_or(silent, |(_, at, site)| {
-                    error_at(
-                        *at,
-                        *site,
-                        "RBS::DuplicatedMethodDefinition",
-                        format!("Non-overloading method definition of `{subject}` in `{type_name}` cannot be duplicated"),
-                    )
+                    error_at(*at, *site, "RBS::DuplicatedMethodDefinition", duplicated())
                 }),
             "InvalidOverloadMethod" => members
                 .iter()
@@ -1685,7 +1752,7 @@ impl<'s> Validator<'s, '_, '_> {
             }
             "InvalidVarianceAnnotation" => {
                 let location = match raised.source {
-                    Some(("ancestor", ancestor, _)) => {
+                    Some(RaisedAt::Ancestor(ancestor)) => {
                         let primary = decls
                             .iter()
                             .find(|at| matches!(at.decl, Decl::Class { super_class: Some(_), .. }))
@@ -1704,7 +1771,7 @@ impl<'s> Validator<'s, '_, '_> {
                             })
                             .map(|a| (a.at, a.location.unwrap_or(NOWHERE)))
                     }
-                    Some(("method", method, Some(overload))) => members
+                    Some(RaisedAt::Method(method, Some(overload))) => members
                         .iter()
                         .find(|(member, _, _)| self.defines(member).iter().any(|m| m == method))
                         .map(|(member, at, site)| match member {

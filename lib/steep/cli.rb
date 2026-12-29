@@ -60,6 +60,9 @@ module Steep
 
       method_name = command.to_s.gsub('-', '_')
       __send__(:"process_#{method_name}")
+    rescue Services::ExtensionChecker::InlineSourcesError => error
+      stderr.puts Rainbow(error.message).red
+      1
     end
 
     def handle_steepfile_option(opts, command)

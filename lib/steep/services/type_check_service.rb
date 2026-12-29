@@ -151,7 +151,9 @@ module Steep
         end
       end
 
-      def initialize(project:, extension_checker: ExtensionChecker.for(project))
+      # `extension_checker` is `nil` only where the Ruby checker's answers are
+      # compared with the extension's.
+      def initialize(project:, extension_checker: ExtensionChecker.new(project: project))
         @project = project
         @extension_checker = extension_checker
         @pending_signatures = {} #: Hash[Symbol, Server::ChangeBuffer::changes]
@@ -160,12 +162,11 @@ module Steep
         @signature_services = project.targets.each.with_object({}) do |target, hash| #$ Hash[Symbol, SignatureService]
           loader = Project::Target.construct_env_loader(options: target.options, project: project)
           hash[target.name] = SignatureService.load_from(loader, implicitly_returns_nil: target.implicitly_returns_nil, underscore_casts: target.underscore_casts)
+          extension_checker&.add_target(target, loader)
         end
         @signature_validation_diagnostics = project.targets.each.with_object({}) do |target, hash| #$ Hash[Symbol, Hash[Pathname, Array[Diagnostic::Signature::Base]]]
           hash[target.name] = {}
         end
-
-        project.targets.each { extension_checker.add_target(_1, signature_services.fetch(_1.name)) } if extension_checker
       end
 
       # The signatures the extension checks are given to these only here, for
@@ -184,7 +185,7 @@ module Steep
         signature_diagnostics = {}
 
         project.targets.each do |target|
-          if extension?(target)
+          if @extension_checker
             @extension_checker.each_signature_path(target) { signature_diagnostics[_1] ||= [] }
 
             validated = signature_validation_diagnostics.fetch(target.name)
@@ -251,7 +252,7 @@ module Steep
       def validate_signature(path:, target:)
         Steep.logger.tagged "#validate_signature(path=#{path})" do
           Steep.measure "validation" do
-            if extension?(target)
+            if @extension_checker
               diagnostics = @extension_checker.validate(target: target, path: path)
               next signature_validation_diagnostics.fetch(target.name)[path] = diagnostics
             end
@@ -343,7 +344,7 @@ module Steep
 
         Steep.logger.tagged "#typecheck_source(path=#{path})" do
           Steep.measure "typecheck" do
-            next extension_typecheck_source(path: path, target: target) if extension?(target)
+            next extension_typecheck_source(path: path, target: target) if @extension_checker
 
             signature_service = signature_services.fetch(target.name)
             subtyping = signature_service.current_subtyping
@@ -400,7 +401,8 @@ module Steep
               end
 
               unless target_changes.empty?
-                if texts = @extension_checker&.update_signatures(target, target_changes)
+                if @extension_checker
+                  texts = @extension_checker.update_signatures(target, target_changes)
                   (@pending_signatures[target.name] ||= {}).merge!(texts)
                 else
                   signature_services.fetch(target.name).update(target_changes)
@@ -435,10 +437,6 @@ module Steep
         @extension_checker&.sources_changed if any_change
       end
 
-      def extension?(target)
-        @extension_checker&.supports?(target)
-      end
-
       def extension_typecheck_source(path:, target:)
         text = source_files.fetch(path).content
 
@@ -454,9 +452,9 @@ module Steep
       end
 
       # Checks a text of the source at `path` around a position with the
-      # extension, or `nil` where the target is the Ruby checker's.
+      # extension, or `nil` without one.
       def extension_cursor(target:, path:, subtyping:)
-        return unless extension?(target)
+        return unless @extension_checker
 
         ->(text, line:, column:) do
           @extension_checker.check_at(target: target, path: path, text: text, line: line, column: column, unsaved: unsaved_sources, subtyping: subtyping)

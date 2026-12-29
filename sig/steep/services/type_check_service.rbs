@@ -71,7 +71,7 @@ module Steep
 
       @signature_services: Hash[Symbol, SignatureService]
 
-      # `extension_checker` is `nil` for the Ruby checker alone
+      # `extension_checker` is `nil` only to compare the Ruby checker's answers with the extension's
       #
       def initialize: (project: Project, ?extension_checker: ExtensionChecker?) -> void
 
@@ -116,10 +116,6 @@ module Steep
       def update_signature: (changes: Server::ChangeBuffer::changes) -> void
 
       def update_sources: (changes: Server::ChangeBuffer::changes) -> void
-
-      # Returns `true` if the extension checks the target
-      #
-      def extension?: (Project::Target target) -> boolish
 
       # Answers what the extension types at a position of a text of `path`, or `nil` if the Ruby checker does
       #

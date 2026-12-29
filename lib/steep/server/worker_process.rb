@@ -21,6 +21,9 @@ module Steep
       end
 
       def self.start_worker(type, name:, steepfile:, steep_command:, index: nil, delay_shutdown: false, patterns: [])
+        # An extension that is not built stops the command here, not one of its workers.
+        Services::ExtensionChecker.load_extension
+
         if Steep.can_fork? && !steep_command
           fork_worker(
             type,

@@ -274,7 +274,7 @@ jobs:
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/steep_check.yml
+        bundle exec ruby -I ../../../lib ../../scripts/ruby_steep.rb check --jobs 1 --save-expectations=../../../tmp/differential/steep_check.yml
         bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/steep_check_project.txt
     - name: steep_check reports the diagnostics steep check does
       working-directory: rust/fixtures/steep_check
@@ -290,7 +290,7 @@ jobs:
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/signature_errors.yml
+        bundle exec ruby -I ../../../lib ../../scripts/ruby_steep.rb check --jobs 1 --save-expectations=../../../tmp/differential/signature_errors.yml
         bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/signature_errors_project.txt
     - name: steep_check reports the signature errors steep check does
       working-directory: rust/fixtures/signature_errors
@@ -447,13 +447,6 @@ jobs:
       run: |
         for fixture in steep_check diagnostics constructor_bindings contracts specialized_calls; do
           (cd "rust/fixtures/$fixture" && bundle exec ruby -I ../../../lib ../../scripts/compare_positions.rb)
-        done
-    - name: The language server's tests pass through the extension
-      env:
-        STEEP_EXTENSION_CHECK: "1"
-      run: |
-        for test in type_check_service type_check_worker ruby_hover goto_service interaction_worker lsp; do
-          bundle exec ruby -Itest -Ilib "test/${test}_test.rb"
         done
     - name: Install the gem
       run: |

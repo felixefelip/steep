@@ -46,10 +46,14 @@ fn local_aliases(
     code: RString,
     path: String,
 ) -> Result<Vec<(String, usize, Vec<String>)>, Error> {
-    // SAFETY: the bytes are read before any Ruby code runs.
-    let code = unsafe { code.as_slice() }.to_vec();
-    steep_check::contracts::def_local_aliases(&code, &path)
+    steep_check::contracts::def_local_aliases(&bytes(code), &path)
         .map_err(|message| Error::new(ruby.exception_arg_error(), message))
+}
+
+/// A Ruby string's content, whether or not it is valid in its encoding.
+fn bytes(string: RString) -> Vec<u8> {
+    // SAFETY: the bytes are copied before any Ruby code runs.
+    unsafe { string.as_slice() }.to_vec()
 }
 
 fn text(bytes: Vec<u8>) -> String {
@@ -108,11 +112,9 @@ struct Session(Shared<RefCell<Inner>>);
 struct Registry(Shared<RefCell<LiteralMethodRegistry>>);
 
 impl Registry {
-    fn ingest_source(&self, source: String, path_name: String) {
-        self.0
-             .0
-            .borrow_mut()
-            .ingest_source(source.as_bytes(), &path_name);
+    fn ingest_source(&self, source: RString, path_name: String) {
+        let source = bytes(source);
+        self.0 .0.borrow_mut().ingest_source(&source, &path_name);
     }
 
     /// `LiteralMethodRegistry#to_set`, sorted.
@@ -180,11 +182,14 @@ impl Session {
     ///
     /// The one before is freed here: Ruby's GC does not know its size, and
     /// would let one build up for each edit.
-    fn reload(
-        ruby: &Ruby,
-        rb_self: &Session,
-        signatures: Vec<(String, String, bool)>,
-    ) -> Result<RArray, Error> {
+    fn reload(ruby: &Ruby, rb_self: &Session, signatures: RArray) -> Result<RArray, Error> {
+        let signatures = signatures
+            .into_iter()
+            .map(|row| {
+                let (path, text, project) = <(String, RString, bool)>::try_convert(row)?;
+                Ok((path, bytes(text), project))
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
         let files: Vec<File> = signatures
             .iter()
             .map(|(path, text, project)| File {

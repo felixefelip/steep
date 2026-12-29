@@ -587,6 +587,10 @@ impl<'t> Scanner<'t> {
 
     /// `scan_source`: a source that does not parse taints everything.
     fn scan_source(mut self, content: &[u8], path_name: &str) -> Scan {
+        if std::str::from_utf8(content).is_err() {
+            self.taint_all();
+            return self.state;
+        }
         match steep_syntax::parse(content, path_name) {
             Ok(Some(node)) => self.scan(&node, &[], None),
             Ok(None) => {}

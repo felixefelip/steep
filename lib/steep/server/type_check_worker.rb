@@ -14,6 +14,7 @@ module Steep
       ValidateAppSignatureJob = _ = Struct.new(:guid, :path, :target, keyword_init: true)
       ValidateLibrarySignatureJob = _ = Struct.new(:guid, :path, :target, keyword_init: true)
       TypeCheckInlineCodeJob = _ = Struct.new(:guid, :path, :target, keyword_init: true)
+      PauseJob = _ = Struct.new(:reached, :resumed, keyword_init: true)
       class GotoJob < Struct.new(:id, :kind, :params, keyword_init: true)
         def self.implementation(id:, params:)
           new(
@@ -133,7 +134,8 @@ module Steep
             @need_to_warmup = false
           end
 
-          if pid = fork
+          # A process forked during a job would have its service half updated, with no thread to finish it
+          if pid = between_jobs { fork }
             stdin.close
             stdout.close
             @child_pids << pid
@@ -162,6 +164,16 @@ module Steep
             raise "unreachable"
           end
         end
+      end
+
+      # Yields once the jobs queued so far are done, and holds the next ones until the block returns.
+      def between_jobs
+        pause = PauseJob.new(reached: Thread::Queue.new, resumed: Thread::Queue.new)
+        queue << pause
+        pause.reached.pop
+        yield
+      ensure
+        pause&.resumed&.push(true)
       end
 
       def enqueue_typecheck_jobs(params)
@@ -232,6 +244,10 @@ module Steep
 
       def handle_job(job)
         case job
+        when PauseJob
+          job.reached << true
+          job.resumed.pop
+
         when StartTypeCheckJob
           Steep.logger.info { "Processing StartTypeCheckJob for guid=#{job.guid}" }
           service.update(changes: job.changes)

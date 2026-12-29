@@ -10,7 +10,7 @@
         character: 3
     severity: ERROR
     message: |-
-      Unsatisfiable constraint `::Array[untyped] <: A(2) <: ::String` is generated through (A(2)) { (A(2)) -> void } -> B(3)
+      Unsatisfiable constraint `::Array[untyped] <: A(1) <: ::String` is generated through (A(1)) { (A(1)) -> void } -> B(2)
         ::Array[untyped] <: ::String
           ::Object <: ::String
             ::BasicObject <: ::String

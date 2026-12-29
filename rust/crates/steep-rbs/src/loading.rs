@@ -89,6 +89,26 @@ pub fn syntax_error(source: &str, name: &str) -> Option<(Location, String)> {
     Some((location, message))
 }
 
+/// `Diagnostic::Signature::UnexpectedError` of a file that is not UTF-8, on
+/// the whole of it, each invalid byte a character.
+pub fn invalid_encoding(source: &[u8], buffer: &Rc<str>) -> Problem {
+    let line = source.iter().filter(|&&byte| byte == b'\n').count() as u32 + 1;
+    let last = source.rsplit(|&byte| byte == b'\n').next().unwrap_or(&[]);
+    let column: usize = last
+        .utf8_chunks()
+        .map(|chunk| chunk.valid().chars().count() + chunk.invalid().len())
+        .sum();
+    Problem::error(
+        Some(buffer),
+        Location {
+            start: (1, 0),
+            end: (line, column as u32),
+        },
+        "RBS::UnexpectedError",
+        "Unexpected error: invalid byte sequence in UTF-8".to_string(),
+    )
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Entry {
     Class,

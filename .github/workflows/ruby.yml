@@ -36,14 +36,20 @@ jobs:
       run: |
         gem env gemdir
         chmod 775 `gem env gemdir`/gems
-    - name: Run test
+    - name: Set up
       run: |
         git config --global --add safe.directory /__w/steep/steep
         ruby -v
         gem install bundler
         bundle config --global with development
         bin/setup
-        bundle exec rake ${{matrix.task}}
+    - name: Build the Rust extension
+      if: matrix.task != 'build'
+      run: |
+        sudo apt-get update && sudo apt-get install -y libclang-dev
+        bundle exec rake compile
+    - name: Run test
+      run: bundle exec rake ${{matrix.task}}
   type_check:
     # Off until the fork's own code is declared in sig/steep: upstream Steep
     # reports ~2.5k errors, nearly all from fork-only files with no RBS.

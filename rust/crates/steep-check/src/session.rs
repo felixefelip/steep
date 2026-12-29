@@ -53,7 +53,9 @@ struct Owner {
 
 struct Checker<'a> {
     builder: Builder<'a>,
-    resolver: RefCell<ConstantResolver>,
+    /// `Err` where a class is declared in a module that is not: its signature
+    /// is still validated, and no source is checked.
+    resolver: Result<RefCell<ConstantResolver>, String>,
     descendants: DescendantIndex,
     reader: crate::specializations::Reader<'a>,
 }
@@ -169,7 +171,9 @@ impl Session {
         module_self_types: ModuleSelfTypes,
         cwd: String,
     ) -> Result<Session, String> {
-        let resolver = ConstantResolver::new(&entries, &mut types).map_err(|e| e.to_string())?;
+        let resolver = ConstantResolver::new(&entries, &mut types)
+            .map(RefCell::new)
+            .map_err(|e| e.to_string());
         let owner = Owner {
             resolved,
             entries,
@@ -186,7 +190,7 @@ impl Session {
             let descendants = DescendantIndex::new(&builder.factory);
             Checker {
                 builder,
-                resolver: RefCell::new(resolver),
+                resolver,
                 descendants,
                 reader: crate::specializations::Reader::new(&owner.stores.specializations),
             }
@@ -418,6 +422,9 @@ impl Session {
                     typing: Typing::default(),
                 });
             };
+            let resolver = resolver
+                .as_ref()
+                .map_err(|error| CheckError::Failed(error.clone()))?;
             let typing = RefCell::new(Typing::default());
             typing.borrow_mut().cursor = cursor;
             let result = {

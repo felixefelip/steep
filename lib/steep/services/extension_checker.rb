@@ -3,7 +3,15 @@ module Steep
     # Type checks sources and validates signatures with the Rust extension, one
     # session per target (felixefelip/steep#946).
     class ExtensionChecker
-      ENV_NAME = "STEEP_EXTENSION_CHECK"
+      # The extension reads no RBS declarations written in Ruby sources.
+      class InlineSourcesError < StandardError
+        def initialize(target_name)
+          super(
+            "`inline: true` is not supported: target `#{target_name}` reads RBS declarations from Ruby sources. " \
+            "Declare them in `.rbs` files and remove the option from the Steepfile."
+          )
+        end
+      end
 
       # What the extension answered of the source at `path` holding `text`.
       # `calls` is `nil` where it does not parse.
@@ -72,11 +80,13 @@ module Steep
 
       attr_reader :project
 
-      def self.for(project)
-        return unless ENV[ENV_NAME]
-
+      def self.load_extension
         require "steep_rust"
-        new(project: project)
+      end
+
+      def self.reject_inline_sources(project)
+        target = project.targets.find { |one| [one, *one.groups].any? { !_1.inline_source_pattern.empty? } }
+        raise InlineSourcesError, target.name if target
       end
 
       # `problem` of a library's signature, reported on the whole of a source.
@@ -98,32 +108,29 @@ module Steep
       end
 
       def initialize(project:)
+        self.class.reject_inline_sources(project)
+        self.class.load_extension
+
         @project = project
         @states = {} #: Hash[Symbol, TargetState]
       end
 
-      # A target whose libraries do not load stays with the Ruby checker.
-      def add_target(target, signature_service)
-        return unless signature_service.status.is_a?(SignatureService::LoadedStatus)
+      def add_target(target, loader)
+        # `RBS::EnvironmentLoader#load` adds it too.
+        loader.add(library: "stringio", version: nil) if loader.core_root && loader.libs.none? { _1.name == "stringio" }
 
-        libraries = signature_service.latest_env.each_rbs_source.map { |source| [source.buffer.name.to_s, source.buffer.content] }
-        @states[target.name] = TargetState.new(target: target, libraries: libraries)
-      end
-
-      def supports?(target)
-        @states.key?(target.name)
-      end
-
-      # Each changed path with its whole text, or `nil` where the target is the
-      # Ruby checker's: the extension does not read inline RBS declarations.
-      def update_signatures(target, changes)
-        state = @states[target.name] or return
-
-        if changes.each_key.any? { _1.extname != ".rbs" }
-          @states.delete(target.name)
-          return
+        libraries = {} #: Hash[String, String]
+        loader.each_dir do |source, dir|
+          RBS::FileFinder.each_file(dir, skip_hidden: !source.is_a?(Pathname)) do |path|
+            libraries[path.to_s] ||= path.read(encoding: "UTF-8")
+          end
         end
+        @states[target.name] = TargetState.new(target: target, libraries: libraries.to_a)
+      end
 
+      # Each changed path with its whole text.
+      def update_signatures(target, changes)
+        state = @states.fetch(target.name)
         changes.to_h do |path, content_changes|
           text = content_changes.inject(state.files.fetch(path, "")) { |old, change| change.apply_to(old) }
           state.write(path, text)
@@ -234,7 +241,7 @@ module Steep
             sources << absolute
             next if path.extname == ".erb"
 
-            literal << absolute if target.possible_source_file?(path) || target.possible_inline_source_file?(path)
+            literal << absolute if target.possible_source_file?(path)
           end
         end
 

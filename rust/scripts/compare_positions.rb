@@ -8,8 +8,6 @@
 require "steep"
 require "json"
 
-ENV_NAME = Steep::Services::ExtensionChecker::ENV_NAME
-
 # The Ruby checker with every sidecar the extension reads: the completion
 # provider reads only some on its own.
 class RubyService < SimpleDelegator
@@ -27,10 +25,13 @@ class Asked
   attr_reader :seconds, :service
 
   def initialize(extension)
-    ENV[ENV_NAME] = extension ? "1" : nil
     project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
     Steep::Project::DSL.parse(project, project.steepfile_path.read, filename: "Steepfile")
     @worker = Worker.new(project: project, reader: nil, writer: nil)
+    unless extension
+      ruby = Steep::Services::TypeCheckService.new(project: project, extension_checker: nil)
+      @worker.instance_variable_set(:@service, ruby)
+    end
     @service = @worker.service
     @completing = extension ? @worker : Worker.new(project: project, reader: nil, writer: nil)
     @completing.instance_variable_set(:@service, RubyService.new(@service)) unless extension

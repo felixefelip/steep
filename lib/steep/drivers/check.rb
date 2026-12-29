@@ -111,8 +111,9 @@ module Steep
         stdout.puts
 
         loader = Project::Target.construct_env_loader(options: target.options, project: project)
-        signature_service = Services::SignatureService.load_from(loader, implicitly_returns_nil: target.implicitly_returns_nil, underscore_casts: target.underscore_casts)
-        subtyping = signature_service.current_subtyping or raise "Failed to build subtyping"
+        checker = Services::ExtensionChecker.new(project: project)
+        checker.add_target(target, loader)
+        raise "Failed to load the libraries" unless checker.loading_problems(target).empty?
 
         lsp_formatter = Diagnostic::LSPFormatter.new(target.code_diagnostics_config)
         total = 0
@@ -120,31 +121,15 @@ module Steep
         expressions.each_with_index do |expr, index|
           expr_path = Pathname(expressions.size > 1 ? "(expression:#{index})" : "(expression)")
 
-          begin
-            source = Source.parse(expr, path: expr_path, factory: subtyping.factory)
-          rescue ::Parser::SyntaxError => exn
-            stdout.puts Rainbow("Syntax error in #{expr_path}: #{exn.message}").red.bold
+          report = checker.report(target: target, path: expr_path, text: expr, unsaved: {})
+
+          if syntax_error = report.diagnostics.find { _1.diagnostic_code == "Ruby::SyntaxError" }
+            stdout.puts Rainbow("Syntax error in #{expr_path}: #{syntax_error.full_message.delete_prefix("SyntaxError: ")}").red.bold
             total += 1
             next
           end
 
-          typing = Services::TypeCheckService.type_check(
-            source: source,
-            subtyping: subtyping,
-            constant_resolver: signature_service.latest_constant_resolver,
-            cursor: nil,
-            contracts: project.contracts,
-            postconditions: project.postconditions,
-            callbacks: project.callbacks,
-            specializations: project.specializations,
-            literal_method_registry: project.literal_method_registry,
-            delegation_registry: project.delegation_registry,
-            constructor_bindings: project.constructor_binding_registry,
-            return_forwarding: project.return_forwarding_registry,
-            return_alias: project.return_alias_registry
-          )
-
-          diagnostics = typing.errors.filter_map { |error| lsp_formatter.format(error) }
+          diagnostics = report.diagnostics.filter_map { |error| lsp_formatter.format(error) }
           diagnostics.select! { |d| keep_diagnostic?(d, severity_level: severity_level) }
 
           unless diagnostics.empty?
