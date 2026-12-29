@@ -88,7 +88,7 @@ fn walk_defs(
             let literal = if nesting.is_empty() {
                 None
             } else {
-                literal(node)
+                defined_literal(node)
             };
             match literal {
                 Some((name, singleton)) => {
@@ -191,7 +191,7 @@ fn const_name(node: &Tree) -> Option<String> {
 /// `DefinedMethods.literal`: a `define_method` block on `self` or its
 /// singleton class, with a literal name, plain parameters and a body that
 /// reads only its own locals.
-fn literal(node: &Tree) -> Option<(String, bool)> {
+pub(crate) fn defined_literal(node: &Tree) -> Option<(String, bool)> {
     let send = node.node(0)?;
     if send.kind != "send" || name_at(send, 1).as_deref() != Some("define_method") {
         return None;

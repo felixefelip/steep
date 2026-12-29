@@ -38,6 +38,7 @@ fn body_range(node: &Tree) -> Option<(u32, u32)> {
                 .or_else(|| part(node, "name"))?;
             Some((begin.end, end.or(expression(node).map(|e| e.end))?))
         }
+        "for" => Some((expression(node.node(1)?)?.end, end?)),
         _ => {
             let params = node
                 .node(1)

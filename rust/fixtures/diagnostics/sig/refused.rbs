@@ -1,0 +1,55 @@
+class Refused
+  attr_reader held: Integer
+
+  def self.build: (String name) -> Refused
+
+  def initialize: (Integer held) -> void
+  def shout: (String word) -> String
+  def count: () -> Integer
+  def pair: (String value) -> [String, Integer]
+  def listed: (Array[Integer] values) -> Array[Integer]
+  def untold: (Integer value) -> void
+  def looped: (Array[Integer] values) -> Integer
+  def empty_loop: (Array[Integer] values) -> Array[Integer]
+  def keyed: (Hash[Symbol, Integer] pairs) -> void
+  def eachless: (Integer value) -> void
+  def unknown: (untyped value) -> void
+  def in_ivar: (Array[Integer] values) -> void
+  def destructured: (Hash[Symbol, Integer] pairs) -> void
+  def itself: () -> self
+  def each: () { (Integer) -> void } -> void
+  def helped: (Array[Integer] values) -> void
+  def show: (Integer value) -> String
+  def two: (Integer left, Integer right) -> Integer
+  def generic: [T] (T value) -> T
+  def other: () -> Refused
+  def lambdas: () -> void
+  def annotated: () -> void
+  def records: () -> void
+end
+
+interface _Labelled
+  def label: () -> String
+  def label=: (String?) -> String?
+end
+
+interface _Taggable
+  def label: () -> String?
+  def label=: (String?) -> String?
+end
+
+class Outer
+  @inner: Inner
+  @kept: _Labelled & _Taggable
+
+  def initialize: (Inner inner) -> void
+  attr_reader inner: Inner
+  attr_reader kept: _Labelled & _Taggable
+  def mapped: () { (Integer) -> void } -> Array[Integer]
+  def use: (Outer outer) -> void
+  def written: (_Labelled & _Taggable tagged) -> void
+end
+
+class Inner
+  def mapped: () ?{ (Integer) -> void } -> Array[Integer]
+end

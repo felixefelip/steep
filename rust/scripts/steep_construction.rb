@@ -175,6 +175,8 @@ class ConstructionWriter < EnvCanon::Writer
     lines << "MG #{module_context&.class_name ? EnvCanon.name(module_context.class_name.to_s) : "-"}"
     definition = module_context&.instance_definition
     lines << "MD #{definition ? "#{EnvCanon.name(definition.type_name.to_s)} #{definition.class_type? ? "singleton" : "instance"}" : "-"}"
+    definition = module_context&.module_definition
+    lines << "MO #{definition ? EnvCanon.name(definition.type_name.to_s) : "-"}"
     context.variable_context.table.each_value.sort_by { |param| param.name.to_s }.each do |param|
       lines << "B #{EnvCanon.name(param.name)} #{optional(param.upper_bound)}"
     end

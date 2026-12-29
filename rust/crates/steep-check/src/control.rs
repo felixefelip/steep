@@ -427,12 +427,7 @@ impl Construction<'_, '_> {
         let (value_type, constr) = match values.as_slice() {
             [] => (self.base_of(|k| k.nil), ctx.clone()),
             [value] => self.synthesize(ctx, value, method_return, false)?,
-            _ => {
-                return Err(format!(
-                    "{} a `return` of several values",
-                    crate::construction::UNSUPPORTED
-                ))
-            }
+            _ => self.synthesize_array(ctx, node, method_return)?,
         };
         let answered = match &ctx.method {
             Some(method) => self.body_answer(method.node)?.is_some(),

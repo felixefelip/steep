@@ -187,9 +187,12 @@ impl Construction<'_, '_> {
                     && crate::iterations::intrinsic(key)
                         .is_some_and(|entry| !entry.writes_elements())
             });
-        if !reading {
-            return false;
-        }
+        reading && self.reads_elements_in(block)
+    }
+
+    /// Whether a block only reads what it is handed: every call it makes on
+    /// an element is a reader nothing replaces.
+    pub(crate) fn reads_elements_in(&mut self, block: &Tree) -> bool {
         let text =
             crate::constructor_bindings::SourceText::new(&self.source.path, self.source.code);
         let calls = {

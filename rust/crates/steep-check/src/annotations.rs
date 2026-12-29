@@ -7,7 +7,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::annotation::Annotation;
-use crate::construction::{Construction, Context, UNSUPPORTED};
+use crate::construction::{Construction, Context};
 
 /// The annotations of one node, as `Collection` keeps them: the last of
 /// each kind wins, and variables by name.
@@ -52,7 +52,7 @@ impl Annots {
 
 impl Construction<'_, '_> {
     /// `source.annotations(block: node, context: nesting)`, each type made
-    /// absolute. The kinds the port does not read yet answer `unsupported`.
+    /// absolute. The kinds only a class or a module reads are left out.
     pub(crate) fn annotations_of(&mut self, ctx: &Context, node: &Tree) -> Res<Annots> {
         let id = self.typing.borrow().source_id(node);
         let list: Vec<Annotation> = match self.source.annotations.get(&id) {
@@ -85,9 +85,10 @@ impl Construction<'_, '_> {
                     let ty = self.absolute_type(ctx, ty);
                     put(&mut annots.methods, &name, ty);
                 }
-                other => {
-                    return Err(format!("{UNSUPPORTED} the annotation {other:?}"));
-                }
+                Annotation::ConstType { .. }
+                | Annotation::InstanceType(_)
+                | Annotation::ModuleType(_)
+                | Annotation::Dynamic(_) => {}
             }
         }
         Ok(annots)
