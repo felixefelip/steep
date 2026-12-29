@@ -17,7 +17,7 @@ use crate::annotation::Annotation;
 use crate::builder::Builder;
 use crate::check::UNKNOWN_SELF_TYPE;
 use crate::construction::{
-    annotations_of, CallKind, CallRecord, Construction, FileSource, Note, Typing,
+    annotations_of, CallCounts, CallKind, CallRecord, Construction, FileSource, Note, Typing,
 };
 use crate::constructor_bindings::registry::ConstructorBindingRegistry;
 use crate::factory::Factory;
@@ -85,8 +85,21 @@ pub struct Checked {
 /// its columns in characters.
 pub struct Diagnostic {
     pub class: &'static str,
-    pub range: ((u32, u32), (u32, u32)),
+    pub range: LspRange,
     pub message: String,
+}
+
+/// Lines 0-based and columns in characters, start and end.
+pub type LspRange = ((u32, u32), (u32, u32));
+
+/// What the language server keeps of a checked file.
+pub struct Report {
+    pub diagnostics: Vec<Diagnostic>,
+    /// `None` where the source does not parse.
+    pub calls: Option<CallCounts>,
+    /// Each constant and method the file defines, by its name, and where a
+    /// "go to definition" lands.
+    pub definitions: Vec<(String, LspRange)>,
 }
 
 /// A type as rbs_infer's `TypeFormatter` reads it before it rewrites the
@@ -298,14 +311,14 @@ impl Session {
     }
 
     /// `TypeCheckService#typecheck_source` of the file at `path`, relative to
-    /// the project, holding `source`: its diagnostics.
-    pub fn diagnostics<F: Folder + 'static>(
+    /// the project, holding `source`.
+    pub fn report<F: Folder + 'static>(
         &mut self,
         source: &[u8],
         path: &str,
         registry: &LiteralMethodRegistry,
         folder: &RefCell<F>,
-    ) -> Result<Vec<Diagnostic>, String> {
+    ) -> Result<Report, String> {
         let entry = self.module_self_types_of(path);
         let erb_convention = std::env::var_os("STEEP_ERB_CONVENTION").is_some();
         let absolute = std::path::Path::new(&self.cwd)
@@ -315,6 +328,8 @@ impl Session {
         let checked = reported::parsed_code(source.to_vec(), path, erb_convention, entry.as_ref())
             .map_err(CheckError::Unparsed)
             .and_then(|code| self.check_code(code, path, absolute, entry, registry, folder));
+        let mut calls = None;
+        let mut definitions = Vec::new();
         let (code, located) = match checked {
             Ok(checked) => {
                 let (located, unlocated) =
@@ -322,6 +337,8 @@ impl Session {
                 if let Some(class) = unlocated.first() {
                     return Err(format!("{path}: {class} has no location"));
                 }
+                calls = Some(checked.typing.call_counts());
+                definitions = definition_ranges(&checked);
                 (checked.code, located)
             }
             Err(CheckError::Unparsed(unparsed)) => {
@@ -332,14 +349,19 @@ impl Session {
             }
             Err(CheckError::Failed(message)) => return Err(format!("{path}: {message}")),
         };
-        Ok(located
+        let diagnostics = located
             .into_iter()
             .map(|diagnostic| Diagnostic {
                 class: diagnostic.class,
                 range: reported::lsp_range(&code, diagnostic.range),
                 message: diagnostic.item,
             })
-            .collect())
+            .collect();
+        Ok(Report {
+            diagnostics,
+            calls,
+            definitions,
+        })
     }
 
     /// The sidecar's entry `Source.parse` applies to `path`.
@@ -893,6 +915,29 @@ fn variables(steep: &Steep, ty: TypeId, out: &mut Vec<steep_types::Symbol>) {
     for &kid in steep.kids(ty) {
         variables(steep, kid, out);
     }
+}
+
+fn definition_ranges(checked: &Checked) -> Vec<(String, LspRange)> {
+    checked
+        .typing
+        .definitions()
+        .filter_map(|(name, node)| {
+            // SAFETY: a definition's node is a node of `checked`'s tree or
+            // one its typing keeps.
+            let node = unsafe { &*node };
+            let map = node.loc.as_ref()?;
+            let range = match node.kind {
+                "const" => map.expression?,
+                "casgn" => match node.node(0) {
+                    Some(parent) => parent.loc.as_ref()?.expression?.join(map.get("name")?),
+                    None => map.get("name")?,
+                },
+                _ => map.get("name")?,
+            };
+            let range = reported::lsp_range(&checked.code, (range.begin, range.end));
+            Some((name.to_string(), range))
+        })
+        .collect()
 }
 
 /// What a `def`'s body returns, as rbs_infer's `ReturnTypeAnalyzer`

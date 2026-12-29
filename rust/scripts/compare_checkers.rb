@@ -1,6 +1,8 @@
 # Checks every source and validates every signature of the project in the
 # current directory with the Ruby checker and with the extension, as the
-# language server's worker does, and compares what they send to the editor:
+# language server's worker does, and compares what they send to the editor,
+# how many calls of each kind `steep stats` counts, and where each constant and
+# method is defined:
 # as the project is, after an unsaved edit of each source that adds a line to
 # its top, and after signature edits that load, declare something wrong, do not
 # load and do not parse.
@@ -34,6 +36,25 @@ def formatted(formatter, diagnostics)
   found&.each { _1[:message] = without_counters(_1[:message]) }&.sort_by(&:to_s)
 end
 
+def defined_names(file)
+  return file.report.instance_variable_get(:@definitions).map(&:first).uniq.map { |name| [name, name] } if file.report
+
+  index = file.typing&.source_index or return []
+  (index.constant_index.keys + index.method_index.keys).map { [_1.to_s, _1] }
+end
+
+def definitions(file)
+  found = defined_names(file).flat_map do |text, name|
+    file.definitions_of(name).map { { message: text, range: _1.as_lsp_range, code: "definition" } }
+  end
+  found.sort_by(&:to_s)
+end
+
+def kept(service, path)
+  file = service.source_files.fetch(path)
+  [{ message: file.call_counts.inspect, code: "calls" }, *definitions(file)]
+end
+
 def check(service, signatures)
   project = service.project
   plain = Steep::Diagnostic::LSPFormatter.new
@@ -48,7 +69,7 @@ def check(service, signatures)
     target = project.target_for_source_path(path) || project.target_for_inline_source_path(path)
     config = (project.group_for_source_path(path) || target)&.code_diagnostics_config || {}
     formatter = Steep::Diagnostic::LSPFormatter.new(config)
-    [path, formatted(formatter, service.typecheck_source(path: path, target: target))]
+    [path, [*formatted(formatter, service.typecheck_source(path: path, target: target)), *kept(service, path)]]
   end
   (validated + checked).to_h
 end
@@ -72,7 +93,7 @@ compare = lambda do |label|
     (Array(extension[path]) - Array(ruby[path])).each { puts "  only extension #{_1.slice(:range, :code, :message)}" }
   end
   total = ruby.each_value.sum { Array(_1).size }
-  puts format("%s: files=%d diagnostics=%d different=%d ruby=%.1fs extension=%.1fs", label, ruby.size, total, different.size, *seconds)
+  puts format("%s: files=%d answers=%d different=%d ruby=%.1fs extension=%.1fs", label, ruby.size, total, different.size, *seconds)
 end
 
 services.each { _1.update(changes: changes) }

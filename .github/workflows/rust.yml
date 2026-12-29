@@ -438,7 +438,7 @@ jobs:
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        for fixture in steep_check signature_errors literal_method_registry; do
+        for fixture in steep_check signature_errors literal_method_registry argument_keys; do
           (cd "rust/fixtures/$fixture" && bundle exec ruby -I ../../../lib ../../scripts/compare_checkers.rb)
         done
     - name: The language server's tests pass through the extension

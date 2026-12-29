@@ -122,6 +122,8 @@ module Steep
 
       def constant_definition_in_rbs: (TypeName name, locations: Array[target_loc]) -> Array[target_loc]
 
+      def each_ruby_source: () { (Project::Target, TypeCheckService::SourceFile) -> void } -> void
+
       def constant_definition_in_ruby: (TypeName name, locations: Array[target_loc]) -> Array[target_loc]
 
       def method_locations: (method_name, in_ruby: bool, in_rbs: bool, locations: Array[target_loc]) -> Array[target_loc]

@@ -22,7 +22,13 @@ module Steep
 
         attr_reader ignores: Source::IgnoreRanges?
 
-        attr_reader errors: Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?
+        # What the extension answered, where it checked the source
+        #
+        attr_reader report: ExtensionChecker::Report?
+
+        @errors: Array[Diagnostic::Ruby::Base]?
+
+        def errors: () -> Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?
 
         def initialize: (
           path: Pathname,
@@ -30,15 +36,15 @@ module Steep
           content: String,
           typing: Typing?,
           ignores: Source::IgnoreRanges?,
-          errors: Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]?,
-          ?typecheck: (^() -> SourceFile)?
+          errors: Array[Diagnostic::Ruby::Base]?,
+          ?report: ExtensionChecker::Report?
         ) -> void
 
         def self.with_syntax_error: (path: Pathname, content: String, error: Diagnostic::Ruby::SyntaxError | Diagnostic::Ruby::AnnotationSyntaxError) -> SourceFile
 
         def self.with_typing: (path: Pathname, content: String, typing: Typing, ignores: Source::IgnoreRanges, node: Parser::AST::Node?) -> SourceFile
 
-        def self.with_diagnostics: (path: Pathname, content: String, diagnostics: Array[Diagnostic::ExtensionDiagnostic]) { () -> SourceFile } -> SourceFile
+        def self.with_report: (path: Pathname, content: String, report: ExtensionChecker::Report) -> SourceFile
 
         def self.no_data: (path: Pathname, content: String) -> SourceFile
 
@@ -48,11 +54,13 @@ module Steep
         #
         def diagnostics: () -> Array[Diagnostic::Ruby::Base | Diagnostic::ExtensionDiagnostic]
 
+        def call_counts: () -> ExtensionChecker::call_counts?
+
+        def definitions_of: (RBS::TypeName | InstanceMethodName | SingletonMethodName name) -> Array[Parser::Source::Range]
+
         private
 
-        # What the Ruby checker finds of a file the extension checked
-        #
-        def typechecked: () -> SourceFile?
+        def definition_range: (Parser::AST::Node node) -> Parser::Source::Range
       end
 
       @extension_checker: ExtensionChecker?

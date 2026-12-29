@@ -272,9 +272,12 @@ impl Session {
             .read_project(&sources, &literal, folded.into());
     }
 
-    /// `[class, [first_line, column, last_line, last_column], message]` of
-    /// each diagnostic of the file at `path`, lines 0-based.
-    fn diagnostics(
+    /// `[diagnostics, calls, definitions]` of the file at `path`: each
+    /// diagnostic as `[class, range, message]`; how many calls are typed,
+    /// untyped and wrong, or nil where the source does not parse; and the
+    /// `[name, range]` of each constant and method it defines. A range is
+    /// `[first_line, column, last_line, last_column]`, lines 0-based.
+    fn report(
         ruby: &Ruby,
         rb_self: &Session,
         source: String,
@@ -286,15 +289,29 @@ impl Session {
             session, folder, ..
         } = &mut *inner;
         let registry = registry.0 .0.borrow();
-        let found = session
-            .diagnostics(source.as_bytes(), &path, &registry, folder)
+        let report = session
+            .report(source.as_bytes(), &path, &registry, folder)
             .map_err(|message| error(ruby, message))?;
-        let out = ruby.ary_new();
-        for diagnostic in found {
-            let (start, end) = diagnostic.range;
-            let range = (start.0, start.1, end.0, end.1);
-            out.push((diagnostic.class, range, diagnostic.message))?;
+        let range = |(start, end): session::LspRange| (start.0, start.1, end.0, end.1);
+        let diagnostics = ruby.ary_new();
+        for diagnostic in report.diagnostics {
+            diagnostics.push((
+                diagnostic.class,
+                range(diagnostic.range),
+                diagnostic.message,
+            ))?;
         }
+        let definitions = ruby.ary_new();
+        for (name, at) in report.definitions {
+            definitions.push((name, range(at)))?;
+        }
+        let calls = report
+            .calls
+            .map(|calls| (calls.typed, calls.untyped, calls.errors));
+        let out = ruby.ary_new();
+        out.push(diagnostics)?;
+        out.push(calls)?;
+        out.push(definitions)?;
         Ok(out)
     }
 
@@ -674,7 +691,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     session.define_method("reload", method!(Session::reload, 1))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;
     session.define_method("read_project", method!(Session::read_project, 2))?;
-    session.define_method("diagnostics", method!(Session::diagnostics, 3))?;
+    session.define_method("report", method!(Session::report, 3))?;
     session.define_method("fork_registry", method!(Session::fork_registry, 0))?;
     session.define_method("typed_nodes", method!(Session::typed_nodes, 1))?;
     session.define_method("self_method", method!(Session::self_method, 1))?;
