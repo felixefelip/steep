@@ -2,6 +2,8 @@
 //! `SteepBridge` checks them through `TypeCheckService.type_check`
 //! (felixefelip/steep#929).
 
+pub mod position;
+
 use std::cell::RefCell;
 
 use self_cell::self_cell;
@@ -249,7 +251,7 @@ impl Session {
             Some(entry) => crate::module_self_types::inject(code, path, entry),
             None => code.to_vec(),
         };
-        self.check_code(code, path, path.to_string(), entry, registry, folder)
+        self.check_code(code, path, path.to_string(), entry, registry, folder, None)
     }
 
     /// The session over another environment and the sidecars as they are now,
@@ -327,7 +329,7 @@ impl Session {
             .into_owned();
         let checked = reported::parsed_code(source.to_vec(), path, erb_convention, entry.as_ref())
             .map_err(CheckError::Unparsed)
-            .and_then(|code| self.check_code(code, path, absolute, entry, registry, folder));
+            .and_then(|code| self.check_code(code, path, absolute, entry, registry, folder, None));
         let mut calls = None;
         let mut definitions = Vec::new();
         let (code, located) = match checked {
@@ -373,7 +375,9 @@ impl Session {
     }
 
     /// Checks `code` parsed under `path`, its definitions known by
-    /// `source_path`.
+    /// `source_path`; with `cursor`, a line from 1 and a column in
+    /// characters, only what the code around it needs.
+    #[allow(clippy::too_many_arguments)]
     fn check_code<F: Folder + 'static>(
         &mut self,
         code: Vec<u8>,
@@ -382,7 +386,9 @@ impl Session {
         entry: Option<crate::postconditions::Raw>,
         registry: &LiteralMethodRegistry,
         folder: &RefCell<F>,
+        cursor: Option<(usize, usize)>,
     ) -> Result<Checked, CheckError> {
+        let cursor = cursor.map(|at| CharLines::new(&code).offset(at));
         let underscore_casts = self.underscore_casts;
         self.cell.with_dependent_mut(|owner, checker| {
             let Checker {
@@ -395,6 +401,9 @@ impl Session {
             let parsed = source::parse(&code, path, factory).and_then(|mut parsed| {
                 if let Some(entry) = &entry {
                     source::attach_scope_annotations(&mut parsed, &code, entry, factory)?;
+                }
+                if let Some(cursor) = cursor {
+                    parsed = parsed.without_unrelated_defs(&code, cursor);
                 }
                 Ok(parsed)
             });
@@ -410,6 +419,7 @@ impl Session {
                 });
             };
             let typing = RefCell::new(Typing::default());
+            typing.borrow_mut().cursor = cursor;
             let result = {
                 let file = FileSource::of_parsed(tree, &parsed, &code, source_path, entry);
                 let registries = owner.registries.borrow();
@@ -444,6 +454,9 @@ impl Session {
                                 .borrow_mut()
                                 .add_noted_error(UNKNOWN_SELF_TYPE, tree, note);
                         }
+                        typing
+                            .borrow_mut()
+                            .set_cursor((0, code.len() as u32), &context);
                         construction.synthesize(&context, tree, None, false)
                     });
                 construction.builder.pop_bounds(0);
@@ -1031,9 +1044,16 @@ fn call_decls(call: &CallRecord) -> Vec<CallDecl> {
     if !matches!(call.kind, CallKind::Typed | CallKind::Error) {
         return Vec::new();
     }
-    call.decl_names
+    decls(&call.decl_names, &call.decl_locations)
+}
+
+fn decls(
+    names: &[String],
+    locations: &[Option<crate::construction::DeclLocation>],
+) -> Vec<CallDecl> {
+    names
         .iter()
-        .zip(&call.decl_locations)
+        .zip(locations)
         .map(|(name, location)| CallDecl {
             name: name.clone(),
             location: location
@@ -1093,6 +1113,22 @@ impl CharLines<'_> {
             .chars()
             .count();
         (line + 1, column)
+    }
+
+    /// The offset at a line and a column, as `position` counts them, or the
+    /// closest one there is.
+    fn offset(&self, (line, column): (usize, usize)) -> u32 {
+        let Some(&start) = self.starts.get(line.saturating_sub(1)) else {
+            return self.code.len() as u32;
+        };
+        let text = String::from_utf8_lossy(&self.code[start as usize..]);
+        let before: usize = text
+            .chars()
+            .take(column)
+            .take_while(|&c| c != '\n')
+            .map(char::len_utf8)
+            .sum();
+        start + before as u32
     }
 
     fn range(&self, node: &Tree) -> Option<[usize; 4]> {

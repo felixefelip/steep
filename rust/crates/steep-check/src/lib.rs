@@ -35,6 +35,7 @@ pub mod contracts;
 pub mod contracts_runner;
 pub mod control;
 mod correlated;
+mod cursor;
 pub mod defs;
 mod delegations;
 pub mod diagnostics;

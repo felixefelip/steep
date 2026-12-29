@@ -10,10 +10,12 @@ use std::rc::Rc;
 use magnus::{
     function, method, prelude::*, Error, RArray, RHash, RString, Ruby, TryConvert, Value,
 };
+use steep_check::construction::CallKind;
 use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
 use steep_check::environment::{self, File};
 use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
-use steep_check::session::{self, CheckError, Formatted, Stores};
+use steep_check::session::position::{OverloadAt, Owner, Receiver};
+use steep_check::session::{self, CallDecl, CheckError, Formatted, Stores};
 use steep_check::sidecars;
 use steep_rbs::loading::Problem;
 use steep_ruby::RubyFolder;
@@ -334,11 +336,165 @@ impl Session {
             session, folder, ..
         } = &mut *inner;
         let registry = registry.0 .0.borrow();
-        match session.check(source.as_bytes(), &path, &registry, folder) {
-            Ok(checked) => Ok(Some(Typing(Shared((session.identity(), checked))))),
-            Err(CheckError::Unparsed(_)) => Ok(None),
-            Err(CheckError::Failed(message)) => Err(error(ruby, message)),
+        let checked = session.check(source.as_bytes(), &path, &registry, folder);
+        typing(ruby, session, checked)
+    }
+
+    /// `type_check` of what the code at `line`, from 1, and `column`, in
+    /// characters, needs, for the `*_at` queries.
+    fn check_at(
+        ruby: &Ruby,
+        rb_self: &Session,
+        source: String,
+        path: String,
+        registry: &Registry,
+        line: usize,
+        column: usize,
+    ) -> Result<Option<Typing>, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let Inner {
+            session, folder, ..
+        } = &mut *inner;
+        let registry = registry.0 .0.borrow();
+        let checked = session.check_at(source.as_bytes(), &path, &registry, folder, (line, column));
+        typing(ruby, session, checked)
+    }
+
+    /// `[locals, ivars, nesting, constant_context, type_params, method]` at
+    /// the cursor: a local or an ivar as `[name, type]`, the method as
+    /// `[name, [type name, singleton] or nil, method type or nil]`.
+    fn scope_at(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<Option<RArray>, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        let Some(scope) = inner.session.scope_at(checked) else {
+            return Ok(None);
+        };
+        let out = ruby.ary_new();
+        out.push(scope.locals)?;
+        out.push(scope.ivars)?;
+        out.push(scope.nesting)?;
+        out.push(scope.constant_context)?;
+        out.push(scope.type_params)?;
+        out.push(
+            scope
+                .method
+                .map(|method| (method.name, method.defined_on, method.method_type)),
+        )?;
+        Ok(Some(out))
+    }
+
+    /// The type of the node of `kind` at `range`, as `typed_nodes` counts it.
+    fn type_at(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        key: (String, [usize; 4]),
+    ) -> Result<Option<String>, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        Ok(inner.session.type_at(checked, &key))
+    }
+
+    fn type_names_at(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        key: (String, [usize; 4]),
+    ) -> Result<Option<Vec<String>>, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        Ok(inner.session.type_names_at(checked, &key))
+    }
+
+    fn constant_at(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        key: (String, [usize; 4]),
+    ) -> Result<Option<String>, Error> {
+        let inner = rb_self.0 .0.borrow();
+        Ok(checked_by(ruby, &inner.session, typing)?.constant_at(&key))
+    }
+
+    /// `[kind, method name, return type, [method type, the type it returns]
+    /// or nil, narrowed type or nil, decls, owners]`: the kind as
+    /// `MethodCall` names it, the decls as `calls` gives them, the owners each
+    /// `[name, singleton]` the receiver is of.
+    fn call_at(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        key: (String, [usize; 4]),
+    ) -> Result<Option<RArray>, Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        let Some(call) = inner.session.call_at(checked, &key) else {
+            return Ok(None);
+        };
+        let kind = match call.kind {
+            CallKind::Typed if call.special => "special",
+            CallKind::Typed => "typed",
+            CallKind::Error => "error",
+            CallKind::NoMethod | CallKind::Untyped | CallKind::Unreachable => "unresolved",
+        };
+        let out = ruby.ary_new();
+        out.push(ruby.to_symbol(kind))?;
+        out.push(call.method_name)?;
+        out.push(call.return_type)?;
+        out.push(call.method_type)?;
+        out.push(call.narrowed)?;
+        out.push(decls(ruby, call.decls)?)?;
+        out.push(call.owners)?;
+        Ok(Some(out))
+    }
+
+    /// `[[[method type, decls]], owners]`: `Session::call_overloads`.
+    fn call_overloads(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        key: (String, [usize; 4]),
+        public: bool,
+    ) -> Result<(RArray, Vec<Owner>), Error> {
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        let found = inner
+            .session
+            .call_overloads(checked, &key, public)
+            .map_err(|e| error(ruby, e.to_string()))?;
+        Ok((overloads(ruby, found.overloads)?, found.owners))
+    }
+
+    /// `[named, [[name, overloads]], owners]` of the methods `Session::methods_at`
+    /// finds from `key`, or from `self` where it is nil.
+    fn methods_at(
+        ruby: &Ruby,
+        rb_self: &Session,
+        typing: &Typing,
+        key: Option<(String, [usize; 4])>,
+        unwrap_optional: bool,
+        prefix: String,
+        private: bool,
+    ) -> Result<Option<(bool, RArray, Vec<Owner>)>, Error> {
+        let receiver = match key {
+            Some(key) => Receiver::Node {
+                key,
+                unwrap_optional,
+            },
+            None => Receiver::SelfType,
+        };
+        let mut inner = rb_self.0 .0.borrow_mut();
+        let checked = checked_by(ruby, &inner.session, typing)?;
+        let found = inner
+            .session
+            .methods_at(checked, &receiver, &prefix, private)
+            .map_err(|e| error(ruby, e.to_string()))?;
+        let Some(found) = found else { return Ok(None) };
+        let methods = ruby.ary_new();
+        for (name, of_method) in found.methods {
+            methods.push((name, overloads(ruby, of_method)?))?;
         }
+        Ok(Some((found.named, methods, found.owners)))
     }
 
     /// `[kind, first_line, column, last_line, last_column, type, name, method]`
@@ -424,15 +580,9 @@ impl Session {
     fn calls(ruby: &Ruby, rb_self: &Session, typing: &Typing) -> Result<RArray, Error> {
         let inner = rb_self.0 .0.borrow();
         let checked = checked_by(ruby, &inner.session, typing)?;
-        let decls =
-            |found: Option<Vec<steep_check::session::CallDecl>>| -> Result<Option<RArray>, Error> {
-                let Some(found) = found else { return Ok(None) };
-                let out = ruby.ary_new();
-                for decl in found {
-                    out.push((decl.name, decl.location))?;
-                }
-                Ok(Some(out))
-            };
+        let decls = |found: Option<Vec<CallDecl>>| -> Result<Option<RArray>, Error> {
+            found.map(|found| decls(ruby, found)).transpose()
+        };
         let out = ruby.ary_new();
         for call in steep_check::session::Session::calls(checked) {
             let row = ruby.ary_new();
@@ -634,6 +784,34 @@ impl Session {
     }
 }
 
+fn typing(
+    ruby: &Ruby,
+    session: &session::Session,
+    checked: Result<session::Checked, CheckError>,
+) -> Result<Option<Typing>, Error> {
+    match checked {
+        Ok(checked) => Ok(Some(Typing(Shared((session.identity(), checked))))),
+        Err(CheckError::Unparsed(_)) => Ok(None),
+        Err(CheckError::Failed(message)) => Err(error(ruby, message)),
+    }
+}
+
+fn decls(ruby: &Ruby, found: Vec<CallDecl>) -> Result<RArray, Error> {
+    let out = ruby.ary_new();
+    for decl in found {
+        out.push((decl.name, decl.location))?;
+    }
+    Ok(out)
+}
+
+fn overloads(ruby: &Ruby, found: Vec<OverloadAt>) -> Result<RArray, Error> {
+    let out = ruby.ary_new();
+    for overload in found {
+        out.push((overload.method_type, decls(ruby, overload.decls)?))?;
+    }
+    Ok(out)
+}
+
 fn checked_by<'t>(
     ruby: &Ruby,
     session: &session::Session,
@@ -690,6 +868,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     session.define_method("validate", method!(Session::validate, 1))?;
     session.define_method("reload", method!(Session::reload, 1))?;
     session.define_method("type_check", method!(Session::type_check, 3))?;
+    session.define_method("check_at", method!(Session::check_at, 5))?;
+    session.define_method("scope_at", method!(Session::scope_at, 1))?;
+    session.define_method("type_at", method!(Session::type_at, 2))?;
+    session.define_method("type_names_at", method!(Session::type_names_at, 2))?;
+    session.define_method("constant_at", method!(Session::constant_at, 2))?;
+    session.define_method("call_at", method!(Session::call_at, 2))?;
+    session.define_method("call_overloads", method!(Session::call_overloads, 3))?;
+    session.define_method("methods_at", method!(Session::methods_at, 5))?;
     session.define_method("read_project", method!(Session::read_project, 2))?;
     session.define_method("report", method!(Session::report, 3))?;
     session.define_method("fork_registry", method!(Session::fork_registry, 0))?;

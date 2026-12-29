@@ -449,6 +449,8 @@ fn replay<'a>(
                     steep_check::defs::ForwardArg::Typed(params, block_type.clone())
                 }),
                 definition,
+                defined_on: None,
+                method_type: None,
             })
         }),
         class_name: query.class_name.as_deref().map(Rc::from),

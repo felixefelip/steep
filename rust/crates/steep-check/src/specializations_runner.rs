@@ -2143,7 +2143,7 @@ fn sidecar_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
 }
 
 /// `map_type`: `ty` with `f` applied to each of its children.
-fn map_children(
+pub(crate) fn map_children(
     steep: &mut crate::types::Steep,
     ty: TypeId,
     f: fn(&mut crate::types::Steep, TypeId) -> TypeId,

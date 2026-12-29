@@ -174,6 +174,7 @@ impl Construction<'_, '_> {
                     let envs: Vec<&TypeEnv> = body_envs.iter().map(|e| &**e).collect();
                     let joined = clause_ctx.env.join(&envs, &mut self.builder.factory.steep);
                     let branch = self.for_branch(&clause_ctx.with_env(joined), body)?;
+                    self.typing.borrow_mut().set_node_cursor(body, &branch);
                     self.synthesize(&branch, body, hint, false)?
                 }
                 None => (self.base_of(|k| k.nil), clause_ctx),
@@ -280,6 +281,7 @@ impl Construction<'_, '_> {
                     } else {
                         self.apply_argument_facts(branch, &arg_facts, &keys)
                     };
+                    self.typing.borrow_mut().set_node_cursor(body, &branch);
                     self.synthesize(&branch, body, hint, condition)?
                 }
                 None => (self.base_of(|k| k.nil), body_ctx),

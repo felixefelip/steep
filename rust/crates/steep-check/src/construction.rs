@@ -142,6 +142,8 @@ pub struct CallRecord {
     pub attrs: bool,
     /// `MethodCall::Typed#actual_method_type`, as the port records it.
     pub actual_method_type: Option<TypeId>,
+    /// `MethodCall::Special`.
+    pub special: bool,
 }
 
 /// What a call's decls say beyond its type: the method types, the ivar an
@@ -149,6 +151,7 @@ pub struct CallRecord {
 /// `initialize`.
 #[derive(Default)]
 pub(crate) struct CallDecls {
+    pub special: bool,
     pub actual_method_type: Option<TypeId>,
     pub types: Vec<TypeId>,
     pub locations: Vec<Option<DeclLocation>>,
@@ -312,6 +315,10 @@ pub(crate) struct Layer {
     /// `source_index`'s definitions: each name as `to_s` writes it, a
     /// constant's or a method's, with the node that defines it.
     definitions: indexmap::IndexSet<(Rc<str>, Id)>,
+    /// `source_index`'s references: the name each superclass resolved to.
+    superclasses: HashMap<Id, Rc<str>>,
+    /// `cursor_context`.
+    cursor: Option<crate::cursor::CursorData>,
 }
 
 /// `branch_envs`: the env an `if` was entered with, and the envs its
@@ -364,6 +371,8 @@ pub struct Typing {
     case_variables: usize,
     /// `record_branch_envs?`.
     pub record_branch_envs: bool,
+    /// `cursor_context.index`: the byte offset whose context is kept.
+    pub cursor: Option<u32>,
 }
 
 impl Default for Typing {
@@ -384,6 +393,7 @@ impl Default for Typing {
             made: Vec::new(),
             case_variables: 0,
             record_branch_envs: false,
+            cursor: None,
         }
     }
 }
@@ -485,11 +495,56 @@ impl Typing {
             .contract_receiver_types
             .extend(layer.contract_receiver_types);
         below.definitions.extend(layer.definitions);
+        below.superclasses.extend(layer.superclasses);
+        if let Some(data) = layer.cursor {
+            self.set_cursor_data(data);
+        }
     }
 
     /// `source_index.add_definition`.
     pub(crate) fn add_definition(&mut self, name: &str, node: &Tree) {
         self.top().definitions.insert((Rc::from(name), node as Id));
+    }
+
+    /// `source_index.add_reference`.
+    fn add_reference(&mut self, name: &str, node: &Tree) {
+        let id = self.original(node);
+        self.references.insert(id, Rc::from(name));
+    }
+
+    /// `source_index.add_reference` of a superclass.
+    pub(crate) fn add_superclass(&mut self, name: &str, node: &Tree) {
+        self.top().superclasses.insert(node as Id, Rc::from(name));
+    }
+
+    /// `source_index.reference(constant_node:)`: the constant `node` names or
+    /// defines.
+    pub fn constant_name(&self, node: &Tree) -> Option<Rc<str>> {
+        let id = node as Id;
+        self.references
+            .get(&id)
+            .or_else(|| {
+                self.layers
+                    .iter()
+                    .find_map(|layer| layer.superclasses.get(&id))
+            })
+            .or_else(|| {
+                self.layers
+                    .iter()
+                    .flat_map(|layer| layer.definitions.iter())
+                    .find_map(|(name, defined)| (*defined == id).then_some(name))
+            })
+            .cloned()
+    }
+
+    pub(crate) fn cursor_data(&mut self) -> &mut Option<crate::cursor::CursorData> {
+        &mut self.top().cursor
+    }
+
+    /// `cursor_context.context`.
+    pub fn cursor_context(&self) -> Option<&Context> {
+        let (_, context) = self.layers.last()?.cursor.as_ref()?;
+        Some(context)
     }
 
     pub fn definitions(&self) -> impl Iterator<Item = (&str, Id)> + '_ {
@@ -869,7 +924,7 @@ impl Typing {
 
     /// `source_index.reference(constant_node:)`.
     pub fn reference(&self, node: &Tree) -> Option<Rc<str>> {
-        self.references.get(&(node as Id)).cloned()
+        self.references.get(&self.resolved(node)).cloned()
     }
 
     /// `vouched_of`.
@@ -1676,10 +1731,7 @@ impl Construction<'_, '_> {
                 let (ty, ctx, constant) =
                     self.synthesize_constant(ctx, Some(node), node.node(0), &name, None)?;
                 if let Some(constant) = constant {
-                    self.typing
-                        .borrow_mut()
-                        .references
-                        .insert(node as Id, Rc::from(constant.as_str()));
+                    self.typing.borrow_mut().add_reference(&constant, node);
                     let location = node.loc.as_ref().and_then(|l| l.expression);
                     self.check_deprecation_constant(&constant, node, location);
                 }
@@ -1771,13 +1823,6 @@ impl Construction<'_, '_> {
             }
             "assertion" => self.synthesize_assertion(ctx, node, hint),
             "tapp" => self.synthesize_type_application(ctx, node, hint),
-            "undef" => {
-                self.typing
-                    .borrow_mut()
-                    .add_error("Ruby::UnsupportedSyntax", node);
-                let any = self.any();
-                Ok(self.add_typing(node, any, ctx.clone()))
-            }
             "or_asgn" | "and_asgn" => self.synthesize_or_and_asgn(ctx, node, hint),
             "cvar" => {
                 let name = sym(node.children.first()).ok_or("cvar name")?;
@@ -1800,7 +1845,21 @@ impl Construction<'_, '_> {
                 }
                 Ok((self.any(), constr))
             }
-            other => Err(format!("{UNSUPPORTED} `{other}`")),
+            "match_with_lvasgn" => {
+                for child in crate::local_assignments::nodes(node) {
+                    self.synthesize(ctx, child, None, false)?;
+                }
+                let any = self.any();
+                Ok(self.add_typing(node, any, ctx.clone()))
+            }
+            "for" => Err(format!("{UNSUPPORTED} `for`")),
+            _ => {
+                self.typing
+                    .borrow_mut()
+                    .add_error("Ruby::UnsupportedSyntax", node);
+                let any = self.any();
+                Ok(self.add_typing(node, any, ctx.clone()))
+            }
         }
     }
 
@@ -1827,7 +1886,13 @@ impl Construction<'_, '_> {
         let mut pair: Pair = (nil, ctx.clone());
         for child in mid {
             let next = self.synthesize(&pair.1, child, None, false)?;
+            let entered = pair.1.env.clone();
             pair = self.plus(pair, next);
+            if !Rc::ptr_eq(&entered, &pair.1.env) {
+                self.typing
+                    .borrow_mut()
+                    .set_rest_cursor(child, node, &pair.1);
+            }
         }
         let next = self.synthesize(&pair.1, last, hint, condition)?;
         let (ty, ctx) = self.plus(pair, next);

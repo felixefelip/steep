@@ -38,7 +38,7 @@ pub(crate) fn decl_names(overload: &Overload, method_name: &str) -> Vec<String> 
         .collect()
 }
 
-fn decl_locations(overload: &Overload) -> Vec<Option<DeclLocation>> {
+pub(crate) fn decl_locations(overload: &Overload) -> Vec<Option<DeclLocation>> {
     overload
         .defs
         .iter()
@@ -95,6 +95,8 @@ pub(crate) struct Call {
     attrs: bool,
     /// The method type the call was typed with, its solution applied.
     actual_method_type: Option<TypeId>,
+    /// `MethodCall::Special`: a typing rule of its own answered it.
+    special: bool,
     pub(crate) errors: Vec<crate::construction::Pending>,
 }
 
@@ -171,6 +173,7 @@ fn call_record(call: &Call, method_name: &str, receiver_type: TypeId) -> CallRec
         initializes: call.initializes,
         attrs: call.attrs,
         actual_method_type: call.actual_method_type,
+        special: call.special,
     }
 }
 
@@ -1068,6 +1071,7 @@ impl Construction<'_, '_> {
                 initializes: decls.initializes,
                 attrs: decls.attrs,
                 actual_method_type: decls.actual_method_type,
+                special: decls.special,
             },
         );
         drop(typing);
@@ -1415,6 +1419,7 @@ impl Construction<'_, '_> {
             &errors,
             CallDecls {
                 actual_method_type: call.actual_method_type,
+                special: call.special,
                 types: call.decl_types.clone(),
                 locations: call.decl_locations.clone(),
                 backing_ivar: call.backing_ivar.clone(),
@@ -1544,6 +1549,7 @@ impl Construction<'_, '_> {
             &call.errors.clone(),
             CallDecls {
                 actual_method_type: call.actual_method_type,
+                special: call.special,
                 types: call.decl_types.clone(),
                 locations: call.decl_locations.clone(),
                 backing_ivar: call.backing_ivar.clone(),
@@ -2425,6 +2431,14 @@ impl Construction<'_, '_> {
             .collect()
     }
 
+    /// `overload`'s method type, returning `ty`.
+    fn returning(&mut self, overload: &Overload, ty: TypeId) -> TypeId {
+        let steep = &mut self.builder.factory.steep;
+        let mut method_type = steep.read_method_type(overload.method_type);
+        method_type.function.return_type = ty;
+        steep.write_method_type(&method_type)
+    }
+
     /// `try_special_method`'s `lambda`: the block is the `Proc` it returns.
     fn try_special_lambda(
         &mut self,
@@ -2444,6 +2458,7 @@ impl Construction<'_, '_> {
         }
         let _ = node;
         let (ty, constr) = self.type_lambda(ctx, block, hint)?;
+        let actual_method_type = self.returning(overload, ty);
         let pure = overload
             .defs
             .iter()
@@ -2460,7 +2475,8 @@ impl Construction<'_, '_> {
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
                 attrs: attrs(overload),
-                actual_method_type: None,
+                actual_method_type: Some(actual_method_type),
+                special: true,
                 errors: Vec::new(),
             },
             constr,
@@ -2511,6 +2527,7 @@ impl Construction<'_, '_> {
         let k = self.builder.factory.steep.k.name_instance;
         let ty = self.builder.factory.steep.intern(k, class, &args);
         self.typing.borrow_mut().add_typing(node, ty);
+        let actual_method_type = self.returning(overload, ty);
         let pure = overload
             .defs
             .iter()
@@ -2531,7 +2548,8 @@ impl Construction<'_, '_> {
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
                 attrs: attrs(overload),
-                actual_method_type: None,
+                actual_method_type: Some(actual_method_type),
+                special: true,
                 errors: Vec::new(),
             },
             ctx.clone(),
@@ -2696,6 +2714,7 @@ impl Construction<'_, '_> {
         let actual_method_type = Some(self.builder.factory.steep.write_method_type(method_type));
         let call = Call {
             actual_method_type,
+            special: false,
             backing_ivar,
             initializes: initializes(overload),
             attrs: attrs(overload),

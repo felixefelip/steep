@@ -141,7 +141,7 @@ impl Construction<'_, '_> {
             node,
             params,
             Some(self_type),
-            Some((owner.into(), definition)),
+            Some((owner.into(), singleton, definition)),
         )?;
         let bounds: Vec<(Symbol, Option<TypeId>)> =
             method.upper_bounds().map(|(n, t)| (n, Some(t))).collect();

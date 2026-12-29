@@ -171,25 +171,8 @@ pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source,
         }
     }
 
-    let mut mapping = BTreeMap::new();
     let node = node.map(|node| insert_type_node(node, &mut type_comments, &ctx));
-    if let Some(node) = &node {
-        let mut index = HashMap::default();
-        preorder(node, &mut index);
-        let mut cm = Mapping {
-            ctx: &ctx,
-            index: &index,
-            mapping: &mut mapping,
-        };
-        cm.construct(node, &mut annotations, None);
-    }
-    if !annotations.is_empty() {
-        let key = node.as_ref().map(|_| 0);
-        mapping
-            .entry(key)
-            .or_insert_with(Vec::new)
-            .extend(annotations);
-    }
+    let mapping = map_annotations(node.as_ref(), annotations, &ctx);
 
     let ignores = comments
         .iter()
@@ -203,6 +186,55 @@ pub fn parse(source: &[u8], path: &str, factory: &mut Factory) -> Result<Source,
         comments,
         ignores,
     })
+}
+
+impl Source {
+    /// `Source#without_unrelated_defs`: the source without the methods `at`
+    /// is not in, its annotations mapped to the nodes left.
+    pub fn without_unrelated_defs(self, code: &[u8], at: u32) -> Source {
+        let Some(mut node) = self.node else {
+            return self;
+        };
+        crate::cursor::delete_unrelated_defs(&mut node, at);
+        let ctx = Ctx {
+            source: code,
+            lines: Lines::new(code),
+        };
+        let annotations = self.mapping.into_values().flatten().collect();
+        Source {
+            mapping: map_annotations(Some(&node), annotations, &ctx),
+            node: Some(node),
+            comments: self.comments,
+            ignores: self.ignores,
+        }
+    }
+}
+
+/// The annotations of each node of `node`; those of none of them, the
+/// root's.
+fn map_annotations(
+    node: Option<&Tree>,
+    mut annotations: Vec<Located>,
+    ctx: &Ctx,
+) -> BTreeMap<Option<usize>, Vec<Located>> {
+    let mut mapping = BTreeMap::new();
+    if let Some(node) = node {
+        let mut index = HashMap::default();
+        preorder(node, &mut index);
+        let mut cm = Mapping {
+            ctx,
+            index: &index,
+            mapping: &mut mapping,
+        };
+        cm.construct(node, &mut annotations, None);
+    }
+    if !annotations.is_empty() {
+        mapping
+            .entry(node.map(|_| 0))
+            .or_insert_with(Vec::new)
+            .extend(annotations);
+    }
+    mapping
 }
 
 /// `TypeAssertion.parse`: `: T`, where the rest of the comment is one type.
