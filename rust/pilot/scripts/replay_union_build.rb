@@ -1,6 +1,6 @@
 # Replays a recorded Union/Intersection.build workload with Steep's own types.
 # usage: ruby replay.rb workload.tsv [passes]
-require "steep"
+require "steep/ruby_checker"
 require "base64"
 
 T = Steep::AST::Types

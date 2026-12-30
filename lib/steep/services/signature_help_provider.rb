@@ -23,40 +23,28 @@ module Steep
 
       include NodeHelper
 
-      attr_reader :source, :path, :subtyping, :typing, :buffer
+      attr_reader :source_text, :factory, :source
 
       def env
-        subtyping.factory.env
+        factory.env
       end
 
-      attr_reader :contracts
-      attr_reader :postconditions
-      attr_reader :callbacks
-      attr_reader :specializations
-      attr_reader :literal_method_registry
-      attr_reader :delegation_registry
-      attr_reader :return_alias
+      # `typing_at` types a text around a position.
+      def initialize(source_text:, factory:, typing_at:)
+        @source_text = source_text
+        @factory = factory
+        @typing_at = typing_at
+      end
 
-      def initialize(source:, subtyping:, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry:, delegation_registry:, return_alias: Steep::Project::ReturnAliasRegistry.new, extension:)
-        @source = source
-        @extension = extension
-        @subtyping = subtyping
-        @buffer = source.buffer
-        @contracts = contracts
-        @postconditions = postconditions
-        @callbacks = callbacks
-        @specializations = specializations
-        @literal_method_registry = literal_method_registry
-        @delegation_registry = delegation_registry
-        @return_alias = return_alias
+      def buffer
+        source.buffer
       end
 
       def run(line:, column:)
-        nodes = source.find_nodes(line: line, column: column)
+        typing = @typing_at.call(source_text, line: line, column: column)
+        @source = typing.source
 
-        return unless nodes
-
-        typing = type_check!(line: line, column: column)
+        nodes = source.find_nodes(line: line, column: column) or return
         argument_nodes = [] #: Array[Parser::AST::Node]
 
         while true
@@ -87,31 +75,6 @@ module Steep
             end
           end
         end
-      end
-
-      def type_check!(line:, column:)
-        return @extension.call(buffer.content, line: line, column: column) if @extension
-
-        source = self.source.without_unrelated_defs(line: line, column: column)
-        resolver = RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
-        pos = self.source.buffer.loc_to_pos([line, column])
-
-        typing = TypeCheckService.type_check(
-          source: source,
-          subtyping: subtyping,
-          constant_resolver: resolver,
-          cursor: pos,
-          contracts: contracts,
-          postconditions: postconditions,
-          callbacks: callbacks,
-          specializations: specializations,
-          literal_method_registry: literal_method_registry,
-          delegation_registry: delegation_registry,
-          constructor_bindings: Project::ConstructorBindingRegistry.new,
-          return_forwarding: Project::ReturnForwardingRegistry.new,
-          return_alias: return_alias
-        )
-        CursorTyping.new(typing: typing, subtyping: subtyping)
       end
 
       def last_argument_nodes_for(argument_nodes:, line:, column:)

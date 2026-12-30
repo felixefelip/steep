@@ -38,7 +38,7 @@ module Steep
 
       def initialize: (AST::Node::TypeAssertion assertion, NodeResult node) -> void
 
-      def locate_type_name: (Integer position, RBS::Resolver::context nesting, Subtyping::Check subtyping, Array[Symbol] type_vars) -> [RBS::TypeName, RBS::Location]?
+      def locate_type_name: (Integer position, RBS::Resolver::context nesting, RBS::Environment env, Array[Symbol] type_vars) -> [RBS::TypeName, RBS::Location]?
     end
 
     # Type application is at the cursor position
@@ -54,7 +54,7 @@ module Steep
 
       def initialize: (AST::Node::TypeApplication application, NodeResult node) -> void
 
-      def locate_type_name: (Integer position, RBS::Resolver::context nesting, Subtyping::Check subtyping, Array[Symbol] type_vars) -> [RBS::TypeName, RBS::Location]?
+      def locate_type_name: (Integer position, RBS::Resolver::context nesting, RBS::Environment env, Array[Symbol] type_vars) -> [RBS::TypeName, RBS::Location]?
     end
 
     # `@type` style annotation is at the cursor position

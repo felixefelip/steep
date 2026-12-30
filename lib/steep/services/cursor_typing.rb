@@ -3,24 +3,15 @@ module Steep
     # What the language server asks of the code around a position, answered by
     # the Ruby checker's `Typing`. `ExtensionTyping` answers the same.
     class CursorTyping
-      # An overload a method has where it is called, its type written in RBS.
-      Overload = _ = Struct.new(:method_type, :method_decls) do
-        # @implements Overload
-
-        def method_def
-          method_decls.first&.method_def
-        end
-      end
-
-      # The methods of a receiver by name, and whether `type` is of one class,
-      # module or interface.
-      Methods = _ = Struct.new(:type, :named, :overloads, keyword_init: true)
-
       attr_reader :typing, :subtyping
 
       def initialize(typing:, subtyping:)
         @typing = typing
         @subtyping = subtyping
+      end
+
+      def factory
+        subtyping.factory
       end
 
       def source
@@ -107,13 +98,13 @@ module Steep
         shape = subtyping.builder.shape(type, shape_config) or return
         shape = shape.public_shape unless include_private
 
-        found = {} #: Hash[Symbol, Array[Overload]]
+        found = {} #: Hash[Symbol, Array[ExtensionTyping::Overload]]
         shape.methods.each do |name, entry|
           found[name] = overloads(name, entry) if name.to_s.start_with?(prefix)
         end
 
         named = [AST::Types::Name::Instance, AST::Types::Name::Interface, AST::Types::Name::Singleton].any? { type.is_a?(_1) }
-        Methods.new(type: type, named: named, overloads: found)
+        ExtensionTyping::Methods.new(type: type, named: named, overloads: found)
       end
 
       private
@@ -135,7 +126,7 @@ module Steep
         return [] unless entry
 
         entry.overloads.map do |overload|
-          Overload.new(subtyping.factory.method_type_1(overload.method_type), overload.method_decls(name))
+          ExtensionTyping::Overload.new(subtyping.factory.method_type_1(overload.method_type), overload.method_decls(name))
         end
       end
 

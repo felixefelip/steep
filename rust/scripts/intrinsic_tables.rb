@@ -14,7 +14,7 @@
 #   E <name>                        `ElementReads::NAMES`
 #   R <name>                        `ElementReads::RECEIVER_NAMES`
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
-require "steep"
+require "steep/ruby_checker"
 
 registry = Steep::Project::LiteralMethodRegistry
 lines = registry::TABLES.flat_map do |table|

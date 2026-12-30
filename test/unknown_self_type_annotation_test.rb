@@ -50,7 +50,7 @@ class UnknownSelfTypeAnnotationTest < Minitest::Test
       absolute = project.absolute_path(Pathname("app/body.rb"))
       source = Steep::Source.parse(absolute.read, path: absolute, factory: status.subtyping.factory)
 
-      yield Services::TypeCheckService.type_check(
+      yield Services::RubyTypeCheckService.type_check(
         source: source,
         subtyping: status.subtyping,
         constant_resolver: status.constant_resolver,

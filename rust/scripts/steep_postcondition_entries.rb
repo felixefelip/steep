@@ -20,7 +20,7 @@
 #   P <key> [<names>]                                    each method's params
 # Hashes (`{k:v,...}`) and sets (`[...]`) are sorted by their text, arrays
 # (`[...]`) keep their order; types and names are quoted strings.
-require "steep"
+require "steep/ruby_checker"
 
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")

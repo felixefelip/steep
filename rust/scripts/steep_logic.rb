@@ -30,7 +30,7 @@
 #               S <refined self type>, X <class states>
 ENV.delete("STEEP_ERB_CONVENTION")
 ENV.delete("STEEP_MODULE_CONVENTION")
-require "steep"
+require "steep/ruby_checker"
 require_relative "env_canon"
 
 module LogicCanon
@@ -127,7 +127,7 @@ end)
 paths.each do |path|
   source = Steep::Source.parse(File.read(path), path: Pathname(path), factory: factory)
   CURRENT[0] = path
-  Steep::Services::TypeCheckService.type_check(
+  Steep::Services::RubyTypeCheckService.type_check(
     source: source,
     subtyping: subtyping,
     constant_resolver: resolver,

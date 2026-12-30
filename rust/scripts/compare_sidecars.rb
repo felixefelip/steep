@@ -4,7 +4,7 @@
 # and then from the ones the first run wrote.
 #
 # usage: bundle exec ruby compare_sidecars.rb
-require "steep"
+require "steep/ruby_checker"
 require "tmpdir"
 require_relative "ruby_inference"
 

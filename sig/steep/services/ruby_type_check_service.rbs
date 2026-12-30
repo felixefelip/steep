@@ -1,0 +1,44 @@
+module Steep
+  module Services
+    # `TypeCheckService` answered by the Ruby checker, for the extension's answers to be compared with
+    #
+    class RubyTypeCheckService < TypeCheckService
+      class SourceFile < TypeCheckService::SourceFile
+        attr_reader node: Parser::AST::Node | nil | false
+
+        attr_reader typing: Typing?
+
+        attr_reader ignores: Source::IgnoreRanges?
+
+        attr_reader errors: Array[Diagnostic::Ruby::Base]?
+
+        def initialize: (
+          path: Pathname,
+          content: String,
+          ?node: Parser::AST::Node | nil | false,
+          ?typing: Typing?,
+          ?ignores: Source::IgnoreRanges?,
+          ?errors: Array[Diagnostic::Ruby::Base]?
+        ) -> void
+
+        def self.no_data: (path: Pathname, content: String) -> SourceFile
+
+        def self.with_syntax_error: (path: Pathname, content: String, error: Diagnostic::Ruby::SyntaxError | Diagnostic::Ruby::AnnotationSyntaxError) -> SourceFile
+
+        def self.with_typing: (path: Pathname, content: String, typing: Typing, ignores: Source::IgnoreRanges, node: Parser::AST::Node?) -> SourceFile
+
+        private
+
+        def definition_range: (Parser::AST::Node node) -> Parser::Source::Range
+      end
+
+      # What the Ruby checker types of `text` around a position, reading `stores`
+      #
+      def self.typing_at: (String text, line: Integer, column: Integer, path: Pathname, subtyping: Subtyping::Check, **untyped stores) -> CursorTyping
+
+      def type_check_file: (target: Project::Target, subtyping: Subtyping::Check, path: Pathname, text: String) { () -> RBS::Resolver::ConstantResolver } -> SourceFile
+
+      def self.type_check: (source: Source, subtyping: Subtyping::Check, constant_resolver: RBS::Resolver::ConstantResolver, cursor: Integer?, **untyped stores) -> Typing
+    end
+  end
+end

@@ -5,7 +5,7 @@
 #   RESOLVE=1    after `Environment#resolve_type_names`, every name absolute
 #   DUMP=<path>  also prints the canonical text of that one file
 # out.tsv lines: <path> <crc32> <bytes>
-require "steep"
+require "steep/ruby_checker"
 require "zlib"
 require_relative "canon"
 Dir.chdir(ARGV[0])

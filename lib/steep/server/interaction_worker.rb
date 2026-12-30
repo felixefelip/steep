@@ -156,10 +156,10 @@ module Steep
             case
             when target = project.target_for_inline_source_path(job.path) || project.target_for_source_path(job.path)
               file = service.source_files[job.path] or return
-              subtyping = service.signature_services.fetch(target.name).current_subtyping or return
+              factory = service.signature_services.fetch(target.name).current_factory or return
 
-              extension = service.extension_cursor(target: target, path: job.path, subtyping: subtyping)
-              provider = Services::CompletionProvider::Ruby.new(source_text: file.content, path: job.path, subtyping: subtyping, contracts: project.contracts, postconditions: project.postconditions, literal_method_registry: service.literal_method_registry, delegation_registry: project.delegation_registry, return_alias: project.return_alias_registry, extension: extension)
+              typing_at = service.typing_at(target: target, path: job.path, factory: factory)
+              provider = Services::CompletionProvider::Ruby.new(source_text: file.content, path: job.path, factory: factory, typing_at: typing_at)
 
               if (prefix_size, items = provider.run_at_comment(line: job.line, column: job.column))
                 completion_items = items.map { format_completion_item(_1) }
@@ -431,13 +431,9 @@ module Steep
         Steep.logger.tagged("##{__method__}") do
           if target = project.target_for_inline_source_path(job.path) || project.target_for_source_path(job.path)
             file = service.source_files[job.path] or return
-            subtyping = service.signature_services.fetch(target.name).current_subtyping or return
-            source =
-              Source.parse(file.content, path: file.path, factory: subtyping.factory)
-                .without_unrelated_defs(line: job.line, column: job.column)
-
-            extension = service.extension_cursor(target: target, path: job.path, subtyping: subtyping)
-            provider = Services::SignatureHelpProvider.new(source: source, subtyping: subtyping, contracts: project.contracts, postconditions: project.postconditions, literal_method_registry: service.literal_method_registry, delegation_registry: project.delegation_registry, return_alias: project.return_alias_registry, extension: extension)
+            factory = service.signature_services.fetch(target.name).current_factory or return
+            typing_at = service.typing_at(target: target, path: job.path, factory: factory)
+            provider = Services::SignatureHelpProvider.new(source_text: file.content, factory: factory, typing_at: typing_at)
 
             if (items, index = provider.run(line: job.line, column: job.column))
               signatures = items.map do |item|

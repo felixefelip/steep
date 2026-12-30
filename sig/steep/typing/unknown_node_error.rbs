@@ -1,0 +1,11 @@
+module Steep
+  class Typing
+    class UnknownNodeError < StandardError
+      attr_reader op: Symbol
+
+      attr_reader node: Parser::AST::Node
+
+      def initialize: (Symbol op, node: Parser::AST::Node) -> void
+    end
+  end
+end

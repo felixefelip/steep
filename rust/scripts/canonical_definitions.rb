@@ -5,7 +5,7 @@
 # usage: ruby canonical_definitions.rb <project dir> <out.tsv> [passes]
 #   DUMP=<kind>:<name>  also prints that one definition (kind: instance, singleton, interface)
 # out.tsv lines: <kind> <name> <crc32> <bytes>, or `failed <name> <error class>`
-require "steep"
+require "steep/ruby_checker"
 require "zlib"
 require_relative "canon"
 Dir.chdir(ARGV[0])

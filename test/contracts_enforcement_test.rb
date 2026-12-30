@@ -53,7 +53,7 @@ class ContractsEnforcementTest < Minitest::Test
 
     absolute = project.absolute_path(Pathname(relative))
     source = Steep::Source.parse(absolute.read, path: absolute, factory: subtyping.factory)
-    Services::TypeCheckService.type_check(
+    Services::RubyTypeCheckService.type_check(
       source: source,
       subtyping: subtyping,
       constant_resolver: status.constant_resolver,

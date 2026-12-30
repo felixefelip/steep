@@ -72,7 +72,7 @@ module Steep
       # Type-checks one source with `contracts` loaded. The only per-pass input is the
       # store; everything else comes from this context.
       def type_check(source, contracts:, project:)
-        Services::TypeCheckService.type_check(
+        Services::RubyTypeCheckService.type_check(
           source: source,
           subtyping: subtyping,
           constant_resolver: constant_resolver,

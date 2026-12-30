@@ -18,7 +18,7 @@
 #   N <name>                        `blocked_names`, sorted
 #   .
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
-require "steep"
+require "steep/ruby_checker"
 
 Registry = Steep::Project::LiteralMethodRegistry
 RECORDED = []

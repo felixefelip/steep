@@ -17,7 +17,7 @@
 # A type is `-` where it does not parse, `!` where the canonical text has no
 # form for it. A site and a path are relative to
 # the project dir.
-require "steep"
+require "steep/ruby_checker"
 require_relative "steep_canon"
 
 Dir.chdir(ARGV[0])

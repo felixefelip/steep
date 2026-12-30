@@ -5,19 +5,8 @@
 # typed there.
 #
 # usage: bundle exec ruby compare_positions.rb [positions per file] [seed]
-require "steep"
+require "steep/ruby_checker"
 require "json"
-
-# The Ruby checker with every sidecar the extension reads: the completion
-# provider reads only some on its own.
-class RubyService < SimpleDelegator
-  def extension_cursor(target:, path:, subtyping:)
-    ->(text, line:, column:) do
-      Steep::Source.parse(text, path: path, factory: subtyping.factory)
-      Steep::Services::HoverProvider::Ruby.new(service: __getobj__).typecheck(target, path: path, content: text, line: line, column: column) or raise "not checked"
-    end
-  end
-end
 
 class Asked
   Worker = Steep::Server::InteractionWorker
@@ -28,20 +17,15 @@ class Asked
     project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
     Steep::Project::DSL.parse(project, project.steepfile_path.read, filename: "Steepfile")
     @worker = Worker.new(project: project, reader: nil, writer: nil)
-    unless extension
-      ruby = Steep::Services::TypeCheckService.new(project: project, extension_checker: nil)
-      @worker.instance_variable_set(:@service, ruby)
-    end
+    @worker.instance_variable_set(:@service, Steep::Services::RubyTypeCheckService.new(project: project)) unless extension
     @service = @worker.service
-    @completing = extension ? @worker : Worker.new(project: project, reader: nil, writer: nil)
-    @completing.instance_variable_set(:@service, RubyService.new(@service)) unless extension
     @goto = Steep::Services::GotoService.new(type_check: @service, assignment: Steep::Services::PathAssignment.all)
     @seconds = Hash.new(0.0)
   end
 
   def completion_at(path, line, column)
     timed(:completion) do
-      list = @completing.process_completion(Worker::CompletionJob.new(id: 0, path: path, line: line, column: column, trigger: nil))
+      list = @worker.process_completion(Worker::CompletionJob.new(id: 0, path: path, line: line, column: column, trigger: nil))
       list&.attributes&.fetch(:items)&.map { written(_1) }&.sort
     end
   end

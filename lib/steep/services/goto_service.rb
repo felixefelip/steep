@@ -414,13 +414,13 @@ module Steep
         when Locator::TypeAssertionResult
           pos = typing.source.buffer.loc_to_pos([line, column])
 
-          if pair = result.locate_type_name(pos, typing.nesting, typing.subtyping, typing.type_param_names)
+          if pair = result.locate_type_name(pos, typing.nesting, typing.factory.env, typing.type_param_names)
             queries << TypeNameQuery.new(name: pair[0])
           end
         when Locator::TypeApplicationResult
           pos = typing.source.buffer.loc_to_pos([line, column])
 
-          if pair = result.locate_type_name(pos, typing.nesting, typing.subtyping, typing.type_param_names)
+          if pair = result.locate_type_name(pos, typing.nesting, typing.factory.env, typing.type_param_names)
             queries << TypeNameQuery.new(name: pair[0])
           end
         end
@@ -429,32 +429,8 @@ module Steep
       end
 
       def type_check_path(target:, path:, content:, line:, column:)
-        signature_service = type_check.signature_services.fetch(target.name)
-        subtyping = signature_service.current_subtyping or return
-        if extension = type_check.extension_cursor(target: target, path: path, subtyping: subtyping)
-          return extension.call(content, line: line, column: column)
-        end
-
-        source = Source.parse(content, path: path, factory: subtyping.factory)
-        source = source.without_unrelated_defs(line: line, column: column)
-        resolver = RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
-        loc = source.buffer.loc_to_pos([line, column])
-        typing = Services::TypeCheckService.type_check(
-          source: source,
-          subtyping: subtyping,
-          constant_resolver: resolver,
-          cursor: loc,
-          contracts: project.contracts,
-          postconditions: project.postconditions,
-          callbacks: project.callbacks,
-          specializations: project.specializations,
-          literal_method_registry: project.literal_method_registry,
-          delegation_registry: project.delegation_registry,
-          constructor_bindings: project.constructor_binding_registry,
-          return_forwarding: project.return_forwarding_registry,
-          return_alias: project.return_alias_registry
-        )
-        CursorTyping.new(typing: typing, subtyping: subtyping)
+        factory = type_check.signature_services.fetch(target.name).current_factory or return
+        type_check.typing_at(target: target, path: path, factory: factory).call(content, line: line, column: column)
       rescue
         nil
       end

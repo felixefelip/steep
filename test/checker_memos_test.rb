@@ -33,7 +33,7 @@ class CheckerMemosTest < Minitest::Test
     loader.add(path: project.absolute_path(Pathname("sig/app.rbs")))
     status = Steep::Services::SignatureService.load_from(loader, implicitly_returns_nil: target.implicitly_returns_nil, underscore_casts: target.underscore_casts).status
     source = Steep::Source.parse(path.read, path: path, factory: status.subtyping.factory)
-    Steep::Services::TypeCheckService.type_check(
+    Steep::Services::RubyTypeCheckService.type_check(
       source: source, subtyping: status.subtyping, constant_resolver: status.constant_resolver, cursor: nil,
       contracts: project.contracts, postconditions: project.postconditions, callbacks: project.callbacks,
       specializations: project.specializations, literal_method_registry: project.literal_method_registry,

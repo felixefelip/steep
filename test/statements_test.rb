@@ -47,7 +47,7 @@ class StatementsTest < Minitest::Test
     source = Steep::Source.parse(path.read, path: path, factory: status.subtyping.factory)
     @sources = { path => source }
     lambda do |specializations|
-      Steep::Services::TypeCheckService.type_check(
+      Steep::Services::RubyTypeCheckService.type_check(
         source: source, subtyping: status.subtyping, constant_resolver: status.constant_resolver, cursor: nil,
         contracts: project.contracts, postconditions: project.postconditions, callbacks: project.callbacks,
         specializations: specializations, literal_method_registry: project.literal_method_registry,

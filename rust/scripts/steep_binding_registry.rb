@@ -13,7 +13,7 @@
 # `cvar_writes_of` are sorted: their order is the one the tables were filled
 # in, and every caller reads them as sets.
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
-require "steep"
+require "steep/ruby_checker"
 require_relative "scan_canon"
 
 Registry = Steep::Project::ConstructorBindingRegistry

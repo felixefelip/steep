@@ -11,7 +11,7 @@
 #   U <key> / C <key>                            unreached / conditional definitions
 #   W <class> <ivar> [<methods>]                 `may_write_methods`
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
-require "steep"
+require "steep/ruby_checker"
 
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")

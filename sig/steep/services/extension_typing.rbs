@@ -1,8 +1,37 @@
 module Steep
   module Services
-    # `CursorTyping` answered by the Rust extension
+    # What the language server asks of the code around a position, answered by the Rust extension
     #
     class ExtensionTyping
+      # A type to show, by its `to_s`
+      type shown_type = AST::Types::t | Type
+
+      # Types a text around a position
+      type typing_at = ^(String text, line: Integer, column: Integer) -> ExtensionTyping
+
+      # An overload a method has where it is called, its type written in RBS
+      class Overload
+        attr_reader method_type: RBS::MethodType
+
+        attr_reader method_decls: Array[TypeInference::MethodCall::MethodDecl] | Set[TypeInference::MethodCall::MethodDecl]
+
+        def initialize: (RBS::MethodType, Array[TypeInference::MethodCall::MethodDecl] | Set[TypeInference::MethodCall::MethodDecl]) -> void
+
+        def method_def: () -> RBS::Definition::Method::TypeDef?
+      end
+
+      # The methods of a receiver by name
+      class Methods
+        attr_reader type: shown_type?
+
+        # If `type` is of one class, module or interface
+        attr_reader named: bool
+
+        attr_reader overloads: Hash[Symbol, Array[Overload]]
+
+        def initialize: (type: shown_type?, named: bool, overloads: Hash[Symbol, Array[Overload]]) -> void
+      end
+
       # A type the extension wrote
       class Type
         attr_reader text: String
@@ -45,9 +74,12 @@ module Steep
       # The type variable the extension writes for a `void`
       VOID: Symbol
 
+      # Names the local the checker keeps the subject of a `case` in
+      CASE_SUBJECT_PREFIX: String
+
       attr_reader source: Source
 
-      attr_reader subtyping: Subtyping::Check
+      attr_reader factory: AST::Types::Factory
 
       @session: untyped
 
@@ -69,7 +101,7 @@ module Steep
 
       # `checked` is what `session` answered of `source` at the cursor
       #
-      def initialize: (source: Source, subtyping: Subtyping::Check, session: untyped, checked: untyped) -> void
+      def initialize: (source: Source, factory: AST::Types::Factory, session: untyped, checked: untyped) -> void
 
       def type_of: (node: Parser::AST::Node) -> Type
 
@@ -95,9 +127,9 @@ module Steep
 
       def type_param_names: () -> Array[Symbol]
 
-      def call_overloads: (node: Parser::AST::Node, public: boolish) -> Array[CursorTyping::Overload]
+      def call_overloads: (node: Parser::AST::Node, public: boolish) -> Array[Overload]
 
-      def methods_of: (node: Parser::AST::Node?, prefix: String, include_private: bool, ?unwrap_optional: bool) -> CursorTyping::Methods?
+      def methods_of: (node: Parser::AST::Node?, prefix: String, include_private: bool, ?unwrap_optional: bool) -> Methods?
 
       private
 
@@ -113,7 +145,7 @@ module Steep
 
       def context_of: (Array[String?] names) -> RBS::Resolver::context
 
-      def overloads: (Array[[String, decls]] found, owners owners) -> Array[CursorTyping::Overload]
+      def overloads: (Array[[String, decls]] found, owners owners) -> Array[Overload]
 
       def voids: () -> RBS::Substitution
 

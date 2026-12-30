@@ -20,8 +20,8 @@ module Steep
         #
         # Raises `RBS::ParsingError` if there is a syntax error.
         #
-        def each_rbs_type: (RBS::Resolver::context, Subtyping::Check, Array[Symbol] type_vars) { (RBS::Types::t) -> void } -> void
-                         | (RBS::Resolver::context, Subtyping::Check, Array[Symbol] type_vars) -> Enumerator[RBS::Types::t, void]
+        def each_rbs_type: (RBS::Resolver::context, RBS::Environment env, Array[Symbol] type_vars) { (RBS::Types::t) -> void } -> void
+                         | (RBS::Resolver::context, RBS::Environment env, Array[Symbol] type_vars) -> Enumerator[RBS::Types::t, void]
 
         @type_str: String?
         def type_str: () -> String

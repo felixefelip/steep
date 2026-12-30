@@ -6,11 +6,11 @@ module Steep
       class TypeContent
           attr_reader node: Parser::AST::Node
 
-          attr_reader type: CursorTyping::shown_type
+          attr_reader type: ExtensionTyping::shown_type
 
           attr_reader location: Parser::Source::Range
 
-          def initialize: (node: Parser::AST::Node, type: CursorTyping::shown_type, location: Parser::Source::Range) -> void
+          def initialize: (node: Parser::AST::Node, type: ExtensionTyping::shown_type, location: Parser::Source::Range) -> void
         end
 
         # Hover content for a local variable, references or assignments
@@ -29,23 +29,23 @@ module Steep
 
           attr_reader name: Symbol
 
-          attr_reader type: CursorTyping::shown_type
+          attr_reader type: ExtensionTyping::shown_type
 
           attr_reader location: Parser::Source::Range
 
-          def initialize: (node: Parser::AST::Node, name: Symbol, type: CursorTyping::shown_type, location: Parser::Source::Range) -> void
+          def initialize: (node: Parser::AST::Node, name: Symbol, type: ExtensionTyping::shown_type, location: Parser::Source::Range) -> void
         end
 
         class TypeAssertionContent
           attr_reader node: Parser::AST::Node
 
-          attr_reader original_type: CursorTyping::shown_type
+          attr_reader original_type: ExtensionTyping::shown_type
 
-          attr_reader asserted_type: CursorTyping::shown_type
+          attr_reader asserted_type: ExtensionTyping::shown_type
 
           attr_reader location: Parser::Source::Range
 
-          def initialize: (node: Parser::AST::Node, original_type: CursorTyping::shown_type, asserted_type: CursorTyping::shown_type, location: Parser::Source::Range) -> void
+          def initialize: (node: Parser::AST::Node, original_type: ExtensionTyping::shown_type, asserted_type: ExtensionTyping::shown_type, location: Parser::Source::Range) -> void
         end
 
         class MethodCallContent
@@ -56,11 +56,11 @@ module Steep
           attr_reader method_call: call
 
           # The type the facts at the call give it, where its method does not say it
-          attr_reader narrowed_type: CursorTyping::shown_type?
+          attr_reader narrowed_type: ExtensionTyping::shown_type?
 
           attr_reader location: Parser::Source::Range
 
-          def initialize: (node: Parser::AST::Node, method_call: TypeInference::MethodCall::t, narrowed_type: CursorTyping::shown_type?, location: Parser::Source::Range) -> void
+          def initialize: (node: Parser::AST::Node, method_call: TypeInference::MethodCall::t, narrowed_type: ExtensionTyping::shown_type?, location: Parser::Source::Range) -> void
         end
 
         class DefinitionContent
@@ -68,13 +68,13 @@ module Steep
 
           attr_reader method_name: method_name
 
-          attr_reader method_type: ::Steep::Interface::MethodType | CursorTyping::shown_type | nil
+          attr_reader method_type: ::Steep::Interface::MethodType | ExtensionTyping::shown_type | nil
 
           attr_reader definition: ::RBS::Definition::Method
 
           attr_reader location: Parser::Source::Range
 
-          def initialize: (node: Parser::AST::Node, method_name: method_name, method_type: ::Steep::Interface::MethodType | CursorTyping::shown_type | nil, definition: ::RBS::Definition::Method, location: Parser::Source::Range) -> void
+          def initialize: (node: Parser::AST::Node, method_name: method_name, method_type: ::Steep::Interface::MethodType | ExtensionTyping::shown_type | nil, definition: ::RBS::Definition::Method, location: Parser::Source::Range) -> void
         end
 
         class ConstantContent
@@ -82,7 +82,7 @@ module Steep
 
           attr_reader full_name: ::RBS::TypeName
 
-          attr_reader type: CursorTyping::shown_type
+          attr_reader type: ExtensionTyping::shown_type
 
           type decl = ::RBS::Environment::ClassEntry
                     | ::RBS::Environment::ModuleEntry
@@ -98,7 +98,7 @@ module Steep
 
           attr_reader constant_decl(): ::RBS::Environment::ConstantEntry?
 
-          def initialize: (location: Parser::Source::Range, full_name: ::RBS::TypeName, type: CursorTyping::shown_type, decl: decl) -> void
+          def initialize: (location: Parser::Source::Range, full_name: ::RBS::TypeName, type: ExtensionTyping::shown_type, decl: decl) -> void
 
           def comments: () -> Array[::RBS::AST::Comment]
 
