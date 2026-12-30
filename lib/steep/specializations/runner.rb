@@ -689,7 +689,7 @@ module Steep
       # reading what it is about to overwrite would make every run one more
       # generation of a fixpoint whose bound is per-run.
       def type_check(context, store, source, active)
-        Services::TypeCheckService.type_check(
+        Services::RubyTypeCheckService.type_check(
           source: checked_source(source, active),
           subtyping: context.subtyping,
           constant_resolver: context.constant_resolver,

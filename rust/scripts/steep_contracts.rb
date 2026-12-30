@@ -5,7 +5,7 @@
 # usage: ruby steep_contracts.rb <project dir> <sidecar.yml>
 # Run with the project's own bundle and this repository's `lib` first on
 # the load path, as `steep check` would run there.
-require "steep"
+require "steep/ruby_checker"
 
 Dir.chdir(ARGV[0])
 class Probe; include Steep::Drivers::Utils::DriverHelper; attr_accessor :steepfile; def stdout = $stderr; end

@@ -28,9 +28,9 @@ module Steep
 
         attr_reader range: Range
 
-        attr_reader type: Services::CursorTyping::shown_type
+        attr_reader type: Services::ExtensionTyping::shown_type
 
-        def initialize: (identifier: Symbol, range: Range, type: Services::CursorTyping::shown_type) -> void
+        def initialize: (identifier: Symbol, range: Range, type: Services::ExtensionTyping::shown_type) -> void
       end
 
       class KeywordArgumentItem
@@ -46,9 +46,9 @@ module Steep
 
         attr_reader range: Range
 
-        attr_reader type: Services::CursorTyping::shown_type
+        attr_reader type: Services::ExtensionTyping::shown_type
 
-        def initialize: (identifier: Symbol, range: Range, type: Services::CursorTyping::shown_type) -> void
+        def initialize: (identifier: Symbol, range: Range, type: Services::ExtensionTyping::shown_type) -> void
       end
 
       class ConstantItem
@@ -58,11 +58,11 @@ module Steep
 
         attr_reader range: Range
 
-        attr_reader type: Services::CursorTyping::shown_type
+        attr_reader type: Services::ExtensionTyping::shown_type
 
         attr_reader full_name: TypeName
 
-        def initialize: (env: Environment, identifier: Symbol, range: Range, type: Services::CursorTyping::shown_type, full_name: TypeName) -> void
+        def initialize: (env: Environment, identifier: Symbol, range: Range, type: Services::ExtensionTyping::shown_type, full_name: TypeName) -> void
 
         def class?: () -> bool
 
@@ -127,7 +127,7 @@ module Steep
 
         attr_reader range: Range
 
-        attr_reader receiver_type: Services::CursorTyping::shown_type
+        attr_reader receiver_type: Services::ExtensionTyping::shown_type
 
         attr_reader method_types: Array[RBS::MethodType]
 
@@ -138,7 +138,7 @@ module Steep
           range: Range,
           method_types: Array[RBS::MethodType],
           method_decls: Array[MethodCall::MethodDecl],
-          receiver_type: Services::CursorTyping::shown_type
+          receiver_type: Services::ExtensionTyping::shown_type
         ) -> void
 
         def method_names: () -> Array[method_name]
@@ -157,14 +157,14 @@ module Steep
 
         attr_reader range: Range
 
-        attr_reader receiver_type: Services::CursorTyping::shown_type
+        attr_reader receiver_type: Services::ExtensionTyping::shown_type
 
         attr_reader method_types: Array[RBS::MethodType]
 
         def initialize: (
           identifier: Symbol,
           range: Range,
-          receiver_type: Services::CursorTyping::shown_type,
+          receiver_type: Services::ExtensionTyping::shown_type,
           method_types: Array[RBS::MethodType]
         ) -> void
       end

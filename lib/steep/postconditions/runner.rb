@@ -669,7 +669,7 @@ module Steep
           # spuriously report "method on Union does not exist" inside the
           # body, and downstream code would see the call as Type::Error,
           # masking real refinements.
-          typing = Services::TypeCheckService.type_check(
+          typing = Services::RubyTypeCheckService.type_check(
             source: source,
             subtyping: subtyping,
             constant_resolver: resolver,

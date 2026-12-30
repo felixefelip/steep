@@ -2,7 +2,7 @@ module Steep
   module TypeInference
     class CaseWhen
       # How the local that holds a `case`'s subject is named, before a random part.
-      SUBJECT_PREFIX = "__case_when:"
+      SUBJECT_PREFIX = Services::ExtensionTyping::CASE_SUBJECT_PREFIX
 
       class WhenPatterns
         include NodeHelper

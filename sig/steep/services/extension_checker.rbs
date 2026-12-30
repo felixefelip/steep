@@ -130,7 +130,7 @@ module Steep
         unsaved: Hash[Pathname, String]
       ) -> Report
 
-      # What the extension types at the cursor, for `subtyping` to read its definitions
+      # What the extension types at the cursor, for `factory` to read its definitions
       #
       def check_at: (
         target: Project::Target,
@@ -139,7 +139,7 @@ module Steep
         line: Integer,
         column: Integer,
         unsaved: Hash[Pathname, String],
-        subtyping: Subtyping::Check
+        factory: AST::Types::Factory
       ) -> ExtensionTyping
 
       private

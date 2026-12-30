@@ -1,7 +1,7 @@
 module Steep
   module Services
-    # `CursorTyping` answered by the Rust extension. It names types and methods
-    # as text; what an RBS file says of a method comes from the environment.
+    # What the language server asks of the code around a position, answered by
+    # the Rust extension. It names types and methods as text; what an RBS file says of a method comes from the environment.
     class ExtensionTyping
       Type = _ = Struct.new(:text) do
         # @implements Type
@@ -19,18 +19,34 @@ module Steep
 
       MethodContext = _ = Struct.new(:name, :method, :method_type, keyword_init: true)
 
+      # An overload a method has where it is called, its type written in RBS.
+      Overload = _ = Struct.new(:method_type, :method_decls) do
+        # @implements Overload
+
+        def method_def
+          method_decls.first&.method_def
+        end
+      end
+
+      # The methods of a receiver by name, and whether `type` is of one class,
+      # module or interface.
+      Methods = _ = Struct.new(:type, :named, :overloads, keyword_init: true)
+
       METHOD_NAME = /\A(?<type>[^#.]+)(?<separator>[#.])(?<name>.+)\z/m
 
       # RBS parses no `void` inside another type; the extension writes this
       # type variable for it.
       VOID = :Void__
 
-      attr_reader :source, :subtyping
+      # Names the local the checker keeps the subject of a `case` in.
+      CASE_SUBJECT_PREFIX = "__case_when:"
+
+      attr_reader :source, :factory
 
       # `checked` is what `session` answered of `source` at the cursor.
-      def initialize(source:, subtyping:, session:, checked:)
+      def initialize(source:, factory:, session:, checked:)
         @source = source
-        @subtyping = subtyping
+        @factory = factory
         @session = session
         @checked = checked
         @locals, @ivars, @nesting, @constant_context, @type_params, @method = session.scope_at(checked)
@@ -86,7 +102,7 @@ module Steep
 
       def constant_env
         TypeInference::ConstantEnv.new(
-          factory: subtyping.factory,
+          factory: factory,
           context: context_of(@constant_context),
           resolver: RBS::Resolver::ConstantResolver.new(builder: builder)
         )
@@ -120,7 +136,7 @@ module Steep
         named, methods, owners = @session.methods_at(@checked, node && key(node), unwrap_optional, prefix, include_private)
         methods or return
 
-        CursorTyping::Methods.new(
+        Methods.new(
           type: type,
           named: named,
           overloads: methods.to_h { |name, found| [name.to_sym, overloads(found, owners)] }
@@ -130,7 +146,7 @@ module Steep
       private
 
       def builder
-        subtyping.factory.definition_builder
+        factory.definition_builder
       end
 
       def key(node)
@@ -157,7 +173,7 @@ module Steep
       def overloads(found, owners)
         found.map do |text, decls|
           type = RBS::Parser.parse_method_type(text, variables: [*type_param_names, VOID]) or raise
-          CursorTyping::Overload.new(type.sub(voids), method_decls(decls, owners))
+          Overload.new(type.sub(voids), method_decls(decls, owners))
         end
       end
 

@@ -13,6 +13,7 @@ end
 
 require "bundler/setup"
 require 'steep'
+require 'steep/ruby_checker'
 
 require 'minitest/autorun'
 require "pp"
@@ -467,6 +468,28 @@ class FalseClass
 end
   EOS
 
+  # Types a text around a position with the Ruby checker, for the providers.
+  def ruby_typing_at(checker, path)
+    ->(text, line:, column:) do
+      Steep::Services::RubyTypeCheckService.typing_at(
+        text,
+        line: line,
+        column: column,
+        path: Pathname(path),
+        subtyping: checker,
+        contracts: Steep::Contracts::Store.empty,
+        postconditions: Steep::Postconditions::Store.empty,
+        callbacks: Steep::Callbacks::Store.empty,
+        specializations: Steep::Specializations::Store.empty,
+        literal_method_registry: Steep::Project::LiteralMethodRegistry.new,
+        delegation_registry: Steep::Project::DelegationRegistry.new,
+        constructor_bindings: Steep::Project::ConstructorBindingRegistry.new,
+        return_forwarding: Steep::Project::ReturnForwardingRegistry.new,
+        return_alias: Steep::Project::ReturnAliasRegistry.new
+      )
+    end
+  end
+
   def checker
     @checker or raise "#checker should be used within from #with_checker"
   end
@@ -699,7 +722,7 @@ module TypeConstructionHelper
       Steep::TypeInference::TypeEnvBuilder::Command::ImportLocalVariableAnnotations.new(annotations)
     ).build(TypeEnv.new(const_env))
 
-    # Mirror TypeCheckService.type_check: apply top-level constant
+    # Mirror RubyTypeCheckService.type_check: apply top-level constant
     # narrowing for `@type self:` files (felixefelip/rbs_infer#25).
     unless callbacks.empty?
       toplevel_updates = callbacks.toplevel_entries(module_name.to_s).each_with_object({}) do |entry, acc|
@@ -708,7 +731,7 @@ module TypeConstructionHelper
       type_env = type_env.merge(constant_types: toplevel_updates) unless toplevel_updates.empty?
     end
 
-    # Mirror TypeCheckService.type_check: apply method-entry facts to a
+    # Mirror RubyTypeCheckService.type_check: apply method-entry facts to a
     # top-level body checked with `@type self_method: Klass#method`.
     if (entry_method = annotations.self_method_name) &&
         (facts = postconditions.lookup_method_entry_facts(module_name.to_s, entry_method))

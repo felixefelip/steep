@@ -47,7 +47,7 @@
 
 Encoding.default_external = Encoding::UTF_8
 
-require "steep"
+require "steep/ruby_checker"
 require "benchmark"
 require "json"
 require "objspace"
@@ -106,7 +106,7 @@ loader = Steep::Services::FileLoader.new(base_dir: project.base_dir)
 
 service = nil
 boot_time = Benchmark.realtime do
-  service = Steep::Services::TypeCheckService.new(project: project)
+  service = Steep::Services::RubyTypeCheckService.new(project: project)
 end
 
 changes = {}

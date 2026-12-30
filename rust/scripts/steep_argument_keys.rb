@@ -21,7 +21,7 @@
 # a key holding a type the canonical text has no form for as `K! <key>`, and
 # each type text once as `T <type> <text>`. A key, a name and a text are
 # quoted; a block site is relative to the project dir.
-require "steep"
+require "steep/ruby_checker"
 require_relative "steep_canon"
 
 Dir.chdir(ARGV[0])
@@ -112,7 +112,7 @@ specializations = Steep::Specializations.load(Pathname.pwd)
 
 paths.each do |path|
   source = Steep::Source.parse(File.read(path), path: Pathname(path), factory: factory)
-  typing = Steep::Services::TypeCheckService.type_check(
+  typing = Steep::Services::RubyTypeCheckService.type_check(
     source: source,
     subtyping: subtyping,
     constant_resolver: resolver,

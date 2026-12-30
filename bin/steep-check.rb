@@ -4,7 +4,7 @@ require 'pathname'
 
 $LOAD_PATH << Pathname(__dir__) + "../lib"
 
-require 'steep'
+require "steep/ruby_checker"
 require "fileutils"
 require "optparse"
 

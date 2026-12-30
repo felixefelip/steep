@@ -13,7 +13,7 @@
 #   DUMP=<canonical type>  also prints that one shape
 # out.tsv lines: shape <canonical type> <crc32> <bytes>, then
 # subtype <canonical sub> <canonical super> <1|0|!>
-require "steep"
+require "steep/ruby_checker"
 require "zlib"
 require_relative "steep_canon"
 Dir.chdir(ARGV[0])

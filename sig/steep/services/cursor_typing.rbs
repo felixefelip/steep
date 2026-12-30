@@ -3,40 +3,13 @@ module Steep
     # What the language server asks of the code around a position, answered by the Ruby checker's `Typing`
     #
     class CursorTyping
-      # A type to show, by its `to_s`
-      type shown_type = AST::Types::t | ExtensionTyping::Type
-
-      # The two classes that answer about a position
-      type t = CursorTyping | ExtensionTyping
-
-      # An overload a method has where it is called, its type written in RBS
-      class Overload
-        attr_reader method_type: RBS::MethodType
-
-        attr_reader method_decls: Array[TypeInference::MethodCall::MethodDecl] | Set[TypeInference::MethodCall::MethodDecl]
-
-        def initialize: (RBS::MethodType, Array[TypeInference::MethodCall::MethodDecl] | Set[TypeInference::MethodCall::MethodDecl]) -> void
-
-        def method_def: () -> RBS::Definition::Method::TypeDef?
-      end
-
-      # The methods of a receiver by name
-      class Methods
-        attr_reader type: shown_type?
-
-        # If `type` is of one class, module or interface
-        attr_reader named: bool
-
-        attr_reader overloads: Hash[Symbol, Array[Overload]]
-
-        def initialize: (type: shown_type?, named: bool, overloads: Hash[Symbol, Array[Overload]]) -> void
-      end
-
       attr_reader typing: Typing
 
       attr_reader subtyping: Subtyping::Check
 
       def initialize: (typing: Typing, subtyping: Subtyping::Check) -> void
+
+      def factory: () -> AST::Types::Factory
 
       def source: () -> Source
 
@@ -68,11 +41,11 @@ module Steep
 
       # The overloads of the method the call at `node` names, only a public one's with `public`
       #
-      def call_overloads: (node: Parser::AST::Node, public: boolish) -> Array[Overload]
+      def call_overloads: (node: Parser::AST::Node, public: boolish) -> Array[ExtensionTyping::Overload]
 
       # The methods starting with `prefix` of what `node` is, or of `self`
       #
-      def methods_of: (node: Parser::AST::Node?, prefix: String, include_private: bool, ?unwrap_optional: bool) -> Methods?
+      def methods_of: (node: Parser::AST::Node?, prefix: String, include_private: bool, ?unwrap_optional: bool) -> ExtensionTyping::Methods?
 
       private
 
@@ -80,7 +53,7 @@ module Steep
 
       def shape_config: () -> Interface::Builder::Config
 
-      def overloads: (Symbol name, Interface::Shape::Entry? entry) -> Array[Overload]
+      def overloads: (Symbol name, Interface::Shape::Entry? entry) -> Array[ExtensionTyping::Overload]
 
       def without_nil: (AST::Types::t) -> AST::Types::t
 

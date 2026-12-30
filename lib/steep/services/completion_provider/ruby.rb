@@ -6,72 +6,27 @@ module Steep
 
         attr_reader :source_text
         attr_reader :path
-        attr_reader :subtyping
+        attr_reader :factory
         attr_reader :modified_text
         attr_reader :source
         attr_reader :typing
 
-        attr_reader :contracts
-        attr_reader :postconditions
-        attr_reader :callbacks
-        attr_reader :specializations
-        attr_reader :literal_method_registry
-        attr_reader :delegation_registry
-        attr_reader :return_alias
-
-        def initialize(source_text:, path:, subtyping:, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry:, delegation_registry:, return_alias: Steep::Project::ReturnAliasRegistry.new, extension:)
+        # `typing_at` types a text around a position.
+        def initialize(source_text:, path:, factory:, typing_at:)
           @source_text = source_text
-          @extension = extension
           @path = path
-          @subtyping = subtyping
-          @contracts = contracts
-          @postconditions = postconditions
-          @callbacks = callbacks
-          @specializations = specializations
-          @literal_method_registry = literal_method_registry
-          @delegation_registry = delegation_registry
-          @return_alias = return_alias
+          @factory = factory
+          @typing_at = typing_at
         end
 
         def type_check!(text, line:, column:)
           @modified_text = text
-
-          if @extension
-            @typing = @extension.call(text, line: line, column: column)
-            @source = typing.source
-            return
-          end
-
-          Steep.measure "parsing" do
-            @source = Source
-                        .parse(text, path: path, factory: subtyping.factory)
-                        .without_unrelated_defs(line: line, column: column)
-          end
-
-          Steep.measure "typechecking" do
-            location = source.buffer.loc_to_pos([line, column])
-            resolver = ::RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
-            checked = TypeCheckService.type_check(
-              source: source,
-              subtyping: subtyping,
-              constant_resolver: resolver,
-              cursor: location,
-              contracts: contracts,
-              postconditions: postconditions,
-              callbacks: callbacks,
-              specializations: specializations,
-              literal_method_registry: literal_method_registry,
-              delegation_registry: delegation_registry,
-              constructor_bindings: Project::ConstructorBindingRegistry.new,
-              return_forwarding: Project::ReturnForwardingRegistry.new,
-              return_alias: return_alias
-            )
-            @typing = CursorTyping.new(typing: checked, subtyping: subtyping)
-          end
+          @typing = @typing_at.call(text, line: line, column: column)
+          @source = typing.source
         end
 
         def env
-          subtyping.factory.env
+          factory.env
         end
 
         def run(line:, column:)
@@ -493,7 +448,7 @@ module Steep
         def local_variable_items(position:, prefix:, items:)
           range = range_for(position, prefix: prefix)
           typing.local_variable_types.each do |name, type|
-            next if name.start_with?(TypeInference::CaseWhen::SUBJECT_PREFIX)
+            next if name.start_with?(ExtensionTyping::CASE_SUBJECT_PREFIX)
 
             items << LocalVariableItem.new(identifier: name, range: range, type: type) if name.start_with?(prefix)
           end

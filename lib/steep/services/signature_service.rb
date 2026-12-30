@@ -57,12 +57,8 @@ module Steep
           @underscore_casts = underscore_casts
         end
 
-        def subtyping
-          @subtyping ||= begin
-            factory = AST::Types::Factory.new(builder: builder)
-            interface_builder = Interface::Builder.new(factory, implicitly_returns_nil: implicitly_returns_nil, underscore_casts: underscore_casts)
-            Subtyping::Check.new(builder: interface_builder)
-          end
+        def factory
+          @factory ||= AST::Types::Factory.new(builder: builder)
         end
 
         def rbs_index
@@ -165,9 +161,10 @@ module Steep
         status.constant_resolver
       end
 
-      def current_subtyping
+      # `nil` while the signatures do not load.
+      def current_factory
         if status.is_a?(LoadedStatus)
-          status.subtyping
+          status.factory
         end
       end
 

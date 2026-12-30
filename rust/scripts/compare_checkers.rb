@@ -8,12 +8,12 @@
 # load and do not parse.
 #
 # usage: bundle exec ruby compare_checkers.rb
-require "steep"
+require "steep/ruby_checker"
 
-def service(**checker)
+def service(checker)
   project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
   Steep::Project::DSL.parse(project, project.steepfile_path.read, filename: "Steepfile")
-  Steep::Services::TypeCheckService.new(project: project, **checker)
+  checker.new(project: project)
 end
 
 def load_changes(project)
@@ -34,6 +34,7 @@ def formatted(formatter, diagnostics)
 end
 
 def defined_names(file)
+  return [] unless file.checked?
   return file.report.instance_variable_get(:@definitions).map(&:first).uniq.map { |name| [name, name] } if file.report
 
   index = file.typing&.source_index or return []
@@ -71,7 +72,7 @@ def check(service, signatures)
   (validated + checked).to_h
 end
 
-services = [service(extension_checker: nil), service]
+services = [Steep::Services::RubyTypeCheckService, Steep::Services::TypeCheckService].map { service(_1) }
 changes = load_changes(services[0].project)
 sources, signatures = changes.partition { |path, _| path.extname != ".rbs" }.map(&:to_h)
 failed = 0

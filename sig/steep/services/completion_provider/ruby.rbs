@@ -11,15 +11,17 @@ module Steep
 
         attr_reader path: Pathname
 
-        attr_reader subtyping: Subtyping::Check
+        attr_reader factory: AST::Types::Factory
 
         attr_reader modified_text: String
 
         attr_reader source: Source
 
-        attr_reader typing: CursorTyping::t
+        attr_reader typing: ExtensionTyping
 
-        def initialize: (source_text: String, path: Pathname, subtyping: Subtyping::Check) -> void
+        @typing_at: ExtensionTyping::typing_at
+
+        def initialize: (source_text: String, path: Pathname, factory: AST::Types::Factory, typing_at: ExtensionTyping::typing_at) -> void
 
         def type_check!: (String text, line: Integer, column: Integer) -> void
 

@@ -100,7 +100,7 @@ RBS
   end
 
   def test_literal_method_registry_tracks_unsaved_source_changes
-    service = Services::TypeCheckService.new(project: project)
+    service = Services::RubyTypeCheckService.new(project: project)
     service.update(changes: reset_changes)
 
     path = Pathname("lib/main.rb")
@@ -160,7 +160,7 @@ RUBY
       service.typecheck_source(path: Pathname("lib/core.rb"), target: project.targets.find { _1.name == :core })
 
       service.source_files[Pathname("lib/core.rb")].tap do |file|
-        assert_nil file.errors
+        refute_predicate file, :checked?
         assert_equal "", file.content
       end
     end

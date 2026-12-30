@@ -31,31 +31,8 @@ module Steep
         end
 
         def typecheck(target, path:, content:, line:, column:)
-          subtyping = service.signature_services.fetch(target.name).current_subtyping or return
-          if extension = service.extension_cursor(target: target, path: path, subtyping: subtyping)
-            return extension.call(content, line: line, column: column)
-          end
-
-          source = Source.parse(content, path: path, factory: subtyping.factory)
-          source = source.without_unrelated_defs(line: line, column: column)
-          resolver = ::RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
-          pos = source.buffer.loc_to_pos([line, column])
-          typing = Services::TypeCheckService.type_check(
-            source: source,
-            subtyping: subtyping,
-            constant_resolver: resolver,
-            cursor: pos,
-            contracts: project.contracts,
-            postconditions: project.postconditions,
-            callbacks: project.callbacks,
-            specializations: project.specializations,
-            literal_method_registry: service.literal_method_registry,
-            delegation_registry: project.delegation_registry,
-            constructor_bindings: project.constructor_binding_registry,
-            return_forwarding: project.return_forwarding_registry,
-            return_alias: project.return_alias_registry
-          )
-          CursorTyping.new(typing: typing, subtyping: subtyping)
+          factory = service.signature_services.fetch(target.name).current_factory or return
+          service.typing_at(target: target, path: path, factory: factory).call(content, line: line, column: column)
         rescue
           nil
         end
@@ -83,7 +60,7 @@ module Steep
         def content_for(target:, path:, line:, column:)
           file = service.source_files[path] or return
           typing = typecheck(target, path: path, content: file.content, line: line, column: column) or return
-          subtyping = typing.subtyping
+          factory = typing.factory
           locator = Locator::Ruby.new(typing.source)
           result = locator.find(line, column)
 
@@ -147,7 +124,7 @@ module Steep
                 if method_context.method_type
                   return DefinitionContent.new(
                     node: node,
-                    method_name: method_name_from_method(method_context, builder: subtyping.factory.definition_builder),
+                    method_name: method_name_from_method(method_context, builder: factory.definition_builder),
                     method_type: method_context.method_type,
                     definition: method_context.method,
                     location: node.loc.name # steep:ignore NoMethod
@@ -160,7 +137,7 @@ module Steep
               const_name = typing.constant_name(node: node)
 
               if const_name
-                entry = subtyping.factory.env.constant_entry(const_name) or return
+                entry = factory.env.constant_entry(const_name) or return
 
                 return ConstantContent.new(
                   location: node.location.name, # steep:ignore NoMethod
@@ -180,8 +157,8 @@ module Steep
           when Locator::TypeAssertionResult
             pos = typing.source.buffer.loc_to_pos([line, column])
 
-            if (name, location = result.locate_type_name(pos, typing.nesting, subtyping, typing.type_param_names))
-              if content = type_name_content(subtyping.factory.env, name, location)
+            if (name, location = result.locate_type_name(pos, typing.nesting, factory.env, typing.type_param_names))
+              if content = type_name_content(factory.env, name, location)
                 return content
               end
             end
@@ -211,8 +188,8 @@ module Steep
             begin
               pos = typing.source.buffer.loc_to_pos([line, column])
 
-              if (name, location = result.locate_type_name(pos, typing.nesting, subtyping, typing.type_param_names))
-                if content = type_name_content(subtyping.factory.env, name, location)
+              if (name, location = result.locate_type_name(pos, typing.nesting, factory.env, typing.type_param_names))
+                if content = type_name_content(factory.env, name, location)
                   return content
                 end
               end

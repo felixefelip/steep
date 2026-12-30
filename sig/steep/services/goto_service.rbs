@@ -111,11 +111,11 @@ module Steep
       # Returns a set of queries
       def query_at: (path: Pathname, line: Integer, column: Integer) -> Array[query]
 
-      def query_at_implementation: (CursorTyping::t typing, line: Integer, column: Integer) -> Array[query]
+      def query_at_implementation: (ExtensionTyping typing, line: Integer, column: Integer) -> Array[query]
 
       def test_ast_location: (Parser::Source::Range loc, line: Integer, column: Integer) -> bool
 
-      def type_check_path: (target: Project::Target, path: Pathname, content: String, line: Integer, column: Integer) -> CursorTyping::t?
+      def type_check_path: (target: Project::Target, path: Pathname, content: String, line: Integer, column: Integer) -> ExtensionTyping?
 
       def constant_definition_in_rbs: (TypeName name, locations: Array[target_loc]) -> Array[target_loc]
 

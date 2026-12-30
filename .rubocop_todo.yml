@@ -78,7 +78,7 @@ Metrics/MethodLength:
     - "lib/steep/services/hover_provider/ruby.rb"
     - "lib/steep/services/signature_help_provider.rb"
     - "lib/steep/services/signature_service.rb"
-    - "lib/steep/services/type_check_service.rb"
+    - "lib/steep/services/ruby_type_check_service.rb"
     - "lib/steep/signature/validator.rb"
     - "lib/steep/source.rb"
     - "lib/steep/source/ignore_ranges.rb"

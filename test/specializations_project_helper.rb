@@ -52,7 +52,7 @@ module SpecializationsProjectHelper
 
     status = Steep::Services::SignatureService.load_from(loader, implicitly_returns_nil: target.implicitly_returns_nil, underscore_casts: target.underscore_casts).status
     source = Steep::Source.parse(path.read, path: path, factory: status.subtyping.factory)
-    Steep::Services::TypeCheckService.type_check(
+    Steep::Services::RubyTypeCheckService.type_check(
       source: source,
       subtyping: status.subtyping,
       constant_resolver: status.constant_resolver,

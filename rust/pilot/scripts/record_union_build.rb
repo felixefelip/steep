@@ -5,7 +5,7 @@
 #   U <out id> <input ids, comma separated>      (Union.build)
 #   I <out id> <input ids, comma separated>      (Intersection.build)
 # Atoms that carry Ruby values are Marshal dumps, base64 encoded.
-require "steep"
+require "steep/ruby_checker"
 require "base64"
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")

@@ -63,13 +63,13 @@ module Steep
 
         @rbs_index: Index::RBSIndex?
 
-        @subtyping: Subtyping::Check?
+        @factory: AST::Types::Factory?
 
         @constant_resolver: RBS::Resolver::ConstantResolver?
 
         def initialize: (files: Hash[Pathname, file_status], builder: RBS::DefinitionBuilder, implicitly_returns_nil: bool, underscore_casts: bool) -> void
 
-        def subtyping: () -> Subtyping::Check
+        def factory: () -> AST::Types::Factory
 
         def rbs_index: () -> Index::RBSIndex
 
@@ -131,7 +131,9 @@ module Steep
 
       def latest_constant_resolver: () -> RBS::Resolver::ConstantResolver
 
-      def current_subtyping: () -> Subtyping::Check?
+      # `nil` while the signatures do not load
+      #
+      def current_factory: () -> AST::Types::Factory?
 
       def apply_changes: (Hash[Pathname, file_status] files, Server::ChangeBuffer::changes changes) -> Hash[Pathname, file_status]
 

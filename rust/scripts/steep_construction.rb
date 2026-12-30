@@ -57,7 +57,7 @@
 #   V <id> truthy|falsy, then env lines             the envs of each `Logic::Env` named above
 #   .
 # env lines as `env_canon.rb` writes them.
-require "steep"
+require "steep/ruby_checker"
 require_relative "env_canon"
 
 KINDS = %i[int float rational complex nil true false str sym self lvar lvasgn ivar ivasgn begin kwbegin const cbase casgn send hash pair kwargs
@@ -468,7 +468,7 @@ paths.each do |path|
   source = Steep::Source.parse(File.read(path), path: Pathname(path), factory: factory)
   CURRENT[0] = path
   WRITER.file(source)
-  Steep::Services::TypeCheckService.type_check(
+  Steep::Services::RubyTypeCheckService.type_check(
     source: source,
     subtyping: subtyping,
     constant_resolver: resolver,

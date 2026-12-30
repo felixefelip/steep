@@ -44,8 +44,8 @@ module Steep
     class TypeAssertionResult
       include TypeNameLocator
 
-      def locate_type_name(position, nesting, subtyping, type_vars)
-        if type = assertion.rbs_type(nesting, subtyping, type_vars)
+      def locate_type_name(position, nesting, env, type_vars)
+        if type = assertion.rbs_type(nesting, env, type_vars)
           location = type.location or raise
           if location.start_pos <= position && position <= location.end_pos
             if loc = type_name_at(position, type)
@@ -59,8 +59,8 @@ module Steep
     class TypeApplicationResult
       include TypeNameLocator
 
-      def locate_type_name(position, nesting, subtyping, type_vars)
-        application.each_rbs_type(nesting, subtyping, type_vars) do |type|
+      def locate_type_name(position, nesting, env, type_vars)
+        application.each_rbs_type(nesting, env, type_vars) do |type|
           location = type.location or raise
           if location.start_pos <= position && position <= location.end_pos
             if loc = type_name_at(position, type)

@@ -26,7 +26,7 @@
 #   BA                                no string evals sidecar: the
 #                                     specializations run starts taking every
 #                                     eval as folded
-require "steep"
+require "steep/ruby_checker"
 
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")

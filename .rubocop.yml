@@ -40,7 +40,7 @@ Project/ClassLengthCeiling:
     "lib/steep/source.rb": 564
     "lib/steep/postconditions/runner.rb": 526
     "lib/steep/signature/validator.rb": 489
-    "lib/steep/services/goto_service.rb": 423
+    "lib/steep/services/goto_service.rb": 414
 
 # Replaced by Project/ModuleLengthCeiling, which takes the same settings plus a
 # per-file ceiling.

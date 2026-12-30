@@ -19,7 +19,7 @@
 #   V <key> <selves>               each method's selves `call_site_unions` records
 #   D <key> <type>                 each declaration `call_site_unions` finds
 # Types are written with `to_s`, keys and texts JSON-quoted.
-require "steep"
+require "steep/ruby_checker"
 require "json"
 
 Dir.chdir(ARGV[0])

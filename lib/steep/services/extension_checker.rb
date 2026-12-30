@@ -204,14 +204,14 @@ module Steep
         Report.new(path: path, text: text, diagnostics: diagnostics, calls: calls, definitions: definitions)
       end
 
-      # What the code of `text` around the position needs, checked. `subtyping`
+      # What the code of `text` around the position needs, checked. `factory`
       # has the target's signatures.
-      def check_at(target:, path:, text:, line:, column:, unsaved:, subtyping:)
-        source = Source.parse(text, path: path, factory: subtyping.factory).without_unrelated_defs(line: line, column: column)
+      def check_at(target:, path:, text:, line:, column:, unsaved:, factory:)
+        source = Source.parse(text, path: path, factory: factory).without_unrelated_defs(line: line, column: column)
         session, registry = ready(target, unsaved)
         checked = session.check_at(text, path.to_s, registry, line, column) or raise "#{path} does not parse"
 
-        ExtensionTyping.new(source: source, subtyping: subtyping, session: session, checked: checked)
+        ExtensionTyping.new(source: source, factory: factory, session: session, checked: checked)
       end
 
       private

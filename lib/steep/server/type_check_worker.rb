@@ -390,7 +390,7 @@ module Steep
         result = {} #: Hash[String, Array[untyped]]
 
         service.source_files.each_value do |file|
-          next if file.errors.nil? && file.typing.nil?
+          next unless file.checked?
 
           absolute_path = project.absolute_path(file.path)
 

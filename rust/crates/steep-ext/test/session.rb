@@ -1,5 +1,5 @@
 # Checks a source through `SteepRust::Session` against the core library and
-# compares what it typed with Steep's own `TypeCheckService.type_check`.
+# compares what it typed with Steep's own `RubyTypeCheckService.type_check`.
 #
 # usage: ruby session.rb <steep_rust, or path to a built steep_ext.so>
 require ARGV[0]
@@ -54,7 +54,7 @@ end
 puts "folds without steep=#{folded}"
 exit 1 unless folded && !defined?(Steep::Source)
 
-require "steep"
+require "steep/ruby_checker"
 
 def answer(type)
   return :logic if type.is_a?(Steep::AST::Types::Logic::Base)
@@ -79,7 +79,7 @@ factory = Steep::AST::Types::Factory.new(builder: builder)
 subtyping = Steep::Subtyping::Check.new(
   builder: Steep::Interface::Builder.new(factory, implicitly_returns_nil: false, underscore_casts: false)
 )
-typing = Steep::Services::TypeCheckService.type_check(
+typing = Steep::Services::RubyTypeCheckService.type_check(
   source: Steep::Source.parse(SOURCE, path: Pathname("session.rb"), factory: factory),
   subtyping: subtyping,
   constant_resolver: RBS::Resolver::ConstantResolver.new(builder: builder),

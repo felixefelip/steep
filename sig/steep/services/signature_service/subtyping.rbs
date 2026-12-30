@@ -1,0 +1,15 @@
+module Steep
+  module Services
+    # What the Ruby checker needs of a target's signatures
+    #
+    class SignatureService
+      class LoadedStatus
+        @subtyping: Subtyping::Check?
+
+        def subtyping: () -> Subtyping::Check
+      end
+
+      def current_subtyping: () -> Subtyping::Check?
+    end
+  end
+end
