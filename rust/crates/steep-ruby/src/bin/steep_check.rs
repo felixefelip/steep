@@ -30,52 +30,18 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
-use std::rc::Rc;
 use std::time::Instant;
-use steep_types::collections::HashSet;
 
-use steep_check::builder::Builder as InterfaceBuilder;
-use steep_check::check::UNKNOWN_SELF_TYPE;
-use steep_check::construction::{Construction, FileSource, Note, Typing};
-use steep_check::constructor_bindings::registry::ConstructorBindingRegistry;
-use steep_check::contracts;
 use steep_check::contracts_runner;
-use steep_check::environment;
-use steep_check::factory::Factory;
 use steep_check::ignores::Located;
-use steep_check::literal_method_registry::{LiteralMethodRegistry, Tables};
 use steep_check::method_entry_inference;
-use steep_check::module_self_types::ModuleSelfTypes;
 use steep_check::postcondition_inference;
-use steep_check::postconditions_runner;
 use steep_check::project::{Project, Target};
-use steep_check::reflection::DescendantIndex;
-use steep_check::registries::{self, Registries};
-use steep_check::reported::{self, Unparsed};
-use steep_check::sidecars;
-use steep_check::signature_validation;
-use steep_check::source;
-use steep_check::specializations::Reader as SpecializationsReader;
+use steep_check::project_check::{Event, Program};
+use steep_check::reported;
 use steep_check::specializations_runner;
-use steep_rbs::constant_resolver::ConstantResolver;
-use steep_rbs::definition::Builder;
-use steep_rbs::loading::Problem;
 use steep_ruby::RubyFolder;
-use steep_syntax::Tree;
-use steep_types::Types;
-
-/// `registries::build` over the project's sources.
-fn build_bindings(
-    project: &Project,
-    folded: steep_check::evals_folds::Assumed,
-    postconditions: &steep_check::postconditions::Store,
-    tables: &Tables,
-) -> (RefCell<ConstructorBindingRegistry>, Registries) {
-    let elements = tables.element_names.clone();
-    let (bindings, registries) =
-        registries::build(&project.registry_sources, folded, postconditions, elements);
-    (RefCell::new(bindings), registries)
-}
+use steep_types::collections::HashSet;
 
 /// A diagnostic as `Expectations::Diagnostic` holds it.
 struct Reported {
@@ -108,387 +74,98 @@ fn report(list: &mut Vec<Reported>, target: &Target, code: &[u8], diagnostic: Lo
     });
 }
 
-/// What `main` shares with each check of a target.
-struct Env<'e> {
-    project: &'e Project,
-    project_dir: &'e Path,
-    cwd: &'e str,
-    postconditions: &'e steep_check::postconditions::Store,
-    specializations: &'e steep_check::specializations::Store,
-    callbacks: &'e steep_check::callbacks::Store,
-    module_self_types: &'e ModuleSelfTypes,
-    bindings: &'e RefCell<ConstructorBindingRegistry>,
-    registries: &'e Registries,
-    registry: &'e LiteralMethodRegistry,
-    folder: &'e RefCell<RubyFolder>,
-    /// Parse under the absolute path, as the Runners do.
-    absolute_paths: bool,
-    /// `record_branch_envs`, for the postconditions Runner.
-    record_branch_envs: bool,
-    /// Only the `.rb` sources, as `Contracts::TargetContext` reads.
-    rb_only: bool,
-    started: Instant,
-    loaded: f64,
-}
-
-/// A file checked from its top level.
-struct Visit<'v, 'a> {
-    path: &'v str,
-    code: &'v [u8],
-    parsed: &'v source::Source,
-    builder: &'v mut InterfaceBuilder<'a>,
-    typing: &'v Typing,
-    tree: &'v Tree,
-    file: &'v FileSource<'v>,
-    error: Option<String>,
-}
-
-/// A target loaded for `Specializations::Runner`: its `.rb` sources, parsed.
-struct Loaded<'l, 'a> {
-    builder: &'l mut InterfaceBuilder<'a>,
-    resolver: &'l RefCell<ConstantResolver>,
-    descendants: &'l DescendantIndex,
-    files: &'l [(String, FileSource<'l>)],
-}
-
-enum Event<'v, 'a> {
-    /// The target's signature problems.
-    Problems(Vec<Problem>),
-    Unparsed {
-        path: &'v str,
-        code: &'v [u8],
-        diagnostic: Option<Located<String>>,
-    },
-    Checked(Visit<'v, 'a>),
-}
-
-/// A source of a target, read and parsed as `Source.parse` reads it.
-struct Prepared {
-    code: Vec<u8>,
-    parsed: source::Source,
-    entry: Option<steep_check::postconditions::Raw>,
-}
-
-fn prepare(env: &Env, path: &str, builder: &mut InterfaceBuilder) -> Result<Prepared, Unparsed> {
-    let Env {
-        project,
-        project_dir,
-        cwd,
-        module_self_types,
-        absolute_paths,
-        ..
-    } = *env;
-    let entry = path
-        .ends_with(".rb")
-        .then(|| module_self_types.entry_for(path, cwd))
-        .flatten();
-    let source = fs::read(path).expect("source");
-    let code = reported::parsed_code(source, path, project.erb_convention, entry)?;
-    // The Runners parse each file under its absolute path.
-    let parsed_path = if absolute_paths {
-        project_dir.join(path).to_string_lossy().into_owned()
-    } else {
-        path.to_string()
-    };
-    let parsed = source::parse(&code, &parsed_path, &mut builder.factory).and_then(|mut parsed| {
-        if let Some(entry) = entry {
-            source::attach_scope_annotations(&mut parsed, &code, entry, &mut builder.factory)?;
-        }
-        Ok(parsed)
-    });
-    match parsed {
-        Ok(parsed) => Ok(Prepared {
-            code,
-            parsed,
-            entry: entry.cloned(),
-        }),
-        Err(error) => Err(Unparsed { error, code }),
-    }
-}
-
-/// The file `FileSource` reads `parsed` as.
-fn file_source<'t>(
-    env: &Env,
-    path: &str,
-    tree: &'t Tree,
-    parsed: &source::Source,
-    code: &'t [u8],
-    entry: Option<steep_check::postconditions::Raw>,
-) -> FileSource<'t> {
-    let absolute = env.project_dir.join(path).to_string_lossy().into_owned();
-    FileSource::of_parsed(tree, parsed, code, absolute, entry)
-}
-
-/// Loads `target`'s signatures and checks each of its sources against
-/// `contracts`, handing each outcome to `visit`.
-fn check_target(
-    env: &Env,
-    target: &Target,
-    contracts: &contracts::Store,
-    visit: &mut dyn FnMut(Event),
-) {
-    load_target(env, target, contracts, visit, None);
-}
-
-/// `check_target`, or, with `specialize`, the target loaded and handed to
-/// it instead of checked.
-fn load_target(
-    env: &Env,
-    target: &Target,
-    contracts: &contracts::Store,
-    visit: &mut dyn FnMut(Event),
-    specialize: Option<&mut dyn FnMut(Loaded)>,
-) {
-    let Env {
-        project_dir,
-        postconditions,
-        specializations,
-        callbacks,
-        bindings,
-        registries,
-        registry,
-        folder,
-        record_branch_envs,
-        rb_only,
-        started,
-        loaded,
-        ..
-    } = *env;
-    let mut types = Types::new();
-    let relative = |path: &str| {
-        Path::new(path)
-            .strip_prefix(project_dir)
-            .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
-    };
-    let texts: Vec<Vec<u8>> = target
-        .signatures
-        .iter()
-        .map(|path| fs::read(path).expect("signature"))
-        .collect();
-    let names: Vec<String> = target
-        .signatures
-        .iter()
-        .map(|path| relative(path))
-        .collect();
-    let files: Vec<environment::File> = target
-        .signatures
-        .iter()
-        .zip(&names)
-        .zip(&texts)
-        .map(|((path, name), text)| environment::File {
-            path,
-            name,
-            text,
-            project: target.project.contains(path),
-        })
-        .collect();
-    let (resolved, entries) = match environment::load(&files, &mut types) {
-        Ok(loaded) => loaded,
-        Err(problems) => {
-            visit(Event::Problems(problems));
-            return;
-        }
-    };
-    let resolver = ConstantResolver::new(&entries, &mut types).map(RefCell::new);
-    let mut builder = InterfaceBuilder::new(
-        Factory::new(Builder::new(&entries, types)),
-        target.implicitly_returns_nil,
-    );
-    let own: Vec<usize> = target
-        .own
-        .iter()
-        .filter_map(|path| target.signatures.iter().position(|s| s == path))
-        .collect();
-    let resolved: Vec<_> = resolved.iter().collect();
-    let problems = builder
-        .with_fresh_caches(|builder| signature_validation::validate(&resolved, &own, builder));
-    visit(Event::Problems(problems.into_iter().flatten().collect()));
-    let descendants = DescendantIndex::new(&builder.factory);
-    let reader = SpecializationsReader::new(specializations);
-    eprintln!(
-        "target {}: environment in {:.2}s",
-        target.name,
-        started.elapsed().as_secs_f64() - loaded
-    );
-    if let Err(error) = &resolver {
-        eprintln!("target {}: no source checked: {error}", target.name);
-    }
-    if let Some(specialize) = specialize {
-        let Ok(resolver) = &resolver else { return };
-        let prepared: Vec<(&String, Prepared)> = target
-            .sources
-            .iter()
-            .filter(|p| p.ends_with(".rb"))
-            .filter_map(|path| Some((path, prepare(env, path, &mut builder).ok()?)))
-            .collect();
-        let files: Vec<(String, FileSource)> = prepared
-            .iter()
-            .filter_map(|(path, prepared)| {
-                let parsed = &prepared.parsed;
-                let tree = parsed.node.as_ref()?;
-                Some((
-                    path.to_string(),
-                    file_source(
-                        env,
-                        path,
-                        tree,
-                        parsed,
-                        &prepared.code,
-                        prepared.entry.clone(),
-                    ),
-                ))
-            })
-            .collect();
-        specialize(Loaded {
-            builder: &mut builder,
-            resolver,
-            descendants: &descendants,
-            files: &files,
-        });
-        return;
-    }
-
-    for path in target
-        .sources
-        .iter()
-        .filter(|p| !rb_only || p.ends_with(".rb"))
-    {
-        let Prepared {
-            code,
-            parsed,
-            entry,
-        } = match prepare(env, path, &mut builder) {
-            Ok(prepared) => prepared,
-            Err(unparsed) => {
-                visit(Event::Unparsed {
-                    path,
-                    code: &unparsed.code,
-                    diagnostic: unparsed.diagnostic(path),
-                });
-                continue;
+/// Writes the sidecar at `path`, or removes the one there.
+fn write_sidecar(path: Option<String>, yaml: Option<String>) {
+    let Some(path) = path else { return };
+    match yaml {
+        Some(yaml) => {
+            if let Some(dir) = Path::new(&path).parent() {
+                fs::create_dir_all(dir).expect("the sidecar's directory");
             }
-        };
-        let Some(tree) = parsed.node.as_ref() else {
-            continue;
-        };
-        let Ok(resolver) = &resolver else { continue };
-        let file = file_source(env, path, tree, &parsed, &code, entry);
-
-        let mut typing = Typing::default();
-        typing.record_branch_envs = record_branch_envs;
-        let typing = RefCell::new(typing);
-        builder.reset_check_cache();
-        builder.push_bounds(0, Vec::new());
-        let mut construction = Construction {
-            builder: &mut builder,
-            resolver,
-            folder,
-            registry,
-            bindings,
-            descendants: &descendants,
-            postconditions,
-            specializations: &reader,
-            contracts,
-            registries,
-            callbacks,
-            source: &file,
-            typing: &typing,
-            underscore_casts: target.underscore_casts,
-        };
-        let checked = construction
-                .file_context(tree, path)
-                .and_then(|(context, unknown)| {
-                    if let Some(name) = unknown {
-                        let header = format!("Cannot find the declaration of the annotated self type: `{name}` (checking with `untyped` self)");
-                        let note = Note {
-                            header: Some(header),
-                            ..Note::default()
-                        };
-                        typing
-                            .borrow_mut()
-                            .add_noted_error(UNKNOWN_SELF_TYPE, tree, note);
-                    }
-                    construction.synthesize(&context, tree, None, false)
-                });
-        visit(Event::Checked(Visit {
-            path,
-            code: &code,
-            parsed: &parsed,
-            builder: &mut builder,
-            typing: &typing.borrow(),
-            tree,
-            file: &file,
-            error: checked.err().map(|e| e.to_string()),
-        }));
-        builder.pop_bounds(0);
+            fs::write(&path, yaml).expect("the sidecar");
+        }
+        None => {
+            let _ = fs::remove_file(&path);
+        }
     }
 }
 
-/// One `Specializations::Runner` run over every target, its checks traced
-/// to `trace` where given.
-fn run_specializations(
-    env: &Env,
-    project: &Project,
-    contracts: &contracts::Store,
-    trace: Option<&str>,
-) -> specializations_runner::Output {
-    let mut written = specializations_runner::Output::default();
-    let empty_store = steep_check::specializations::Store::default();
-    for target in project
-        .targets
-        .iter()
-        .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
-    {
-        let mut trace: Option<Box<dyn Write>> = trace.map(|path| {
-            Box::new(std::io::BufWriter::new(
-                fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(path)
-                    .expect("the specializations trace"),
-            )) as Box<dyn Write>
-        });
-        load_target(
-            env,
-            target,
-            contracts,
-            &mut |_| {},
-            Some(&mut |loaded: Loaded| {
-                let files = loaded
-                    .files
-                    .iter()
-                    .map(|(path, source)| specializations_runner::File {
-                        path: path.clone(),
-                        source,
-                    })
-                    .collect();
-                let check_env = specializations_runner::CheckEnv {
-                    resolver: loaded.resolver,
-                    folder: env.folder,
-                    registry: env.registry,
-                    bindings: env.bindings,
-                    descendants: loaded.descendants,
-                    postconditions: env.postconditions,
-                    contracts,
-                    registries: env.registries,
-                    callbacks: env.callbacks,
-                    underscore_casts: target.underscore_casts,
-                };
-                let runner = specializations_runner::Runner::new(
-                    check_env,
-                    files,
-                    &empty_store,
-                    env.cwd,
-                    trace.take(),
-                );
-                match runner.run(loaded.builder) {
-                    Ok(output) => written.absorb(output),
-                    Err(error) => eprintln!("specializations: {error}"),
-                }
-            }),
-        );
+fn write_postconditions(
+    program: &Program<RubyFolder>,
+    failures: &mut Vec<String>,
+) -> Result<(), String> {
+    let mut out = std::env::var("POSTCONDITION_ENTRIES")
+        .ok()
+        .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
+    let sidecar = std::env::var("POSTCONDITIONS_SIDECAR").ok();
+    if out.is_none() && sidecar.is_none() {
+        return Ok(());
     }
-    written
+    let inferred = program.postconditions(&mut |file| {
+        let Some(out) = out.as_mut() else { return };
+        writeln!(out, "S {}", file.path).expect("the entries out");
+        let (before, after) = method_entry_inference::canon(file.flows);
+        let entries = file
+            .entries
+            .iter()
+            .map(|entry| postcondition_inference::canon(file.steep, entry));
+        for line in before.into_iter().chain(entries).chain(after) {
+            writeln!(out, "{line}").expect("the entries out");
+        }
+    })?;
+    failures.extend(inferred.failures);
+    write_sidecar(sidecar, inferred.output.dump());
+    Ok(())
+}
+
+fn write_contracts(
+    program: &Program<RubyFolder>,
+    failures: &mut Vec<String>,
+) -> Result<(), String> {
+    let Ok(path) = std::env::var("CONTRACTS_SIDECAR") else {
+        return Ok(());
+    };
+    let inferred = program.contracts()?;
+    failures.extend(inferred.failures);
+    write_sidecar(Some(path), contracts_runner::dump(&inferred.output));
+    Ok(())
+}
+
+fn write_specializations(
+    program: &Program<RubyFolder>,
+    base: &str,
+    failures: &mut Vec<String>,
+) -> Result<(), String> {
+    let trace = std::env::var("SPECIALIZATIONS_TRACE").ok();
+    let sidecar = std::env::var("SPECIALIZATIONS_SIDECAR").ok();
+    let defined_methods = std::env::var("DEFINED_METHODS_SIDECAR").ok();
+    let string_evals = std::env::var("STRING_EVALS_SIDECAR").ok();
+    if [&trace, &sidecar, &defined_methods, &string_evals]
+        .iter()
+        .all(|path| path.is_none())
+    {
+        return Ok(());
+    }
+    let inferred = program.specializations(&|| {
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(trace.as_ref()?)
+            .expect("the specializations trace");
+        Some(Box::new(std::io::BufWriter::new(file)))
+    })?;
+    let output = inferred.output;
+    failures.extend(inferred.failures);
+    write_sidecar(sidecar, specializations_runner::dump(&output));
+    write_sidecar(
+        defined_methods,
+        specializations_runner::dump_defined_methods(&output),
+    );
+    write_sidecar(
+        string_evals,
+        specializations_runner::dump_string_evals(&output, base),
+    );
+    Ok(())
 }
 
 fn main() {
@@ -509,300 +186,70 @@ fn main() {
     }
 
     // SAFETY: the first and only Ruby started, from the main thread.
-    let ruby = unsafe { RubyFolder::start() }.expect("embedded Ruby");
-    let postconditions = sidecars::postconditions(&project_dir).1;
-    let specializations = sidecars::specializations(&project_dir);
-    let contracts = sidecars::contracts(&project_dir);
-    let callbacks = sidecars::callbacks(&project_dir);
-    let module_self_types = if project.module_convention {
-        sidecars::module_self_types(&project_dir)
-    } else {
-        ModuleSelfTypes::default()
-    };
-    let cwd = project_dir.to_string_lossy().into_owned();
-
-    let tables = Rc::new(Tables::embedded());
-    let (bindings, registries) = build_bindings(
-        &project,
-        project.folded.clone().unwrap_or_default().into(),
-        &postconditions,
-        &tables,
-    );
-    let mut registry = LiteralMethodRegistry::new(tables.clone());
-    for path in &project.literal_sources {
-        registry.ingest(Path::new(path));
-    }
-    for target in &project.targets {
-        for path in target.sources.iter().filter(|p| !p.ends_with(".erb")) {
-            registry.ingest(Path::new(path));
-        }
-    }
-    let folder: RefCell<RubyFolder> = RefCell::new(ruby);
-    let loaded = started.elapsed().as_secs_f64();
+    let folder = RefCell::new(unsafe { RubyFolder::start() }.expect("embedded Ruby"));
+    let program = Program::load(&project, &project_dir, &folder);
 
     let mut reports: BTreeMap<String, Vec<Reported>> = BTreeMap::new();
-    let mut entries_out = std::env::var("POSTCONDITION_ENTRIES")
-        .ok()
-        .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
-    let sidecar_out = std::env::var("POSTCONDITIONS_SIDECAR").ok();
-    let contracts_out = std::env::var("CONTRACTS_SIDECAR").ok();
-    let runner_mode = entries_out.is_some() || sidecar_out.is_some();
-    let mut runner = postconditions_runner::Runner::default();
-    let env = Env {
-        project: &project,
-        project_dir: &project_dir,
-        cwd: &cwd,
-        postconditions: &postconditions,
-        specializations: &specializations,
-        callbacks: &callbacks,
-        module_self_types: &module_self_types,
-        bindings: &bindings,
-        registries: &registries,
-        registry: &registry,
-        folder: &folder,
-        absolute_paths: runner_mode,
-        record_branch_envs: runner_mode,
-        rb_only: false,
-        started,
-        loaded,
-    };
-    let contracts_env = Env {
-        absolute_paths: true,
-        record_branch_envs: false,
-        rb_only: true,
-        ..env
-    };
-    let mut failures = 0;
-    let mut contracts_inferred: Vec<contracts_runner::Contract> = Vec::new();
-    for target in project
-        .targets
-        .iter()
-        .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
-    {
-        let own_paths: HashSet<&str> = target.own.iter().map(String::as_str).collect();
-        let relative = |path: &str| {
-            Path::new(path)
-                .strip_prefix(&project_dir)
-                .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
-        };
-        let empty = contracts::Store::default();
-        let inferring = contracts_out.is_some();
-        check_target(&env, target, &contracts, &mut |event| match event {
-            Event::Problems(problems) => {
-                for problem in problems {
-                    if !own_paths.contains(&*problem.buffer) {
-                        continue;
-                    }
-                    reports
-                        .entry(relative(&problem.buffer))
-                        .or_default()
-                        .push(Reported {
-                            start: (problem.location.start.0 - 1, problem.location.start.1),
-                            end: (problem.location.end.0 - 1, problem.location.end.1),
-                            severity: problem.severity.to_string(),
-                            code: problem.code.to_string(),
-                            message: problem.message,
-                        });
+    let mut failures: Vec<String> = Vec::new();
+    program.check(&mut |target, event| match event {
+        Event::Problems(problems) => {
+            let own: HashSet<&str> = target.own.iter().map(String::as_str).collect();
+            for problem in problems {
+                if !own.contains(&*problem.buffer) {
+                    continue;
                 }
-            }
-            Event::Unparsed {
-                path,
-                code,
-                diagnostic,
-            } => match diagnostic {
-                Some(diagnostic) => {
-                    let list = reports.entry(path.to_string()).or_default();
-                    report(list, target, code, diagnostic);
-                }
-                None => {
-                    eprintln!("{path}: unparsed");
-                    failures += 1;
-                }
-            },
-            Event::Checked(visit) => {
-                let Visit {
-                    path,
-                    code,
-                    parsed,
-                    builder,
-                    typing,
-                    tree,
-                    file,
-                    error,
-                } = visit;
-                if let Some(out) = entries_out.as_mut() {
-                    writeln!(out, "S {path}").expect("the entries out");
-                }
-                if runner_mode && error.is_none() {
-                    let mut inferrer = postcondition_inference::Inferrer::new(
-                        builder,
-                        typing,
-                        tree,
-                        target.underscore_casts,
-                    );
-                    let entries = inferrer.infer(tree);
-                    let flows = method_entry_inference::Reader {
-                        typing,
-                        steep: &builder.factory.steep,
-                        annotations: &file.annotations,
-                    }
-                    .read(tree);
-                    if let Some(out) = entries_out.as_mut() {
-                        let (before, after) = method_entry_inference::canon(&flows);
-                        for line in &before {
-                            writeln!(out, "{line}").expect("the entries out");
-                        }
-                        for entry in &entries {
-                            let line =
-                                postcondition_inference::canon(&builder.factory.steep, entry);
-                            writeln!(out, "{line}").expect("the entries out");
-                        }
-                        for line in &after {
-                            writeln!(out, "{line}").expect("the entries out");
-                        }
-                    }
-                    let entries = entries
-                        .iter()
-                        .map(|e| {
-                            postconditions_runner::Entry::from_inferred(&builder.factory.steep, e)
-                        })
-                        .collect();
-                    runner.add_file(entries, flows);
-                }
-                if let Some(error) = error {
-                    eprintln!("{path}: {error}");
-                    failures += 1;
-                    return;
-                }
-                let (located, unlocated) = reported::of_checked(typing, parsed, code);
-                for class in unlocated {
-                    eprintln!("{path}: {class} has no location");
-                    failures += 1;
-                }
-                let list = reports.entry(path.to_string()).or_default();
-                for diagnostic in located {
-                    report(list, target, code, diagnostic);
-                }
-            }
-        });
-        if inferring {
-            check_target(&contracts_env, target, &empty, &mut |event| {
-                if let Event::Checked(visit) = event {
-                    if visit.error.is_none() {
-                        contracts_inferred.extend(contracts_runner::infer(
-                            visit.tree,
-                            visit.typing,
-                            &registries.return_aliases,
-                        ));
-                    }
-                }
-            });
-        }
-    }
-    if let Some(path) = contracts_out {
-        let analyzable: Vec<&Target> = project
-            .targets
-            .iter()
-            .filter(|t| !t.sources.is_empty() || !t.own.is_empty())
-            .collect();
-        let merged = contracts_runner::merge(contracts_inferred);
-        let contracts = contracts_runner::close_and_enforce(merged, |store| {
-            let mut observations = contracts_runner::Observations::default();
-            for target in &analyzable {
-                check_target(&contracts_env, target, store, &mut |event| {
-                    if let Event::Checked(visit) = event {
-                        if visit.error.is_none() {
-                            observations.add(visit.typing);
-                        }
-                    }
+                let path = Path::new(&*problem.buffer)
+                    .strip_prefix(&project_dir)
+                    .map_or_else(|_| problem.buffer.to_string(), |p| p.display().to_string());
+                reports.entry(path).or_default().push(Reported {
+                    start: (problem.location.start.0 - 1, problem.location.start.1),
+                    end: (problem.location.end.0 - 1, problem.location.end.1),
+                    severity: problem.severity.to_string(),
+                    code: problem.code.to_string(),
+                    message: problem.message,
                 });
             }
-            observations
-        });
-        match contracts_runner::dump(&contracts) {
-            Some(yaml) => fs::write(&path, yaml).expect("the contracts sidecar"),
-            None => {
-                let _ = fs::remove_file(&path);
+        }
+        Event::Unchecked(error) => {
+            failures.push(format!("target {}: {error}", target.name));
+        }
+        Event::Unparsed {
+            path,
+            code,
+            diagnostic,
+        } => match diagnostic {
+            Some(diagnostic) => {
+                let list = reports.entry(path.to_string()).or_default();
+                report(list, target, code, diagnostic);
+            }
+            None => failures.push(format!("{path}: unparsed")),
+        },
+        Event::Checked(visit) => {
+            let path = visit.path;
+            if let Some(error) = visit.error {
+                failures.push(format!("{path}: {error}"));
+                return;
+            }
+            let (located, unlocated) = reported::of_checked(visit.typing, visit.parsed, visit.code);
+            for class in unlocated {
+                failures.push(format!("{path}: {class} has no location"));
+            }
+            let list = reports.entry(path.to_string()).or_default();
+            for diagnostic in located {
+                report(list, target, visit.code, diagnostic);
             }
         }
-    }
-
-    let specializations_trace = std::env::var("SPECIALIZATIONS_TRACE").ok();
-    let specializations_out = std::env::var("SPECIALIZATIONS_SIDECAR").ok();
-    let defined_methods_out = std::env::var("DEFINED_METHODS_SIDECAR").ok();
-    let string_evals_out = std::env::var("STRING_EVALS_SIDECAR").ok();
-    let mut written = specializations_runner::Output::default();
-    if specializations_trace.is_some()
-        || specializations_out.is_some()
-        || defined_methods_out.is_some()
-        || string_evals_out.is_some()
-    {
-        // `Runner#run`: each run takes some string evals as folded, and runs
-        // again under what it folded until the two agree.
-        let mut assumed = match &project.folded {
-            Some(folded) => folded.clone().into(),
-            None => steep_check::evals_folds::Assumed::all(),
-        };
-        let mut seen = [assumed.state()].into_iter().collect::<HashSet<_>>();
-        loop {
-            let (bindings, registries) =
-                build_bindings(&project, assumed, &postconditions, &tables);
-            let runner_env = Env {
-                absolute_paths: true,
-                record_branch_envs: false,
-                rb_only: true,
-                bindings: &bindings,
-                registries: &registries,
-                ..env
-            };
-            written = run_specializations(
-                &runner_env,
-                &project,
-                &contracts,
-                specializations_trace.as_deref(),
-            );
-            let folded = written.folds.folded();
-            let following = bindings.borrow().folded_evals().next_from(&folded);
-            match following {
-                Some(following) if seen.insert(following.state()) => assumed = following,
-                _ => break,
-            }
-        }
-    }
-
-    for (path, yaml) in [
-        (specializations_out, specializations_runner::dump(&written)),
-        (
-            defined_methods_out,
-            specializations_runner::dump_defined_methods(&written),
-        ),
-        (
-            string_evals_out,
-            specializations_runner::dump_string_evals(&written, &cwd),
-        ),
-    ] {
-        let Some(path) = path else { continue };
-        match yaml {
-            Some(yaml) => {
-                if let Some(dir) = Path::new(&path).parent() {
-                    fs::create_dir_all(dir).expect("the specializations sidecar's directory");
-                }
-                fs::write(&path, yaml).expect("the specializations sidecar");
-            }
-            None => {
-                let _ = fs::remove_file(&path);
-            }
-        }
-    }
-
-    if let Some(path) = sidecar_out {
-        match runner.run().dump() {
-            Some(yaml) => fs::write(&path, yaml).expect("the postconditions sidecar"),
-            None => {
-                let _ = fs::remove_file(&path);
-            }
-        }
-    }
+    });
+    let base = project_dir.to_string_lossy();
+    let inferred = [
+        write_contracts(&program, &mut failures),
+        write_specializations(&program, &base, &mut failures),
+        write_postconditions(&program, &mut failures),
+    ];
+    failures.extend(inferred.into_iter().filter_map(Result::err));
+    let mut seen = HashSet::default();
+    failures.retain(|failure| seen.insert(failure.clone()));
+    failures.iter().for_each(|failure| eprintln!("{failure}"));
 
     let mut out = std::io::BufWriter::new(fs::File::create(out).expect("the output"));
     let mut total = 0;
@@ -833,7 +280,8 @@ fn main() {
         }
     }
     eprintln!(
-        "diagnostics={total} failures={failures} total={:.2}s",
+        "diagnostics={total} failures={} total={:.2}s",
+        failures.len(),
         started.elapsed().as_secs_f64()
     );
 }
