@@ -3,6 +3,8 @@
 //! `SteepBridge` checks them through `TypeCheckService.type_check`
 //! (felixefelip/steep#929).
 
+mod inference;
+
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -867,6 +869,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("local_aliases", function!(local_aliases, 2))?;
     module.define_singleton_method("inject_annotations", function!(inject_annotations, 3))?;
     module.define_singleton_method("inject_defs", function!(inject_defs, 3))?;
+    inference::define(module)?;
     let session = module.define_class("Session", ruby.class_object())?;
     session.define_singleton_method("new", function!(Session::new, 5))?;
     session.define_singleton_method("unloaded", function!(Session::unloaded, 3))?;

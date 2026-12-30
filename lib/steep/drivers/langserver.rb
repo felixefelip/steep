@@ -49,20 +49,10 @@ module Steep
         @project = load_config()
 
         if inference
-          # Postconditions first, then the reload, then contracts — the same order and
-          # the same reason as `Drivers::Check#run`: contract enforcement observes call
-          # sites whose satisfaction can depend on a postcondition establishment
-          # (`x = build` importing `x.attr` non-nil so a later `x.save` satisfies
-          # `requires self.attr`), so it has to see the freshly written store.
-          #
-          # Inferring contracts FIRST, as this did, read the store from the previous
-          # run, which let the editor's diagnostics disagree with `steep check`'s on
-          # exactly those call sites.
-          infer_postconditions(@project)
-          @project.reload_postconditions!
-          infer_contracts(@project)
-          infer_specializations(@project)
-          @project.reload_specializations!
+          # In the order of `Utils::InferredSidecars#run`, for its reason.
+          sidecars = Services::SidecarInference.new(project)
+          log_inferred(sidecars, :postconditions)
+          log_inferred(sidecars, :contracts, :specializations)
         else
           Steep.logger.info { "Skipping sidecar inference; using the stores already on disk" }
         end
@@ -121,45 +111,16 @@ module Steep
 
       private
 
-      def infer_contracts(project)
-        runner = Contracts::Runner.new(project)
-        contracts = runner.run
-        runner.write(contracts)
-        Steep.logger.info do
-          if contracts.any?
-            "Inferred #{contracts.size} precondition(s); sidecar at #{project.relative_path(runner.output_path)}"
-          else
-            "Inferred 0 preconditions; sidecar #{runner.output_path.file? ? "kept" : "absent"}"
+      def log_inferred(inference, *kinds)
+        kinds.zip(inference.run(*kinds)) do |kind, answer|
+          if answer.is_a?(Services::SidecarInference::Error)
+            Steep.logger.warn "Inference of #{kind} failed: #{answer.message}"
+            next
           end
-        end
-      rescue => e
-        Steep.logger.warn "Precondition inference failed: #{e.class}: #{e.message}"
-      end
 
-      def infer_specializations(project)
-        runner = Specializations::Runner.new(project)
-        methods = runner.run
-        runner.write(methods)
-        Steep.logger.info do
-          "Inferred #{methods.values.sum(&:size)} specialization(s); sidecar #{methods.any? ? "at #{project.relative_path(runner.output_path)}" : (runner.output_path.file? ? "kept" : "absent")}"
+          answer.failures.each { |failure| Steep.logger.warn "Inference of #{kind} skipped #{failure}" }
+          Steep.logger.info { "Inferred #{kind}; sidecars written: #{answer.sidecars.compact.keys.join(", ")}" }
         end
-      rescue => e
-        Steep.logger.warn "Specialization inference failed: #{e.class}: #{e.message}"
-      end
-
-      def infer_postconditions(project)
-        runner = Postconditions::Runner.new(project)
-        entries = runner.run
-        runner.write(entries)
-        Steep.logger.info do
-          if entries.any?
-            "Inferred #{entries.size} postcondition(s); sidecar at #{project.relative_path(runner.output_path)}"
-          else
-            "Inferred 0 postconditions; sidecar #{runner.output_path.file? ? "kept" : "absent"}"
-          end
-        end
-      rescue => e
-        Steep.logger.warn "Postcondition inference failed: #{e.class}: #{e.message}"
       end
     end
   end

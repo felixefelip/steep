@@ -45,6 +45,10 @@ module Steep
       # or is already served by another process.
       #
       def start_command_socket: (Server::Master master) -> Server::CommandSocket?
+
+      private
+
+      def log_inferred: (Services::SidecarInference, *Services::SidecarInference::kind) -> void
     end
   end
 end

@@ -1,0 +1,70 @@
+module Steep
+  module Services
+    # Infers the sidecars the checks of a project read, with the Rust extension, and writes them
+    #
+    class SidecarInference
+      type kind = :postconditions | :contracts | :specializations
+
+      type sidecars = Hash[Pathname, String?]
+
+      # `[name, implicitly_returns_nil, underscore_casts, libraries, signatures, sources]`
+      type target = [String, bool, bool, Array[String], Array[String], Array[String]]
+
+      class Error < StandardError
+      end
+
+      POSTCONDITIONS_PATH: Pathname
+      CONTRACTS_PATH: Pathname
+      SPECIALIZATIONS_PATH: Pathname
+      STRING_EVALS_PATH: Pathname
+      DEFINED_METHODS_PATH: Pathname
+
+      class Inferred
+        # The ivars each method refines, the requirements of each method, or `Specializations`
+        attr_reader found: untyped
+
+        attr_reader sidecars: sidecars
+
+        attr_reader failures: Array[String]
+
+        def initialize: (found: untyped, sidecars: sidecars, failures: Array[String]) -> void
+      end
+
+      class Specializations
+        attr_reader tuples: Array[String]
+
+        attr_reader evals: Array[String]
+
+        attr_reader unrecorded: Hash[String, String]
+
+        def initialize: (tuples: Array[String], evals: Array[String], unrecorded: Hash[String, String]) -> void
+      end
+
+      attr_reader project: Project
+
+      # Raises `LoadError` if the extension is not built for this Ruby
+      #
+      def initialize: (Project project) -> void
+
+      def run: (*kind kinds) -> Array[Inferred | Error]
+
+      private
+
+      def answer: (kind) -> (Inferred | Error)
+
+      def infer_in_processes: (Array[kind] kinds) -> Array[Inferred | Error]
+
+      def start: (kind) -> [Integer, IO]
+
+      def reading: (IO reader) -> Thread
+
+      def stop: (Integer pid) -> void
+
+      def infer: (kind) -> Inferred
+
+      def program: () -> [String, Array[target], Array[String], Array[String]]
+
+      def write: (sidecars) -> void
+    end
+  end
+end

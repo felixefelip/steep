@@ -33,6 +33,7 @@ impl Output {
         replace(&mut self.entering, other.entering);
         replace(&mut self.defined_methods, other.defined_methods);
         replace(&mut self.evals, other.evals);
+        replace(&mut self.unrecorded_receivers, other.unrecorded_receivers);
         self.folds.absorb(other.folds);
         for (site, types) in other.receivers {
             match self.receivers.iter_mut().find(|(known, _)| *known == site) {

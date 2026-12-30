@@ -89,6 +89,37 @@ module Steep
         raise InlineSourcesError, target.name if target
       end
 
+      # The signatures `loader` loads, in that order.
+      def self.library_files(loader)
+        # `RBS::EnvironmentLoader#load` adds it too.
+        loader.add(library: "stringio", version: nil) if loader.core_root && loader.libs.none? { _1.name == "stringio" }
+
+        files = Set[] #: Set[Pathname]
+        loader.each_dir do |source, dir|
+          RBS::FileFinder.each_file(dir, skip_hidden: !source.is_a?(Pathname)) { |path| files << path }
+        end
+        files.to_a
+      end
+
+      # The files `ConstructorBindingRegistry` and `LiteralMethodRegistry` read.
+      def self.project_sources(project)
+        loader = FileLoader.new(base_dir: project.base_dir)
+        sources = [] #: Array[String]
+        literal = [] #: Array[String]
+
+        project.targets.each do |target|
+          loader.each_path_in_target(target) do |path|
+            absolute = project.absolute_path(path).to_s
+            sources << absolute
+            next if path.extname == ".erb"
+
+            literal << absolute if target.possible_source_file?(path)
+          end
+        end
+
+        [sources.uniq, literal]
+      end
+
       # `problem` of a library's signature, reported on the whole of a source.
       def self.library_error((path, problem), text)
         header, detail = problem.full_message.split("\n", 2)
@@ -116,16 +147,8 @@ module Steep
       end
 
       def add_target(target, loader)
-        # `RBS::EnvironmentLoader#load` adds it too.
-        loader.add(library: "stringio", version: nil) if loader.core_root && loader.libs.none? { _1.name == "stringio" }
-
-        libraries = {} #: Hash[String, String]
-        loader.each_dir do |source, dir|
-          RBS::FileFinder.each_file(dir, skip_hidden: !source.is_a?(Pathname)) do |path|
-            libraries[path.to_s] ||= path.read(encoding: "UTF-8")
-          end
-        end
-        @states[target.name] = TargetState.new(target: target, libraries: libraries.to_a)
+        libraries = self.class.library_files(loader).map { |path| [path.to_s, path.read(encoding: "UTF-8")] }
+        @states[target.name] = TargetState.new(target: target, libraries: libraries)
       end
 
       # Each changed path with its whole text.
@@ -225,27 +248,8 @@ module Steep
       def read_sources(state)
         return if state.sources_read
 
-        state.session.read_project(*project_sources)
+        state.session.read_project(*self.class.project_sources(project))
         state.sources_read = true
-      end
-
-      # The files `ConstructorBindingRegistry` and `LiteralMethodRegistry` read.
-      def project_sources
-        loader = FileLoader.new(base_dir: project.base_dir)
-        sources = [] #: Array[String]
-        literal = [] #: Array[String]
-
-        project.targets.each do |target|
-          loader.each_path_in_target(target) do |path|
-            absolute = project.absolute_path(path).to_s
-            sources << absolute
-            next if path.extname == ".erb"
-
-            literal << absolute if target.possible_source_file?(path)
-          end
-        end
-
-        [sources.uniq, literal]
       end
     end
   end

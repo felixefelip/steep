@@ -146,7 +146,7 @@ impl Entry {
         }
     }
 
-    fn key(&self) -> String {
+    pub fn key(&self) -> String {
         let sep = if self.singleton { "." } else { "#" };
         format!("{}{sep}{}", self.class_name, self.method_name)
     }
