@@ -468,28 +468,6 @@ class FalseClass
 end
   EOS
 
-  # Types a text around a position with the Ruby checker, for the providers.
-  def ruby_typing_at(checker, path)
-    ->(text, line:, column:) do
-      Steep::Services::RubyTypeCheckService.typing_at(
-        text,
-        line: line,
-        column: column,
-        path: Pathname(path),
-        subtyping: checker,
-        contracts: Steep::Contracts::Store.empty,
-        postconditions: Steep::Postconditions::Store.empty,
-        callbacks: Steep::Callbacks::Store.empty,
-        specializations: Steep::Specializations::Store.empty,
-        literal_method_registry: Steep::Project::LiteralMethodRegistry.new,
-        delegation_registry: Steep::Project::DelegationRegistry.new,
-        constructor_bindings: Steep::Project::ConstructorBindingRegistry.new,
-        return_forwarding: Steep::Project::ReturnForwardingRegistry.new,
-        return_alias: Steep::Project::ReturnAliasRegistry.new
-      )
-    end
-  end
-
   def checker
     @checker or raise "#checker should be used within from #with_checker"
   end
@@ -633,6 +611,56 @@ module FactoryHelper
   def parse_method_type(string, factory: self.factory, variables: [])
     type = RBS::Parser.parse_method_type(string, variables: variables)
     factory.method_type(type)
+  end
+end
+
+# A project of the given signatures, asked about code through the extension.
+module ExtensionTypingHelper
+  include FactoryHelper
+
+  PROJECT = <<~RUBY
+    target :app do
+      signature "sig"
+      check "app"
+      implicitly_returns_nil!
+    end
+  RUBY
+
+  # `signatures` stand on the small core of `SubtypingHelper` unless `with_stdlib`.
+  def with_signatures(signatures = "", with_stdlib: false, underscore_casts: true)
+    Dir.mktmpdir do |dir|
+      root = Pathname(dir).realpath
+      steepfile = PROJECT
+      steepfile = steepfile.sub("  check", "  underscore_casts!\n  check") if underscore_casts
+      unless with_stdlib
+        write_file(root + "core/builtin.rbs", SubtypingHelper::BUILTIN)
+        write_file(root + "stdlib/stringio/0/stringio.rbs", "")
+        steepfile = "stdlib_path core_root: \"core\", stdlib_root: \"stdlib\"\n#{steepfile}"
+      end
+
+      project = Steep::Project.new(steepfile_path: root + "Steepfile")
+      Steep::Project::DSL.parse(project, steepfile)
+
+      @service = Steep::Services::TypeCheckService.new(project: project)
+      @service.update(changes: { Pathname("sig/app.rbs") => [Steep::Services::ContentChange.string(signatures)] })
+      @target = project.targets.fetch(0)
+      @factory = @service.signature_services.fetch(@target.name).current_factory
+      yield
+    ensure
+      @factory = nil
+    end
+  end
+
+  # Types a text around a position, for the providers.
+  def typing_at
+    @service.typing_at(target: @target, path: Pathname("app/a.rb"), factory: factory)
+  end
+
+  private
+
+  def write_file(path, content)
+    path.parent.mkpath
+    path.write(content)
   end
 end
 

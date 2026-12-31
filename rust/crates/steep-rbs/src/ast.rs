@@ -288,11 +288,13 @@ pub enum Decl {
         name: TypeName,
         params: Vec<TypeId>,
         members: Vec<Member>,
+        annotations: Vec<String>,
     },
     TypeAlias {
         name: TypeName,
         params: Vec<TypeId>,
         ty: TypeId,
+        annotations: Vec<String>,
     },
     Constant {
         name: TypeName,
@@ -1064,6 +1066,7 @@ impl Reader<'_, '_> {
                     name: reader.type_name(&interface.name()),
                     params,
                     members: reader.members(&interface.members())?,
+                    annotations: annotations(&interface.annotations()),
                 })
             }),
             Node::TypeAlias(alias) => self.with_params(&alias.type_params(), |reader| {
@@ -1080,6 +1083,7 @@ impl Reader<'_, '_> {
                     name: reader.type_name(&alias.name()),
                     params,
                     ty,
+                    annotations: annotations(&alias.annotations()),
                 })
             }),
             Node::Constant(constant) => {

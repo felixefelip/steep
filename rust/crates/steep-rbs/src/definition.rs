@@ -306,12 +306,14 @@ struct ClassEntry {
 struct AliasEntry {
     params: Vec<Param>,
     body: TypeId,
+    annotations: Vec<String>,
 }
 
 struct InterfaceEntry {
     params: Vec<Param>,
     includes: Vec<(Name, Vec<TypeId>)>,
     members: Vec<Rc<Member>>,
+    annotations: Vec<String>,
 }
 
 /// The class, module and interface entries of an environment, as RBS's
@@ -681,6 +683,7 @@ impl Entries {
                 name,
                 params,
                 members,
+                annotations,
             } => {
                 let key = names.get(&name.with_prefix(namespace).render(types));
                 let params: Vec<Param> = params.iter().map(|&p| param_of(types, p)).collect();
@@ -705,14 +708,26 @@ impl Entries {
                         params,
                         includes,
                         members: interface_members,
+                        annotations: annotations.clone(),
                     },
                 );
             }
-            Decl::TypeAlias { name, params, ty } => {
+            Decl::TypeAlias {
+                name,
+                params,
+                ty,
+                annotations,
+            } => {
                 let key = names.get(&name.with_prefix(namespace).render(types));
                 let params: Vec<Param> = params.iter().map(|&p| param_of(types, p)).collect();
-                self.type_aliases
-                    .insert(key, AliasEntry { params, body: *ty });
+                self.type_aliases.insert(
+                    key,
+                    AliasEntry {
+                        params,
+                        body: *ty,
+                        annotations: annotations.clone(),
+                    },
+                );
             }
             Decl::ClassAlias {
                 new_name,
@@ -1178,6 +1193,18 @@ impl Entries {
         self.alias_annotations.get(name).map(|a| &a[..])
     }
 
+    /// The annotations `AnnotationsHelper.deprecated_type_name?` reads.
+    pub fn type_annotations(&self, name: &str) -> Option<&[String]> {
+        let interface = self.interfaces.get(name).map(|entry| &entry.annotations);
+        let alias = self.type_aliases.get(name).map(|entry| &entry.annotations);
+        self.class_annotations
+            .get(name)
+            .or_else(|| self.alias_annotations.get(name))
+            .or(interface)
+            .or(alias)
+            .map(|annotations| &annotations[..])
+    }
+
     /// The entry `name` names, through a class or module alias.
     fn class_entry(&self, name: &str) -> Option<&ClassEntry> {
         let target = self.aliases.get(name).map_or(name, |target| &**target);
@@ -1608,6 +1635,26 @@ impl Method {
 struct Variable {
     ty: TypeId,
     declared_in: Name,
+    /// `parent_variable.type`.
+    parent: Option<TypeId>,
+}
+
+/// `DefinitionBuilder#insert_variable`.
+fn insert_variable(
+    variables: &mut indexmap::IndexMap<Name, Variable>,
+    name: Name,
+    ty: TypeId,
+    type_name: &Name,
+) {
+    let parent = variables.get(&name).map(|variable| variable.ty);
+    variables.insert(
+        name,
+        Variable {
+            ty,
+            declared_in: type_name.clone(),
+            parent,
+        },
+    );
 }
 
 #[derive(Default)]
@@ -1636,6 +1683,7 @@ impl Definition {
         let var = |v: &Variable, types: &mut Types| Variable {
             ty: subst.sub(v.ty, kinds, types),
             declared_in: v.declared_in.clone(),
+            parent: v.parent,
         };
         Definition {
             methods: self
@@ -1693,6 +1741,17 @@ impl Definition {
     /// An instance variable's type, and the module that declares it.
     pub fn instance_variable(&self, name: &str) -> Option<(TypeId, &Name)> {
         self.ivars.get(name).map(|v| (v.ty, &v.declared_in))
+    }
+
+    /// The instance variables written over a parent's: each one's name, type,
+    /// the module that declares it and its parent's type.
+    pub fn overriding_variables(&self) -> Vec<(Name, TypeId, Name, TypeId)> {
+        self.ivars
+            .iter()
+            .filter_map(|(name, var)| {
+                Some((name.clone(), var.ty, var.declared_in.clone(), var.parent?))
+            })
+            .collect()
     }
 
     /// A class variable's type, and the module that declares it.
@@ -3168,33 +3227,15 @@ impl<'a> Builder<'a> {
                         };
                         if let Some(ivar_name) = ivar_name {
                             let ty = self.sub(&subst_, *ty);
-                            definition.ivars.insert(
-                                ivar_name,
-                                Variable {
-                                    ty,
-                                    declared_in: type_name.clone(),
-                                },
-                            );
+                            insert_variable(&mut definition.ivars, ivar_name, ty, type_name);
                         }
                     }
                     Member::InstanceVariable(name, ty) => {
                         let ty = self.sub(&subst_, *ty);
-                        definition.ivars.insert(
-                            name.clone(),
-                            Variable {
-                                ty,
-                                declared_in: type_name.clone(),
-                            },
-                        );
+                        insert_variable(&mut definition.ivars, name.clone(), ty, type_name);
                     }
                     Member::ClassVariable(name, ty) if define_class_vars => {
-                        definition.cvars.insert(
-                            name.clone(),
-                            Variable {
-                                ty: *ty,
-                                declared_in: type_name.clone(),
-                            },
-                        );
+                        insert_variable(&mut definition.cvars, name.clone(), *ty, type_name);
                     }
                     _ => {}
                 }
@@ -3302,23 +3343,11 @@ impl<'a> Builder<'a> {
                             Ivar::Default => Some(self.names.get(&format!("@{name}"))),
                         };
                         if let Some(ivar_name) = ivar_name {
-                            definition.ivars.insert(
-                                ivar_name,
-                                Variable {
-                                    ty: *ty,
-                                    declared_in: type_name.clone(),
-                                },
-                            );
+                            insert_variable(&mut definition.ivars, ivar_name, *ty, type_name);
                         }
                     }
                     Member::ClassInstanceVariable(name, ty) => {
-                        definition.ivars.insert(
-                            name.clone(),
-                            Variable {
-                                ty: *ty,
-                                declared_in: type_name.clone(),
-                            },
-                        );
+                        insert_variable(&mut definition.ivars, name.clone(), *ty, type_name);
                     }
                     _ => {}
                 }

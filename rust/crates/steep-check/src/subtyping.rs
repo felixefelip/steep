@@ -14,7 +14,7 @@ use steep_types::{Symbol, TypeId};
 
 use crate::builder::{Builder, Config};
 use crate::iface::{Block, Function, MethodType, Params, Pos};
-use crate::shape::Shape;
+use crate::shape::{Entry, Shape};
 use crate::types::Substitution;
 
 const ABORT_LIMIT: usize = 50;
@@ -38,21 +38,52 @@ pub struct Step {
 }
 
 /// The `Relation` a result was made for.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Rel {
     /// Two types, method types, functions, params, or blocks (`None` where
     /// a method takes none).
     Pair(Option<TypeId>, Option<TypeId>),
     /// Two shapes.
-    Interface,
+    Interface(Rc<(Face, Face)>),
     /// Two shape entries.
-    Entry,
+    Entry(MethodTypes, MethodTypes),
+    /// A shape entry and one method type.
+    EntryMethod(MethodTypes, TypeId),
+}
+
+/// The method types of a shape's entry.
+pub type MethodTypes = Rc<[TypeId]>;
+
+/// What `Shape#to_s` writes of a shape.
+#[derive(PartialEq, Eq, Debug)]
+pub struct Face {
+    pub ty: TypeId,
+    pub private: bool,
+    pub methods: Rc<Vec<Name>>,
+}
+
+impl Face {
+    fn of(shape: &Shape) -> Face {
+        Face {
+            ty: shape.ty,
+            private: shape.private,
+            methods: shape.methods.names.clone(),
+        }
+    }
 }
 
 impl Rel {
     fn types(sub: TypeId, sup: TypeId) -> Rel {
         Rel::Pair(Some(sub), Some(sup))
     }
+
+    fn shapes(sub: &Shape, sup: &Shape) -> Rel {
+        Rel::Interface(Rc::new((Face::of(sub), Face::of(sup))))
+    }
+}
+
+fn method_types(entry: &Entry) -> MethodTypes {
+    entry.overloads.iter().map(|o| o.method_type).collect()
 }
 
 /// `Result::Failure`'s errors.
@@ -749,7 +780,7 @@ impl<'a> Builder<'a> {
         let kind = |b: &Self, t: TypeId| b.factory.steep.kind(t);
         let (sk, pk) = (kind(self, sub), kind(self, sup));
         let relation = Rel::types(sub, sup);
-        let unknown_pair = || R::fail(relation, Why::UnknownPair);
+        let unknown_pair = || R::fail(relation.clone(), Why::UnknownPair);
         if self.same_type(c, sub, sup)? {
             return Ok(R::Success);
         }
@@ -840,7 +871,7 @@ impl<'a> Builder<'a> {
                     };
                     any.take(r);
                 }
-                base.take(any.result(|| relation));
+                base.take(any.result(|| relation.clone()));
             }
             return Ok(base.result(|| relation));
         }
@@ -1315,7 +1346,7 @@ impl<'a> Builder<'a> {
         );
         let r = self.check_function(c, name, &sub_function, &sup_function)?;
         all.take(r);
-        if let Some(r) = self.check_self_type_binding(c, relation, sub_self, sup_self)? {
+        if let Some(r) = self.check_self_type_binding(c, relation.clone(), sub_self, sup_self)? {
             all.take(r);
         }
         if all.running() {
@@ -1348,7 +1379,7 @@ impl<'a> Builder<'a> {
         let (sub_b, sup_b) = pair;
         let mut inner = All::default();
         if let Some(r) =
-            self.check_self_type_binding(c, relation, sup_b.self_type, sub_b.self_type)?
+            self.check_self_type_binding(c, relation.clone(), sup_b.self_type, sub_b.self_type)?
         {
             inner.take(r);
         }
@@ -1369,7 +1400,7 @@ impl<'a> Builder<'a> {
                 Some(sub_entry) => pairs.push((name, sub_entry, sup_entry)),
                 None => {
                     let name = name.to_string();
-                    return Ok(R::fail(Rel::Interface, Why::MethodMissing(name)));
+                    return Ok(R::fail(Rel::shapes(sub, sup), Why::MethodMissing(name)));
                 }
             }
         }
@@ -1396,11 +1427,15 @@ impl<'a> Builder<'a> {
                     )?;
                     any.take(r);
                 }
-                methods.take(any.result(|| Rel::Entry));
+                methods.take(any.result(|| {
+                    Rel::EntryMethod(method_types(&sub_entry), sup_overload.method_type)
+                }));
             }
-            all.take(methods.result(|| Rel::Entry));
+            all.take(
+                methods.result(|| Rel::Entry(method_types(&sub_entry), method_types(&sup_entry))),
+            );
         }
-        Ok(all.result(|| Rel::Interface))
+        Ok(all.result(|| Rel::shapes(sub, sup)))
     }
 
     fn fresh_vars(&mut self, params: &[crate::iface::TypeParam]) -> Vec<TypeId> {

@@ -414,12 +414,21 @@ impl Session {
                 Ok(parsed) => Box::new(parsed),
                 Err(error) => return Err(CheckError::Unparsed(Unparsed { error, code })),
             };
-            let Some(tree) = parsed.node.as_ref() else {
-                return Ok(Checked {
-                    code,
-                    _parsed: parsed,
-                    typing: Typing::default(),
-                });
+            let nothing = Tree {
+                kind: "begin",
+                children: Vec::new(),
+                loc: None,
+            };
+            let tree = match parsed.node.as_ref() {
+                Some(tree) => tree,
+                None if cursor.is_some() => &nothing,
+                None => {
+                    return Ok(Checked {
+                        code,
+                        _parsed: parsed,
+                        typing: Typing::default(),
+                    })
+                }
             };
             let resolver = resolver
                 .as_ref()
@@ -450,7 +459,7 @@ impl Session {
                 let result = construction
                     .file_context(tree, path)
                     .and_then(|(context, unknown)| {
-                        if let Some(name) = unknown {
+                        if let (Some(name), Some(tree)) = (unknown, parsed.node.as_ref()) {
                             let header = format!("Cannot find the declaration of the annotated self type: `{name}` (checking with `untyped` self)");
                             let note = Note {
                                 header: Some(header),
@@ -463,7 +472,10 @@ impl Session {
                         typing
                             .borrow_mut()
                             .set_cursor((0, code.len() as u32), &context);
-                        construction.synthesize(&context, tree, None, false)
+                        if parsed.node.is_some() {
+                            construction.synthesize(&context, tree, None, false)?;
+                        }
+                        Ok(())
                     });
                 construction.builder.pop_bounds(0);
                 result

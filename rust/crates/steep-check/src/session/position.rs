@@ -507,6 +507,16 @@ mod tests {
     }
 
     #[test]
+    fn a_source_with_no_code_has_the_scope_of_the_top_level() {
+        for code in ["", "# @\n"] {
+            let mut test = TestSession::new(SHOP_RBS, &[("empty.rb", code)]);
+            let checked = test.check_at("empty.rb", code, (1, 0));
+            let scope = test.session.scope_at(&checked).unwrap();
+            assert!(scope.locals.is_empty() && scope.nesting.is_empty());
+        }
+    }
+
+    #[test]
     fn a_scope_holds_what_is_known_at_the_cursor() {
         assert_eq!(locals(4, 7), ["loud: bool", "x: (::Integer | ::String)"]);
         assert_eq!(

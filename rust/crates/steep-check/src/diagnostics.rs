@@ -9,7 +9,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::Note;
-use crate::subtyping::{Rel, Step, Why, R};
+use crate::subtyping::{Face, Rel, Step, Why, R};
 use crate::supers::is_super;
 use crate::types::Steep;
 
@@ -144,8 +144,8 @@ enum Sort {
 
 fn sort(steep: &Steep, relation: &Rel) -> Sort {
     let (sub, sup) = match *relation {
-        Rel::Interface => return Sort::Interface,
-        Rel::Entry => return Sort::Entry,
+        Rel::Interface(_) => return Sort::Interface,
+        Rel::Entry(..) | Rel::EntryMethod(..) => return Sort::Entry,
         Rel::Pair(sub, sup) => (sub, sup),
     };
     let k = &steep.k;
@@ -164,21 +164,47 @@ fn sort(steep: &Steep, relation: &Rel) -> Sort {
     }
 }
 
+fn side_text(steep: &mut Steep, ty: TypeId) -> String {
+    if steep.kind(ty) == steep.k.method_type {
+        let method_type = steep.read_method_type(ty);
+        return crate::type_text::method_type(steep, &method_type);
+    }
+    crate::type_text::to_s(steep, ty)
+}
+
+/// `Shape#to_s`.
+fn shape_text(steep: &Steep, shape: &Face) -> String {
+    let mut methods: Vec<&str> = shape.methods.iter().map(|name| &**name).collect();
+    methods.sort_unstable();
+    format!(
+        "#<Steep::Interface::Shape: type={}, private?={}, methods={{{}}}",
+        crate::type_text::to_s(steep, shape.ty),
+        shape.private,
+        methods.join(", ")
+    )
+}
+
+/// `Shape::Entry#to_s`.
+fn entry_text(steep: &mut Steep, method_types: &[TypeId]) -> String {
+    let types: Vec<String> = method_types
+        .iter()
+        .map(|&ty| side_text(steep, ty))
+        .collect();
+    format!("{{ {} }}", types.join(" || "))
+}
+
 /// `Relation#to_s`.
 fn relation_text(steep: &mut Steep, relation: &Rel) -> String {
-    let Rel::Pair(sub, sup) = *relation else {
-        return "#<shape> <: #<shape>".to_string();
-    };
-    let mut side = |side: Option<TypeId>| match side {
-        None => String::new(),
-        Some(t) if steep.kind(t) == steep.k.method_type => {
-            let method_type = steep.read_method_type(t);
-            crate::type_text::method_type(steep, &method_type)
+    let (sub, sup) = match relation {
+        Rel::Interface(faces) => (shape_text(steep, &faces.0), shape_text(steep, &faces.1)),
+        Rel::Entry(sub, sup) => (entry_text(steep, sub), entry_text(steep, sup)),
+        Rel::EntryMethod(sub, sup) => (entry_text(steep, sub), side_text(steep, *sup)),
+        Rel::Pair(sub, sup) => {
+            let mut side =
+                |side: &Option<TypeId>| side.map_or(String::new(), |ty| side_text(steep, ty));
+            (side(sub), side(sup))
         }
-        Some(t) => crate::type_text::to_s(steep, t),
     };
-    let sub = side(sub);
-    let sup = side(sup);
     format!("{sub} <: {sup}")
 }
 
@@ -203,7 +229,7 @@ fn result_line(steep: &mut Steep, step: &Step) -> Option<String> {
         Why::UnsatisfiedConstraints => Some(format!("Unsatisfied constraints: {relation}")),
         Why::MethodMissing(name) => Some(format!("Method `{name}` is missing")),
         Why::BlockMismatch => Some(format!("Incomaptible block: {relation}")),
-        Why::ParameterMismatch => Some(match (sort(steep, &step.relation), step.relation) {
+        Why::ParameterMismatch => Some(match (sort(steep, &step.relation), &step.relation) {
             (Sort::Params, Rel::Pair(sub, sup)) => {
                 let sup = sup.map_or(String::new(), |t| crate::type_text::to_s(steep, t));
                 let sub = sub.map_or(String::new(), |t| crate::type_text::to_s(steep, t));

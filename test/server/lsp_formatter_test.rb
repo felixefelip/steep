@@ -3,17 +3,13 @@ require_relative "../test_helper"
 class Steep::Server::LSPFormatterTest < Minitest::Test
   include TestHelper
   include ShellHelper
-  include FactoryHelper
+  include ExtensionTypingHelper
 
   include Steep
   MethodDecl = TypeInference::MethodCall::MethodDecl
 
   def type_check(content)
-    source = Source.parse(content, path: Pathname("a.rb"), factory: factory)
-    builder = Interface::Builder.new(factory, implicitly_returns_nil: true, underscore_casts: false)
-    subtyping = Subtyping::Check.new(builder: builder)
-    resolver = RBS::Resolver::ConstantResolver.new(builder: subtyping.factory.definition_builder)
-    Services::RubyTypeCheckService.type_check(source: source, subtyping: subtyping, constant_resolver: resolver, cursor: nil, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry: Steep::Project::LiteralMethodRegistry.new, delegation_registry: Steep::Project::DelegationRegistry.new, constructor_bindings: Steep::Project::ConstructorBindingRegistry.new, return_forwarding: Steep::Project::ReturnForwardingRegistry.new, return_alias: Steep::Project::ReturnAliasRegistry.new)
+    typing_at.call(content, line: 1, column: 0)
   end
 
   def test_ruby_hover_variable
@@ -33,7 +29,7 @@ class Steep::Server::LSPFormatterTest < Minitest::Test
   end
 
   def test_ruby_hover_method_call__simple_receiver
-    with_factory({ "foo.rbs" => <<~RBS }) do
+    with_signatures(<<~RBS, with_stdlib: true, underscore_casts: false) do
         class HoverMethodCallTest
           # This is comment for `HoverMethodCallTest#foo`.
           def foo: [A] (A) -> Array[A]
@@ -74,7 +70,7 @@ class Steep::Server::LSPFormatterTest < Minitest::Test
   end
 
   def test_ruby_hover_method_call__underscore
-    with_factory({ "foo.rbs" => <<~RBS }) do
+    with_signatures(<<~RBS, with_stdlib: true, underscore_casts: false) do
         class HoverMethodCallUnderscoreTest
           # This is comment for `HoverMethodCallTest#__foo__`.
           def __foo__: () -> void
@@ -114,7 +110,7 @@ class Steep::Server::LSPFormatterTest < Minitest::Test
   end
 
   def test_ruby_hover_method_call__simple_receiver__no_doc
-    with_factory({ "foo.rbs" => <<~RBS }) do
+    with_signatures(<<~RBS, with_stdlib: true, underscore_casts: false) do
         class HoverMethodCallTest
           def foo: [A] (A) -> Array[A]
                  | () -> void
@@ -149,7 +145,7 @@ class Steep::Server::LSPFormatterTest < Minitest::Test
   end
 
   def test_ruby_hover_method_call__complex_receiver
-    with_factory({ "foo.rbs" => <<~RBS }) do
+    with_signatures(<<~RBS, with_stdlib: true, underscore_casts: false) do
         class HoverMethodCallTest1
           # This is comment for `HoverMethodCallTest1#foo`.
           def foo: () -> Integer
@@ -211,7 +207,7 @@ class Steep::Server::LSPFormatterTest < Minitest::Test
   end
 
   def test_ruby_hover_method_call__special
-    with_factory do
+    with_signatures(with_stdlib: true, underscore_casts: false) do
       typing = type_check(<<~RUBY)
         [Integer.sqrt(4), nil].compact
       RUBY
@@ -256,7 +252,7 @@ class Steep::Server::LSPFormatterTest < Minitest::Test
 
 
   def test_ruby_hover_method_call__error
-    with_factory({ "foo.rbs" => <<~RBS }) do
+    with_signatures(<<~RBS, with_stdlib: true, underscore_casts: false) do
         class HoverMethodCallTest
           # This is comment for `HoverMethodCallTest#foo`.
           def foo: () -> Integer
