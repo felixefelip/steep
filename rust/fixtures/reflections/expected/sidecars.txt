@@ -1,0 +1,114 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Reflections::Box
+    method: initialize
+    unconditional:
+      ivars:
+        "@items": "::Array[(:a | :b)]"
+      self: "::Reflections::Box & ::Reflections::Box::AfterInitialize"
+    effects:
+      may_write:
+      - "@items"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Reflections::Base.reader:
+      "(:title)": ":title"
+    Reflections::Box.new:
+      "()":
+        class: "::Reflections::Box"
+        ivars:
+          "@items": "[:a, :b]"
+    Reflections::Probe.constant_of:
+      "(:Nowhere)": "::Symbol"
+      "(:Post)": singleton(::Reflections::Post)
+    Reflections::Probe.parameters_of:
+      "(singleton_class(::Reflections::Post), :human_name)": ":found"
+      "(singleton_class(::Reflections::Post), :nothing)": ":missing"
+  declarations:
+    Reflections::Base.reader: ":title"
+    Reflections::Listing.spliced: "::Array[(:a | :b)]"
+    Reflections::Probe.constant_of: "(singleton(::Reflections::Post) | ::Symbol)"
+  selves:
+    Reflections::Base.reader:
+    - singleton(::Reflections::Child)
+  receivers:
+    lib/reflections.rb:12:12:
+    - "::Reflections::Box"
+    lib/reflections.rb:21:20:
+    - "::Reflections::Box"
+from its sidecars: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/reflections.rb:68:4:
+    - def title; @title; end
+  folded:
+  - 'lib/reflections.rb:class_eval "def #{name}; @#{name}; end"'
+from its sidecars: found by postconditions
+  Reflections::Box#initialize [["@items", "::Array[(:a | :b)]"]]
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals ["lib/reflections.rb:68:4"]
+  tuples ["Reflections::Base.reader(:title)", "Reflections::Box.new()", "Reflections::Probe.constant_of(:Nowhere)", "Reflections::Probe.constant_of(:Post)", "Reflections::Probe.parameters_of(singleton_class(::Reflections::Post), :human_name)", "Reflections::Probe.parameters_of(singleton_class(::Reflections::Post), :nothing)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Reflections::Box
+    method: initialize
+    unconditional:
+      ivars:
+        "@items": "::Array[(:a | :b)]"
+      self: "::Reflections::Box & ::Reflections::Box::AfterInitialize"
+    effects:
+      may_write:
+      - "@items"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Reflections::Base.reader:
+      "(:title)": ":title"
+    Reflections::Box.new:
+      "()":
+        class: "::Reflections::Box"
+        ivars:
+          "@items": "[:a, :b]"
+    Reflections::Probe.constant_of:
+      "(:Nowhere)": "::Symbol"
+      "(:Post)": singleton(::Reflections::Post)
+    Reflections::Probe.parameters_of:
+      "(singleton_class(::Reflections::Post), :human_name)": ":found"
+      "(singleton_class(::Reflections::Post), :nothing)": ":missing"
+  declarations:
+    Reflections::Base.reader: ":title"
+    Reflections::Listing.spliced: "::Array[(:a | :b)]"
+    Reflections::Probe.constant_of: "(singleton(::Reflections::Post) | ::Symbol)"
+  selves:
+    Reflections::Base.reader:
+    - singleton(::Reflections::Child)
+  receivers:
+    lib/reflections.rb:12:12:
+    - "::Reflections::Box"
+    lib/reflections.rb:21:20:
+    - "::Reflections::Box"
+from the ones written: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/reflections.rb:68:4:
+    - def title; @title; end
+  folded:
+  - 'lib/reflections.rb:class_eval "def #{name}; @#{name}; end"'
+from the ones written: found by postconditions
+  Reflections::Box#initialize [["@items", "::Array[(:a | :b)]"]]
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals ["lib/reflections.rb:68:4"]
+  tuples ["Reflections::Base.reader(:title)", "Reflections::Box.new()", "Reflections::Probe.constant_of(:Nowhere)", "Reflections::Probe.constant_of(:Post)", "Reflections::Probe.parameters_of(singleton_class(::Reflections::Post), :human_name)", "Reflections::Probe.parameters_of(singleton_class(::Reflections::Post), :nothing)"]
+  unrecorded []

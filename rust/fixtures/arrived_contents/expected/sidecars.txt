@@ -1,0 +1,192 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Backend
+    method: initialize
+    unconditional:
+      ivars:
+        "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+      self: "::Backend & ::Backend::AfterInitialize"
+    effects:
+      may_write:
+      - "@backend"
+      - "@default_proc"
+  - class: Backend
+    method: set_backend
+    effects:
+      may_write:
+      - "@backend"
+  - class: Locked
+    method: initialize
+    effects:
+      may_write:
+      - "@write_lock"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Backend#initialize:
+      "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+    Backend.new:
+      "()":
+        class: "::Backend"
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+    Locked.new:
+      "()":
+        class: "::Locked"
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+    Pieces#joined:
+      ("x", "y"): '"x;y"'
+    Pieces#listed:
+      (["x", "y"]): '"x;y"'
+    Pieces#spread:
+      ("x", "y"): '"x;y"'
+  declarations:
+    Backend#initialize: nil
+    Pieces#joined: '"x;y"'
+    Pieces#listed: '"x;y"'
+    Pieces#spread: '"x;y"'
+  receivers:
+    lib/backends.rb:3:4:
+    - "::Backend"
+  exits:
+    Backend#initialize:
+      "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+    Backend#set_backend:
+      "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+          "@write_lock": nil
+        keeps_self: true
+      "(nil) with {@backend: nil, @default_proc: nil}":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+    Backend.new:
+      "()":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+    Locked.new:
+      "()":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+from its sidecars: found by postconditions
+  Backend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+  Backend#set_backend []
+  Locked#initialize []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Backend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "Backend.new()", "Locked.new()", "Pieces#joined(\"x\", \"y\")", "Pieces#listed([\"x\", \"y\"])", "Pieces#spread(\"x\", \"y\")"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Backend
+    method: initialize
+    unconditional:
+      ivars:
+        "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+      self: "::Backend & ::Backend::AfterInitialize"
+    effects:
+      may_write:
+      - "@backend"
+      - "@default_proc"
+  - class: Backend
+    method: set_backend
+    effects:
+      may_write:
+      - "@backend"
+  - class: Locked
+    method: initialize
+    effects:
+      may_write:
+      - "@write_lock"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Backend#initialize:
+      "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+    Backend.new:
+      "()":
+        class: "::Backend"
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+    Locked.new:
+      "()":
+        class: "::Locked"
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+    Pieces#joined:
+      ("x", "y"): '"x;y"'
+    Pieces#listed:
+      (["x", "y"]): '"x;y"'
+    Pieces#spread:
+      ("x", "y"): '"x;y"'
+  declarations:
+    Backend#initialize: nil
+    Pieces#joined: '"x;y"'
+    Pieces#listed: '"x;y"'
+    Pieces#spread: '"x;y"'
+  receivers:
+    lib/backends.rb:3:4:
+    - "::Backend"
+  exits:
+    Backend#initialize:
+      "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+    Backend#set_backend:
+      "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+          "@write_lock": nil
+        keeps_self: true
+      "(nil) with {@backend: nil, @default_proc: nil}":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+    Backend.new:
+      "()":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+    Locked.new:
+      "()":
+        ivars:
+          "@backend": "{  }"
+          "@default_proc": nil
+        keeps_self: true
+from the ones written: found by postconditions
+  Backend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+  Backend#set_backend []
+  Locked#initialize []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Backend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "Backend.new()", "Locked.new()", "Pieces#joined(\"x\", \"y\")", "Pieces#listed([\"x\", \"y\"])", "Pieces#spread(\"x\", \"y\")"]
+  unrecorded []

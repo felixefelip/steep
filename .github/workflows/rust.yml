@@ -191,10 +191,12 @@ jobs:
       working-directory: rust/fixtures/postconditions
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: bundle exec ruby ../../scripts/steep_postconditions.rb . ../../../tmp/differential/postconditions.txt
+      run: |
+        bundle exec ruby ../../scripts/steep_postconditions.rb . ../../../tmp/differential/postconditions.txt
+        diff expected/store.txt ../../../tmp/differential/postconditions.txt
     - name: Postconditions stores match
       working-directory: rust/fixtures/postconditions
-      run: ../../target/release/postconditions_check . ../../../tmp/differential/postconditions.txt
+      run: ../../target/release/postconditions_check . expected/store.txt
     - name: Record the specializations store a project's sidecar holds, each type parsed
       working-directory: rust/fixtures/specializations
       env:
@@ -202,9 +204,10 @@ jobs:
       run: |
         RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/specializations_resolved.tsv
         bundle exec ruby ../../scripts/steep_specializations.rb . ../../../tmp/differential/specializations.txt
+        diff expected/store.txt ../../../tmp/differential/specializations.txt
     - name: Specializations stores match
       working-directory: rust/fixtures/specializations
-      run: ../../target/release/specializations_check ../../../tmp/differential/specializations_resolved.tsv ../../../tmp/differential/specializations.txt
+      run: ../../target/release/specializations_check ../../../tmp/differential/specializations_resolved.tsv expected/store.txt
     - name: Record every specializations key a check builds, with its arguments, and every type's text
       working-directory: rust/fixtures/argument_keys
       env:
@@ -434,27 +437,25 @@ jobs:
       run: bundle exec rake compile
     - name: The checkout's extension matches
       run: bundle exec ruby rust/crates/steep-ext/test/session.rb steep_rust
-    - name: The language server's diagnostics are the Ruby checker's
+    - name: The extension answers of each fixture what its expected/ has
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        for fixture in steep_check signature_errors literal_method_registry argument_keys; do
-          (cd "rust/fixtures/$fixture" && bundle exec ruby -I ../../../lib ../../scripts/compare_checkers.rb)
-        done
-    - name: The language server's hovers, completions, signature helps and definitions are the Ruby checker's
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        for fixture in steep_check diagnostics constructor_bindings contracts specialized_calls; do
-          (cd "rust/fixtures/$fixture" && bundle exec ruby -I ../../../lib ../../scripts/compare_positions.rb)
-        done
-    - name: The inferred sidecars, and what steep check prints of them, are the Ruby Runners'
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
+        failed=0
         for steepfile in rust/fixtures/*/Steepfile; do
-          (cd "$(dirname "$steepfile")" && pwd && bundle exec ruby -I ../../../lib ../../scripts/compare_sidecars.rb)
+          (cd "$(dirname "$steepfile")" && bundle exec ruby -I ../../../lib ../../scripts/expectations.rb) || failed=1
         done
+        exit $failed
+    - name: The Ruby checker answers the same
+      env:
+        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        CHECKER: ruby
+      run: |
+        failed=0
+        for steepfile in rust/fixtures/*/Steepfile; do
+          (cd "$(dirname "$steepfile")" && bundle exec ruby -I ../../../lib ../../scripts/expectations.rb) || failed=1
+        done
+        exit $failed
     - name: Install the gem
       run: |
         gem build steep.gemspec --output "$RUNNER_TEMP/steep.gem"

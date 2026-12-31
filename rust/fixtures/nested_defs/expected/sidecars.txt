@@ -1,0 +1,54 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Slots
+    method: slot
+    effects:
+      returns_ivar: "@slot"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  selves:
+    Module#include:
+    - singleton(::Host)
+    Slots#slot:
+    - "::Host"
+  receivers:
+    lib/hook.rb:23:9:
+    - "::Host"
+from its sidecars: found by postconditions
+  Slots#slot []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Slots
+    method: slot
+    effects:
+      returns_ivar: "@slot"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  selves:
+    Module#include:
+    - singleton(::Host)
+    Slots#slot:
+    - "::Host"
+  receivers:
+    lib/hook.rb:23:9:
+    - "::Host"
+from the ones written: found by postconditions
+  Slots#slot []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

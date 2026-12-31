@@ -1,0 +1,160 @@
+lib/made.rb:1:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Base\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":10}}}"
+  completion 1 items 33e6d9c0059a ["Base class Base"]
+  signature "null"
+  definition ["sig/made.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  implementation []
+  type_definition ["sig/made.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 100 items ad2302ee12a6 ["class Kernel#class", "name Module#name", "new Base.new"]
+lib/made.rb:2:16
+  hover "null"
+  completion 237 items 5cacf92dd2cd ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:2:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":23},\"end\":{\"line\":1,\"character\":30}}}"
+  completion 237 items d1b036f79a74 ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":16}}}"
+  completion 237 items 0b1b9ba5d9d4 ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:3:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `name: ::Symbol`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":12},\"end\":{\"line\":2,\"character\":16}}}"
+  completion 1 items 3cca97811f7b ["name ::Symbol"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "name Symbol#name"]
+lib/made.rb:4:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":33}}}"
+  completion 237 items 97a1e0160be0 ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:7:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":16},\"end\":{\"line\":6,\"character\":23}}}"
+  completion 236 items 155c9dd5e18a ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:8:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:counter\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":19},\"end\":{\"line\":7,\"character\":27}}}"
+  completion 236 items c3b06e98d931 ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "{\"signatures\":[{\"label\":\"(::Hash::_Key) -> (untyped | nil)\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nIf an entry for the given `key` is found, deletes the entry and returns its\\nassociated value; otherwise returns `nil` or calls the given block.\\n\\nWith no block given and `key` found, deletes the entry and returns its value:\\n\\n    h = {foo: 0, bar: 1, baz: 2}\\n    h.delete(:bar) # => 1\\n    h # => {foo: 0, baz: 2}\\n\\nWith no block given and `key` not found, returns `nil`.\\n\\nWith a block given and `key` found, ignores the block, deletes the entry, and\\nreturns its value:\\n\\n    h = {foo: 0, bar: 1, baz: 2}\\n    h.delete(:baz) { |key| raise 'Will never happen'} # => 2\\n    h # => {foo: 0, bar: 1}\\n\\nWith a block given and `key` not found, calls the block and returns the\\nblock's return value:\\n\\n    h = {foo: 0, bar: 1, baz: 2}\\n    h.delete(:nosuch) { |key| \\\"Key \#{key} not found\\\" } # => \\\"Key nosuch not found\\\"\\n    h # => {foo: 0, bar: 1, baz: 2}\\n\\nRelated: see [Methods for Deleting](rdoc-ref:Hash@Methods+for+Deleting).\\n\\n\"},\"parameters\":[{\"label\":\"::Hash::_Key\"}],\"activeParameter\":0},{\"label\":\"[T, K2 < ::Hash::_Key] (K2) { (K2) -> T } -> (T | untyped)\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nIf an entry for the given `key` is found, deletes the entry and returns its\\nassociated value; otherwise returns `nil` or calls the given block.\\n\\nWith no block given and `key` found, deletes the entry and returns its value:\\n\\n    h = {foo: 0, bar: 1, baz: 2}\\n    h.delete(:bar) # => 1\\n    h # => {foo: 0, baz: 2}\\n\\nWith no block given and `key` not found, returns `nil`.\\n\\nWith a block given and `key` found, ignores the block, deletes the entry, and\\nreturns its value:\\n\\n    h = {foo: 0, bar: 1, baz: 2}\\n    h.delete(:baz) { |key| raise 'Will never happen'} # => 2\\n    h # => {foo: 0, bar: 1}\\n\\nWith a block given and `key` not found, calls the block and returns the\\nblock's return value:\\n\\n    h = {foo: 0, bar: 1, baz: 2}\\n    h.delete(:nosuch) { |key| \\\"Key \#{key} not found\\\" } # => \\\"Key nosuch not found\\\"\\n    h # => {foo: 0, bar: 1, baz: 2}\\n\\nRelated: see [Methods for Deleting](rdoc-ref:Hash@Methods+for+Deleting).\\n\\n\"},\"parameters\":[{\"label\":\"K2\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:13:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Child < ::Base\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":6},\"end\":{\"line\":12,\"character\":11}}}"
+  completion 304 items 25e7eef89d26 ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name Module#name", "new Child.new"]
+  signature "null"
+  definition ["sig/made.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 11}}"]
+  implementation []
+  type_definition ["sig/made.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:13:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Child < ::Base\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":6},\"end\":{\"line\":12,\"character\":11}}}"
+  completion 1 items aa4cfe69b83a ["Child class Child < ::Base"]
+  signature "null"
+  definition ["sig/made.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 11}}"]
+  implementation []
+  type_definition ["sig/made.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 11}}"]
+  typed_dot 100 items 2a35f149447f ["class Kernel#class", "name Module#name", "new Child.new"]
+lib/made.rb:13:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Base\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":14},\"end\":{\"line\":12,\"character\":18}}}"
+  completion 1 items 2d82e89ecb25 ["Base class Base"]
+  signature "null"
+  definition ["sig/made.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  implementation []
+  type_definition ["sig/made.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 100 items ad2302ee12a6 ["class Kernel#class", "name Module#name", "new Base.new"]
+lib/made.rb:14:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef initialize: (::Symbol name, ::Hash[::Symbol, untyped] options) -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":6},\"end\":{\"line\":13,\"character\":16}}}"
+  completion 237 items 59c3ffa3a8b9 ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition ["sig/made.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:14:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":17},\"end\":{\"line\":13,\"character\":21}}}"
+  completion 237 items 19ab4b12dd09 ["@name ::Symbol", "@options ::Hash[::Symbol, untyped]", "Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "normalize Base#normalize", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:20:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":18},\"end\":{\"line\":19,\"character\":22}}}"
+  completion 307 items 2d456d062336 ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "create Maker.create", "name ::Symbol", "name Module#name", "new BasicObject.new", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "name Symbol#name"]
+lib/made.rb:20:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":24},\"end\":{\"line\":19,\"character\":31}}}"
+  completion 307 items 583457e939c3 ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "create Maker.create", "name ::Symbol", "name Module#name", "new BasicObject.new", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 158 items 79f1ba2c319e ["class Kernel#class", "delete Hash#delete"]
+lib/made.rb:21:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `made: ::Child`\\n\"},\"range\":{\"start\":{\"line\":20,\"character\":4},\"end\":{\"line\":20,\"character\":8}}}"
+  completion 307 items 4cc02364638d ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "create Maker.create", "name ::Symbol", "name Module#name", "new BasicObject.new", "options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/made.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:21:27
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: ::Hash[::Symbol, untyped]`\\n\"},\"range\":{\"start\":{\"line\":20,\"character\":27},\"end\":{\"line\":20,\"character\":34}}}"
+  completion 307 items fec4a5b1d313 ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class", "create Maker.create", "name ::Symbol", "name Module#name", "new BasicObject.new", "options ::Hash[::Symbol, untyped]"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol, ::Hash[::Symbol, untyped]) -> ::Child\",\"parameters\":[{\"label\":\"::Symbol\"},{\"label\":\"::Hash[::Symbol, untyped]\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:22:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: ::Hash[::Symbol, untyped]`\\n\"},\"range\":{\"start\":{\"line\":21,\"character\":4},\"end\":{\"line\":21,\"character\":11}}}"
+  completion 1 items 2a65dab189ac ["options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 158 items 79f1ba2c319e ["class Kernel#class", "delete Hash#delete"]
+lib/made.rb:26:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Maker\\n```\\n\"},\"range\":{\"start\":{\"line\":25,\"character\":0},\"end\":{\"line\":25,\"character\":5}}}"
+  completion 232 items ee02e3d3f035 ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class"]
+  signature "null"
+  definition ["sig/made.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 11}}"]
+  implementation []
+  type_definition ["sig/made.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/made.rb:26:25
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":25,\"character\":24},\"end\":{\"line\":25,\"character\":26}}}"
+  completion 232 items cab405022b6c ["Base class Base", "Child class Child < ::Base", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Maker class Maker", "Symbol class Symbol", "class Kernel#class"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol, ::Hash[::Symbol, untyped]) -> (::Child | :through)\",\"parameters\":[{\"label\":\"::Symbol\"},{\"label\":\"::Hash[::Symbol, untyped]\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []

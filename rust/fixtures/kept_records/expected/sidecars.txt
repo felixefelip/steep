@@ -1,0 +1,128 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Reflection
+    method: initialize
+    effects:
+      may_write:
+      - "@klass"
+      - "@options"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Builds.build:
+      "({  })":
+        class: "::Reflection"
+        ivars:
+          "@klass": nil
+          "@options": "{  }"
+    Reflection#normalize:
+      "({  }) with {@klass: nil, @options: nil}": "{  }"
+    Reflection.new:
+      "({  })":
+        class: "::Reflection"
+        ivars:
+          "@klass": nil
+          "@options": "{  }"
+  declarations:
+    Reflection#normalize: "{  }"
+  receivers:
+    lib/kept.rb:3:15:
+    - "::Reflection"
+  exits:
+    Builds.build:
+      "({  })":
+        ivars: {}
+        params:
+          '0': "{  }"
+    Reflection#normalize:
+      "({  })":
+        ivars: {}
+        params:
+          '0': "{  }"
+      "({  }) with {@klass: nil, @options: nil}":
+        ivars:
+          "@options": nil
+          "@klass": nil
+        params:
+          '0': "{  }"
+    Reflection.new:
+      "({  })":
+        ivars:
+          "@options": "{  }"
+          "@klass": nil
+        params:
+          '0': "{  }"
+from its sidecars: found by postconditions
+  Reflection#initialize []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Builds.build({  })", "Reflection#normalize({  }) with {@klass: nil, @options: nil}", "Reflection.new({  })"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Reflection
+    method: initialize
+    effects:
+      may_write:
+      - "@klass"
+      - "@options"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Builds.build:
+      "({  })":
+        class: "::Reflection"
+        ivars:
+          "@klass": nil
+          "@options": "{  }"
+    Reflection#normalize:
+      "({  }) with {@klass: nil, @options: nil}": "{  }"
+    Reflection.new:
+      "({  })":
+        class: "::Reflection"
+        ivars:
+          "@klass": nil
+          "@options": "{  }"
+  declarations:
+    Reflection#normalize: "{  }"
+  receivers:
+    lib/kept.rb:3:15:
+    - "::Reflection"
+  exits:
+    Builds.build:
+      "({  })":
+        ivars: {}
+        params:
+          '0': "{  }"
+    Reflection#normalize:
+      "({  })":
+        ivars: {}
+        params:
+          '0': "{  }"
+      "({  }) with {@klass: nil, @options: nil}":
+        ivars:
+          "@options": nil
+          "@klass": nil
+        params:
+          '0': "{  }"
+    Reflection.new:
+      "({  })":
+        ivars:
+          "@options": "{  }"
+          "@klass": nil
+        params:
+          '0': "{  }"
+from the ones written: found by postconditions
+  Reflection#initialize []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Builds.build({  })", "Reflection#normalize({  }) with {@klass: nil, @options: nil}", "Reflection.new({  })"]
+  unrecorded []

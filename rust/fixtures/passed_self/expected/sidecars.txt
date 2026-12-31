@@ -1,0 +1,54 @@
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  declarations:
+    Namer#label: '"Namer_label"'
+  selves:
+    Namer#label:
+    - singleton(::Namer)
+from its sidecars: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/namer.rb:15:4:
+    - def touched; end
+    lib/namer.rb:19:0:
+    - source: def touched; end
+      target: "::Namer"
+      kind: module
+  folded:
+  - lib/namer.rb:module_eval "def touched; end"
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals ["lib/namer.rb:15:4", "lib/namer.rb:19:0"]
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  declarations:
+    Namer#label: '"Namer_label"'
+  selves:
+    Namer#label:
+    - singleton(::Namer)
+from the ones written: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/namer.rb:15:4:
+    - def touched; end
+    lib/namer.rb:19:0:
+    - source: def touched; end
+      target: "::Namer"
+      kind: module
+  folded:
+  - lib/namer.rb:module_eval "def touched; end"
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals ["lib/namer.rb:15:4", "lib/namer.rb:19:0"]
+  tuples []
+  unrecorded []

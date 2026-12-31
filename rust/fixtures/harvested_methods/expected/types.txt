@@ -1,0 +1,130 @@
+lib/example108.rb
+  15:0-67:3 nil
+  15:7-15:17 singleton(::Example108)
+  16:2-44:5 nil
+  16:2-66:5 nil
+  16:9-16:23 singleton(::Example108::ClassAttribute)
+  17:4-43:7 nil
+  17:13-17:17 self
+  18:6-36:9 ::Symbol
+  18:6-42:9 ::Symbol
+  18:19-18:24 (singleton(Example109::Post) | singleton(::Example108::Settings) | singleton(Example109::Base))
+  18:26-18:30 (:plural_names | :pluralize_table_names | :_reflections)
+  18:32-18:47 (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections)
+  18:49-18:54 (true | ::Hash[untyped, untyped])
+  19:8-25:11 (untyped | nil)
+  19:8-35:11 (::Symbol | nil | "__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  19:11-19:16 untyped
+  19:11-19:33 untyped
+  20:10-24:13 untyped
+  20:13-20:18 untyped
+  20:13-20:34 untyped
+  20:13-20:48 untyped
+  20:41-20:47 singleton(::Module)
+  21:12-21:66 untyped
+  21:12-21:76 untyped
+  21:28-21:33 untyped
+  21:35-21:50 untyped
+  21:52-21:59 untyped
+  21:52-21:65 untyped
+  21:61-21:65 untyped
+  21:69-21:74 untyped
+  23:12-23:40 untyped
+  23:12-23:50 untyped
+  23:28-23:33 untyped
+  23:35-23:39 untyped
+  23:43-23:48 untyped
+  27:8-27:88 (::Symbol | nil | "__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  27:24-27:29 untyped
+  27:24-27:45 untyped
+  27:47-27:62 (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections)
+  27:64-27:71 :private
+  27:73-27:77 true
+  27:81-27:86 (true | ::Hash[untyped, untyped])
+  29:8-35:11 (::Symbol | nil | "__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  29:24-29:29 untyped
+  29:24-29:45 untyped
+  29:47-29:68 ("__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  29:48-29:66 (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections)
+  29:50-29:65 (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections)
+  29:66-29:67 ::String
+  29:70-29:77 :private
+  29:79-29:83 true
+  29:89-29:98 untyped
+  30:10-34:13 (untyped | ::Symbol | nil | "__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  30:13-30:18 untyped
+  30:13-30:31 untyped
+  30:26-30:30 untyped
+  31:12-31:29 untyped
+  31:20-31:29 untyped
+  33:12-33:14 nil
+  33:12-33:24 singleton(::Example108)
+  33:12-33:40 singleton(::Example108::ClassAttribute)
+  33:12-33:89 (::Symbol | nil | "__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  33:50-33:54 self
+  33:56-33:60 (:plural_names | :pluralize_table_names | :_reflections)
+  33:62-33:77 (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections)
+  33:79-33:88 untyped
+  38:6-42:9 ::Symbol
+  38:26-38:31 (singleton(Example109::Post) | singleton(::Example108::Settings) | singleton(Example109::Base) | ::Class)
+  38:33-38:37 (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections | :plural_names | :pluralize_table_names | :_reflections | ::String)
+  38:39-38:53 false
+  38:48-38:53 false
+  38:55-38:61 untyped
+  39:8-39:13 untyped
+  39:8-39:50 untyped
+  39:8-41:45 (untyped | nil)
+  39:45-39:49 untyped
+  40:8-40:13 untyped
+  40:8-40:41 untyped
+  40:28-40:32 untyped
+  40:34-40:40 untyped
+  40:35-40:40 untyped
+  41:8-41:13 untyped
+  41:8-41:34 untyped
+  41:8-41:45 (untyped | nil)
+  41:19-41:27 untyped
+  41:29-41:33 untyped
+  41:38-41:45 bool
+  46:2-62:5 nil
+  46:8-46:16 singleton(::Example108::Settings)
+  47:4-47:53 ::Symbol
+  47:4-61:7 ::Symbol
+  47:8-47:12 self
+  47:28-47:53 untyped
+  48:4-48:18 singleton(::Example108::ClassAttribute)
+  48:4-48:82 (::Symbol | nil | "__class_attr_plural_names=" | "__class_attr_pluralize_table_names=" | "__class_attr__reflections=")
+  48:28-48:32 self
+  48:34-48:47 :plural_names
+  48:49-48:75 :__class_attr_plural_names
+  48:77-48:81 true
+  50:4-56:7 ::Symbol
+  50:8-50:12 self
+  51:6-51:24 ::Module
+  51:6-55:9 ::Module
+  51:29-55:9 ::Module
+  52:8-52:54 ::Module
+  52:14-52:54 ::Module
+  52:24-52:41 :GeneratedReaders
+  52:43-52:49 singleton(::Module)
+  52:43-52:53 ::Module
+  53:8-53:19 self
+  53:16-53:19 ::Module
+  54:8-54:11 ::Module
+  58:4-61:7 ::Symbol
+  58:8-58:12 self
+  58:35-58:39 :size
+  59:6-59:18 ::TrueClass
+  59:6-60:56 untyped
+  60:6-60:23 untyped
+  60:6-60:56 untyped
+  60:35-60:56 untyped
+  60:36-60:40 untyped
+  60:40-60:47 untyped
+  60:42-60:46 untyped
+  60:47-60:55 untyped
+  64:2-66:5 nil
+  64:8-64:13 singleton(::Example108::Gauge)
+  64:16-64:24 singleton(::Example108::Settings)
+  65:4-65:31 :size
+  65:26-65:31 :size

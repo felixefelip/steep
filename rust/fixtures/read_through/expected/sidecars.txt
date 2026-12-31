@@ -1,0 +1,170 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Rules
+    method: clear
+    effects:
+      may_write:
+      - "@words"
+  - class: Rules
+    method: initialize
+    effects:
+      may_write:
+      - "@words"
+  - class: Words
+    method: add
+    effects:
+      may_write:
+      - "@list"
+  - class: Words
+    method: initialize
+    unconditional:
+      ivars:
+        "@list": '::Array["fish"]'
+      self: "::Words & ::Words::AfterInitialize"
+    effects:
+      may_write:
+      - "@list"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Rules.new:
+      "()":
+        class: "::Rules"
+        ivars:
+          "@words":
+            class: "::Words"
+            ivars:
+              "@list": '["fish"]'
+    Words#add:
+      ("sheep"): '::Array[(::String | "sheep")]'
+    Words#match?:
+      '("fish") with {@list: ["fish"]}': 'true'
+    Words.new:
+      "()":
+        class: "::Words"
+        ivars:
+          "@list": '["fish"]'
+  declarations:
+    Words#add: '::Array[(::String | "sheep")]'
+    Words#match?: 'true'
+  receivers:
+    lib/rules.rb:30:11:
+    - "::Rules"
+    lib/rules.rb:30:17:
+    - "::Words"
+    lib/rules.rb:34:8:
+    - singleton(::Speller)
+    lib/rules.rb:35:10:
+    - "::Rules"
+    lib/rules.rb:36:10:
+    - "::Words"
+  exits:
+    Words#match?:
+      '("fish") with {@list: ["fish"]}':
+        ivars:
+          "@list": '["fish"]'
+      '(::String) with {@list: ["fish"]}':
+        ivars:
+          "@list": '["fish"]'
+from its sidecars: found by postconditions
+  Rules#clear []
+  Rules#initialize []
+  Words#add []
+  Words#initialize [["@list", "::Array[\"fish\"]"]]
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Rules.new()", "Words#add(\"sheep\")", "Words#match?(\"fish\") with {@list: [\"fish\"]}", "Words.new()"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Rules
+    method: clear
+    unconditional:
+      ivars:
+        "@words": '::Words{@list: ["fish"]}'
+      self: "::Rules & ::Rules::AfterClear"
+    effects:
+      may_write:
+      - "@words"
+  - class: Rules
+    method: initialize
+    unconditional:
+      ivars:
+        "@words": '::Words{@list: ["fish"]}'
+      self: "::Rules & ::Rules::AfterInitialize"
+    effects:
+      may_write:
+      - "@words"
+  - class: Words
+    method: add
+    effects:
+      may_write:
+      - "@list"
+  - class: Words
+    method: initialize
+    unconditional:
+      ivars:
+        "@list": '::Array["fish"]'
+      self: "::Words & ::Words::AfterInitialize"
+    effects:
+      may_write:
+      - "@list"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Rules.new:
+      "()":
+        class: "::Rules"
+        ivars:
+          "@words":
+            class: "::Words"
+            ivars:
+              "@list": '["fish"]'
+    Words#add:
+      ("sheep"): '::Array[(::String | "sheep")]'
+    Words#match?:
+      '("fish") with {@list: ["fish"]}': 'true'
+    Words.new:
+      "()":
+        class: "::Words"
+        ivars:
+          "@list": '["fish"]'
+  declarations:
+    Words#add: '::Array[(::String | "sheep")]'
+    Words#match?: 'true'
+  receivers:
+    lib/rules.rb:30:11:
+    - "::Rules"
+    lib/rules.rb:30:17:
+    - "::Words"
+    lib/rules.rb:34:8:
+    - singleton(::Speller)
+    lib/rules.rb:35:10:
+    - "::Rules"
+    lib/rules.rb:36:10:
+    - "::Words"
+  exits:
+    Words#match?:
+      '("fish") with {@list: ["fish"]}':
+        ivars:
+          "@list": '["fish"]'
+      '(::String) with {@list: ["fish"]}':
+        ivars:
+          "@list": '["fish"]'
+from the ones written: found by postconditions
+  Rules#clear [["@words", "::Words{@list: [\"fish\"]}"]]
+  Rules#initialize [["@words", "::Words{@list: [\"fish\"]}"]]
+  Words#add []
+  Words#initialize [["@list", "::Array[\"fish\"]"]]
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Rules.new()", "Words#add(\"sheep\")", "Words#match?(\"fish\") with {@list: [\"fish\"]}", "Words.new()"]
+  unrecorded []

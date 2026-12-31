@@ -1,0 +1,38 @@
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Kw::Owner.mark:
+      "(:hidden)": ":hidden"
+      "(:plain)": ":plain"
+    Kw::Runner.redefine:
+      "(singleton(::Kw::Owner), :hidden, private: true)": ":hidden"
+      "(singleton(::Kw::Owner), :plain)": nil
+  declarations:
+    Kw::Owner.mark: "(:plain | :hidden)"
+    Kw::Runner.redefine: "(nil | :hidden)"
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Kw::Owner.mark(:hidden)", "Kw::Owner.mark(:plain)", "Kw::Runner.redefine(singleton(::Kw::Owner), :hidden, private: true)", "Kw::Runner.redefine(singleton(::Kw::Owner), :plain)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Kw::Owner.mark:
+      "(:hidden)": ":hidden"
+      "(:plain)": ":plain"
+    Kw::Runner.redefine:
+      "(singleton(::Kw::Owner), :hidden, private: true)": ":hidden"
+      "(singleton(::Kw::Owner), :plain)": nil
+  declarations:
+    Kw::Owner.mark: "(:plain | :hidden)"
+    Kw::Runner.redefine: "(nil | :hidden)"
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Kw::Owner.mark(:hidden)", "Kw::Owner.mark(:plain)", "Kw::Runner.redefine(singleton(::Kw::Owner), :hidden, private: true)", "Kw::Runner.redefine(singleton(::Kw::Owner), :plain)"]
+  unrecorded []

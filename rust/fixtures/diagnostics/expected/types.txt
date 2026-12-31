@@ -1,0 +1,712 @@
+lib/details.rb
+  3:0-45:3 nil
+  3:6-3:13 singleton(::Details)
+  4:2-6:5 ::Symbol
+  4:2-44:5 ::Symbol
+  5:4-5:10 [1, ::Integer]
+  5:5-5:6 1
+  5:8-5:9 ::Integer
+  8:2-9:5 ::Symbol
+  11:2-13:5 ::Symbol
+  11:22-11:25 untyped
+  12:4-12:16 void
+  16:2-17:5 ::Symbol
+  16:22-16:23 ::Integer
+  19:2-37:5 ::Symbol
+  20:4-20:30 void
+  20:4-36:7 ::Array[::Integer]
+  20:16-20:25 singleton(::WrongSize)
+  20:16-20:29 ::WrongSize
+  21:4-21:27 void
+  21:16-21:22 singleton(::NoSize)
+  21:16-21:26 ::NoSize
+  22:4-22:36 void
+  22:18-22:31 singleton(::BlocklessEach)
+  22:18-22:35 ::BlocklessEach
+  23:4-23:30 void
+  23:16-23:25 singleton(::EmptyTake)
+  23:16-23:29 ::EmptyTake
+  24:4-24:30 void
+  24:17-24:25 singleton(::FixedMap)
+  24:17-24:29 ::FixedMap
+  25:4-25:48 ^(::String) -> ::Integer
+  25:15-25:24 nil
+  25:15-25:48 ^(::String) -> ::Integer
+  25:16-25:23 nil
+  25:20-25:23 nil
+  26:4-26:24 void
+  26:15-26:23 ^(::String) -> ::Integer
+  27:4-27:23 void
+  27:17-27:22 ::String
+  28:4-28:20 void
+  28:17-28:19 ::Symbol
+  29:4-29:16 untyped
+  29:12-29:15 ::String
+  30:4-30:41 (::Integer | ::String)
+  30:12-30:21 nil
+  30:12-30:41 (::Integer | ::String)
+  30:13-30:20 nil
+  30:17-30:20 nil
+  31:4-31:27 ::Integer
+  31:11-31:16 (::Integer | ::String)
+  31:11-31:27 ::Integer
+  32:4-32:16 (::Integer | ::String)
+  32:11-32:16 (::Integer | ::String)
+  33:4-33:7 ::Array[::Integer]
+  33:4-36:7 ::Array[::Integer]
+  33:5-33:6 ::Integer
+  33:17-33:21 ::String
+  35:6-35:10 ::String
+  39:2-44:5 ::Symbol
+  40:4-43:7 untyped
+  40:15-40:17 ::Array[untyped]
+  40:23-40:24 ::String
+  42:6-42:7 ::String
+lib/diagnostics.rb
+  3:0-119:3 nil
+  3:0-136:5 untyped
+  3:6-3:9 singleton(::Box)
+  6:2-8:5 ::Symbol
+  6:2-118:5 ::Symbol
+  6:13-6:14 ::Integer
+  7:4-7:20 ::String
+  10:2-12:5 ::Symbol
+  10:12-10:13 ::String
+  11:4-11:12 bot
+  11:11-11:12 ::Integer
+  14:2-16:5 ::Symbol
+  15:4-15:11 void
+  15:10-15:11 1
+  18:2-20:5 ::Symbol
+  19:4-19:9 void
+  22:2-24:5 ::Symbol
+  23:4-23:9 untyped
+  26:2-27:5 ::Symbol
+  26:15-26:17 ::Integer
+  26:19-26:21 ::String
+  29:2-30:5 ::Symbol
+  29:17-29:18 ::Integer
+  29:20-29:21 ::Integer
+  32:2-34:5 ::Symbol
+  33:4-33:5 1
+  36:2-38:5 ::Symbol
+  37:4-37:5 2
+  40:2-42:5 ::Symbol
+  40:11-40:12 untyped
+  40:14-40:15 untyped
+  41:4-41:5 untyped
+  45:2-47:5 ::Symbol
+  46:4-46:5 1
+  49:2-50:5 ::Symbol
+  49:14-49:15 ::Integer
+  52:2-54:5 ::Symbol
+  52:16-52:19 untyped
+  53:4-53:16 void
+  56:2-59:5 ::Symbol
+  57:4-57:5 ::Integer
+  57:4-57:12 ::Integer
+  57:4-58:5 ::Integer
+  57:7-57:8 nil
+  57:11-57:12 ::Integer
+  58:4-58:5 ::Integer
+  61:2-66:5 ::Symbol
+  62:4-62:7 ::Array[::Integer]
+  62:4-64:7 ::Array[::Integer]
+  62:4-65:5 1
+  62:5-62:6 ::Integer
+  63:6-63:11 bot
+  65:4-65:5 1
+  68:2-70:5 ::Symbol
+  69:4-69:18 { :a => 1, ?:b => ::Integer }
+  69:6-69:7 :a
+  69:9-69:10 1
+  69:12-69:13 :b
+  69:15-69:16 ::Integer
+  72:2-74:5 ::Symbol
+  73:4-73:7 ::Array[::Integer]
+  73:4-73:26 ::Array[::Integer]
+  73:5-73:6 ::Integer
+  73:15-73:16 ::Integer
+  73:18-73:19 ::Integer
+  73:18-73:24 ::String
+  76:2-77:5 ::Symbol
+  79:2-118:5 ::Symbol
+  80:4-80:19 untyped
+  80:4-117:19 nil
+  81:4-81:22 ::Integer
+  81:21-81:22 ::Integer
+  82:4-82:13 ::Integer
+  83:4-83:15 ::Integer
+  84:4-84:7 ::Integer
+  85:4-85:18 ::String
+  85:15-85:18 ::String
+  86:4-86:14 void
+  87:4-87:16 void
+  88:4-88:24 void
+  88:13-88:14 :a
+  88:16-88:17 1
+  88:19-88:20 ::Symbol
+  88:22-88:23 ::Integer
+  89:4-89:18 void
+  89:13-89:14 :a
+  89:16-89:17 1
+  90:4-90:18 void
+  90:13-90:17 {  }
+  90:15-90:17 {  }
+  91:4-91:17 void
+  91:15-91:16 1
+  92:4-92:16 (::Integer | ::String)
+  92:9-92:10 ::Integer
+  92:12-92:15 ::String
+  93:4-93:25 untyped
+  93:9-93:24 ::Symbol
+  94:4-94:24 untyped
+  94:16-94:23 ::Symbol
+  95:4-95:19 ::String
+  95:8-95:9 ::Integer
+  95:8-95:19 ::String
+  96:4-100:7 ::Integer
+  96:7-96:11 true
+  97:6-97:7 ::Integer
+  99:6-99:7 ::Integer
+  101:4-105:7 ::Integer
+  101:11-101:15 true
+  102:6-102:7 ::Integer
+  104:6-104:7 ::Integer
+  106:4-106:5 ::Integer
+  106:4-106:13 ::Integer
+  106:8-106:9 ::Integer
+  106:12-106:13 ::Integer
+  107:4-110:7 ::Integer
+  107:9-107:10 ::Integer
+  108:9-108:16 logic
+  108:9-108:16 singleton(::Integer)
+  108:22-108:23 ::Integer
+  109:9-109:10 ::Integer
+  111:4-111:7 ::Array[::Integer]
+  111:4-111:26 ::Array[::Integer]
+  111:5-111:6 ::Integer
+  111:15-111:24 bot
+  111:21-111:24 ::String
+  112:4-112:17 ^() -> bot
+  112:9-112:15 bot
+  112:14-112:15 ::Integer
+  113:4-113:10 bot
+  113:4-113:19 nil
+  113:9-113:10 ::Integer
+  113:14-113:19 false
+  114:4-114:5 ::Integer
+  114:4-114:20 untyped
+  115:4-115:5 ::Integer
+  115:4-115:11 untyped
+  115:8-115:11 ::String
+  116:4-116:7 ::Array[::Integer]
+  116:4-116:36 ::Array[untyped]
+  116:5-116:6 ::Integer
+  116:15-116:16 ::Integer
+  116:18-116:19 ::Integer
+  116:18-116:34 untyped
+  117:4-117:19 nil
+  117:16-117:19 nil
+  121:0-122:3 nil
+  121:6-121:9 singleton(::Mod)
+  124:0-125:3 nil
+  124:7-124:12 singleton(::Klass)
+  127:0-128:3 nil
+  127:6-127:13 untyped
+  127:6-127:20 singleton(::Object)
+  130:0-131:3 nil
+  130:6-130:10 singleton(::Object)
+  130:13-130:25 untyped
+  133:0-134:3 nil
+  133:7-133:20 untyped
+  133:7-133:27 ::Module
+  136:0-136:5 untyped
+lib/refused.rb
+  1:0-173:3 nil
+  1:0-213:3 ::Array[::Integer]
+  1:6-1:13 singleton(::Refused)
+  2:2-2:19 ::Array[::Symbol]
+  2:2-172:5 ::Symbol
+  2:14-2:19 :held
+  4:2-4:23 ::Symbol
+  4:2-7:5 :shout
+  4:16-4:22 ::Symbol
+  4:28-4:32 ::String
+  5:4-5:8 ::String
+  5:4-5:13 untyped
+  5:4-6:15 ::String
+  6:4-6:8 ::String
+  6:4-6:15 ::String
+  9:2-9:23 ::Symbol
+  9:2-9:35 :count
+  9:16-9:22 ::Symbol
+  9:26-9:33 ::String
+  11:2-11:37 ::Symbol
+  11:16-11:27 :undeclared
+  11:31-11:35 untyped
+  13:2-13:17 ::Class
+  13:2-13:39 ::Symbol
+  13:2-16:5 :build
+  13:32-13:38 ::Symbol
+  13:44-13:48 ::String
+  14:4-14:8 ::String
+  14:4-14:13 untyped
+  14:4-15:7 ::Refused
+  15:4-15:7 ::Refused
+  18:2-20:5 ::Symbol
+  18:17-18:21 ::Integer
+  19:4-19:16 ::Integer
+  19:12-19:16 ::Integer
+  22:2-25:5 ::Symbol
+  22:11-22:16 ::String
+  23:4-23:28 bot
+  23:4-23:46 nil
+  23:4-24:28 bot
+  23:11-23:16 ::String
+  23:18-23:23 ::String
+  23:18-23:28 ::Integer
+  23:32-23:37 ::String
+  23:32-23:42 ::Integer
+  23:32-23:46 bool
+  23:45-23:46 3
+  24:4-24:28 bot
+  24:11-24:16 ::String
+  24:11-24:21 ::Integer
+  24:23-24:28 ::String
+  27:2-29:5 ::Symbol
+  27:13-27:19 ::Array[::Integer]
+  28:4-28:21 bot
+  28:11-28:12 0
+  28:15-28:21 ::Array[::Integer]
+  31:2-33:5 ::Symbol
+  31:13-31:18 ::Integer
+  32:4-32:24 bot
+  32:11-32:16 ::Integer
+  32:11-32:21 untyped
+  32:23-32:24 ::Integer
+  35:2-45:5 ::Symbol
+  35:13-35:19 ::Array[::Integer]
+  36:4-36:13 ::Integer
+  36:4-44:9 ::Integer
+  36:12-36:13 ::Integer
+  37:4-41:7 ::Array[::Integer]
+  37:17-37:23 ::Array[::Integer]
+  38:6-38:11 ::Integer
+  38:6-38:16 untyped
+  38:6-40:18 ::Integer
+  39:6-39:11 ::Integer
+  39:6-39:20 ::Integer
+  39:15-39:20 ::Integer
+  40:6-40:18 ::Integer
+  40:13-40:18 ::Integer
+  42:4-42:8 (nil | ::Integer)
+  42:4-42:13 untyped
+  43:4-43:9 (nil | ::Integer)
+  43:4-43:14 untyped
+  44:4-44:9 ::Integer
+  47:2-50:5 ::Symbol
+  47:17-47:23 ::Array[::Integer]
+  48:4-49:7 ::Array[::Integer]
+  48:17-48:23 ::Array[::Integer]
+  52:2-58:5 ::Symbol
+  52:12-52:17 ::Hash[::Symbol, ::Integer]
+  53:4-57:7 ::Hash[::Symbol, ::Integer]
+  53:16-53:21 ::Hash[::Symbol, ::Integer]
+  54:6-54:10 [::Symbol, ::Integer]
+  54:6-54:13 ::Symbol
+  54:6-54:18 untyped
+  54:6-56:10 bot
+  54:11-54:12 0
+  55:6-55:11 bot
+  55:6-55:26 nil
+  55:15-55:19 [::Symbol, ::Integer]
+  55:15-55:22 ::Integer
+  55:15-55:26 bool
+  55:20-55:21 1
+  55:25-55:26 3
+  56:6-56:10 bot
+  60:2-64:5 ::Symbol
+  60:15-60:20 ::Integer
+  61:4-63:7 untyped
+  61:8-61:12 untyped
+  61:16-61:21 ::Integer
+  62:6-62:10 untyped
+  62:6-62:15 untyped
+  66:2-70:5 ::Symbol
+  66:14-66:19 untyped
+  67:4-69:7 untyped
+  67:16-67:21 untyped
+  68:6-68:10 untyped
+  68:6-68:15 untyped
+  72:2-76:5 ::Symbol
+  72:14-72:20 ::Array[::Integer]
+  73:4-75:7 untyped
+  73:8-73:13 untyped
+  73:17-73:23 untyped
+  74:6-74:11 untyped
+  74:6-74:16 untyped
+  78:2-82:5 ::Symbol
+  78:19-78:24 ::Hash[::Symbol, ::Integer]
+  79:4-81:7 untyped
+  79:8-79:12 untyped
+  79:8-79:19 untyped
+  79:14-79:19 untyped
+  79:23-79:28 untyped
+  80:6-80:10 untyped
+  80:6-80:15 untyped
+  84:2-88:5 ::Symbol
+  85:4-87:7 ::Refused
+  85:16-85:20 self
+  86:6-86:10 ::Integer
+  86:6-86:15 untyped
+  90:2-92:5 ::Symbol
+  91:4-91:11 void
+  91:10-91:11 1
+  94:2-101:5 ::Symbol
+  94:13-94:19 ::Array[::Integer]
+  95:4-95:10 ::Array[::Integer]
+  95:4-95:31 ::Array[::Integer]
+  95:4-100:40 ::Array[::Integer]
+  95:16-95:30 ^(::Integer) -> ::String
+  95:17-95:30 ::Method
+  95:24-95:29 :show
+  96:4-96:10 ::Array[::Integer]
+  96:4-96:36 ::Array[::String]
+  96:4-96:42 ::String
+  96:4-96:47 untyped
+  96:15-96:35 ^(::Integer) -> ::String
+  96:16-96:21 ::Refused
+  96:16-96:35 ::Method
+  96:29-96:34 :show
+  97:4-97:10 ::Array[::Integer]
+  97:4-97:35 ::Array[untyped]
+  97:4-97:41 untyped
+  97:4-97:46 untyped
+  97:15-97:34 ^(::Integer, ::Integer) -> ::Integer
+  97:16-97:21 ::Refused
+  97:16-97:34 ::Method
+  97:29-97:33 :two
+  98:4-98:10 ::Array[::Integer]
+  98:4-98:39 ::Array[untyped]
+  98:4-98:45 untyped
+  98:4-98:50 untyped
+  98:15-98:38 ::Proc
+  98:16-98:21 ::Refused
+  98:16-98:38 ::Method
+  98:29-98:37 :generic
+  99:4-99:10 ::Array[::Integer]
+  99:4-99:38 ::Array[untyped]
+  99:4-99:44 untyped
+  99:4-99:49 untyped
+  99:15-99:37 ::Proc
+  99:16-99:21 ::Refused
+  99:16-99:37 ::Method
+  99:29-99:36 :absent
+  100:4-100:10 ::Array[::Integer]
+  100:4-100:40 ::Array[::Integer]
+  100:16-100:39 ^(::int, ?::string) -> ::String
+  100:17-100:23 ::String
+  100:17-100:39 ::Method
+  100:31-100:38 :center
+  103:2-105:5 ::Symbol
+  103:11-103:16 ::Integer
+  104:4-104:9 ::Integer
+  104:4-104:14 ::String
+  107:2-109:5 ::Symbol
+  107:10-107:14 ::Integer
+  107:16-107:21 ::Integer
+  108:4-108:8 ::Integer
+  108:4-108:16 ::Integer
+  108:11-108:16 ::Integer
+  111:2-113:5 ::Symbol
+  111:14-111:19 untyped
+  112:4-112:9 untyped
+  115:2-117:5 ::Symbol
+  116:4-116:8 self
+  119:2-126:5 ::Symbol
+  121:4-121:56 ^(untyped) -> untyped
+  121:4-125:43 ::String
+  121:12-121:56 ^(untyped) -> untyped
+  121:15-121:20 untyped
+  121:22-121:28 untyped
+  121:32-121:37 untyped
+  121:32-121:49 untyped
+  121:32-121:54 untyped
+  121:43-121:48 untyped
+  123:4-123:52 ^(::Integer) { (::Integer) -> ::String } -> ::String
+  123:13-123:52 ^(::Integer) { (::Integer) -> ::String } -> ::String
+  123:16-123:21 ::Integer
+  123:23-123:29 untyped
+  123:33-123:38 ^(::Integer) -> ::String
+  123:33-123:50 ::String
+  123:44-123:49 ::Integer
+  124:4-124:9 ^(untyped) -> untyped
+  124:4-124:14 untyped
+  125:4-125:10 ^(::Integer) { (::Integer) -> ::String } -> ::String
+  125:4-125:43 ::String
+  125:16-125:17 1
+  125:22-125:28 ::Integer
+  125:30-125:36 ::Integer
+  125:30-125:41 ::String
+  128:2-145:5 ::Symbol
+  129:4-133:7 ^(::Integer) { (::Integer) -> ::String } -> ::String
+  129:4-144:14 untyped
+  129:12-133:7 ^(::Integer) { (::Integer) -> ::String } -> ::String
+  129:23-129:28 ::Integer
+  129:30-129:36 untyped
+  132:6-132:11 ^(::Integer) -> ::String
+  132:6-132:23 ::String
+  132:17-132:22 ::Integer
+  134:4-137:7 ^(untyped) ?{ (::Integer) -> ::String } -> (::String | nil)
+  134:13-137:7 ^(untyped) ?{ (::Integer) -> ::String } -> (::String | nil)
+  134:24-134:29 untyped
+  134:31-134:37 untyped
+  136:6-136:11 (^(::Integer) -> ::String | nil)
+  136:6-136:20 (::String | nil)
+  136:18-136:19 1
+  138:4-141:7 ^() { () -> untyped } -> ::Integer
+  138:12-141:7 ^() { () -> untyped } -> ::Integer
+  138:23-138:29 untyped
+  140:6-140:11 ::Integer
+  142:4-142:9 ^(::Integer) { (::Integer) -> ::String } -> ::String
+  142:4-142:14 untyped
+  143:4-143:10 ^(untyped) ?{ (::Integer) -> ::String } -> (::String | nil)
+  143:4-143:15 untyped
+  144:4-144:9 ^() { () -> untyped } -> ::Integer
+  144:4-144:14 untyped
+  147:2-172:5 ::Symbol
+  148:4-148:31 { :a => 1, "b" => 2 }
+  148:4-171:30 untyped
+  148:13-148:31 { :a => 1, "b" => 2 }
+  148:15-148:16 ::Symbol
+  148:18-148:19 ::Integer
+  148:21-148:24 ::String
+  148:28-148:29 ::Integer
+  149:4-149:10 { :a => 1, "b" => 2 }
+  149:4-149:41 ::Hash[untyped, untyped]
+  149:19-149:22 untyped
+  149:24-149:29 untyped
+  149:31-149:34 untyped
+  149:31-149:39 untyped
+  150:4-150:10 ::Hash[untyped, untyped]
+  150:4-150:15 untyped
+  151:4-151:28 { :a => 1, :b => 2 }
+  151:14-151:28 { :a => 1, :b => 2 }
+  151:16-151:17 ::Symbol
+  151:19-151:20 ::Integer
+  151:22-151:23 ::Symbol
+  151:25-151:26 ::Integer
+  152:4-152:11 { :a => 1, :b => 2 }
+  152:4-152:45 ::Hash[untyped, untyped]
+  152:26-152:31 untyped
+  152:33-152:38 untyped
+  152:33-152:43 untyped
+  153:4-153:11 ::Hash[untyped, untyped]
+  153:4-153:15 untyped
+  153:4-153:20 untyped
+  153:12-153:14 :a
+  154:4-154:11 ::Hash[untyped, untyped]
+  154:4-154:46 ::Hash[untyped, untyped]
+  154:25-154:26 untyped
+  154:28-154:33 untyped
+  154:35-154:40 untyped
+  154:35-154:44 untyped
+  154:43-154:44 ::Integer
+  155:4-155:11 ::Hash[untyped, untyped]
+  155:4-155:15 untyped
+  155:4-155:20 untyped
+  155:12-155:14 :a
+  156:4-156:22 ::Hash[::Symbol, ::String]
+  156:12-156:22 ::Hash[::Symbol, ::String]
+  156:14-156:15 ::Symbol
+  156:17-156:20 ::String
+  157:4-157:9 ::Hash[::Symbol, ::String]
+  157:4-157:40 ::Hash[::Symbol, ::String]
+  157:18-157:19 untyped
+  157:21-157:25 ::String
+  157:27-157:31 ::String
+  157:27-157:38 ::String
+  157:35-157:38 "y"
+  158:4-158:9 ::Hash[::Symbol, ::String]
+  158:4-158:13 ::String
+  158:4-158:18 untyped
+  158:10-158:12 :a
+  159:4-159:20 { :a => 1 }
+  159:12-159:20 { :a => 1 }
+  159:14-159:15 ::Symbol
+  159:17-159:18 ::Integer
+  160:4-160:9 { :a => 1 }
+  160:4-160:40 (::Hash[untyped, untyped] | nil)
+  160:21-160:22 untyped
+  160:24-160:28 untyped
+  160:30-160:34 untyped
+  160:30-160:38 untyped
+  160:37-160:38 ::Integer
+  161:4-161:9 ::Hash[untyped, untyped]
+  161:4-161:13 untyped
+  161:4-161:18 untyped
+  161:10-161:12 :a
+  162:4-162:19 { :a => 1 }
+  162:11-162:19 { :a => 1 }
+  162:13-162:14 ::Symbol
+  162:16-162:17 ::Integer
+  163:4-163:8 { :a => 1 }
+  163:4-163:29 bool
+  163:17-163:18 untyped
+  163:20-163:21 untyped
+  163:23-163:27 true
+  164:4-164:8 { :a => 1 }
+  164:4-164:12 1
+  164:4-164:17 untyped
+  164:9-164:11 :a
+  165:4-165:8 { :a => 1 }
+  165:4-165:36 bool
+  165:17-165:18 untyped
+  165:20-165:24 untyped
+  165:26-165:30 untyped
+  165:26-165:34 untyped
+  165:33-165:34 ::Integer
+  166:4-166:8 ::Hash[untyped, untyped]
+  166:4-166:12 untyped
+  166:4-166:17 untyped
+  166:9-166:11 :a
+  167:4-167:22 { :a => 1 }
+  167:14-167:22 { :a => 1 }
+  167:16-167:17 ::Symbol
+  167:19-167:20 ::Integer
+  168:4-168:11 { :a => 1 }
+  168:4-168:39 ::Array[untyped]
+  168:19-168:20 untyped
+  168:22-168:26 untyped
+  168:28-168:32 untyped
+  168:28-168:37 untyped
+  169:4-169:11 ::Hash[untyped, untyped]
+  169:4-169:15 untyped
+  169:4-169:20 untyped
+  169:12-169:14 :a
+  170:4-170:9 ::Hash[::Symbol, ::String]
+  170:4-170:57 ^(::Hash[::Symbol, ::String], ::Hash::_Key) -> ""
+  170:25-170:57 ^(::Hash[::Symbol, ::String], ::Hash::_Key) -> ""
+  170:28-170:32 ::Hash[::Symbol, ::String]
+  170:34-170:37 ::Hash::_Key
+  170:41-170:45 ::Hash[::Symbol, ::String]
+  170:41-170:55 ""
+  170:46-170:49 ::Hash::_Key
+  170:53-170:55 ""
+  171:4-171:9 ::Hash[::Symbol, ::String]
+  171:4-171:25 (::String | ::Integer)
+  171:4-171:30 untyped
+  171:16-171:18 ::Symbol
+  171:22-171:23 ::Integer
+  175:0-203:3 nil
+  175:6-175:11 singleton(::Outer)
+  176:2-178:5 ::Symbol
+  176:2-202:5 ::Symbol
+  176:17-176:22 ::Inner
+  177:4-177:18 ::Inner
+  177:13-177:18 ::Inner
+  180:2-182:5 ::Symbol
+  181:4-181:10 ::Inner
+  184:2-186:5 ::Symbol
+  185:4-185:9 ::Inner
+  185:4-185:16 ::Array[::Integer]
+  188:2-191:5 ::Symbol
+  188:10-188:15 ::Outer
+  189:4-189:33 ::Array[::Integer]
+  189:4-190:39 ::Array[::Integer]
+  189:14-189:19 ::Integer
+  189:21-189:26 ::Integer
+  189:21-189:31 untyped
+  190:4-190:9 ::Outer
+  190:4-190:39 ::Array[::Integer]
+  193:2-198:5 ::Symbol
+  193:14-193:20 (::_Labelled & ::_Taggable)
+  194:4-194:10 (::_Labelled & ::_Taggable)
+  194:4-194:22 nil
+  194:4-197:19 untyped
+  194:19-194:22 nil
+  195:4-195:10 ::_Taggable
+  195:4-195:16 (::String | nil)
+  195:4-195:21 untyped
+  196:4-196:8 self
+  196:4-196:13 (::_Labelled & ::_Taggable)
+  196:4-196:25 nil
+  196:22-196:25 nil
+  197:4-197:8 (::_Labelled & ::_Taggable)
+  197:4-197:14 ::String
+  197:4-197:19 untyped
+  200:2-202:5 ::Symbol
+  201:4-201:9 (::_Labelled & ::_Taggable)
+  205:0-209:3 nil
+  205:6-205:11 singleton(::Inner)
+  206:2-208:5 ::Symbol
+  206:13-206:19 untyped
+  207:4-207:7 [1]
+  207:5-207:6 1
+  211:0-213:3 ::Array[::Integer]
+  211:12-211:18 ::Array[::Integer]
+  211:13-211:14 ::Integer
+  211:16-211:17 ::Integer
+  212:2-212:6 ::Integer
+  212:2-212:11 untyped
+lib/unknown_types.rb
+  3:0-3:11 untyped
+  3:0-3:15 untyped
+  3:0-3:29 untyped
+  3:0-5:28 untyped
+  4:0-4:8 untyped
+  4:0-4:12 untyped
+  4:0-4:17 untyped
+  5:0-5:9 untyped
+  5:0-5:13 untyped
+  5:0-5:28 untyped
+  5:20-5:21 ::Integer
+  5:25-5:26 ::Integer
+lib/unsupported.rb
+  1:0-39:3 nil
+  1:6-1:17 singleton(::Unsupported)
+  2:2-6:5 ::Symbol
+  2:2-38:5 ::Symbol
+  2:13-2:18 ::Integer
+  3:4-5:7 nil
+  3:10-3:15 ::Integer
+  4:6-4:10 untyped
+  8:2-10:5 ::Symbol
+  8:14-8:19 ::Integer
+  9:4-9:9 ::Integer
+  9:4-9:14 untyped
+  9:4-9:44 (untyped | nil)
+  9:18-9:44 untyped
+  12:2-18:5 ::Symbol
+  12:14-12:19 ::Integer
+  13:4-15:7 untyped
+  13:4-17:20 untyped
+  16:4-16:20 untyped
+  17:4-17:20 untyped
+  20:2-22:5 ::Symbol
+  20:14-20:19 ::String
+  21:4-21:16 ::Regexp
+  21:4-21:30 untyped
+  21:5-21:15 ::String
+  21:16-21:16 untyped
+  21:20-21:25 ::String
+  21:20-21:30 untyped
+  24:2-26:5 ::Symbol
+  24:13-24:15 untyped
+  25:4-25:16 untyped
+  25:4-25:21 untyped
+  25:6-25:8 untyped
+  25:10-25:11 untyped
+  25:10-25:14 untyped
+  25:13-25:14 untyped
+  28:2-38:5 ::Symbol
+  33:4-33:13 untyped
+  33:4-33:18 untyped
+  33:4-37:7 ::Array[::Integer]
+  34:4-34:7 ::Array[::Integer]
+  34:4-37:7 ::Array[::Integer]
+  34:5-34:6 ::Integer
+  34:17-34:23 ::Integer
+  36:6-36:12 ::Integer
+  36:6-36:17 untyped

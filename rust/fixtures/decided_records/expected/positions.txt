@@ -1,0 +1,160 @@
+lib/builder.rb:2:16
+  hover "null"
+  completion 307 items fef23e6097a1 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:2:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":17},\"end\":{\"line\":1,\"character\":21}}}"
+  completion 307 items 1a443c4185a1 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:2:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":23},\"end\":{\"line\":1,\"character\":30}}}"
+  completion 307 items bbf8ab86929a ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:3:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name) -> nil\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":16},\"end\":{\"line\":2,\"character\":30}}}"
+  completion 307 items 180441cd2231 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition ["sig/builder.rbs:{start: {line: 2, character: 11}, end: {line: 2, character: 25}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:3:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name) -> nil\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":16},\"end\":{\"line\":2,\"character\":30}}}"
+  completion 1 items 7ceb238f0414 ["extensions_for Builder.extensions_for"]
+  signature "null"
+  definition ["sig/builder.rbs:{start: {line: 2, character: 11}, end: {line: 2, character: 25}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 52 items 0da5334117c4 ["class Kernel#class", "extend Kernel#extend"]
+lib/builder.rb:3:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `name: ::Symbol`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":31},\"end\":{\"line\":2,\"character\":35}}}"
+  completion 307 items 68a1aff982bf ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol) -> nil\",\"parameters\":[{\"label\":\"::Symbol\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:3:35
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `name: ::Symbol`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":31},\"end\":{\"line\":2,\"character\":35}}}"
+  completion 1 items 3cca97811f7b ["name ::Symbol"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol) -> nil\",\"parameters\":[{\"label\":\"::Symbol\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "extend Kernel#extend", "name Symbol#name"]
+lib/builder.rb:4:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: ::Hash[::Symbol, untyped]`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":11}}}"
+  completion 308 items 2489cf7e776d ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extension nil", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 52 items 0da5334117c4 ["class Kernel#class", "extend Kernel#extend"]
+lib/builder.rb:4:25
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: ::Hash[::Symbol, untyped]`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":25},\"end\":{\"line\":3,\"character\":32}}}"
+  completion 308 items eae28d840fed ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extension nil", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:4:32
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: ::Hash[::Symbol, untyped]`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":25},\"end\":{\"line\":3,\"character\":32}}}"
+  completion 1 items 2a65dab189ac ["options ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 158 items 79f1ba2c319e ["class Kernel#class", "extend Kernel#extend", "take Enumerable#take"]
+lib/builder.rb:4:52
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `extension: nil`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":43},\"end\":{\"line\":3,\"character\":52}}}"
+  completion 1 items d1d2297ea55b ["extension nil"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 52 items 0da5334117c4 ["class Kernel#class", "extend Kernel#extend"]
+lib/builder.rb:4:57
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `extension: nil`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":57},\"end\":{\"line\":3,\"character\":66}}}"
+  completion 308 items 32ccafaa7ba5 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extension nil", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:4:66
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `extension: nil`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":57},\"end\":{\"line\":3,\"character\":66}}}"
+  completion 1 items d1d2297ea55b ["extension nil"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 52 items 0da5334117c4 ["class Kernel#class", "extend Kernel#extend"]
+lib/builder.rb:5:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: ::Hash[::Symbol, untyped]`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":15},\"end\":{\"line\":4,\"character\":22}}}"
+  completion 1 items 2a65dab189ac ["options ::Hash[::Symbol, untyped]"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol, ::Hash[::Symbol, untyped]) -> ::Hash[::Symbol, untyped]\",\"parameters\":[{\"label\":\"::Symbol\"},{\"label\":\"::Hash[::Symbol, untyped]\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 158 items 79f1ba2c319e ["class Kernel#class", "extend Kernel#extend", "take Enumerable#take"]
+lib/builder.rb:8:25
+  hover "null"
+  completion 306 items 5c2d377a673c ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:8:26
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":26},\"end\":{\"line\":7,\"character\":30}}}"
+  completion 306 items cc2c7190c983 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:8:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":26},\"end\":{\"line\":7,\"character\":30}}}"
+  completion 306 items 907bfef9b665 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "extend Kernel#extend", "name Symbol#name"]
+lib/builder.rb:12:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.take: (::Symbol name, ::Hash[::Symbol, untyped] options) -> ::Hash[::Symbol, untyped]\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":11},\"end\":{\"line\":11,\"character\":15}}}"
+  completion 307 items 73fed9d772bc ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition ["sig/builder.rbs:{start: {line: 3, character: 11}, end: {line: 3, character: 15}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder.rb:12:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":16},\"end\":{\"line\":11,\"character\":20}}}"
+  completion 307 items a475b2435982 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "build Builder.build", "class Kernel#class", "extend Kernel#extend", "extensions_for Builder.extensions_for", "name ::Symbol", "name Module#name", "options ::Hash[::Symbol, untyped]", "take Builder.take"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "extend Kernel#extend", "name Symbol#name"]
+lib/builder.rb:17:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Builder\\n```\\n\"},\"range\":{\"start\":{\"line\":16,\"character\":0},\"end\":{\"line\":16,\"character\":7}}}"
+  completion 1 items 30eeb3f49ba7 ["Builder class Builder"]
+  signature "null"
+  definition ["sig/builder.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  implementation []
+  type_definition ["sig/builder.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  typed_dot 230 items a82fe77c9de9 ["Builder class Builder", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Symbol class Symbol", "class Kernel#class", "extend Kernel#extend"]

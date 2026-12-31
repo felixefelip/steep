@@ -1,0 +1,64 @@
+as it is: sig/top_level.rbs lib
+as it is: lib/callbacked.rb
+  calls "[2, 0, 0]"
+as it is: lib/known.rb
+  calls "[4, 0, 0]"
+as it is: lib/plain.rb
+  calls "[1, 0, 0]"
+as it is: lib/singleton.rb
+  calls "[1, 0, 0]"
+as it is: lib/unknown.rb
+  calls "[0, 0, 1]"
+  3:0-3:5 Ruby::NoMethod "Type `::Object` does not have method `title`"
+  3:0-3:5 Ruby::UnknownSelfTypeAnnotation "Cannot find the declaration of the annotated self type: `::Missing` (checking with `untyped` self)"
+as it is: lib/view.rb
+  calls "[2, 0, 1]"
+  3:6-3:10 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+unsaved edits: sig/top_level.rbs lib
+unsaved edits: lib/callbacked.rb
+  calls "[2, 0, 0]"
+unsaved edits: lib/known.rb
+  calls "[4, 0, 0]"
+unsaved edits: lib/plain.rb
+  calls "[1, 0, 0]"
+unsaved edits: lib/singleton.rb
+  calls "[1, 0, 0]"
+unsaved edits: lib/unknown.rb
+  calls "[0, 0, 1]"
+  4:0-4:5 Ruby::NoMethod "Type `::Object` does not have method `title`"
+  4:0-4:5 Ruby::UnknownSelfTypeAnnotation "Cannot find the declaration of the annotated self type: `::Missing` (checking with `untyped` self)"
+unsaved edits: lib/view.rb
+  calls "[2, 0, 1]"
+  4:6-4:10 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+wrong signature: sig/top_level.rbs lib
+  22:21-22:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/top_level.rbs lib
+  23:0-24:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/unknown.rb
+  calls "[0, 0, 1]"
+signature that does not load: lib/view.rb
+  calls "[2, 0, 1]"
+library superclass changed: lib/callbacked.rb
+  calls "[2, 0, 0]"
+  1:0-4:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+library superclass changed: lib/known.rb
+  calls "[4, 0, 0]"
+  1:0-11:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+library superclass changed: lib/plain.rb
+  calls "[1, 0, 0]"
+  1:0-2:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+library superclass changed: lib/singleton.rb
+  calls "[1, 0, 0]"
+  1:0-4:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+library superclass changed: lib/unknown.rb
+  calls "[0, 0, 1]"
+  1:0-4:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+library superclass changed: lib/view.rb
+  calls "[2, 0, 1]"
+  1:0-5:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+signature that does not parse: sig/top_level.rbs lib
+  22:0-22:0 RBS::SyntaxError "sig/top_level.rbs:22:0...22:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/unknown.rb
+  calls "[0, 0, 1]"
+signature that does not parse: lib/view.rb
+  calls "[2, 0, 1]"

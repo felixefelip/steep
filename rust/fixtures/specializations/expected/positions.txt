@@ -1,0 +1,16 @@
+lib/box.rb:1:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Box[T]\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":9}}}"
+  completion 304 items 9ada4c7882fc ["Box class Box[T]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Registry module Registry", "Symbol class Symbol", "class Kernel#class", "make Box.make"]
+  signature "null"
+  definition ["sig/box.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 9}}"]
+  implementation []
+  type_definition ["sig/box.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 9}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/box.rb:1:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Box[T]\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":9}}}"
+  completion 1 items c1865e8cbc51 ["Box class Box[T]"]
+  signature "null"
+  definition ["sig/box.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 9}}"]
+  implementation []
+  type_definition ["sig/box.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 9}}"]
+  typed_dot 101 items a80c65ebfe17 ["class Kernel#class", "make Box.make"]

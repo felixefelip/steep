@@ -1,0 +1,4624 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: ClassMemo::Registry
+    method: instance
+    effects:
+      may_write:
+      - "@instance"
+  - class: ClassMemo::Settings
+    method: current
+    effects:
+      may_write:
+      - "@current"
+  - class: Example102::FallbackChains
+    method: initialize
+    effects:
+      may_write:
+      - "@default"
+  - class: Example102::Inflector
+    method: with_rules
+    when_true:
+      block_truthy: true
+  - class: Example102::Locales
+    method: fallback_chains
+    effects:
+      may_write:
+      - "@fallback_chains"
+  - class: Example102::Rules
+    method: initialize
+    effects:
+      may_write:
+      - "@singulars"
+  - class: Example103::MriBackend
+    method: initialize
+    effects:
+      may_write:
+      - "@entries"
+  - class: Example114
+    method: initialize
+    effects:
+      may_write:
+      - "@backend"
+      - "@default_proc"
+  - class: Example114
+    method: set_backend
+    effects:
+      may_write:
+      - "@backend"
+  - class: Example124::Admin
+    method: initialize
+    effects:
+      may_write:
+      - "@catalog"
+  - class: Example124::Catalog
+    method: initialize
+    effects:
+      may_write:
+      - "@lookups"
+  - class: Example124::Reader
+    method: initialize
+    effects:
+      may_write:
+      - "@catalog"
+  - class: Example126::Reflection
+    method: initialize
+    effects:
+      may_write:
+      - "@owner"
+  - class: Example84::Reflection
+    method: initialize
+    unconditional:
+      ivars:
+        "@name": "(:posts | :comments)"
+      self: "::Example84::Reflection & ::Example84::Reflection::AfterInitialize"
+    effects:
+      may_write:
+      - "@name"
+  - class: Example84::Reflection
+    method: rename
+    unconditional:
+      ivars:
+        "@name": "(:articles | :replies)"
+      self: "::Example84::Reflection & ::Example84::Reflection::AfterRename"
+    effects:
+      may_write:
+      - "@name"
+  - class: Example86
+    method: publish
+    unconditional:
+      params:
+        0:
+          value: ":published"
+  - class: Example86::Box
+    method: initialize
+    effects:
+      may_write:
+      - "@value"
+  - class: Example86::Box
+    method: value=
+    effects:
+      may_write:
+      - "@value"
+  - class: Example92::Inflector
+    method: inflections
+    effects:
+      may_write:
+      - "@inflections"
+  - class: Example92::Rules
+    method: initialize
+    effects:
+      may_write:
+      - "@singulars"
+  - class: Example96::NormalizedReflection
+    method: initialize
+    unconditional:
+      ivars:
+        "@options": "({ :through => :taggings } | {  })"
+      self: "::Example96::NormalizedReflection & ::Example96::NormalizedReflection::AfterInitialize"
+    effects:
+      may_write:
+      - "@name"
+      - "@options"
+  - class: Example96::Reflection
+    method: initialize
+    effects:
+      may_write:
+      - "@name"
+      - "@options"
+  - class: Example97::Foo
+    method: initialize
+    effects:
+      may_write:
+      - "@my_hash"
+  - class: Example97::Runner
+    method: run
+    unconditional:
+      ivars:
+        "@foo": "::Example97::Foo{@my_hash: {  }}"
+      self: "::Example97::Runner & ::Example97::Runner::AfterRun"
+    effects:
+      may_write:
+      - "@foo"
+  - class: Example99::Foo
+    method: initialize
+    effects:
+      may_write:
+      - "@my_hash"
+  - class: Example99::Runner
+    method: run
+    unconditional:
+      ivars:
+        "@foo": "::Example99::Foo{@my_hash: {  }}"
+      self: "::Example99::Runner & ::Example99::Runner::AfterRun"
+    effects:
+      may_write:
+      - "@foo"
+  - class: HashMemo::Registry
+    method: entries
+    effects:
+      may_write:
+      - "@entries"
+  method_entry_facts:
+  - class: Example96::NormalizedReflection
+    method: without_counter_cache
+    ivars:
+      "@name": "(:posts | :taggings)"
+  - class: Example97::Runner
+    method: run_bar
+    ivars:
+      "@foo": "::Example97::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: build_my_hash
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: call_num1
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: call_num2
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: change_num2
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  unreached_definitions:
+  - Example103::Store#[]
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Example102::FallbackChains#[]:
+      ("Item"): "[:en, :en]"
+      "(:a)": "[:en, :en]"
+      "(:bar)": "[:en, :en]"
+      "(:en)": "[:en, :en]"
+      "(:en) with {@default: :en}": "[:en, :en]"
+      "(:missing)": "[:en, :en]"
+    Example102::FallbackChains#compute:
+      "(:Item)": "[:Item, ::Symbol]"
+      "(:a)": "[:a, ::Symbol]"
+      "(:bar)": "[:bar, ::Symbol]"
+      "(:en) with {@default: :en}": "[:en, :en]"
+      "(:missing)": "[:missing, ::Symbol]"
+    Example102::FallbackChains.new:
+      "()":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+    Example102::Inflector.rule_set_for:
+      "(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: {  }}": "::Example102::Rules"
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}'
+      : class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:en) with {@locale_rule_sets: {  }}": "::Example102::Rules"
+      '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}':
+        class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Inflector.rules_or_fallback:
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      ? '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/,
+        "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Inflector.singularize:
+      ? '("categories") on singleton(::Example102::Inflector) with {@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : '"category"'
+      ? '("categories") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : '"category"'
+      ? '("posts") on singleton(::Example102::Inflector) with {@locale_rule_sets: {
+        :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : '"post"'
+      ? '("posts") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : '"post"'
+    Example102::Inflector.with_rules:
+      "(:en) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}": '[[::Regexp, "y"],
+        [::Regexp, ""]]'
+      "(:en) on singleton(::Example102::Inflector) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}": '[[::Regexp,
+        "y"], [::Regexp, ""]]'
+    Example102::Locales.fallback_chains:
+      "() on singleton(::Example102::Locales)":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+      "() on singleton(::Example102::Locales) with {@fallback_chains: nil}":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+      "() with {@fallback_chains: nil}":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+    Example102::Post.has_many_like:
+      ? '(:categories) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ":category_ids"
+      ? '(:categories) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ":category_ids"
+      ? '(:posts) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ":post_ids"
+      ? '(:posts) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ":post_ids"
+    Example102::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"category"'
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"post"'
+    Example102::Rules.new:
+      "()":
+        class: "::Example102::Rules"
+        ivars:
+          "@singulars": "[]"
+    Example103::MriBackend#[]:
+      "(:a) with {@entries: { :a => :x }}": ":x"
+    Example103::MriBackend.new:
+      "()":
+        class: "::Example103::MriBackend"
+        ivars:
+          "@entries": "{  }"
+    Example107::Circle#area:
+      "(5)": '15'
+    Example107::Square#area:
+      "(5)": '20'
+    Example114#[]:
+      '(:missing) with {@backend: ::Hash[untyped, "missing"]{[]: {  }}, @default_proc: proc(&{d8fe9a2b0f926c06})}': '"missing"'
+    Example114#set_backend:
+      "(proc(&{d8fe9a2b0f926c06})) with {@backend: nil, @default_proc: nil}":
+        class: '::Hash[untyped, "missing"]'
+        ivars: {}
+        contents: "{  }"
+    Example114.new:
+      "() &{d8fe9a2b0f926c06}":
+        class: "::Example114"
+        ivars:
+          "@backend":
+            class: '::Hash[untyped, "missing"]'
+            ivars: {}
+            contents: "{  }"
+          "@default_proc":
+            proc: "^(self, :missing) -> untyped"
+            block: "{ |_map, key| key.to_s }"
+    Example117::Catalog.lookup:
+      '("Item") on singleton(::Example117::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+    Example118::Catalog.lookup:
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: { "Item" => :reset }}': ":reset"
+      '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+    Example124::Admin.new:
+      '(::Example124::Catalog{@lookups: { "Item" => ::String }})':
+        class: "::Example124::Admin"
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+    Example124::Catalog#lookup:
+      '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+    Example124::Catalog.new:
+      "()":
+        class: "::Example124::Catalog"
+        ivars:
+          "@lookups": "{  }"
+    Example124::Reader#label:
+      "() with {@catalog: ::Example124::Catalog{@lookups: {  }}}": '"Catalog::Item"'
+      '() with {@catalog: ::Example124::Catalog{@lookups: { "Item" => :reset }}}': ":reset"
+    Example124::Reader.new:
+      "(::Example124::Catalog{@lookups: {  }})":
+        class: "::Example124::Reader"
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": "{  }"
+    Example126::Base.inherited:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: nil}}": "::Hash[untyped,
+        untyped]"
+    Example126::Base.lookup:
+      '("Comment") on singleton(::Example126::Post) with {@types: {  }}': '"Example126::Comment"'
+      '("Comment") with {@types: {  }}': '"Example126::Comment"'
+    Example126::Reflection.new:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: {  }}}":
+        class: "::Example126::Reflection"
+        ivars:
+          "@owner": singleton(::Example126::Post)
+    Example77::Peel.banana_delegate:
+      "(:human_name) on singleton(::Example77::Peel)": ":human_name"
+      "(:nick) on singleton(::Example77::Rind)": ":nick"
+    Example77::Writer.generate:
+      "(singleton(::Example77::Peel), :human_name)": ":human_name"
+      "(singleton(::Example77::Rind), :nick)": ":nick"
+    Example84::Reflection#rename:
+      "(:articles) with {@name: :posts}": ":articles"
+      "(:replies) with {@name: :comments}": ":replies"
+    Example84::Reflection.new:
+      "(:comments)":
+        class: "::Example84::Reflection"
+        ivars:
+          "@name": ":comments"
+      "(:posts)":
+        class: "::Example84::Reflection"
+        ivars:
+          "@name": ":posts"
+    Example86::Box.new:
+      "(:draft)":
+        class: "::Example86::Box"
+        ivars:
+          "@value": ":draft"
+      "(:published)":
+        class: "::Example86::Box"
+        ivars:
+          "@value": ":published"
+    Example92::Inflector.inflections:
+      "() on singleton(::Example92::Inflector)":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "() on singleton(::Example92::Inflector) with {@inflections: nil}":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "() with {@inflections: nil}":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example92::Inflector.singularize:
+      '("categories") on singleton(::Example92::Inflector) with {@inflections: nil}': '"category"'
+      '("categories") with {@inflections: nil}': '"category"'
+      '("posts") on singleton(::Example92::Inflector) with {@inflections: nil}': '"post"'
+      '("posts") with {@inflections: nil}': '"post"'
+    Example92::Post.has_many_like:
+      "(:categories) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}": ":category_ids"
+      "(:categories) with {::Example92::Inflector{@inflections: nil}}": ":category_ids"
+      "(:posts) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}": ":post_ids"
+      "(:posts) with {::Example92::Inflector{@inflections: nil}}": ":post_ids"
+    Example92::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"category"'
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"post"'
+    Example92::Rules#singular:
+      '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}': '[[::Regexp, "y"], [::Regexp,
+        ""]]'
+      '(/s\z/, "") with {@singulars: []}': '[[::Regexp, ""]]'
+    Example92::Rules.new:
+      "()":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": "[]"
+    Example96::Builder.autosaved_kind:
+      "(:posts, through: :taggings)": singleton(::Example96::Through)
+      "(:taggings, counter_cache: true)": singleton(::Example96::Plain)
+    Example96::Builder.normalized:
+      "(:posts, through: :taggings)":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, counter_cache: true)":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Builder.stored:
+      "(:posts, { :through => :taggings })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, {  })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Builder.with_keywords:
+      "(:posts, through: :taggings)":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings)":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::NormalizedReflection#association_kind:
+      "() with {@name: :posts, @options: { :autosave => true, :through => :taggings }}": singleton(::Example96::Through)
+      "() with {@name: :posts, @options: { :through => :taggings }}": singleton(::Example96::Through)
+      "() with {@name: :taggings, @options: {  }}": singleton(::Example96::Plain)
+      "() with {@name: :taggings, @options: { :autosave => true }}": singleton(::Example96::Plain)
+    Example96::NormalizedReflection#without_counter_cache:
+      "({ :counter_cache => true }) with {@name: :taggings, @options: nil}": "{  }"
+      "({ :through => :taggings }) with {@name: :posts, @options: nil}": "{ :through
+        => :taggings }"
+    Example96::NormalizedReflection.new:
+      "(:posts, { :through => :taggings })":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, { :counter_cache => true })":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Reflection#association_kind:
+      "() with {@name: :posts, @options: { :through => :taggings }}": singleton(::Example96::Through)
+      "() with {@name: :taggings, @options: {  }}": singleton(::Example96::Plain)
+    Example96::Reflection.new:
+      "((:posts | :taggings), ::Hash[:through, :taggings])":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": "(:posts | :taggings)"
+      "(:posts, { :through => :taggings })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, {  })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example97::Foo.new:
+      "({  })":
+        class: "::Example97::Foo"
+        ivars:
+          "@my_hash": "{  }"
+    Example97::Runner#run_bar:
+      "() with {@foo: ::Example97::Foo{@my_hash: { :bar => 10 }}}": '"10"'
+    Example99::Foo#my_hash_sum_num:
+      "() with {@my_hash: { :bar => { :num1 => 5, :num2 => 30 } }}": '35'
+    Example99::Foo.new:
+      "({  })":
+        class: "::Example99::Foo"
+        ivars:
+          "@my_hash": "{  }"
+    Example99::Runner#build_my_hash:
+      "() with {@foo: ::Example99::Foo{@my_hash: {  }}}": "{ :num1 => 5, :num2 => 10
+        }"
+    Example99::Runner#call_num1:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}": '5'
+    Example99::Runner#call_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}": '10'
+    Example99::Runner#change_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}": '30'
+    HashMemo::Registry.entries:
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3 }}": "{ :size
+        => 3 }"
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        record:
+          ":size": '3'
+          ":wheel":
+            class: "::HashMemo::Wheel"
+            ivars: {}
+      "() with {@entries: { :size => 3 }}": "{ :size => 3 }"
+      "() with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        record:
+          ":size": '3'
+          ":wheel":
+            class: "::HashMemo::Wheel"
+            ivars: {}
+  declarations:
+    Example102::FallbackChains#[]: "[:en, :en]"
+    Example102::FallbackChains#compute: "([:en, :en] | [:a, ::Symbol] | [:Item, ::Symbol]
+      | [:bar, ::Symbol])"
+    Example102::Inflector.rule_set_for: "::Example102::Rules"
+    Example102::Inflector.rules_or_fallback: "::Example102::Rules"
+    Example102::Inflector.with_rules: '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Rules#apply: ("post" | "category")
+    Example103::MriBackend#[]: ":x"
+    Example107::Circle#area: '15'
+    Example107::Square#area: '20'
+    Example114#[]: '"missing"'
+    Example114#set_backend: '::Hash[untyped, "missing"]'
+    Example117::Catalog.lookup: '"Catalog::Item"'
+    Example118::Catalog.lookup: ":reset"
+    Example118::Reader.label: ":reset"
+    Example124::Catalog#lookup: ("Catalog::Item" | :reset)
+    Example126::Base.inherited: "::Hash[untyped, untyped]"
+    Example126::Base.lookup: '"Example126::Comment"'
+    Example51::Foo#banana_class_method: ":age"
+    Example77::Writer.generate: "(:human_name | :nick)"
+    Example92::Rules#apply: ("post" | "category")
+    Example92::Rules#singular: ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+    Example96::NormalizedReflection#without_counter_cache: "({ :through => :taggings
+      } | {  })"
+    Example97::Runner#run_bar: '"10"'
+    Example99::Foo#my_hash_sum_num: '35'
+    Example99::Runner#build_my_hash: "{ :num1 => 5, :num2 => 10 }"
+    Example99::Runner#call_num1: '5'
+    Example99::Runner#call_num2: '10'
+    Example99::Runner#change_num2: '30'
+    HashMemo::Registry.entries: "(::Hash[::Symbol, untyped] | { :size => 3 } | { :size
+      => 3, :wheel => ::HashMemo::Wheel })"
+  selves:
+    Example107::Circle#area:
+    - "::Example107::Canvas"
+    Example107::Shape#area:
+    - "::Example107::Canvas"
+    Example107::Square#area:
+    - "::Example107::Canvas"
+    Example126::Base#reflection:
+    - "::Example126::Post"
+    Example126::Base.lookup:
+    - singleton(::Example126::Post)
+    Example51::Foo#banana_class_method:
+    - singleton(::Example51::Baz)
+    Example77::Peel.banana_delegate:
+    - singleton(::Example77::Peel)
+    - singleton(::Example77::Rind)
+  receivers:
+    lib/class_memo.rb:12:35:
+    - singleton(::ClassMemo::Registry)
+    lib/class_memo.rb:15:10:
+    - singleton(::ClassMemo::Registry::Other)
+    lib/class_memo.rb:20:28:
+    - singleton(::ClassMemo::Registry)
+    lib/class_memo.rb:4:20:
+    - singleton(::ClassMemo::Registry)
+    lib/example102.rb:48:29:
+    - "::Example102::FallbackChains"
+    lib/example102.rb:55:67:
+    - singleton(::Example102::FallbackChains)
+    lib/example102.rb:61:54:
+    - "::Hash[:en, ::Example102::Rules]"
+    lib/example102.rb:61:73:
+    - singleton(::Example102::Rules)
+    lib/example102.rb:64:12:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:68:14:
+    - singleton(::Example102::Locales)
+    lib/example102.rb:68:29:
+    - "::Example102::FallbackChains"
+    lib/example102.rb:68:38:
+    - "[:en, :en]"
+    lib/example102.rb:69:32:
+    - "::Hash[:en, ::Example102::Rules]"
+    lib/example102.rb:71:6:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:74:33:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:74:56:
+    - "::Example102::Rules"
+    lib/example102.rb:76:4:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:77:12:
+    - "::Example102::Rules"
+    lib/example102.rb:78:12:
+    - "::Example102::Rules"
+    lib/example102.rb:84:34:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:87:4:
+    - singleton(::Example102::Post)
+    lib/example102.rb:88:4:
+    - singleton(::Example102::Post)
+    lib/example102.rb:91:15:
+    - singleton(::Example102::Post)
+    lib/example103.rb:33:14:
+    - "::Hash[:a, :x]"
+    lib/example103.rb:37:14:
+    - "::Hash[:a, :x]"
+    lib/example103.rb:62:20:
+    - singleton(::Example103::Store)
+    lib/example103.rb:63:11:
+    - "::Example103::Store"
+    lib/example103.rb:64:11:
+    - "::Example103::Store"
+    lib/example114.rb:12:12:
+    - "::Hash[untyped, untyped]"
+    lib/example114.rb:19:22:
+    - singleton(::Hash)
+    lib/example114.rb:31:26:
+    - singleton(::Example114)
+    lib/example114.rb:31:54:
+    - "::Example114"
+    lib/example114.rb:7:4:
+    - "::Example114"
+    lib/example117.rb:16:22:
+    - "::Hash[untyped, untyped]"
+    lib/example117.rb:20:14:
+    - "::Hash[untyped, untyped]"
+    lib/example117.rb:27:29:
+    - singleton(::Example117::Catalog)
+    lib/example118.rb:12:22:
+    - "::Hash[untyped, untyped]"
+    lib/example118.rb:16:14:
+    - "::Hash[untyped, untyped]"
+    lib/example118.rb:22:14:
+    - "::Hash[untyped, untyped]"
+    lib/example118.rb:28:29:
+    - singleton(::Example118::Catalog)
+    lib/example118.rb:33:29:
+    - singleton(::Example118::Catalog)
+    lib/example118.rb:39:12:
+    - singleton(::Example118::Admin)
+    lib/example118.rb:40:13:
+    - singleton(::Example118::Reader)
+    lib/example124.rb:16:22:
+    - "::Hash[untyped, untyped]"
+    lib/example124.rb:20:14:
+    - "::Hash[untyped, untyped]"
+    lib/example124.rb:26:14:
+    - "::Hash[untyped, untyped]"
+    lib/example124.rb:37:25:
+    - "::Example124::Catalog"
+    lib/example124.rb:47:25:
+    - "::Example124::Catalog"
+    lib/example124.rb:53:24:
+    - singleton(::Example124::Catalog)
+    lib/example124.rb:54:22:
+    - singleton(::Example124::Reader)
+    lib/example124.rb:55:22:
+    - "::Example124::Reader"
+    lib/example124.rb:56:12:
+    - singleton(::Example124::Admin)
+    lib/example124.rb:56:25:
+    - "::Example124::Admin"
+    lib/example124.rb:57:21:
+    - "::Example124::Reader"
+    lib/example126.rb:17:20:
+    - untyped
+    - "{  }"
+    lib/example126.rb:21:12:
+    - untyped
+    - "{  }"
+    lib/example126.rb:26:32:
+    - singleton(::Example126::Reflection)
+    lib/example126.rb:44:24:
+    - singleton(::Example126::Post)
+    lib/example126.rb:44:28:
+    - "::Example126::Post"
+    lib/example126.rb:44:39:
+    - "::Example126::Reflection"
+    lib/example51.rb:11:4:
+    - singleton(::Example51::Baz)
+    lib/example51.rb:4:39:
+    - singleton(::Module)
+    lib/example65.rb:24:16:
+    - singleton(::Example65::Dispatcher)
+    lib/example65.rb:43:16:
+    - singleton(::Example65::Rival)
+    lib/example77.rb:35:80:
+    - "::Method::param_types"
+    lib/example77.rb:35:83:
+    - "([(:req | :opt | :rest | :keyreq | :key | :keyrest | :block), ::Symbol] | [(:rest
+      | :keyrest | :nokey)])"
+    lib/example77.rb:51:13:
+    - singleton(::Example77::Writer)
+    lib/example77.rb:54:4:
+    - singleton(::Example77::Peel)
+    lib/example77.rb:62:4:
+    - singleton(::Example77::Rind)
+    lib/example77.rb:67:11:
+    - singleton(::Example77::Peel)
+    lib/example77.rb:71:11:
+    - singleton(::Example77::Rind)
+    lib/example84.rb:35:41:
+    - "(::Example84::Reflection & ::Example84::Reflection::AfterRename)"
+    lib/example84.rb:40:28:
+    - singleton(::Example84::Reflection)
+    lib/example84.rb:41:15:
+    - "::Example84::Reflection"
+    lib/example84.rb:45:2:
+    - singleton(::Example84)
+    lib/example84.rb:46:2:
+    - singleton(::Example84)
+    lib/example84.rb:49:13:
+    - singleton(::Example84)
+    lib/example86.rb:36:8:
+    - singleton(::Example86::Box)
+    lib/example86.rb:40:8:
+    - "::Example86::Box"
+    lib/example86.rb:44:14:
+    - singleton(::Example86::Box)
+    lib/example86.rb:45:4:
+    - singleton(::Example86)
+    lib/example86.rb:46:26:
+    - "::Example86::Box"
+    lib/example86.rb:49:2:
+    - singleton(::Example86)
+    lib/example86.rb:52:4:
+    - singleton(::Example86)
+    lib/example92.rb:34:29:
+    - singleton(::Example92::Rules)
+    lib/example92.rb:34:33:
+    - "::Example92::Rules"
+    lib/example92.rb:35:16:
+    - "::Example92::Rules"
+    lib/example92.rb:36:16:
+    - "::Example92::Rules"
+    lib/example92.rb:40:33:
+    - singleton(::Example92::Inflector)
+    lib/example92.rb:40:45:
+    - "::Example92::Rules"
+    lib/example92.rb:45:34:
+    - singleton(::Example92::Inflector)
+    lib/example92.rb:48:4:
+    - singleton(::Example92::Post)
+    lib/example92.rb:49:4:
+    - singleton(::Example92::Post)
+    lib/example92.rb:52:15:
+    - singleton(::Example92::Post)
+    lib/example96.rb:35:13:
+    - "({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings
+      })"
+    lib/example96.rb:35:6:
+    - "::Example96::Reflection"
+    lib/example96.rb:44:17:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:48:13:
+    - "{ ?:autosave => true, ?:counter_cache => true, ?:through => :taggings }"
+    lib/example96.rb:48:6:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:61:14:
+    - "{ ?:autosave => true, ?:counter_cache => true, ?:through => :taggings }"
+    lib/example96.rb:66:48:
+    - singleton(::Example96::Reflection)
+    lib/example96.rb:67:57:
+    - singleton(::Example96::Reflection)
+    lib/example96.rb:68:64:
+    - singleton(::Example96::NormalizedReflection)
+    lib/example96.rb:71:39:
+    - singleton(::Example96::AutosavedReflection)
+    lib/example96.rb:72:17:
+    - "::Example96::AutosavedReflection"
+    lib/example96.rb:73:17:
+    - "::Example96::AutosavedReflection"
+    lib/example96.rb:78:46:
+    - untyped
+    lib/example96.rb:82:38:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:82:77:
+    - "::Example96::Reflection"
+    lib/example96.rb:83:36:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:83:58:
+    - "::Example96::Reflection"
+    lib/example96.rb:85:40:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:85:82:
+    - "::Example96::Reflection"
+    lib/example96.rb:86:38:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:86:63:
+    - "::Example96::Reflection"
+    lib/example96.rb:88:42:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:88:81:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:89:40:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:89:83:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:91:41:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:92:39:
+    - singleton(::Example96::Builder)
+    lib/example97.rb:22:17:
+    - singleton(::Example97::Foo)
+    lib/example97.rb:23:10:
+    - "::Example97::Foo"
+    lib/example97.rb:23:17:
+    - "{  }"
+    lib/example97.rb:23:6:
+    - "::Example97::Runner"
+    lib/example97.rb:24:6:
+    - "::Example97::Runner"
+    lib/example97.rb:25:10:
+    - "::Example97::Foo"
+    lib/example97.rb:25:17:
+    - "{ :bar => (10 | untyped) }"
+    lib/example97.rb:25:6:
+    - "::Example97::Runner"
+    lib/example97.rb:29:10:
+    - "::Example97::Foo"
+    lib/example97.rb:29:17:
+    - "::Hash[untyped, untyped]"
+    lib/example97.rb:29:6:
+    - "::Example97::Runner"
+    lib/example99.rb:20:14:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:20:20:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 30 }"
+    lib/example99.rb:20:38:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:20:44:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 30 }"
+    lib/example99.rb:28:17:
+    - singleton(::Example99::Foo)
+    lib/example99.rb:29:6:
+    - "::Example99::Runner"
+    lib/example99.rb:30:6:
+    - "::Example99::Runner"
+    lib/example99.rb:31:6:
+    - "::Example99::Runner"
+    lib/example99.rb:32:6:
+    - "::Example99::Runner"
+    lib/example99.rb:33:10:
+    - "::Example99::Foo"
+    lib/example99.rb:33:6:
+    - "::Example99::Runner"
+    lib/example99.rb:34:10:
+    - "::Example99::Foo"
+    lib/example99.rb:34:17:
+    - "{ ?:bar => untyped }"
+    lib/example99.rb:34:23:
+    - "(untyped | nil)"
+    lib/example99.rb:34:6:
+    - "::Example99::Runner"
+    lib/example99.rb:38:10:
+    - "::Example99::Foo"
+    lib/example99.rb:38:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:38:6:
+    - "::Example99::Runner"
+    lib/example99.rb:42:10:
+    - "::Example99::Foo"
+    lib/example99.rb:42:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:42:23:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:42:6:
+    - "::Example99::Runner"
+    lib/example99.rb:46:10:
+    - "::Example99::Foo"
+    lib/example99.rb:46:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:46:23:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:46:6:
+    - "::Example99::Runner"
+    lib/example99.rb:50:10:
+    - "::Example99::Foo"
+    lib/example99.rb:50:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:50:23:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:50:33:
+    - "::Example99::Runner"
+    lib/example99.rb:50:37:
+    - "::Example99::Foo"
+    lib/example99.rb:50:44:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:50:50:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:50:6:
+    - "::Example99::Runner"
+    lib/hash_memo.rb:11:11:
+    - "{  }"
+    lib/hash_memo.rb:11:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:12:11:
+    - "{ :size => 3 }"
+    lib/hash_memo.rb:12:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:13:11:
+    - "{ :size => 3 }"
+    lib/hash_memo.rb:13:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:14:11:
+    - "{ :size => 3 }"
+    lib/hash_memo.rb:14:28:
+    - singleton(::HashMemo::Wheel)
+    lib/hash_memo.rb:14:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:15:11:
+    - "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+    lib/hash_memo.rb:15:20:
+    - "::HashMemo::Wheel"
+    lib/hash_memo.rb:15:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:18:10:
+    - "{  }"
+    lib/hash_memo.rb:19:10:
+    - "{ :a => 1 }"
+    lib/hash_memo.rb:20:10:
+    - "{ :a => 1 }"
+  exits:
+    ClassMemo::Registry.instance:
+      "() on singleton(::ClassMemo::Registry) with {@instance: nil}":
+        ivars: {}
+      "() with {@instance: nil}":
+        ivars: {}
+    ClassMemo::Registry::Other.instance:
+      "() with {::ClassMemo::Registry{@instance: nil}}":
+        ivars: {}
+        classes:
+          "::ClassMemo::Registry": {}
+    Example102::FallbackChains#[]:
+      "(:en) with {@default: :en}":
+        ivars:
+          "@default": ":en"
+    Example102::FallbackChains#compute:
+      "(:en) with {@default: :en}":
+        ivars:
+          "@default": ":en"
+    Example102::Inflector.rule_set_for:
+      "(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": "[]"
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:en) with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": "[]"
+      '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}':
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Inflector.rules_or_fallback:
+      "(:en) on singleton(::Example102::Inflector) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      "(:en) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/,
+        "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+    Example102::Inflector.singularize:
+      '("categories") on singleton(::Example102::Inflector) with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("categories") on singleton(::Example102::Inflector) with {@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      '("categories") with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("categories") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      '("posts") on singleton(::Example102::Inflector) with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("posts") on singleton(::Example102::Inflector) with {@locale_rule_sets: {
+        :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      '("posts") with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("posts") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '(("posts" | "categories")) on singleton(::Example102::Inflector) with {@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+    Example102::Inflector.with_rules:
+      "(:en) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:en) on singleton(::Example102::Inflector) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Locales.fallback_chains:
+      "() on singleton(::Example102::Locales) with {@fallback_chains: nil}":
+        ivars:
+          "@fallback_chains":
+            class: "::Example102::FallbackChains"
+            ivars:
+              "@default": ":en"
+      "() with {@fallback_chains: nil}":
+        ivars:
+          "@fallback_chains":
+            class: "::Example102::FallbackChains"
+            ivars:
+              "@default": ":en"
+    Example102::Post.has_many_like:
+      ? '(:categories) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:categories) on singleton(::Example102::Post) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+      ? '(:categories) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:categories) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+      ? '(:posts) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:posts) on singleton(::Example102::Post) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+      ? '(:posts) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:posts) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+    Example102::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '(("posts" | "categories")) with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example102::Rules#singular:
+      '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      '(/s\z/, "") with {@singulars: []}':
+        ivars:
+          "@singulars": '[[::Regexp, ""]]'
+    Example103::MriBackend#[]:
+      "(:a) with {@entries: { :a => :x }}":
+        ivars:
+          "@entries": "{ :a => :x }"
+    Example103::MriBackend#[]=:
+      "(:a, :x) with {@entries: {  }}":
+        ivars:
+          "@entries": "{ :a => :x }"
+    Example114#[]:
+      '(:missing) with {@backend: ::Hash[untyped, "missing"]{[]: {  }}, @default_proc: proc(&{d8fe9a2b0f926c06})}':
+        ivars:
+          "@default_proc":
+            proc: "^(self, :missing) -> untyped"
+            block: "{ |_map, key| key.to_s }"
+    Example114#set_backend:
+      "(proc(&{d8fe9a2b0f926c06})) with {@backend: nil, @default_proc: nil}":
+        ivars:
+          "@default_proc": nil
+          "@backend":
+            class: '::Hash[untyped, "missing"]'
+            ivars: {}
+            contents: "{  }"
+        keeps_self: true
+    Example114.new:
+      "() &{d8fe9a2b0f926c06}":
+        ivars:
+          "@default_proc":
+            proc: "^(self, :missing) -> untyped"
+            block: "{ |_map, key| key.to_s }"
+          "@backend":
+            class: '::Hash[untyped, "missing"]'
+            ivars: {}
+            contents: "{  }"
+        keeps_self: true
+    Example117::Catalog.lookup:
+      '("Item") on singleton(::Example117::Catalog) with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+    Example118::Admin.clear:
+      "() with {::Example118::Catalog{@lookups: {  }}}":
+        ivars: {}
+        classes:
+          "::Example118::Catalog":
+            "@lookups": '{ "Item" => :reset }'
+    Example118::Catalog.lookup:
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: { "Item" => :reset }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") with {@lookups: { "Item" => :reset }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example118::Catalog.reset:
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example118::Reader.label:
+      '() with {::Example118::Catalog{@lookups: { "Item" => :reset }}}':
+        ivars: {}
+        classes:
+          "::Example118::Catalog":
+            "@lookups": '{ "Item" => :reset }'
+    Example124::Admin#clear:
+      '() with {@catalog: ::Example124::Catalog{@lookups: { "Item" => ::String }}}':
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+    Example124::Catalog#lookup:
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") with {@lookups: { "Item" => :reset }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example124::Catalog#reset:
+      '("Item") with {@lookups: { "Item" => ::String }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example124::Reader#label:
+      "() with {@catalog: ::Example124::Catalog{@lookups: {  }}}":
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+      '() with {@catalog: ::Example124::Catalog{@lookups: { "Item" => :reset }}}':
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+      "() with {@catalog: ::Example124::Catalog}":
+        ivars: {}
+    Example126::Base#reflection:
+      "() on ::Example126::Post with {::Example126::Post{@types: {  }}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+      "() with {::Example126::Post{@types: {  }}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+    Example126::Base.inherited:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: nil}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+    Example126::Base.lookup:
+      '("Comment") on singleton(::Example126::Post) with {@types: {  }}':
+        ivars:
+          "@types": '{ "Comment" => ::String }'
+      '("Comment") with {@types: {  }}':
+        ivars:
+          "@types": '{ "Comment" => ::String }'
+    Example126::Reflection#klass:
+      "() with {::Example126::Post{@types: {  }}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": '{ "Comment" => ::String }'
+    Example126::Reflection.new:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: {  }}}":
+        ivars:
+          "@owner": singleton(::Example126::Post)
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+    Example84::Reflection#rename:
+      "((:articles | :replies)) with {@name: (:posts | :comments)}":
+        ivars:
+          "@name": "(:articles | :replies)"
+      "(:articles) with {@name: :posts}":
+        ivars:
+          "@name": ":articles"
+      "(:replies) with {@name: :comments}":
+        ivars:
+          "@name": ":replies"
+    Example92::Inflector.inflections:
+      "() on singleton(::Example92::Inflector) with {@inflections: nil}":
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      "() with {@inflections: nil}":
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example92::Inflector.singularize:
+      '("categories") on singleton(::Example92::Inflector) with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("categories") with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") on singleton(::Example92::Inflector) with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '(("posts" | "categories")) on singleton(::Example92::Inflector) with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example92::Post.has_many_like:
+      "(:categories) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+      "(:categories) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+      "(:posts) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+      "(:posts) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+    Example92::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '(("posts" | "categories")) with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example92::Rules#singular:
+      '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      '(/s\z/, "") with {@singulars: []}':
+        ivars:
+          "@singulars": '[[::Regexp, ""]]'
+    Example96::AutosavedReflection#autosave=:
+      "(true) with {@name: (:posts | :taggings)}":
+        ivars:
+          "@name": "(:posts | :taggings)"
+      "(true) with {@name: :posts, @options: { :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :autosave => true, :through => :taggings }"
+      "(true) with {@name: :taggings, @options: {  }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{ :autosave => true }"
+    Example96::NormalizedReflection#association_kind:
+      "() with {@name: (:posts | :taggings)}":
+        ivars:
+          "@name": "(:posts | :taggings)"
+      "() with {@name: :posts, @options: { :autosave => true, :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :autosave => true, :through => :taggings }"
+      "() with {@name: :posts, @options: { :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "() with {@name: :taggings, @options: {  }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+      "() with {@name: :taggings, @options: { :autosave => true }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{ :autosave => true }"
+    Example96::NormalizedReflection#without_counter_cache:
+      "({ :counter_cache => true })":
+        ivars: {}
+        params:
+          '0': "{  }"
+      "({ :counter_cache => true }) with {@name: :taggings, @options: nil}":
+        ivars:
+          "@name": ":taggings"
+          "@options": nil
+        params:
+          '0': "{  }"
+      "({ :through => :taggings })":
+        ivars: {}
+        params:
+          '0': "{ :through => :taggings }"
+      "({ :through => :taggings }) with {@name: :posts, @options: nil}":
+        ivars:
+          "@name": ":posts"
+          "@options": nil
+        params:
+          '0': "{ :through => :taggings }"
+    Example96::NormalizedReflection.new:
+      "(:posts, { :through => :taggings })":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, { :counter_cache => true })":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Reflection#association_kind:
+      "() with {@name: :posts, @options: { :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "() with {@name: :taggings, @options: {  }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Reflection.new:
+      "(:posts, { :through => :taggings })":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, {  })":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example97::Foo.new:
+      "({  })":
+        ivars:
+          "@my_hash": "{  }"
+    Example97::Runner#run_bar:
+      "() with {@foo: ::Example97::Foo{@my_hash: { :bar => 10 }}}":
+        ivars:
+          "@foo":
+            class: "::Example97::Foo"
+            ivars:
+              "@my_hash": "{ :bar => 10 }"
+    Example99::Foo#my_hash_sum_num:
+      "() with {@my_hash: { :bar => { :num1 => 5, :num2 => 30 } }}":
+        ivars:
+          "@my_hash": "{ :bar => { :num1 => 5, :num2 => 30 } }"
+      "() with {@my_hash: { ?:bar => untyped }}":
+        ivars:
+          "@my_hash": "{ ?:bar => untyped }"
+    Example99::Foo.new:
+      "({  })":
+        ivars:
+          "@my_hash": "{  }"
+    Example99::Runner#build_my_hash:
+      "() with {@foo: ::Example99::Foo{@my_hash: {  }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 10 } }"
+    Example99::Runner#call_num1:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 10 } }"
+      "() with {@foo: ::Example99::Foo{@my_hash: { ?:bar => untyped }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ ?:bar => untyped }"
+    Example99::Runner#call_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 10 } }"
+      "() with {@foo: ::Example99::Foo{@my_hash: { ?:bar => untyped }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ ?:bar => untyped }"
+    Example99::Runner#change_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 30 } }"
+      "() with {@foo: ::Example99::Foo{@my_hash: { ?:bar => untyped }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ ?:bar => untyped }"
+    HashMemo::Registry.entries:
+      "() on singleton(::HashMemo::Registry) with {@entries: nil}":
+        ivars: {}
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3 }}":
+        ivars:
+          "@entries": "{ :size => 3 }"
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        ivars:
+          "@entries":
+            record:
+              ":size": '3'
+              ":wheel":
+                class: "::HashMemo::Wheel"
+                ivars: {}
+      "() with {@entries: nil}":
+        ivars: {}
+      "() with {@entries: { :size => 3 }}":
+        ivars:
+          "@entries": "{ :size => 3 }"
+      "() with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        ivars:
+          "@entries":
+            record:
+              ":size": '3'
+              ":wheel":
+                class: "::HashMemo::Wheel"
+                ivars: {}
+  loaded:
+    "::ClassMemo::Settings":
+      "@current": nil
+    "::Example102::Inflector":
+      "@locale_rule_sets":
+        record:
+          ":en":
+            class: "::Example102::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    "::Example102::Locales":
+      "@fallback_chains": nil
+    "::Example117::Catalog":
+      "@lookups": "{  }"
+    "::Example118::Catalog":
+      "@lookups": "{  }"
+    "::Example126::Post":
+      "@types": "{  }"
+    "::Example92::Inflector":
+      "@inflections": nil
+    "::HashMemo::Registry":
+      "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+      "@table": "{ :a => 1 }"
+  entering:
+    "./lib/class_memo.rb":
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example102.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example103.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example107.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example114.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example117.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example118.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example124.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example126.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example51.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example65.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example77.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example79.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example84.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example86.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example92.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example96.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example97.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example99.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/hash_memo.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+    "./lib/ruby_engine.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/unrolled_each.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+from its sidecars: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/example102.rb:87:4:
+    - def post_ids; []; end
+    lib/example102.rb:88:4:
+    - def category_ids; []; end
+    lib/example77.rb:54:4:
+    - source: def human_name(index);  self.class.human_name(index);end
+      target: "::Example77::Peel"
+    lib/example77.rb:62:4:
+    - source: def nick(name);  self.class.nick(name);end
+      target: "::Example77::Rind"
+    lib/example79.rb:29:4:
+    - def nick;end
+    -
+    lib/example84.rb:45:2:
+    - source: def articles; :renamed; end
+      target: "::Example84"
+    lib/example84.rb:46:2:
+    - source: def replies; :renamed; end
+      target: "::Example84"
+    lib/example86.rb:49:2:
+    - def published; :stamped; end
+    lib/example92.rb:48:4:
+    - def post_ids; []; end
+    lib/example92.rb:49:4:
+    - def category_ids; []; end
+  folded:
+  - 'lib/example102.rb:class_eval "def #{Inflector.singularize(name.to_s)}_ids; [];
+    end"'
+  - 'lib/example77.rb:owner.class_eval [ "def #{method}(#{argument})", " self.class.#{method}(#{argument})",
+    "end" ].join(";")'
+  - 'lib/example79.rb:class_eval ["def #{method}", "end"].join(";")'
+  - 'lib/example84.rb:model.class_eval "def #{reflection.name}; :renamed; end"'
+  - 'lib/example86.rb:class_eval "def #{box.value}; :stamped; end"'
+  - 'lib/example92.rb:class_eval "def #{Inflector.singularize(name.to_s)}_ids; []; end"'
+from its sidecars: found by postconditions
+  ClassMemo::Registry.instance []
+  ClassMemo::Settings.current []
+  Example102::FallbackChains#initialize []
+  Example102::Inflector.with_rules []
+  Example102::Locales.fallback_chains []
+  Example102::Rules#initialize []
+  Example103::MriBackend#initialize []
+  Example114#initialize []
+  Example114#set_backend []
+  Example124::Admin#initialize []
+  Example124::Catalog#initialize []
+  Example124::Reader#initialize []
+  Example126::Reflection#initialize []
+  Example84::Reflection#initialize [["@name", "(:posts | :comments)"]]
+  Example84::Reflection#rename [["@name", "(:articles | :replies)"]]
+  Example86.publish []
+  Example86::Box#initialize []
+  Example86::Box#value= []
+  Example92::Inflector.inflections []
+  Example92::Rules#initialize []
+  Example96::NormalizedReflection#initialize [["@options", "({ :through => :taggings } | {  })"]]
+  Example96::Reflection#initialize []
+  Example97::Foo#initialize []
+  Example97::Runner#run [["@foo", "::Example97::Foo{@my_hash: {  }}"]]
+  Example99::Foo#initialize []
+  Example99::Runner#run [["@foo", "::Example99::Foo{@my_hash: {  }}"]]
+  HashMemo::Registry.entries []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals ["lib/example102.rb:87:4", "lib/example102.rb:88:4", "lib/example77.rb:54:4", "lib/example77.rb:62:4", "lib/example79.rb:29:4", "lib/example84.rb:45:2", "lib/example84.rb:46:2", "lib/example86.rb:49:2", "lib/example92.rb:48:4", "lib/example92.rb:49:4"]
+  tuples ["Example102::FallbackChains#[](\"Item\")", "Example102::FallbackChains#[](:a)", "Example102::FallbackChains#[](:bar)", "Example102::FallbackChains#[](:en)", "Example102::FallbackChains#[](:en) with {@default: :en}", "Example102::FallbackChains#[](:missing)", "Example102::FallbackChains#compute(:Item)", "Example102::FallbackChains#compute(:a)", "Example102::FallbackChains#compute(:bar)", "Example102::FallbackChains#compute(:en) with {@default: :en}", "Example102::FallbackChains#compute(:missing)", "Example102::FallbackChains.new()", "Example102::Inflector.rule_set_for(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: {  }}", "Example102::Inflector.rule_set_for(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Example102::Inflector.rule_set_for(:en) with {@locale_rule_sets: {  }}", "Example102::Inflector.rule_set_for(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Example102::Inflector.rules_or_fallback(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.rules_or_fallback(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"categories\") on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"categories\") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"posts\") on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"posts\") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.with_rules(:en) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}", "Example102::Inflector.with_rules(:en) on singleton(::Example102::Inflector) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}", "Example102::Locales.fallback_chains() on singleton(::Example102::Locales)", "Example102::Locales.fallback_chains() on singleton(::Example102::Locales) with {@fallback_chains: nil}", "Example102::Locales.fallback_chains() with {@fallback_chains: nil}", "Example102::Post.has_many_like(:categories) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Post.has_many_like(:categories) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Post.has_many_like(:posts) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Post.has_many_like(:posts) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Rules#apply(\"categories\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example102::Rules#apply(\"posts\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example102::Rules.new()", "Example103::MriBackend#[](:a) with {@entries: { :a => :x }}", "Example103::MriBackend.new()", "Example107::Circle#area(5)", "Example107::Square#area(5)", "Example114#[](:missing) with {@backend: ::Hash[untyped, \"missing\"]{[]: {  }}, @default_proc: proc(&{d8fe9a2b0f926c06})}", "Example114#set_backend(proc(&{d8fe9a2b0f926c06})) with {@backend: nil, @default_proc: nil}", "Example114.new() &{d8fe9a2b0f926c06}", "Example117::Catalog.lookup(\"Item\") on singleton(::Example117::Catalog) with {@lookups: {  }}", "Example117::Catalog.lookup(\"Item\") with {@lookups: {  }}", "Example118::Catalog.lookup(\"Item\") on singleton(::Example118::Catalog) with {@lookups: {  }}", "Example118::Catalog.lookup(\"Item\") on singleton(::Example118::Catalog) with {@lookups: { \"Item\" => :reset }}", "Example118::Catalog.lookup(\"Item\") with {@lookups: {  }}", "Example118::Catalog.lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}", "Example124::Admin.new(::Example124::Catalog{@lookups: { \"Item\" => ::String }})", "Example124::Catalog#lookup(\"Item\") with {@lookups: {  }}", "Example124::Catalog#lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}", "Example124::Catalog.new()", "Example124::Reader#label() with {@catalog: ::Example124::Catalog{@lookups: {  }}}", "Example124::Reader#label() with {@catalog: ::Example124::Catalog{@lookups: { \"Item\" => :reset }}}", "Example124::Reader.new(::Example124::Catalog{@lookups: {  }})", "Example126::Base.inherited(singleton(::Example126::Post)) with {::Example126::Post{@types: nil}}", "Example126::Base.lookup(\"Comment\") on singleton(::Example126::Post) with {@types: {  }}", "Example126::Base.lookup(\"Comment\") with {@types: {  }}", "Example126::Reflection.new(singleton(::Example126::Post)) with {::Example126::Post{@types: {  }}}", "Example77::Peel.banana_delegate(:human_name) on singleton(::Example77::Peel)", "Example77::Peel.banana_delegate(:nick) on singleton(::Example77::Rind)", "Example77::Writer.generate(singleton(::Example77::Peel), :human_name)", "Example77::Writer.generate(singleton(::Example77::Rind), :nick)", "Example84::Reflection#rename(:articles) with {@name: :posts}", "Example84::Reflection#rename(:replies) with {@name: :comments}", "Example84::Reflection.new(:comments)", "Example84::Reflection.new(:posts)", "Example86::Box.new(:draft)", "Example86::Box.new(:published)", "Example92::Inflector.inflections() on singleton(::Example92::Inflector)", "Example92::Inflector.inflections() on singleton(::Example92::Inflector) with {@inflections: nil}", "Example92::Inflector.inflections() with {@inflections: nil}", "Example92::Inflector.singularize(\"categories\") on singleton(::Example92::Inflector) with {@inflections: nil}", "Example92::Inflector.singularize(\"categories\") with {@inflections: nil}", "Example92::Inflector.singularize(\"posts\") on singleton(::Example92::Inflector) with {@inflections: nil}", "Example92::Inflector.singularize(\"posts\") with {@inflections: nil}", "Example92::Post.has_many_like(:categories) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}", "Example92::Post.has_many_like(:categories) with {::Example92::Inflector{@inflections: nil}}", "Example92::Post.has_many_like(:posts) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}", "Example92::Post.has_many_like(:posts) with {::Example92::Inflector{@inflections: nil}}", "Example92::Rules#apply(\"categories\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example92::Rules#apply(\"posts\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example92::Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Example92::Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Example92::Rules.new()", "Example96::Builder.autosaved_kind(:posts, through: :taggings)", "Example96::Builder.autosaved_kind(:taggings, counter_cache: true)", "Example96::Builder.normalized(:posts, through: :taggings)", "Example96::Builder.normalized(:taggings, counter_cache: true)", "Example96::Builder.stored(:posts, { :through => :taggings })", "Example96::Builder.stored(:taggings, {  })", "Example96::Builder.with_keywords(:posts, through: :taggings)", "Example96::Builder.with_keywords(:taggings)", "Example96::NormalizedReflection#association_kind() with {@name: :posts, @options: { :autosave => true, :through => :taggings }}", "Example96::NormalizedReflection#association_kind() with {@name: :posts, @options: { :through => :taggings }}", "Example96::NormalizedReflection#association_kind() with {@name: :taggings, @options: {  }}", "Example96::NormalizedReflection#association_kind() with {@name: :taggings, @options: { :autosave => true }}", "Example96::NormalizedReflection#without_counter_cache({ :counter_cache => true }) with {@name: :taggings, @options: nil}", "Example96::NormalizedReflection#without_counter_cache({ :through => :taggings }) with {@name: :posts, @options: nil}", "Example96::NormalizedReflection.new(:posts, { :through => :taggings })", "Example96::NormalizedReflection.new(:taggings, { :counter_cache => true })", "Example96::Reflection#association_kind() with {@name: :posts, @options: { :through => :taggings }}", "Example96::Reflection#association_kind() with {@name: :taggings, @options: {  }}", "Example96::Reflection.new((:posts | :taggings), ::Hash[:through, :taggings])", "Example96::Reflection.new(:posts, { :through => :taggings })", "Example96::Reflection.new(:taggings, {  })", "Example97::Foo.new({  })", "Example97::Runner#run_bar() with {@foo: ::Example97::Foo{@my_hash: { :bar => 10 }}}", "Example99::Foo#my_hash_sum_num() with {@my_hash: { :bar => { :num1 => 5, :num2 => 30 } }}", "Example99::Foo.new({  })", "Example99::Runner#build_my_hash() with {@foo: ::Example99::Foo{@my_hash: {  }}}", "Example99::Runner#call_num1() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}", "Example99::Runner#call_num2() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}", "Example99::Runner#change_num2() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}", "HashMemo::Registry.entries() on singleton(::HashMemo::Registry) with {@entries: { :size => 3 }}", "HashMemo::Registry.entries() on singleton(::HashMemo::Registry) with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}", "HashMemo::Registry.entries() with {@entries: { :size => 3 }}", "HashMemo::Registry.entries() with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: ClassMemo::Registry
+    method: instance
+    effects:
+      may_write:
+      - "@instance"
+  - class: ClassMemo::Settings
+    method: current
+    effects:
+      may_write:
+      - "@current"
+  - class: Example102::FallbackChains
+    method: initialize
+    effects:
+      may_write:
+      - "@default"
+  - class: Example102::Inflector
+    method: with_rules
+    when_true:
+      block_truthy: true
+  - class: Example102::Locales
+    method: fallback_chains
+    effects:
+      may_write:
+      - "@fallback_chains"
+  - class: Example102::Rules
+    method: initialize
+    effects:
+      may_write:
+      - "@singulars"
+  - class: Example103::MriBackend
+    method: initialize
+    effects:
+      may_write:
+      - "@entries"
+  - class: Example114
+    method: initialize
+    effects:
+      may_write:
+      - "@backend"
+      - "@default_proc"
+  - class: Example114
+    method: set_backend
+    effects:
+      may_write:
+      - "@backend"
+  - class: Example124::Admin
+    method: initialize
+    effects:
+      may_write:
+      - "@catalog"
+  - class: Example124::Catalog
+    method: initialize
+    effects:
+      may_write:
+      - "@lookups"
+  - class: Example124::Reader
+    method: initialize
+    effects:
+      may_write:
+      - "@catalog"
+  - class: Example126::Reflection
+    method: initialize
+    effects:
+      may_write:
+      - "@owner"
+  - class: Example84::Reflection
+    method: initialize
+    unconditional:
+      ivars:
+        "@name": "(:posts | :comments)"
+      self: "::Example84::Reflection & ::Example84::Reflection::AfterInitialize"
+    effects:
+      may_write:
+      - "@name"
+  - class: Example84::Reflection
+    method: rename
+    unconditional:
+      ivars:
+        "@name": "(:articles | :replies)"
+      self: "::Example84::Reflection & ::Example84::Reflection::AfterRename"
+    effects:
+      may_write:
+      - "@name"
+  - class: Example86
+    method: publish
+    unconditional:
+      params:
+        0:
+          value: ":published"
+  - class: Example86::Box
+    method: initialize
+    effects:
+      may_write:
+      - "@value"
+  - class: Example86::Box
+    method: value=
+    effects:
+      may_write:
+      - "@value"
+  - class: Example92::Inflector
+    method: inflections
+    effects:
+      may_write:
+      - "@inflections"
+  - class: Example92::Rules
+    method: initialize
+    effects:
+      may_write:
+      - "@singulars"
+  - class: Example96::NormalizedReflection
+    method: initialize
+    unconditional:
+      ivars:
+        "@options": "({ :through => :taggings } | {  })"
+      self: "::Example96::NormalizedReflection & ::Example96::NormalizedReflection::AfterInitialize"
+    effects:
+      may_write:
+      - "@name"
+      - "@options"
+  - class: Example96::Reflection
+    method: initialize
+    effects:
+      may_write:
+      - "@name"
+      - "@options"
+  - class: Example97::Foo
+    method: initialize
+    effects:
+      may_write:
+      - "@my_hash"
+  - class: Example97::Runner
+    method: run
+    unconditional:
+      ivars:
+        "@foo": "::Example97::Foo{@my_hash: {  }}"
+      self: "::Example97::Runner & ::Example97::Runner::AfterRun"
+    effects:
+      may_write:
+      - "@foo"
+  - class: Example99::Foo
+    method: initialize
+    effects:
+      may_write:
+      - "@my_hash"
+  - class: Example99::Runner
+    method: run
+    unconditional:
+      ivars:
+        "@foo": "::Example99::Foo{@my_hash: {  }}"
+      self: "::Example99::Runner & ::Example99::Runner::AfterRun"
+    effects:
+      may_write:
+      - "@foo"
+  - class: HashMemo::Registry
+    method: entries
+    effects:
+      may_write:
+      - "@entries"
+  method_entry_facts:
+  - class: Example96::NormalizedReflection
+    method: without_counter_cache
+    ivars:
+      "@name": "(:posts | :taggings)"
+  - class: Example97::Runner
+    method: run_bar
+    ivars:
+      "@foo": "::Example97::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: build_my_hash
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: call_num1
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: call_num2
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  - class: Example99::Runner
+    method: change_num2
+    ivars:
+      "@foo": "::Example99::Foo{@my_hash: {  }}"
+  unreached_definitions:
+  - Example103::Store#[]
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Example102::FallbackChains#[]:
+      ("Item"): "[:en, :en]"
+      "(:a)": "[:en, :en]"
+      "(:bar)": "[:en, :en]"
+      "(:en)": "[:en, :en]"
+      "(:en) with {@default: :en}": "[:en, :en]"
+      "(:missing)": "[:en, :en]"
+    Example102::FallbackChains#compute:
+      "(:Item)": "[:Item, ::Symbol]"
+      "(:a)": "[:a, ::Symbol]"
+      "(:bar)": "[:bar, ::Symbol]"
+      "(:en) with {@default: :en}": "[:en, :en]"
+      "(:missing)": "[:missing, ::Symbol]"
+    Example102::FallbackChains.new:
+      "()":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+    Example102::Inflector.rule_set_for:
+      "(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: {  }}": "::Example102::Rules"
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}'
+      : class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:en) with {@locale_rule_sets: {  }}": "::Example102::Rules"
+      '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}':
+        class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Inflector.rules_or_fallback:
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      ? '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/,
+        "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : class: "::Example102::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Inflector.singularize:
+      ? '("categories") on singleton(::Example102::Inflector) with {@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : '"category"'
+      ? '("categories") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : '"category"'
+      ? '("posts") on singleton(::Example102::Inflector) with {@locale_rule_sets: {
+        :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : '"post"'
+      ? '("posts") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : '"post"'
+    Example102::Inflector.with_rules:
+      "(:en) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}": '[[::Regexp, "y"],
+        [::Regexp, ""]]'
+      "(:en) on singleton(::Example102::Inflector) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}": '[[::Regexp,
+        "y"], [::Regexp, ""]]'
+    Example102::Locales.fallback_chains:
+      "() on singleton(::Example102::Locales)":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+      "() on singleton(::Example102::Locales) with {@fallback_chains: nil}":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+      "() with {@fallback_chains: nil}":
+        class: "::Example102::FallbackChains"
+        ivars:
+          "@default": ":en"
+    Example102::Post.has_many_like:
+      ? '(:categories) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ":category_ids"
+      ? '(:categories) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ":category_ids"
+      ? '(:posts) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ":post_ids"
+      ? '(:posts) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ":post_ids"
+    Example102::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"category"'
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"post"'
+    Example102::Rules.new:
+      "()":
+        class: "::Example102::Rules"
+        ivars:
+          "@singulars": "[]"
+    Example103::MriBackend#[]:
+      "(:a) with {@entries: { :a => :x }}": ":x"
+    Example103::MriBackend.new:
+      "()":
+        class: "::Example103::MriBackend"
+        ivars:
+          "@entries": "{  }"
+    Example107::Circle#area:
+      "(5)": '15'
+    Example107::Square#area:
+      "(5)": '20'
+    Example114#[]:
+      '(:missing) with {@backend: ::Hash[untyped, "missing"]{[]: {  }}, @default_proc: proc(&{d8fe9a2b0f926c06})}': '"missing"'
+    Example114#set_backend:
+      "(proc(&{d8fe9a2b0f926c06})) with {@backend: nil, @default_proc: nil}":
+        class: '::Hash[untyped, "missing"]'
+        ivars: {}
+        contents: "{  }"
+    Example114.new:
+      "() &{d8fe9a2b0f926c06}":
+        class: "::Example114"
+        ivars:
+          "@backend":
+            class: '::Hash[untyped, "missing"]'
+            ivars: {}
+            contents: "{  }"
+          "@default_proc":
+            proc: "^(self, :missing) -> untyped"
+            block: "{ |_map, key| key.to_s }"
+    Example117::Catalog.lookup:
+      '("Item") on singleton(::Example117::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+    Example118::Catalog.lookup:
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: { "Item" => :reset }}': ":reset"
+      '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+    Example124::Admin.new:
+      '(::Example124::Catalog{@lookups: { "Item" => ::String }})':
+        class: "::Example124::Admin"
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+    Example124::Catalog#lookup:
+      '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+      '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+    Example124::Catalog.new:
+      "()":
+        class: "::Example124::Catalog"
+        ivars:
+          "@lookups": "{  }"
+    Example124::Reader#label:
+      "() with {@catalog: ::Example124::Catalog{@lookups: {  }}}": '"Catalog::Item"'
+      '() with {@catalog: ::Example124::Catalog{@lookups: { "Item" => :reset }}}': ":reset"
+    Example124::Reader.new:
+      "(::Example124::Catalog{@lookups: {  }})":
+        class: "::Example124::Reader"
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": "{  }"
+    Example126::Base.inherited:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: nil}}": "::Hash[untyped,
+        untyped]"
+    Example126::Base.lookup:
+      '("Comment") on singleton(::Example126::Post) with {@types: {  }}': '"Example126::Comment"'
+      '("Comment") with {@types: {  }}': '"Example126::Comment"'
+    Example126::Reflection.new:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: {  }}}":
+        class: "::Example126::Reflection"
+        ivars:
+          "@owner": singleton(::Example126::Post)
+    Example77::Peel.banana_delegate:
+      "(:human_name) on singleton(::Example77::Peel)": ":human_name"
+      "(:nick) on singleton(::Example77::Rind)": ":nick"
+    Example77::Writer.generate:
+      "(singleton(::Example77::Peel), :human_name)": ":human_name"
+      "(singleton(::Example77::Rind), :nick)": ":nick"
+    Example84::Reflection#rename:
+      "(:articles) with {@name: :posts}": ":articles"
+      "(:replies) with {@name: :comments}": ":replies"
+    Example84::Reflection.new:
+      "(:comments)":
+        class: "::Example84::Reflection"
+        ivars:
+          "@name": ":comments"
+      "(:posts)":
+        class: "::Example84::Reflection"
+        ivars:
+          "@name": ":posts"
+    Example86::Box.new:
+      "(:draft)":
+        class: "::Example86::Box"
+        ivars:
+          "@value": ":draft"
+      "(:published)":
+        class: "::Example86::Box"
+        ivars:
+          "@value": ":published"
+    Example92::Inflector.inflections:
+      "() on singleton(::Example92::Inflector)":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "() on singleton(::Example92::Inflector) with {@inflections: nil}":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "() with {@inflections: nil}":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example92::Inflector.singularize:
+      '("categories") on singleton(::Example92::Inflector) with {@inflections: nil}': '"category"'
+      '("categories") with {@inflections: nil}': '"category"'
+      '("posts") on singleton(::Example92::Inflector) with {@inflections: nil}': '"post"'
+      '("posts") with {@inflections: nil}': '"post"'
+    Example92::Post.has_many_like:
+      "(:categories) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}": ":category_ids"
+      "(:categories) with {::Example92::Inflector{@inflections: nil}}": ":category_ids"
+      "(:posts) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}": ":post_ids"
+      "(:posts) with {::Example92::Inflector{@inflections: nil}}": ":post_ids"
+    Example92::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"category"'
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}': '"post"'
+    Example92::Rules#singular:
+      '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}': '[[::Regexp, "y"], [::Regexp,
+        ""]]'
+      '(/s\z/, "") with {@singulars: []}': '[[::Regexp, ""]]'
+    Example92::Rules.new:
+      "()":
+        class: "::Example92::Rules"
+        ivars:
+          "@singulars": "[]"
+    Example96::Builder.autosaved_kind:
+      "(:posts, through: :taggings)": singleton(::Example96::Through)
+      "(:taggings, counter_cache: true)": singleton(::Example96::Plain)
+    Example96::Builder.normalized:
+      "(:posts, through: :taggings)":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, counter_cache: true)":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Builder.stored:
+      "(:posts, { :through => :taggings })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, {  })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Builder.with_keywords:
+      "(:posts, through: :taggings)":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings)":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::NormalizedReflection#association_kind:
+      "() with {@name: :posts, @options: { :autosave => true, :through => :taggings }}": singleton(::Example96::Through)
+      "() with {@name: :posts, @options: { :through => :taggings }}": singleton(::Example96::Through)
+      "() with {@name: :taggings, @options: {  }}": singleton(::Example96::Plain)
+      "() with {@name: :taggings, @options: { :autosave => true }}": singleton(::Example96::Plain)
+    Example96::NormalizedReflection#without_counter_cache:
+      "({ :counter_cache => true }) with {@name: :taggings, @options: nil}": "{  }"
+      "({ :through => :taggings }) with {@name: :posts, @options: nil}": "{ :through
+        => :taggings }"
+    Example96::NormalizedReflection.new:
+      "(:posts, { :through => :taggings })":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, { :counter_cache => true })":
+        class: "::Example96::NormalizedReflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Reflection#association_kind:
+      "() with {@name: :posts, @options: { :through => :taggings }}": singleton(::Example96::Through)
+      "() with {@name: :taggings, @options: {  }}": singleton(::Example96::Plain)
+    Example96::Reflection.new:
+      "((:posts | :taggings), ::Hash[:through, :taggings])":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": "(:posts | :taggings)"
+      "(:posts, { :through => :taggings })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, {  })":
+        class: "::Example96::Reflection"
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example97::Foo.new:
+      "({  })":
+        class: "::Example97::Foo"
+        ivars:
+          "@my_hash": "{  }"
+    Example97::Runner#run_bar:
+      "() with {@foo: ::Example97::Foo{@my_hash: { :bar => 10 }}}": '"10"'
+    Example99::Foo#my_hash_sum_num:
+      "() with {@my_hash: { :bar => { :num1 => 5, :num2 => 30 } }}": '35'
+    Example99::Foo.new:
+      "({  })":
+        class: "::Example99::Foo"
+        ivars:
+          "@my_hash": "{  }"
+    Example99::Runner#build_my_hash:
+      "() with {@foo: ::Example99::Foo{@my_hash: {  }}}": "{ :num1 => 5, :num2 => 10
+        }"
+    Example99::Runner#call_num1:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}": '5'
+    Example99::Runner#call_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}": '10'
+    Example99::Runner#change_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}": '30'
+    HashMemo::Registry.entries:
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3 }}": "{ :size
+        => 3 }"
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        record:
+          ":size": '3'
+          ":wheel":
+            class: "::HashMemo::Wheel"
+            ivars: {}
+      "() with {@entries: { :size => 3 }}": "{ :size => 3 }"
+      "() with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        record:
+          ":size": '3'
+          ":wheel":
+            class: "::HashMemo::Wheel"
+            ivars: {}
+  declarations:
+    Example102::FallbackChains#[]: "[:en, :en]"
+    Example102::FallbackChains#compute: "([:en, :en] | [:a, ::Symbol] | [:Item, ::Symbol]
+      | [:bar, ::Symbol])"
+    Example102::Inflector.rule_set_for: "::Example102::Rules"
+    Example102::Inflector.rules_or_fallback: "::Example102::Rules"
+    Example102::Inflector.with_rules: '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Rules#apply: ("post" | "category")
+    Example103::MriBackend#[]: ":x"
+    Example107::Circle#area: '15'
+    Example107::Square#area: '20'
+    Example114#[]: '"missing"'
+    Example114#set_backend: '::Hash[untyped, "missing"]'
+    Example117::Catalog.lookup: '"Catalog::Item"'
+    Example118::Catalog.lookup: ":reset"
+    Example118::Reader.label: ":reset"
+    Example124::Catalog#lookup: ("Catalog::Item" | :reset)
+    Example126::Base.inherited: "::Hash[untyped, untyped]"
+    Example126::Base.lookup: '"Example126::Comment"'
+    Example51::Foo#banana_class_method: ":age"
+    Example77::Writer.generate: "(:human_name | :nick)"
+    Example92::Rules#apply: ("post" | "category")
+    Example92::Rules#singular: ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+    Example96::NormalizedReflection#without_counter_cache: "({ :through => :taggings
+      } | {  })"
+    Example97::Runner#run_bar: '"10"'
+    Example99::Foo#my_hash_sum_num: '35'
+    Example99::Runner#build_my_hash: "{ :num1 => 5, :num2 => 10 }"
+    Example99::Runner#call_num1: '5'
+    Example99::Runner#call_num2: '10'
+    Example99::Runner#change_num2: '30'
+    HashMemo::Registry.entries: "(::Hash[::Symbol, untyped] | { :size => 3 } | { :size
+      => 3, :wheel => ::HashMemo::Wheel })"
+  selves:
+    Example107::Circle#area:
+    - "::Example107::Canvas"
+    Example107::Shape#area:
+    - "::Example107::Canvas"
+    Example107::Square#area:
+    - "::Example107::Canvas"
+    Example126::Base#reflection:
+    - "::Example126::Post"
+    Example126::Base.lookup:
+    - singleton(::Example126::Post)
+    Example51::Foo#banana_class_method:
+    - singleton(::Example51::Baz)
+    Example77::Peel.banana_delegate:
+    - singleton(::Example77::Peel)
+    - singleton(::Example77::Rind)
+  receivers:
+    lib/class_memo.rb:12:35:
+    - singleton(::ClassMemo::Registry)
+    lib/class_memo.rb:15:10:
+    - singleton(::ClassMemo::Registry::Other)
+    lib/class_memo.rb:20:28:
+    - singleton(::ClassMemo::Registry)
+    lib/class_memo.rb:4:20:
+    - singleton(::ClassMemo::Registry)
+    lib/example102.rb:48:29:
+    - "::Example102::FallbackChains"
+    lib/example102.rb:55:67:
+    - singleton(::Example102::FallbackChains)
+    lib/example102.rb:61:54:
+    - "::Hash[:en, ::Example102::Rules]"
+    lib/example102.rb:61:73:
+    - singleton(::Example102::Rules)
+    lib/example102.rb:64:12:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:68:14:
+    - singleton(::Example102::Locales)
+    lib/example102.rb:68:29:
+    - "::Example102::FallbackChains"
+    lib/example102.rb:68:38:
+    - "[:en, :en]"
+    lib/example102.rb:69:32:
+    - "::Hash[:en, ::Example102::Rules]"
+    lib/example102.rb:71:6:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:74:33:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:74:56:
+    - "::Example102::Rules"
+    lib/example102.rb:76:4:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:77:12:
+    - "::Example102::Rules"
+    lib/example102.rb:78:12:
+    - "::Example102::Rules"
+    lib/example102.rb:84:34:
+    - singleton(::Example102::Inflector)
+    lib/example102.rb:87:4:
+    - singleton(::Example102::Post)
+    lib/example102.rb:88:4:
+    - singleton(::Example102::Post)
+    lib/example102.rb:91:15:
+    - singleton(::Example102::Post)
+    lib/example103.rb:33:14:
+    - "::Hash[:a, :x]"
+    lib/example103.rb:37:14:
+    - "::Hash[:a, :x]"
+    lib/example103.rb:62:20:
+    - singleton(::Example103::Store)
+    lib/example103.rb:63:11:
+    - "::Example103::Store"
+    lib/example103.rb:64:11:
+    - "::Example103::Store"
+    lib/example114.rb:12:12:
+    - "::Hash[untyped, untyped]"
+    lib/example114.rb:19:22:
+    - singleton(::Hash)
+    lib/example114.rb:31:26:
+    - singleton(::Example114)
+    lib/example114.rb:31:54:
+    - "::Example114"
+    lib/example114.rb:7:4:
+    - "::Example114"
+    lib/example117.rb:16:22:
+    - "::Hash[untyped, untyped]"
+    lib/example117.rb:20:14:
+    - "::Hash[untyped, untyped]"
+    lib/example117.rb:27:29:
+    - singleton(::Example117::Catalog)
+    lib/example118.rb:12:22:
+    - "::Hash[untyped, untyped]"
+    lib/example118.rb:16:14:
+    - "::Hash[untyped, untyped]"
+    lib/example118.rb:22:14:
+    - "::Hash[untyped, untyped]"
+    lib/example118.rb:28:29:
+    - singleton(::Example118::Catalog)
+    lib/example118.rb:33:29:
+    - singleton(::Example118::Catalog)
+    lib/example118.rb:39:12:
+    - singleton(::Example118::Admin)
+    lib/example118.rb:40:13:
+    - singleton(::Example118::Reader)
+    lib/example124.rb:16:22:
+    - "::Hash[untyped, untyped]"
+    lib/example124.rb:20:14:
+    - "::Hash[untyped, untyped]"
+    lib/example124.rb:26:14:
+    - "::Hash[untyped, untyped]"
+    lib/example124.rb:37:25:
+    - "::Example124::Catalog"
+    lib/example124.rb:47:25:
+    - "::Example124::Catalog"
+    lib/example124.rb:53:24:
+    - singleton(::Example124::Catalog)
+    lib/example124.rb:54:22:
+    - singleton(::Example124::Reader)
+    lib/example124.rb:55:22:
+    - "::Example124::Reader"
+    lib/example124.rb:56:12:
+    - singleton(::Example124::Admin)
+    lib/example124.rb:56:25:
+    - "::Example124::Admin"
+    lib/example124.rb:57:21:
+    - "::Example124::Reader"
+    lib/example126.rb:17:20:
+    - untyped
+    - "{  }"
+    lib/example126.rb:21:12:
+    - untyped
+    - "{  }"
+    lib/example126.rb:26:32:
+    - singleton(::Example126::Reflection)
+    lib/example126.rb:44:24:
+    - singleton(::Example126::Post)
+    lib/example126.rb:44:28:
+    - "::Example126::Post"
+    lib/example126.rb:44:39:
+    - "::Example126::Reflection"
+    lib/example51.rb:11:4:
+    - singleton(::Example51::Baz)
+    lib/example51.rb:4:39:
+    - singleton(::Module)
+    lib/example65.rb:24:16:
+    - singleton(::Example65::Dispatcher)
+    lib/example65.rb:43:16:
+    - singleton(::Example65::Rival)
+    lib/example77.rb:35:80:
+    - "::Method::param_types"
+    lib/example77.rb:35:83:
+    - "([(:req | :opt | :rest | :keyreq | :key | :keyrest | :block), ::Symbol] | [(:rest
+      | :keyrest | :nokey)])"
+    lib/example77.rb:51:13:
+    - singleton(::Example77::Writer)
+    lib/example77.rb:54:4:
+    - singleton(::Example77::Peel)
+    lib/example77.rb:62:4:
+    - singleton(::Example77::Rind)
+    lib/example77.rb:67:11:
+    - singleton(::Example77::Peel)
+    lib/example77.rb:71:11:
+    - singleton(::Example77::Rind)
+    lib/example84.rb:35:41:
+    - "(::Example84::Reflection & ::Example84::Reflection::AfterRename)"
+    lib/example84.rb:40:28:
+    - singleton(::Example84::Reflection)
+    lib/example84.rb:41:15:
+    - "::Example84::Reflection"
+    lib/example84.rb:45:2:
+    - singleton(::Example84)
+    lib/example84.rb:46:2:
+    - singleton(::Example84)
+    lib/example84.rb:49:13:
+    - singleton(::Example84)
+    lib/example86.rb:36:8:
+    - singleton(::Example86::Box)
+    lib/example86.rb:40:8:
+    - "::Example86::Box"
+    lib/example86.rb:44:14:
+    - singleton(::Example86::Box)
+    lib/example86.rb:45:4:
+    - singleton(::Example86)
+    lib/example86.rb:46:26:
+    - "::Example86::Box"
+    lib/example86.rb:49:2:
+    - singleton(::Example86)
+    lib/example86.rb:52:4:
+    - singleton(::Example86)
+    lib/example92.rb:34:29:
+    - singleton(::Example92::Rules)
+    lib/example92.rb:34:33:
+    - "::Example92::Rules"
+    lib/example92.rb:35:16:
+    - "::Example92::Rules"
+    lib/example92.rb:36:16:
+    - "::Example92::Rules"
+    lib/example92.rb:40:33:
+    - singleton(::Example92::Inflector)
+    lib/example92.rb:40:45:
+    - "::Example92::Rules"
+    lib/example92.rb:45:34:
+    - singleton(::Example92::Inflector)
+    lib/example92.rb:48:4:
+    - singleton(::Example92::Post)
+    lib/example92.rb:49:4:
+    - singleton(::Example92::Post)
+    lib/example92.rb:52:15:
+    - singleton(::Example92::Post)
+    lib/example96.rb:35:13:
+    - "({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings
+      })"
+    lib/example96.rb:35:6:
+    - "::Example96::Reflection"
+    lib/example96.rb:44:17:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:48:13:
+    - "{ ?:autosave => true, ?:counter_cache => true, ?:through => :taggings }"
+    lib/example96.rb:48:6:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:61:14:
+    - "{ ?:autosave => true, ?:counter_cache => true, ?:through => :taggings }"
+    lib/example96.rb:66:48:
+    - singleton(::Example96::Reflection)
+    lib/example96.rb:67:57:
+    - singleton(::Example96::Reflection)
+    lib/example96.rb:68:64:
+    - singleton(::Example96::NormalizedReflection)
+    lib/example96.rb:71:39:
+    - singleton(::Example96::AutosavedReflection)
+    lib/example96.rb:72:17:
+    - "::Example96::AutosavedReflection"
+    lib/example96.rb:73:17:
+    - "::Example96::AutosavedReflection"
+    lib/example96.rb:78:46:
+    - untyped
+    lib/example96.rb:82:38:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:82:77:
+    - "::Example96::Reflection"
+    lib/example96.rb:83:36:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:83:58:
+    - "::Example96::Reflection"
+    lib/example96.rb:85:40:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:85:82:
+    - "::Example96::Reflection"
+    lib/example96.rb:86:38:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:86:63:
+    - "::Example96::Reflection"
+    lib/example96.rb:88:42:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:88:81:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:89:40:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:89:83:
+    - "::Example96::NormalizedReflection"
+    lib/example96.rb:91:41:
+    - singleton(::Example96::Builder)
+    lib/example96.rb:92:39:
+    - singleton(::Example96::Builder)
+    lib/example97.rb:22:17:
+    - singleton(::Example97::Foo)
+    lib/example97.rb:23:10:
+    - "::Example97::Foo"
+    lib/example97.rb:23:17:
+    - "{  }"
+    lib/example97.rb:23:6:
+    - "::Example97::Runner"
+    lib/example97.rb:24:6:
+    - "::Example97::Runner"
+    lib/example97.rb:25:10:
+    - "::Example97::Foo"
+    lib/example97.rb:25:17:
+    - "{ :bar => (10 | untyped) }"
+    lib/example97.rb:25:6:
+    - "::Example97::Runner"
+    lib/example97.rb:29:10:
+    - "::Example97::Foo"
+    lib/example97.rb:29:17:
+    - "::Hash[untyped, untyped]"
+    lib/example97.rb:29:6:
+    - "::Example97::Runner"
+    lib/example99.rb:20:14:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:20:20:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 30 }"
+    lib/example99.rb:20:38:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:20:44:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 30 }"
+    lib/example99.rb:28:17:
+    - singleton(::Example99::Foo)
+    lib/example99.rb:29:6:
+    - "::Example99::Runner"
+    lib/example99.rb:30:6:
+    - "::Example99::Runner"
+    lib/example99.rb:31:6:
+    - "::Example99::Runner"
+    lib/example99.rb:32:6:
+    - "::Example99::Runner"
+    lib/example99.rb:33:10:
+    - "::Example99::Foo"
+    lib/example99.rb:33:6:
+    - "::Example99::Runner"
+    lib/example99.rb:34:10:
+    - "::Example99::Foo"
+    lib/example99.rb:34:17:
+    - "{ ?:bar => untyped }"
+    lib/example99.rb:34:23:
+    - "(untyped | nil)"
+    lib/example99.rb:34:6:
+    - "::Example99::Runner"
+    lib/example99.rb:38:10:
+    - "::Example99::Foo"
+    lib/example99.rb:38:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:38:6:
+    - "::Example99::Runner"
+    lib/example99.rb:42:10:
+    - "::Example99::Foo"
+    lib/example99.rb:42:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:42:23:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:42:6:
+    - "::Example99::Runner"
+    lib/example99.rb:46:10:
+    - "::Example99::Foo"
+    lib/example99.rb:46:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:46:23:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:46:6:
+    - "::Example99::Runner"
+    lib/example99.rb:50:10:
+    - "::Example99::Foo"
+    lib/example99.rb:50:17:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:50:23:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:50:33:
+    - "::Example99::Runner"
+    lib/example99.rb:50:37:
+    - "::Example99::Foo"
+    lib/example99.rb:50:44:
+    - "::Hash[untyped, untyped]"
+    lib/example99.rb:50:50:
+    - "(untyped | nil)"
+    - "{ :num1 => 5, :num2 => 10 }"
+    lib/example99.rb:50:6:
+    - "::Example99::Runner"
+    lib/hash_memo.rb:11:11:
+    - "{  }"
+    lib/hash_memo.rb:11:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:12:11:
+    - "{ :size => 3 }"
+    lib/hash_memo.rb:12:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:13:11:
+    - "{ :size => 3 }"
+    lib/hash_memo.rb:13:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:14:11:
+    - "{ :size => 3 }"
+    lib/hash_memo.rb:14:28:
+    - singleton(::HashMemo::Wheel)
+    lib/hash_memo.rb:14:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:15:11:
+    - "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+    lib/hash_memo.rb:15:20:
+    - "::HashMemo::Wheel"
+    lib/hash_memo.rb:15:4:
+    - singleton(::HashMemo::Registry)
+    lib/hash_memo.rb:18:10:
+    - "{  }"
+    lib/hash_memo.rb:19:10:
+    - "{ :a => 1 }"
+    lib/hash_memo.rb:20:10:
+    - "{ :a => 1 }"
+  exits:
+    ClassMemo::Registry.instance:
+      "() on singleton(::ClassMemo::Registry) with {@instance: nil}":
+        ivars: {}
+      "() with {@instance: nil}":
+        ivars: {}
+    ClassMemo::Registry::Other.instance:
+      "() with {::ClassMemo::Registry{@instance: nil}}":
+        ivars: {}
+        classes:
+          "::ClassMemo::Registry": {}
+    Example102::FallbackChains#[]:
+      "(:en) with {@default: :en}":
+        ivars:
+          "@default": ":en"
+    Example102::FallbackChains#compute:
+      "(:en) with {@default: :en}":
+        ivars:
+          "@default": ":en"
+    Example102::Inflector.rule_set_for:
+      "(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": "[]"
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:en) with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": "[]"
+      '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }}':
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Inflector.rules_or_fallback:
+      "(:en) on singleton(::Example102::Inflector) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en
+        => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      "(:en) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\z/,
+        "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+    Example102::Inflector.singularize:
+      '("categories") on singleton(::Example102::Inflector) with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("categories") on singleton(::Example102::Inflector) with {@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      '("categories") with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("categories") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      '("posts") on singleton(::Example102::Inflector) with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("posts") on singleton(::Example102::Inflector) with {@locale_rule_sets: {
+        :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      '("posts") with {::Example102::Locales{@fallback_chains: nil}}':
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '("posts") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+      ? '(("posts" | "categories")) on singleton(::Example102::Inflector) with {@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }, ::Example102::Locales{@fallback_chains:
+        nil}}'
+      : ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains":
+              class: "::Example102::FallbackChains"
+              ivars:
+                "@default": ":en"
+        keeps_self: true
+    Example102::Inflector.with_rules:
+      "(:en) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:en) on singleton(::Example102::Inflector) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}":
+        ivars:
+          "@locale_rule_sets":
+            record:
+              ":en":
+                class: "::Example102::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    Example102::Locales.fallback_chains:
+      "() on singleton(::Example102::Locales) with {@fallback_chains: nil}":
+        ivars:
+          "@fallback_chains":
+            class: "::Example102::FallbackChains"
+            ivars:
+              "@default": ":en"
+      "() with {@fallback_chains: nil}":
+        ivars:
+          "@fallback_chains":
+            class: "::Example102::FallbackChains"
+            ivars:
+              "@default": ":en"
+    Example102::Post.has_many_like:
+      ? '(:categories) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:categories) on singleton(::Example102::Post) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+      ? '(:categories) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:categories) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+      ? '(:posts) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets:
+        { :en => ::Example102::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]} }},
+        ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:posts) on singleton(::Example102::Post) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+      ? '(:posts) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars:
+        [[/ies\z/, "y"], [/s\z/, ""]]} }}, ::Example102::Locales{@fallback_chains: nil}}'
+      : ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+          "::Example102::Inflector":
+            "@locale_rule_sets":
+              record:
+                ":en":
+                  class: "::Example102::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "(:posts) with {::Example102::Locales{@fallback_chains: nil}}":
+        ivars: {}
+        classes:
+          "::Example102::Locales":
+            "@fallback_chains": nil
+    Example102::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '(("posts" | "categories")) with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example102::Rules#singular:
+      '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      '(/s\z/, "") with {@singulars: []}':
+        ivars:
+          "@singulars": '[[::Regexp, ""]]'
+    Example103::MriBackend#[]:
+      "(:a) with {@entries: { :a => :x }}":
+        ivars:
+          "@entries": "{ :a => :x }"
+    Example103::MriBackend#[]=:
+      "(:a, :x) with {@entries: {  }}":
+        ivars:
+          "@entries": "{ :a => :x }"
+    Example114#[]:
+      '(:missing) with {@backend: ::Hash[untyped, "missing"]{[]: {  }}, @default_proc: proc(&{d8fe9a2b0f926c06})}':
+        ivars:
+          "@default_proc":
+            proc: "^(self, :missing) -> untyped"
+            block: "{ |_map, key| key.to_s }"
+    Example114#set_backend:
+      "(proc(&{d8fe9a2b0f926c06})) with {@backend: nil, @default_proc: nil}":
+        ivars:
+          "@default_proc": nil
+          "@backend":
+            class: '::Hash[untyped, "missing"]'
+            ivars: {}
+            contents: "{  }"
+        keeps_self: true
+    Example114.new:
+      "() &{d8fe9a2b0f926c06}":
+        ivars:
+          "@default_proc":
+            proc: "^(self, :missing) -> untyped"
+            block: "{ |_map, key| key.to_s }"
+          "@backend":
+            class: '::Hash[untyped, "missing"]'
+            ivars: {}
+            contents: "{  }"
+        keeps_self: true
+    Example117::Catalog.lookup:
+      '("Item") on singleton(::Example117::Catalog) with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+    Example118::Admin.clear:
+      "() with {::Example118::Catalog{@lookups: {  }}}":
+        ivars: {}
+        classes:
+          "::Example118::Catalog":
+            "@lookups": '{ "Item" => :reset }'
+    Example118::Catalog.lookup:
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: { "Item" => :reset }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") with {@lookups: { "Item" => :reset }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example118::Catalog.reset:
+      '("Item") on singleton(::Example118::Catalog) with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example118::Reader.label:
+      '() with {::Example118::Catalog{@lookups: { "Item" => :reset }}}':
+        ivars: {}
+        classes:
+          "::Example118::Catalog":
+            "@lookups": '{ "Item" => :reset }'
+    Example124::Admin#clear:
+      '() with {@catalog: ::Example124::Catalog{@lookups: { "Item" => ::String }}}':
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+    Example124::Catalog#lookup:
+      '("Item") with {@lookups: {  }}':
+        ivars:
+          "@lookups": '{ "Item" => ::String }'
+      '("Item") with {@lookups: { "Item" => :reset }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example124::Catalog#reset:
+      '("Item") with {@lookups: { "Item" => ::String }}':
+        ivars:
+          "@lookups": '{ "Item" => :reset }'
+    Example124::Reader#label:
+      "() with {@catalog: ::Example124::Catalog{@lookups: {  }}}":
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+      '() with {@catalog: ::Example124::Catalog{@lookups: { "Item" => :reset }}}':
+        ivars:
+          "@catalog":
+            class: "::Example124::Catalog"
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+      "() with {@catalog: ::Example124::Catalog}":
+        ivars: {}
+    Example126::Base#reflection:
+      "() on ::Example126::Post with {::Example126::Post{@types: {  }}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+      "() with {::Example126::Post{@types: {  }}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+    Example126::Base.inherited:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: nil}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+    Example126::Base.lookup:
+      '("Comment") on singleton(::Example126::Post) with {@types: {  }}':
+        ivars:
+          "@types": '{ "Comment" => ::String }'
+      '("Comment") with {@types: {  }}':
+        ivars:
+          "@types": '{ "Comment" => ::String }'
+    Example126::Reflection#klass:
+      "() with {::Example126::Post{@types: {  }}}":
+        ivars: {}
+        classes:
+          "::Example126::Post":
+            "@types": '{ "Comment" => ::String }'
+    Example126::Reflection.new:
+      "(singleton(::Example126::Post)) with {::Example126::Post{@types: {  }}}":
+        ivars:
+          "@owner": singleton(::Example126::Post)
+        classes:
+          "::Example126::Post":
+            "@types": "{  }"
+    Example84::Reflection#rename:
+      "((:articles | :replies)) with {@name: (:posts | :comments)}":
+        ivars:
+          "@name": "(:articles | :replies)"
+      "(:articles) with {@name: :posts}":
+        ivars:
+          "@name": ":articles"
+      "(:replies) with {@name: :comments}":
+        ivars:
+          "@name": ":replies"
+    Example92::Inflector.inflections:
+      "() on singleton(::Example92::Inflector) with {@inflections: nil}":
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      "() with {@inflections: nil}":
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example92::Inflector.singularize:
+      '("categories") on singleton(::Example92::Inflector) with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("categories") with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") on singleton(::Example92::Inflector) with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '(("posts" | "categories")) on singleton(::Example92::Inflector) with {@inflections: nil}':
+        ivars:
+          "@inflections":
+            class: "::Example92::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example92::Post.has_many_like:
+      "(:categories) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+      "(:categories) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+      "(:posts) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+      "(:posts) with {::Example92::Inflector{@inflections: nil}}":
+        ivars: {}
+        classes:
+          "::Example92::Inflector":
+            "@inflections": nil
+    Example92::Rules#apply:
+      '("categories") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '("posts") with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+      '(("posts" | "categories")) with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        keeps_self: true
+    Example92::Rules#singular:
+      '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
+        ivars:
+          "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      '(/s\z/, "") with {@singulars: []}':
+        ivars:
+          "@singulars": '[[::Regexp, ""]]'
+    Example96::AutosavedReflection#autosave=:
+      "(true) with {@name: (:posts | :taggings)}":
+        ivars:
+          "@name": "(:posts | :taggings)"
+      "(true) with {@name: :posts, @options: { :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :autosave => true, :through => :taggings }"
+      "(true) with {@name: :taggings, @options: {  }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{ :autosave => true }"
+    Example96::NormalizedReflection#association_kind:
+      "() with {@name: (:posts | :taggings)}":
+        ivars:
+          "@name": "(:posts | :taggings)"
+      "() with {@name: :posts, @options: { :autosave => true, :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :autosave => true, :through => :taggings }"
+      "() with {@name: :posts, @options: { :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "() with {@name: :taggings, @options: {  }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+      "() with {@name: :taggings, @options: { :autosave => true }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{ :autosave => true }"
+    Example96::NormalizedReflection#without_counter_cache:
+      "({ :counter_cache => true })":
+        ivars: {}
+        params:
+          '0': "{  }"
+      "({ :counter_cache => true }) with {@name: :taggings, @options: nil}":
+        ivars:
+          "@name": ":taggings"
+          "@options": nil
+        params:
+          '0': "{  }"
+      "({ :through => :taggings })":
+        ivars: {}
+        params:
+          '0': "{ :through => :taggings }"
+      "({ :through => :taggings }) with {@name: :posts, @options: nil}":
+        ivars:
+          "@name": ":posts"
+          "@options": nil
+        params:
+          '0': "{ :through => :taggings }"
+    Example96::NormalizedReflection.new:
+      "(:posts, { :through => :taggings })":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, { :counter_cache => true })":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Reflection#association_kind:
+      "() with {@name: :posts, @options: { :through => :taggings }}":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "() with {@name: :taggings, @options: {  }}":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example96::Reflection.new:
+      "(:posts, { :through => :taggings })":
+        ivars:
+          "@name": ":posts"
+          "@options": "{ :through => :taggings }"
+      "(:taggings, {  })":
+        ivars:
+          "@name": ":taggings"
+          "@options": "{  }"
+    Example97::Foo.new:
+      "({  })":
+        ivars:
+          "@my_hash": "{  }"
+    Example97::Runner#run_bar:
+      "() with {@foo: ::Example97::Foo{@my_hash: { :bar => 10 }}}":
+        ivars:
+          "@foo":
+            class: "::Example97::Foo"
+            ivars:
+              "@my_hash": "{ :bar => 10 }"
+    Example99::Foo#my_hash_sum_num:
+      "() with {@my_hash: { :bar => { :num1 => 5, :num2 => 30 } }}":
+        ivars:
+          "@my_hash": "{ :bar => { :num1 => 5, :num2 => 30 } }"
+      "() with {@my_hash: { ?:bar => untyped }}":
+        ivars:
+          "@my_hash": "{ ?:bar => untyped }"
+    Example99::Foo.new:
+      "({  })":
+        ivars:
+          "@my_hash": "{  }"
+    Example99::Runner#build_my_hash:
+      "() with {@foo: ::Example99::Foo{@my_hash: {  }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 10 } }"
+    Example99::Runner#call_num1:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 10 } }"
+      "() with {@foo: ::Example99::Foo{@my_hash: { ?:bar => untyped }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ ?:bar => untyped }"
+    Example99::Runner#call_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 10 } }"
+      "() with {@foo: ::Example99::Foo{@my_hash: { ?:bar => untyped }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ ?:bar => untyped }"
+    Example99::Runner#change_num2:
+      "() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ :bar => { :num1 => 5, :num2 => 30 } }"
+      "() with {@foo: ::Example99::Foo{@my_hash: { ?:bar => untyped }}}":
+        ivars:
+          "@foo":
+            class: "::Example99::Foo"
+            ivars:
+              "@my_hash": "{ ?:bar => untyped }"
+    HashMemo::Registry.entries:
+      "() on singleton(::HashMemo::Registry) with {@entries: nil}":
+        ivars: {}
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3 }}":
+        ivars:
+          "@entries": "{ :size => 3 }"
+      "() on singleton(::HashMemo::Registry) with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        ivars:
+          "@entries":
+            record:
+              ":size": '3'
+              ":wheel":
+                class: "::HashMemo::Wheel"
+                ivars: {}
+      "() with {@entries: nil}":
+        ivars: {}
+      "() with {@entries: { :size => 3 }}":
+        ivars:
+          "@entries": "{ :size => 3 }"
+      "() with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}":
+        ivars:
+          "@entries":
+            record:
+              ":size": '3'
+              ":wheel":
+                class: "::HashMemo::Wheel"
+                ivars: {}
+  loaded:
+    "::ClassMemo::Settings":
+      "@current": nil
+    "::Example102::Inflector":
+      "@locale_rule_sets":
+        record:
+          ":en":
+            class: "::Example102::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    "::Example102::Locales":
+      "@fallback_chains": nil
+    "::Example117::Catalog":
+      "@lookups": "{  }"
+    "::Example118::Catalog":
+      "@lookups": "{  }"
+    "::Example126::Post":
+      "@types": "{  }"
+    "::Example92::Inflector":
+      "@inflections": nil
+    "::HashMemo::Registry":
+      "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+      "@table": "{ :a => 1 }"
+  entering:
+    "./lib/class_memo.rb":
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example102.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example103.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example107.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example114.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example117.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example118.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example124.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example126.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example51.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example65.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example77.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example79.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example84.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example86.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example92.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example96.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example97.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/example99.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/hash_memo.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+    "./lib/ruby_engine.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+    "./lib/unrolled_each.rb":
+      "::ClassMemo::Settings":
+        "@current": nil
+      "::Example102::Inflector":
+        "@locale_rule_sets":
+          record:
+            ":en":
+              class: "::Example102::Rules"
+              ivars:
+                "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+      "::Example102::Locales":
+        "@fallback_chains": nil
+      "::Example117::Catalog":
+        "@lookups": "{  }"
+      "::Example118::Catalog":
+        "@lookups": "{  }"
+      "::Example126::Post":
+        "@types": "{  }"
+      "::Example92::Inflector":
+        "@inflections": nil
+      "::HashMemo::Registry":
+        "@entries": "{ :size => 3, :wheel => ::HashMemo::Wheel }"
+        "@table": "{ :a => 1 }"
+from the ones written: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/example102.rb:87:4:
+    - def post_ids; []; end
+    lib/example102.rb:88:4:
+    - def category_ids; []; end
+    lib/example77.rb:54:4:
+    - source: def human_name(index);  self.class.human_name(index);end
+      target: "::Example77::Peel"
+    lib/example77.rb:62:4:
+    - source: def nick(name);  self.class.nick(name);end
+      target: "::Example77::Rind"
+    lib/example79.rb:29:4:
+    - def nick;end
+    -
+    lib/example84.rb:45:2:
+    - source: def articles; :renamed; end
+      target: "::Example84"
+    lib/example84.rb:46:2:
+    - source: def replies; :renamed; end
+      target: "::Example84"
+    lib/example86.rb:49:2:
+    - def published; :stamped; end
+    lib/example92.rb:48:4:
+    - def post_ids; []; end
+    lib/example92.rb:49:4:
+    - def category_ids; []; end
+  folded:
+  - 'lib/example102.rb:class_eval "def #{Inflector.singularize(name.to_s)}_ids; [];
+    end"'
+  - 'lib/example77.rb:owner.class_eval [ "def #{method}(#{argument})", " self.class.#{method}(#{argument})",
+    "end" ].join(";")'
+  - 'lib/example79.rb:class_eval ["def #{method}", "end"].join(";")'
+  - 'lib/example84.rb:model.class_eval "def #{reflection.name}; :renamed; end"'
+  - 'lib/example86.rb:class_eval "def #{box.value}; :stamped; end"'
+  - 'lib/example92.rb:class_eval "def #{Inflector.singularize(name.to_s)}_ids; []; end"'
+from the ones written: found by postconditions
+  ClassMemo::Registry.instance []
+  ClassMemo::Settings.current []
+  Example102::FallbackChains#initialize []
+  Example102::Inflector.with_rules []
+  Example102::Locales.fallback_chains []
+  Example102::Rules#initialize []
+  Example103::MriBackend#initialize []
+  Example114#initialize []
+  Example114#set_backend []
+  Example124::Admin#initialize []
+  Example124::Catalog#initialize []
+  Example124::Reader#initialize []
+  Example126::Reflection#initialize []
+  Example84::Reflection#initialize [["@name", "(:posts | :comments)"]]
+  Example84::Reflection#rename [["@name", "(:articles | :replies)"]]
+  Example86.publish []
+  Example86::Box#initialize []
+  Example86::Box#value= []
+  Example92::Inflector.inflections []
+  Example92::Rules#initialize []
+  Example96::NormalizedReflection#initialize [["@options", "({ :through => :taggings } | {  })"]]
+  Example96::Reflection#initialize []
+  Example97::Foo#initialize []
+  Example97::Runner#run [["@foo", "::Example97::Foo{@my_hash: {  }}"]]
+  Example99::Foo#initialize []
+  Example99::Runner#run [["@foo", "::Example99::Foo{@my_hash: {  }}"]]
+  HashMemo::Registry.entries []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals ["lib/example102.rb:87:4", "lib/example102.rb:88:4", "lib/example77.rb:54:4", "lib/example77.rb:62:4", "lib/example79.rb:29:4", "lib/example84.rb:45:2", "lib/example84.rb:46:2", "lib/example86.rb:49:2", "lib/example92.rb:48:4", "lib/example92.rb:49:4"]
+  tuples ["Example102::FallbackChains#[](\"Item\")", "Example102::FallbackChains#[](:a)", "Example102::FallbackChains#[](:bar)", "Example102::FallbackChains#[](:en)", "Example102::FallbackChains#[](:en) with {@default: :en}", "Example102::FallbackChains#[](:missing)", "Example102::FallbackChains#compute(:Item)", "Example102::FallbackChains#compute(:a)", "Example102::FallbackChains#compute(:bar)", "Example102::FallbackChains#compute(:en) with {@default: :en}", "Example102::FallbackChains#compute(:missing)", "Example102::FallbackChains.new()", "Example102::Inflector.rule_set_for(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: {  }}", "Example102::Inflector.rule_set_for(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Example102::Inflector.rule_set_for(:en) with {@locale_rule_sets: {  }}", "Example102::Inflector.rule_set_for(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Example102::Inflector.rules_or_fallback(:en) on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.rules_or_fallback(:en) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"categories\") on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"categories\") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"posts\") on singleton(::Example102::Inflector) with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.singularize(\"posts\") with {@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Inflector.with_rules(:en) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}", "Example102::Inflector.with_rules(:en) on singleton(::Example102::Inflector) &{74f58f2a7d5961c6} with {@locale_rule_sets: {  }}", "Example102::Locales.fallback_chains() on singleton(::Example102::Locales)", "Example102::Locales.fallback_chains() on singleton(::Example102::Locales) with {@fallback_chains: nil}", "Example102::Locales.fallback_chains() with {@fallback_chains: nil}", "Example102::Post.has_many_like(:categories) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Post.has_many_like(:categories) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Post.has_many_like(:posts) on singleton(::Example102::Post) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Post.has_many_like(:posts) with {::Example102::Inflector{@locale_rule_sets: { :en => ::Example102::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}, ::Example102::Locales{@fallback_chains: nil}}", "Example102::Rules#apply(\"categories\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example102::Rules#apply(\"posts\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example102::Rules.new()", "Example103::MriBackend#[](:a) with {@entries: { :a => :x }}", "Example103::MriBackend.new()", "Example107::Circle#area(5)", "Example107::Square#area(5)", "Example114#[](:missing) with {@backend: ::Hash[untyped, \"missing\"]{[]: {  }}, @default_proc: proc(&{d8fe9a2b0f926c06})}", "Example114#set_backend(proc(&{d8fe9a2b0f926c06})) with {@backend: nil, @default_proc: nil}", "Example114.new() &{d8fe9a2b0f926c06}", "Example117::Catalog.lookup(\"Item\") on singleton(::Example117::Catalog) with {@lookups: {  }}", "Example117::Catalog.lookup(\"Item\") with {@lookups: {  }}", "Example118::Catalog.lookup(\"Item\") on singleton(::Example118::Catalog) with {@lookups: {  }}", "Example118::Catalog.lookup(\"Item\") on singleton(::Example118::Catalog) with {@lookups: { \"Item\" => :reset }}", "Example118::Catalog.lookup(\"Item\") with {@lookups: {  }}", "Example118::Catalog.lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}", "Example124::Admin.new(::Example124::Catalog{@lookups: { \"Item\" => ::String }})", "Example124::Catalog#lookup(\"Item\") with {@lookups: {  }}", "Example124::Catalog#lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}", "Example124::Catalog.new()", "Example124::Reader#label() with {@catalog: ::Example124::Catalog{@lookups: {  }}}", "Example124::Reader#label() with {@catalog: ::Example124::Catalog{@lookups: { \"Item\" => :reset }}}", "Example124::Reader.new(::Example124::Catalog{@lookups: {  }})", "Example126::Base.inherited(singleton(::Example126::Post)) with {::Example126::Post{@types: nil}}", "Example126::Base.lookup(\"Comment\") on singleton(::Example126::Post) with {@types: {  }}", "Example126::Base.lookup(\"Comment\") with {@types: {  }}", "Example126::Reflection.new(singleton(::Example126::Post)) with {::Example126::Post{@types: {  }}}", "Example77::Peel.banana_delegate(:human_name) on singleton(::Example77::Peel)", "Example77::Peel.banana_delegate(:nick) on singleton(::Example77::Rind)", "Example77::Writer.generate(singleton(::Example77::Peel), :human_name)", "Example77::Writer.generate(singleton(::Example77::Rind), :nick)", "Example84::Reflection#rename(:articles) with {@name: :posts}", "Example84::Reflection#rename(:replies) with {@name: :comments}", "Example84::Reflection.new(:comments)", "Example84::Reflection.new(:posts)", "Example86::Box.new(:draft)", "Example86::Box.new(:published)", "Example92::Inflector.inflections() on singleton(::Example92::Inflector)", "Example92::Inflector.inflections() on singleton(::Example92::Inflector) with {@inflections: nil}", "Example92::Inflector.inflections() with {@inflections: nil}", "Example92::Inflector.singularize(\"categories\") on singleton(::Example92::Inflector) with {@inflections: nil}", "Example92::Inflector.singularize(\"categories\") with {@inflections: nil}", "Example92::Inflector.singularize(\"posts\") on singleton(::Example92::Inflector) with {@inflections: nil}", "Example92::Inflector.singularize(\"posts\") with {@inflections: nil}", "Example92::Post.has_many_like(:categories) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}", "Example92::Post.has_many_like(:categories) with {::Example92::Inflector{@inflections: nil}}", "Example92::Post.has_many_like(:posts) on singleton(::Example92::Post) with {::Example92::Inflector{@inflections: nil}}", "Example92::Post.has_many_like(:posts) with {::Example92::Inflector{@inflections: nil}}", "Example92::Rules#apply(\"categories\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example92::Rules#apply(\"posts\") with {@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}", "Example92::Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Example92::Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Example92::Rules.new()", "Example96::Builder.autosaved_kind(:posts, through: :taggings)", "Example96::Builder.autosaved_kind(:taggings, counter_cache: true)", "Example96::Builder.normalized(:posts, through: :taggings)", "Example96::Builder.normalized(:taggings, counter_cache: true)", "Example96::Builder.stored(:posts, { :through => :taggings })", "Example96::Builder.stored(:taggings, {  })", "Example96::Builder.with_keywords(:posts, through: :taggings)", "Example96::Builder.with_keywords(:taggings)", "Example96::NormalizedReflection#association_kind() with {@name: :posts, @options: { :autosave => true, :through => :taggings }}", "Example96::NormalizedReflection#association_kind() with {@name: :posts, @options: { :through => :taggings }}", "Example96::NormalizedReflection#association_kind() with {@name: :taggings, @options: {  }}", "Example96::NormalizedReflection#association_kind() with {@name: :taggings, @options: { :autosave => true }}", "Example96::NormalizedReflection#without_counter_cache({ :counter_cache => true }) with {@name: :taggings, @options: nil}", "Example96::NormalizedReflection#without_counter_cache({ :through => :taggings }) with {@name: :posts, @options: nil}", "Example96::NormalizedReflection.new(:posts, { :through => :taggings })", "Example96::NormalizedReflection.new(:taggings, { :counter_cache => true })", "Example96::Reflection#association_kind() with {@name: :posts, @options: { :through => :taggings }}", "Example96::Reflection#association_kind() with {@name: :taggings, @options: {  }}", "Example96::Reflection.new((:posts | :taggings), ::Hash[:through, :taggings])", "Example96::Reflection.new(:posts, { :through => :taggings })", "Example96::Reflection.new(:taggings, {  })", "Example97::Foo.new({  })", "Example97::Runner#run_bar() with {@foo: ::Example97::Foo{@my_hash: { :bar => 10 }}}", "Example99::Foo#my_hash_sum_num() with {@my_hash: { :bar => { :num1 => 5, :num2 => 30 } }}", "Example99::Foo.new({  })", "Example99::Runner#build_my_hash() with {@foo: ::Example99::Foo{@my_hash: {  }}}", "Example99::Runner#call_num1() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}", "Example99::Runner#call_num2() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}", "Example99::Runner#change_num2() with {@foo: ::Example99::Foo{@my_hash: { :bar => { :num1 => 5, :num2 => 10 } }}}", "HashMemo::Registry.entries() on singleton(::HashMemo::Registry) with {@entries: { :size => 3 }}", "HashMemo::Registry.entries() on singleton(::HashMemo::Registry) with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}", "HashMemo::Registry.entries() with {@entries: { :size => 3 }}", "HashMemo::Registry.entries() with {@entries: { :size => 3, :wheel => ::HashMemo::Wheel{} }}"]
+  unrecorded []

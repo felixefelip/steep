@@ -1,0 +1,20 @@
+S sig/a/.steep_postconditions.yml
+S sig/b/.steep_postconditions.yml
+S sig/b/c/.steep_postconditions.yml
+P "::Order" "shipped?" wt=(self="Order & Order::Shipped" via=["Host#order">"Host & Host::Ready"] ivars={} drops=["Order::Draft"] ret=[] consts={} params=[]) wf=- u=- mw=[] ri=- cr={} ccr={} rb=0
+P "Order" "shipped?" wt=(self="Order" via=[] ivars={} drops=[] ret=[] consts={} params=[]) wf=- u=- mw=[] ri=- cr={} ccr={} rb=0
+P "Order" "save" wt=- wf=- u=(self=- via=[] ivars={"@errors":"Array[String]"} drops=[] ret=["post","user"] consts={"name":"::String"} params=[0{"value":":published"}]) mw=["@errors"] ri="@saved" cr={"current_user":"@halted":"::User"} ccr={"Current.user":"@performed":"::User?"} rb=1
+P "12" "count" wt=- wf=- u=- mw=["@n"] ri=- cr={} ccr={} rb=0
+P "Order" "cancel" wt=- wf=- u=- mw=["@errors","@state"] ri=- cr={} ccr={} rb=0
+F "Order" "show" sm={} c={} i={"@x":"::String"}
+F "Order" "edit" sm={} c={"Other":"::Integer"} i={}
+A "Order" "show" "which" ":name" c={"Order.name":"::String"} i={}
+A "Order" "show" "which" ":id" c={} i={"@id":"Integer"}
+A "Order" "show" "which" ":more" c={"A":"::B"} i={}
+U "Order#gone"
+U "Order#late"
+U "Order.gone"
+C "Order#maybe"
+W "12" "@n" ["count"]
+W "Order" "@errors" ["cancel","save"]
+W "Order" "@state" ["cancel"]

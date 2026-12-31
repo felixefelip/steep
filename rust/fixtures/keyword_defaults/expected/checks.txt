@@ -1,0 +1,33 @@
+as it is: sig/kw.rbs lib
+as it is: lib/kw.rb
+  calls "[3, 0, 0]"
+  1:7-1:9 definition "::Kw"
+  2:8-2:13 definition "::Kw::Owner"
+  3:13-3:17 definition "::Kw::Owner.mark"
+  6:8-6:14 definition "::Kw::Runner"
+  7:13-7:21 definition "::Kw::Runner.redefine"
+  11:13-11:16 definition "::Kw::Runner.run"
+unsaved edits: sig/kw.rbs lib
+unsaved edits: lib/kw.rb
+  calls "[3, 0, 0]"
+  2:7-2:9 definition "::Kw"
+  3:8-3:13 definition "::Kw::Owner"
+  4:13-4:17 definition "::Kw::Owner.mark"
+  7:8-7:14 definition "::Kw::Runner"
+  8:13-8:21 definition "::Kw::Runner.redefine"
+  12:13-12:16 definition "::Kw::Runner.run"
+wrong signature: sig/kw.rbs lib
+  12:21-12:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/kw.rbs lib
+  13:0-14:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/kw.rb
+  calls "[3, 0, 0]"
+  1:0-17:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:7-1:9 definition "::Kw"
+  2:8-2:13 definition "::Kw::Owner"
+  3:13-3:17 definition "::Kw::Owner.mark"
+  6:8-6:14 definition "::Kw::Runner"
+  7:13-7:21 definition "::Kw::Runner.redefine"
+  11:13-11:16 definition "::Kw::Runner.run"
+signature that does not parse: sig/kw.rbs lib
+  12:0-12:0 RBS::SyntaxError "sig/kw.rbs:12:0...12:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

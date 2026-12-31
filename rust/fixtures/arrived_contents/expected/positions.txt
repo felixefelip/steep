@@ -1,0 +1,320 @@
+lib/backends.rb:3:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(untyped default_proc) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":15}}}"
+  completion 1 items cbbae5d766fe ["set_backend Backend#set_backend"]
+  signature "null"
+  definition ["sig/backends.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 17}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:3:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `default_proc: (^(untyped, untyped) -> untyped | nil)`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":16},\"end\":{\"line\":2,\"character\":28}}}"
+  completion 1 items 2b8ecc017ca1 ["default_proc (^(untyped, untyped) -> untyped | nil)"]
+  signature "{\"signatures\":[{\"label\":\"(untyped) -> untyped\",\"parameters\":[{\"label\":\"untyped\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 45 items 8a35a643525f ["class Kernel#class"]
+lib/backends.rb:4:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(^(untyped, untyped) -> untyped | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":32}}}"
+  completion 238 items a4162364c13a ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc (^(untyped, untyped) -> untyped | nil)", "options untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:4:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(^(untyped, untyped) -> untyped | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":32}}}"
+  completion 238 items 14756ce6e34e ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc (^(untyped, untyped) -> untyped | nil)", "options untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:4:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `default_proc: (^(untyped, untyped) -> untyped | nil)`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":20},\"end\":{\"line\":3,\"character\":32}}}"
+  completion 238 items edac58142d53 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc (^(untyped, untyped) -> untyped | nil)", "options untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:7:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef set_backend: (untyped default_proc) -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":6},\"end\":{\"line\":6,\"character\":17}}}"
+  completion 237 items 8ceca977477f ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition ["sig/backends.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:9:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]{[]: {  }}\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":6},\"end\":{\"line\":8,\"character\":70}}}"
+  completion 237 items a1be65fa5c58 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:9:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]{[]: {  }}\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[K, V] (?capacity: ::int) { (instance hash, ::Hash::_Key key) -> V } -> ::Hash[K, V]\\n```\\n----\\n### 📚 Hash.new\\n\\nReturns a new empty Hash object.\\n\\nInitializes the values of Hash#default and Hash#default_proc, which determine\\nthe behavior when a given key is not found; see [Key Not\\nFound?](rdoc-ref:Hash@Key+Not+Found-3F).\\n\\nBy default, a hash has `nil` values for both `default` and `default_proc`:\\n\\n    h = Hash.new        # => {}\\n    h.default           # => nil\\n    h.default_proc      # => nil\\n\\nWith argument `default_value` given, sets the `default` value for the hash:\\n\\n    h = Hash.new(false) # => {}\\n    h.default           # => false\\n    h.default_proc      # => nil\\n\\nWith a block given, sets the `default_proc` value:\\n\\n    h = Hash.new {|hash, key| \\\"Hash \#{hash}: Default value for \#{key}\\\" }\\n    h.default      # => nil\\n    h.default_proc # => #<Proc:0x00000289b6fa7048 (irb):185>\\n    h[:nosuch]     # => \\\"Hash {}: Default value for nosuch\\\"\\n\\nRaises ArgumentError if both `default_value` and a block are given.\\n\\nIf optional keyword argument `capacity` is given with a positive integer value\\n`n`, initializes the hash with enough capacity to accommodate `n` entries\\nwithout resizing.\\n\\nSee also [Methods for Creating a\\nHash](rdoc-ref:Hash@Methods+for+Creating+a+Hash).\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":24},\"end\":{\"line\":8,\"character\":27}}}"
+  completion 101 items 16b4f371a732 ["class Kernel#class", "new Hash.new"]
+  signature "null"
+  definition ["<core>/hash.rbs:{start: {line: 2158, character: 6}, end: {line: 2158, character: 16}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 237 items d6966c372608 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+lib/backends.rb:9:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":31},\"end\":{\"line\":8,\"character\":33}}}"
+  completion 237 items 6f52eeb90499 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:9:33
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":31},\"end\":{\"line\":8,\"character\":33}}}"
+  completion 237 items f07ef61a8763 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 158 items 4509d0979e62 ["class Kernel#class", "default_proc Hash#default_proc", "each Hash#each", "key Hash#key"]
+lib/backends.rb:9:40
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `default_proc: untyped`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":40},\"end\":{\"line\":8,\"character\":52}}}"
+  completion 239 items 6df2aead6935 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "_h ::Hash[untyped, untyped]", "class Kernel#class", "default_proc untyped", "key ::Hash::_Key", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:9:57
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":40},\"end\":{\"line\":8,\"character\":68}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:11:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":6},\"end\":{\"line\":10,\"character\":19}}}"
+  completion 237 items 4761e980e133 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:11:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":17},\"end\":{\"line\":10,\"character\":19}}}"
+  completion 237 items a29049523a73 ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:19:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Thread::Mutex\\n```\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":4},\"end\":{\"line\":18,\"character\":27}}}"
+  completion 239 items 5bbc68ff18ef ["@backend ::Hash[untyped, untyped]", "@default_proc untyped", "@write_lock ::Thread::Mutex", "Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "default_proc (^(untyped, untyped) -> untyped | nil)", "options untyped", "set_backend Backend#set_backend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/thread.rbs:{start: {line: 1521, character: 6}, end: {line: 1521, character: 19}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:23:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass User\\n```\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":6},\"end\":{\"line\":22,\"character\":10}}}"
+  completion 1 items eacd6d3a7e8e ["User class User"]
+  signature "null"
+  definition ["sig/backends.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  implementation []
+  type_definition ["sig/backends.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  typed_dot 102 items 1643c93b5195 ["class Kernel#class", "locked User.locked", "new BasicObject.new", "plain User.plain"]
+lib/backends.rb:24:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.plain: () -> ::Backend\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":23,\"character\":11},\"end\":{\"line\":23,\"character\":16}}}"
+  completion 307 items 1ac2c7166118 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "locked User.locked", "new BasicObject.new", "plain User.plain"]
+  signature "null"
+  definition ["sig/backends.rbs:{start: {line: 13, character: 11}, end: {line: 13, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/backends.rb:24:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Backend{}\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(?untyped options) ?{ (untyped, untyped) -> untyped } -> ::Backend\\n```\\n\"},\"range\":{\"start\":{\"line\":23,\"character\":27},\"end\":{\"line\":23,\"character\":30}}}"
+  completion 1 items ce5950749c62 ["new Backend.new"]
+  signature "null"
+  definition ["sig/backends.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 16}}"]
+  implementation []
+  type_definition ["sig/backends.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  typed_dot 46 items 8521fda1142b ["class Kernel#class", "set_backend Backend#set_backend"]
+lib/backends.rb:25:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":6},\"end\":{\"line\":24,\"character\":10}}}"
+  completion 307 items 8dbbd6a43a1d ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "locked User.locked", "new BasicObject.new", "plain User.plain"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 102 items 1643c93b5195 ["class Kernel#class", "locked User.locked", "new BasicObject.new", "plain User.plain"]
+lib/backends.rb:25:27
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Locked\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(?untyped options) ?{ (untyped, untyped) -> untyped } -> ::Locked\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":27},\"end\":{\"line\":24,\"character\":30}}}"
+  completion 100 items 5b291506f31d ["class Kernel#class", "new Locked.new"]
+  signature "null"
+  definition ["sig/backends.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 16}}"]
+  implementation []
+  type_definition ["sig/backends.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 12}}"]
+  typed_dot 307 items a026268d73e7 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "locked User.locked", "new BasicObject.new", "plain User.plain"]
+lib/pieces.rb:1:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Pieces\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":12}}}"
+  completion 305 items c6f96d5ddf3b ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "class Kernel#class", "new BasicObject.new"]
+  signature "null"
+  definition ["sig/pieces.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  implementation []
+  type_definition ["sig/pieces.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:2:38
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\";\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":36},\"end\":{\"line\":1,\"character\":39}}}"
+  completion 238 items 8100d02bce83 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(?::string | nil) -> ::String\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nReturns the new string formed by joining the converted elements of `self`; for\\neach element `element`:\\n\\n*   Converts recursively using <code>element.join(separator)</code> if\\n    `element` is a <code>kind_of?(Array)</code>.\\n*   Otherwise, converts using <code>element.to_s</code>.\\n\\nWith no argument given, joins using the output field separator,\\n<code>$,</code>:\\n\\n    a = [:foo, 'bar', 2]\\n    $, # => nil\\n    a.join # => \\\"foobar2\\\"\\n\\nWith string argument `separator` given, joins using that separator:\\n\\n    a = [:foo, 'bar', 2]\\n    a.join(\\\"\\\\n\\\") # => \\\"foo\\\\nbar\\\\n2\\\"\\n\\nJoins recursively for nested arrays:\\n\\n    a = [:foo, [:bar, [:baz, :bat]]]\\n    a.join # => \\\"foobarbazbat\\\"\\n\\nRelated: see [Methods for Converting](rdoc-ref:Array@Methods+for+Converting).\\n\\n\"},\"parameters\":[{\"label\":\"?::string | nil\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 238 items 2a0dd86ad922 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "pieces ::Array[::String]", "spread Pieces#spread"]
+lib/pieces.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef spread: (*::String pieces) -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":12}}}"
+  completion 238 items ef533ee8fc6d ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "null"
+  definition ["sig/pieces.rbs:{start: {line: 2, character: 6}, end: {line: 2, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:4:12
+  hover "null"
+  completion 238 items 74111cbcdd51 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:4:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::String]\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":13},\"end\":{\"line\":3,\"character\":20}}}"
+  completion 238 items 4cb8541723ba ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 173 items 55d70817b0ea ["class Kernel#class", "each Array#each", "join Array#join"]
+lib/pieces.rb:5:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `parts: ::Array[untyped]`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 238 items d41e48471851 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:6:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::String]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() { (E element) -> void } -> self\\n```\\n----\\n### 📚 Array#each\\n\\nWith a block given, iterates over the elements of `self`, passing each element\\nto the block; returns `self`:\\n\\n    a = [:foo, 'bar', 2]\\n    a.each {|element|  puts \\\"\#{element.class} \#{element}\\\" }\\n\\nOutput:\\n\\n    Symbol foo\\n    String bar\\n    Integer 2\\n\\nAllows the array to be modified during iteration:\\n\\n    a = [:foo, 'bar', 2]\\n    a.each {|element| puts element; a.clear if element.to_s.start_with?('b') }\\n\\nOutput:\\n\\n    foo\\n    bar\\n\\nWith no block given, returns a new Enumerator.\\n\\nRelated: see [Methods for Iterating](rdoc-ref:Array@Methods+for+Iterating).\\n\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":11},\"end\":{\"line\":5,\"character\":15}}}"
+  completion 7 items 3d7d9a6c08e2 ["each Array#each"]
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 1688, character: 6}, end: {line: 1688, character: 10}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:6:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `parts: ::Array[untyped]`\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":26},\"end\":{\"line\":5,\"character\":31}}}"
+  completion 1 items 08bc1af14bae ["parts ::Array[untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 173 items f24a33250005 ["class Kernel#class", "each Array#each", "join Array#join"]
+lib/pieces.rb:6:34
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(E object) -> self\\n```\\n----\\n### 📚 Array#<<\\n\\nAppends `object` as the last element in `self`; returns `self`:\\n\\n    [:foo, 'bar', 2] << :baz # => [:foo, \\\"bar\\\", 2, :baz]\\n\\nAppends `object` as a single element, even if it is another array:\\n\\n    [:foo, 'bar', 2] << [3, 4] # => [:foo, \\\"bar\\\", 2, [3, 4]]\\n\\nRelated: see [Methods for Assigning](rdoc-ref:Array@Methods+for+Assigning).\\n\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":32},\"end\":{\"line\":5,\"character\":34}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 741, character: 6}, end: {line: 741, character: 8}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:13:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(?::string? separator) -> ::String\\n```\\n----\\n### 📚 Array#join\\n\\nReturns the new string formed by joining the converted elements of `self`; for\\neach element `element`:\\n\\n*   Converts recursively using <code>element.join(separator)</code> if\\n    `element` is a <code>kind_of?(Array)</code>.\\n*   Otherwise, converts using <code>element.to_s</code>.\\n\\nWith no argument given, joins using the output field separator,\\n<code>$,</code>:\\n\\n    a = [:foo, 'bar', 2]\\n    $, # => nil\\n    a.join # => \\\"foobar2\\\"\\n\\nWith string argument `separator` given, joins using that separator:\\n\\n    a = [:foo, 'bar', 2]\\n    a.join(\\\"\\\\n\\\") # => \\\"foo\\\\nbar\\\\n2\\\"\\n\\nJoins recursively for nested arrays:\\n\\n    a = [:foo, [:bar, [:baz, :bat]]]\\n    a.join # => \\\"foobarbazbat\\\"\\n\\nRelated: see [Methods for Converting](rdoc-ref:Array@Methods+for+Converting).\\n\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":10},\"end\":{\"line\":12,\"character\":14}}}"
+  completion 1 items 1cd8d587820e ["join Array#join"]
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 2406, character: 6}, end: {line: 2406, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]
+lib/pieces.rb:13:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\";\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":15},\"end\":{\"line\":12,\"character\":18}}}"
+  completion 239 items 07fb77951383 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "parts ::Array[untyped]", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(?::string | nil) -> ::String\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nReturns the new string formed by joining the converted elements of `self`; for\\neach element `element`:\\n\\n*   Converts recursively using <code>element.join(separator)</code> if\\n    `element` is a <code>kind_of?(Array)</code>.\\n*   Otherwise, converts using <code>element.to_s</code>.\\n\\nWith no argument given, joins using the output field separator,\\n<code>$,</code>:\\n\\n    a = [:foo, 'bar', 2]\\n    $, # => nil\\n    a.join # => \\\"foobar2\\\"\\n\\nWith string argument `separator` given, joins using that separator:\\n\\n    a = [:foo, 'bar', 2]\\n    a.join(\\\"\\\\n\\\") # => \\\"foo\\\\nbar\\\\n2\\\"\\n\\nJoins recursively for nested arrays:\\n\\n    a = [:foo, [:bar, [:baz, :bat]]]\\n    a.join # => \\\"foobarbazbat\\\"\\n\\nRelated: see [Methods for Converting](rdoc-ref:Array@Methods+for+Converting).\\n\\n\"},\"parameters\":[{\"label\":\"?::string | nil\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:13:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\";\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":15},\"end\":{\"line\":12,\"character\":18}}}"
+  completion 239 items efff314777ff ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "parts ::Array[untyped]", "pieces ::Array[::String]", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(?::string | nil) -> ::String\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nReturns the new string formed by joining the converted elements of `self`; for\\neach element `element`:\\n\\n*   Converts recursively using <code>element.join(separator)</code> if\\n    `element` is a <code>kind_of?(Array)</code>.\\n*   Otherwise, converts using <code>element.to_s</code>.\\n\\nWith no argument given, joins using the output field separator,\\n<code>$,</code>:\\n\\n    a = [:foo, 'bar', 2]\\n    $, # => nil\\n    a.join # => \\\"foobar2\\\"\\n\\nWith string argument `separator` given, joins using that separator:\\n\\n    a = [:foo, 'bar', 2]\\n    a.join(\\\"\\\\n\\\") # => \\\"foo\\\\nbar\\\\n2\\\"\\n\\nJoins recursively for nested arrays:\\n\\n    a = [:foo, [:bar, [:baz, :bat]]]\\n    a.join # => \\\"foobarbazbat\\\"\\n\\nRelated: see [Methods for Converting](rdoc-ref:Array@Methods+for+Converting).\\n\\n\"},\"parameters\":[{\"label\":\"?::string | nil\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 239 items 95eba115b42b ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "parts ::Array[untyped]", "pieces ::Array[::String]", "spread Pieces#spread"]
+lib/pieces.rb:16:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef calls: () -> ::Array[::String]\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":6},\"end\":{\"line\":15,\"character\":11}}}"
+  completion 237 items b986a70c706e ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "null"
+  definition ["sig/pieces.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:16:47
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"y\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":45},\"end\":{\"line\":15,\"character\":48}}}"
+  completion 237 items 67e1e9ddec79 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(*::String) -> ::String\",\"parameters\":[{\"label\":\"*::String\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 237 items 18f9d15a5574 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+lib/pieces.rb:16:51
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Array[::String] pieces) -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":51},\"end\":{\"line\":15,\"character\":57}}}"
+  completion 237 items 76ef10d8a03f ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "null"
+  definition ["sig/pieces.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 12}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:16:57
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Array[::String] pieces) -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":51},\"end\":{\"line\":15,\"character\":57}}}"
+  completion 1 items eb0df969f15c ["listed Pieces#listed"]
+  signature "null"
+  definition ["sig/pieces.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 12}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]
+lib/pieces.rb:16:64
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"y\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":64},\"end\":{\"line\":15,\"character\":67}}}"
+  completion 237 items 5b782eea6ca3 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(::Array[::String]) -> ::String\",\"parameters\":[{\"label\":\"::Array[::String]\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/pieces.rb:16:66
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"y\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":64},\"end\":{\"line\":15,\"character\":67}}}"
+  completion 237 items 4e38276d4a0a ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(::Array[::String]) -> ::String\",\"parameters\":[{\"label\":\"::Array[::String]\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 237 items 9b26a096259e ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+lib/pieces.rb:16:68
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[(\\\"x\\\" | \\\"y\\\")]\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":58},\"end\":{\"line\":15,\"character\":68}}}"
+  completion 237 items 89340ae94877 ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "{\"signatures\":[{\"label\":\"(::Array[::String]) -> ::String\",\"parameters\":[{\"label\":\"::Array[::String]\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 173 items 5e3c9f33bb4c ["class Kernel#class", "each Array#each", "join Array#join"]
+lib/pieces.rb:16:69
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Array[::String] pieces) -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":51},\"end\":{\"line\":15,\"character\":57}}}"
+  completion 237 items 912cd32aaffc ["Array Kernel#Array", "Array class Array[E]", "Backend class Backend", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Locked class Locked < ::Backend", "Mutex class Mutex = ::Thread::Mutex", "Pieces class Pieces", "String Kernel#String", "String class String", "Thread class Thread < ::Object", "User class User", "calls Pieces#calls", "class Kernel#class", "joined Pieces#joined", "listed Pieces#listed", "spread Pieces#spread"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]

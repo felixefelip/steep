@@ -1,0 +1,40 @@
+lib/memos.rb
+  1:0-23:3 nil
+  1:0-25:38 untyped
+  1:6-1:10 singleton(::Infl)
+  2:2-2:20 ::Hash[::Symbol, untyped]
+  2:2-22:5 ::Symbol
+  2:18-2:20 ::Hash[::Symbol, untyped]
+  4:2-6:5 ::Symbol
+  5:4-5:12 ::Array[untyped]
+  5:4-5:32 [::Array[untyped], ::Hash[untyped, untyped]]
+  5:14-5:23 ::Hash[untyped, untyped]
+  5:26-5:28 ::Array[untyped]
+  5:26-5:32 [::Array[untyped], ::Hash[untyped, untyped]]
+  5:30-5:32 ::Hash[untyped, untyped]
+  8:2-10:5 ::Symbol
+  9:4-9:12 ::Array[untyped]
+  12:2-14:5 ::Symbol
+  12:13-12:17 ::String
+  13:4-13:12 ::Array[untyped]
+  13:4-13:26 ::Array[untyped]
+  13:21-13:25 ::String
+  16:2-18:5 ::Symbol
+  16:6-16:10 self
+  16:20-16:32 :en
+  16:29-16:32 :en
+  17:4-17:17 ::Hash[::Symbol, untyped]
+  17:4-17:25 untyped
+  17:4-17:33 (untyped | ::Infl)
+  17:4-17:33 ::Infl
+  17:18-17:24 ::Symbol
+  17:30-17:33 ::Infl
+  20:2-22:5 ::Symbol
+  20:6-20:10 self
+  20:32-20:38 ::Symbol
+  21:4-21:20 untyped
+  21:13-21:19 ::Symbol
+  25:0-25:4 singleton(::Infl)
+  25:0-25:30 untyped
+  25:0-25:38 untyped
+  25:26-25:29 :en

@@ -1,12 +1,10 @@
 //! Compares the specializations store the Rust loader reads, each type
-//! parsed in the project's environment, with the one
-//! `steep_specializations.rb` wrote.
+//! parsed in the project's environment, with the expected one,
+//! which `steep_specializations.rb` writes too.
 //!
-//! usage (from the project dir): specializations_check <resolved.tsv> <ruby out.txt>
+//! usage (from the project dir): specializations_check <resolved.tsv> <expected.txt>
 
-use std::fs;
-
-use steep_check::differential;
+use steep_check::differential::{self, expect_lines};
 use steep_check::factory::Factory;
 use steep_check::postconditions::{q, Raw};
 use steep_check::sidecars;
@@ -63,7 +61,6 @@ fn exit_canon(factory: &Factory, exit: Option<Exit>) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let expected = fs::read_to_string(&args[2]).expect("the Ruby store");
     let dir = std::env::current_dir().expect("the project dir");
     let prefix = format!("{}/", dir.display());
     let relative = |site: &str| site.strip_prefix(&prefix).unwrap_or(site).to_string();
@@ -160,24 +157,5 @@ fn main() {
         let keys: Vec<String> = keys.iter().map(|k| q(k)).collect();
         actual.push(format!("B {} {}", q(&relative(site)), keys.join(" ")));
     }
-    let expected: Vec<&str> = expected.lines().collect();
-    let mut mismatches = 0;
-    for index in 0..expected.len().max(actual.len()) {
-        let (e, a) = (
-            expected.get(index).copied(),
-            actual.get(index).map(String::as_str),
-        );
-        if e != a {
-            mismatches += 1;
-            if mismatches <= 10 {
-                println!(
-                    "line {index}\n  ruby: {}\n  rust: {}",
-                    e.unwrap_or("-"),
-                    a.unwrap_or("-")
-                );
-            }
-        }
-    }
-    println!("lines={} mismatches={mismatches}", expected.len());
-    std::process::exit(i32::from(mismatches > 0));
+    expect_lines(&args[2], &actual);
 }

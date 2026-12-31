@@ -1,0 +1,33 @@
+as it is: sig/memos.rbs lib
+as it is: lib/memos.rb
+  calls "[6, 1, 0]"
+  1:6-1:10 definition "::Infl"
+  4:6-4:16 definition "::Infl#initialize"
+  8:6-8:13 definition "::Infl#plurals"
+  12:6-12:12 definition "::Infl#plural"
+  16:11-16:19 definition "::Infl.instance"
+  20:11-20:31 definition "::Infl.instance_or_fallback"
+unsaved edits: sig/memos.rbs lib
+unsaved edits: lib/memos.rb
+  calls "[6, 1, 0]"
+  2:6-2:10 definition "::Infl"
+  5:6-5:16 definition "::Infl#initialize"
+  9:6-9:13 definition "::Infl#plurals"
+  13:6-13:12 definition "::Infl#plural"
+  17:11-17:19 definition "::Infl.instance"
+  21:11-21:31 definition "::Infl.instance_or_fallback"
+wrong signature: sig/memos.rbs lib
+  13:21-13:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/memos.rbs lib
+  14:0-15:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/memos.rb
+  calls "[6, 1, 0]"
+  1:0-26:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:10 definition "::Infl"
+  4:6-4:16 definition "::Infl#initialize"
+  8:6-8:13 definition "::Infl#plurals"
+  12:6-12:12 definition "::Infl#plural"
+  16:11-16:19 definition "::Infl.instance"
+  20:11-20:31 definition "::Infl.instance_or_fallback"
+signature that does not parse: sig/memos.rbs lib
+  13:0-13:0 RBS::SyntaxError "sig/memos.rbs:13:0...13:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

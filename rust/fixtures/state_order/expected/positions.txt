@@ -1,0 +1,160 @@
+lib/registry.rb:1:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":14}}}"
+  completion 1 items 7447d0243ccc ["Registry class Registry"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  implementation []
+  type_definition ["sig/registry.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 104 items 95f8bd2098f0 ["a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+lib/registry.rb:4:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `subclass: ::Class`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":12}}}"
+  completion 310 items ff4378a4fc3c ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "subclass ::Class", "z_module Registry.z_module"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/class.rbs:{start: {line: 56, character: 6}, end: {line: 56, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:4:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `subclass: ::Class`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":12}}}"
+  completion 1 items 54258d7957c4 ["subclass ::Class"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/class.rbs:{start: {line: 56, character: 6}, end: {line: 56, character: 11}}"]
+  typed_dot 310 items 3f461f7479ff ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "subclass ::Class", "z_module Registry.z_module"]
+lib/registry.rb:4:34
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[T] (::interned variable, T value) -> T\\n```\\n----\\n### 📚 Kernel#instance\\\\_variable\\\\_set\\n\\nSets the instance variable named by *symbol* to the given object. This may\\ncircumvent the encapsulation intended by the author of the class, so it should\\nbe used with care. The variable does not have to exist prior to this call. If\\nthe instance variable name is passed as a string, that string is converted to\\na symbol.\\n\\n    class Fred\\n      def initialize(p1, p2)\\n        @a, @b = p1, p2\\n      end\\n    end\\n    fred = Fred.new('cat', 99)\\n    fred.instance_variable_set(:@a, 'dog')   #=> \\\"dog\\\"\\n    fred.instance_variable_set(:@c, 'cat')   #=> \\\"cat\\\"\\n    fred.inspect                             #=> \\\"#<Fred:0x401b3da8 @a=\\\\\\\"dog\\\\\\\", @b=99, @c=\\\\\\\"cat\\\\\\\">\\\"\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":13},\"end\":{\"line\":3,\"character\":34}}}"
+  completion 1 items d806fc32c9ae ["instance_variable_set Kernel#instance_variable_set"]
+  signature "null"
+  definition ["<core>/kernel.rbs:{start: {line: 2732, character: 6}, end: {line: 2732, character: 27}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:5:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[T] (::interned variable, T value) -> T\\n```\\n----\\n### 📚 Kernel#instance\\\\_variable\\\\_set\\n\\nSets the instance variable named by *symbol* to the given object. This may\\ncircumvent the encapsulation intended by the author of the class, so it should\\nbe used with care. The variable does not have to exist prior to this call. If\\nthe instance variable name is passed as a string, that string is converted to\\na symbol.\\n\\n    class Fred\\n      def initialize(p1, p2)\\n        @a, @b = p1, p2\\n      end\\n    end\\n    fred = Fred.new('cat', 99)\\n    fred.instance_variable_set(:@a, 'dog')   #=> \\\"dog\\\"\\n    fred.instance_variable_set(:@c, 'cat')   #=> \\\"cat\\\"\\n    fred.inspect                             #=> \\\"#<Fred:0x401b3da8 @a=\\\\\\\"dog\\\\\\\", @b=99, @c=\\\\\\\"cat\\\\\\\">\\\"\\n\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":13},\"end\":{\"line\":4,\"character\":34}}}"
+  completion 100 items e752dcfb9280 ["class Kernel#class", "instance_variable_set Kernel#instance_variable_set", "new Class#new"]
+  signature "null"
+  definition ["<core>/kernel.rbs:{start: {line: 2732, character: 6}, end: {line: 2732, character: 27}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 310 items 79a199373a71 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "subclass ::Class", "z_module Registry.z_module"]
+lib/registry.rb:5:34
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[T] (::interned variable, T value) -> T\\n```\\n----\\n### 📚 Kernel#instance\\\\_variable\\\\_set\\n\\nSets the instance variable named by *symbol* to the given object. This may\\ncircumvent the encapsulation intended by the author of the class, so it should\\nbe used with care. The variable does not have to exist prior to this call. If\\nthe instance variable name is passed as a string, that string is converted to\\na symbol.\\n\\n    class Fred\\n      def initialize(p1, p2)\\n        @a, @b = p1, p2\\n      end\\n    end\\n    fred = Fred.new('cat', 99)\\n    fred.instance_variable_set(:@a, 'dog')   #=> \\\"dog\\\"\\n    fred.instance_variable_set(:@c, 'cat')   #=> \\\"cat\\\"\\n    fred.inspect                             #=> \\\"#<Fred:0x401b3da8 @a=\\\\\\\"dog\\\\\\\", @b=99, @c=\\\\\\\"cat\\\\\\\">\\\"\\n\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":13},\"end\":{\"line\":4,\"character\":34}}}"
+  completion 1 items d806fc32c9ae ["instance_variable_set Kernel#instance_variable_set"]
+  signature "null"
+  definition ["<core>/kernel.rbs:{start: {line: 2732, character: 6}, end: {line: 2732, character: 27}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":13}}}"
+  completion 309 items 5c84f4230082 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:10:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Module\\n```\\n----\\n### 📚 Module\\n\\nA Module is a collection of methods and constants. The methods in a module may\\nbe instance methods or module methods. Instance methods appear as methods in a\\nclass when the module is included, module methods do not. Conversely, module\\nmethods may be called without creating an encapsulating object, while instance\\nmethods may not. (See Module#module_function.)\\n\\nIn the descriptions that follow, the parameter *sym* refers to a symbol, which\\nis either a quoted string or a Symbol (such as <code>:name</code>).\\n\\n    module Mod\\n      include Math\\n      CONST = 1\\n      def meth\\n        #  ...\\n      end\\n    end\\n    Mod.class              #=> Module\\n    Mod.constants          #=> [:CONST, :PI, :E]\\n    Mod.instance_methods   #=> [:meth]\\n\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":12},\"end\":{\"line\":9,\"character\":18}}}"
+  completion 309 items b36274bd8e2b ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:10:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Module\\n```\\n----\\n### 📚 Module\\n\\nA Module is a collection of methods and constants. The methods in a module may\\nbe instance methods or module methods. Instance methods appear as methods in a\\nclass when the module is included, module methods do not. Conversely, module\\nmethods may be called without creating an encapsulating object, while instance\\nmethods may not. (See Module#module_function.)\\n\\nIn the descriptions that follow, the parameter *sym* refers to a symbol, which\\nis either a quoted string or a Symbol (such as <code>:name</code>).\\n\\n    module Mod\\n      include Math\\n      CONST = 1\\n      def meth\\n        #  ...\\n      end\\n    end\\n    Mod.class              #=> Module\\n    Mod.constants          #=> [:CONST, :PI, :E]\\n    Mod.instance_methods   #=> [:meth]\\n\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":12},\"end\":{\"line\":9,\"character\":18}}}"
+  completion 1 items f30482b99ce7 ["Module class Module"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 309 items 1bc2743153f2 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+lib/registry.rb:11:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module mod) -> ::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":6},\"end\":{\"line\":10,\"character\":12}}}"
+  completion 1 items ac98e657b1b8 ["finish Registry.finish"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 7, character: 11}, end: {line: 7, character: 17}}"]
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 95 items 97f9fc03472e ["class Kernel#class", "instance_variable_set Kernel#instance_variable_set"]
+lib/registry.rb:11:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `mod: ::Module`\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":13},\"end\":{\"line\":10,\"character\":16}}}"
+  completion 1 items 7ebb2e10d1d9 ["mod ::Module"]
+  signature "{\"signatures\":[{\"label\":\"(::Module) -> ::Module\",\"parameters\":[{\"label\":\"::Module\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 95 items 97f9fc03472e ["class Kernel#class", "instance_variable_set Kernel#instance_variable_set"]
+lib/registry.rb:12:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nsingleton(::Registry)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(singleton(::Registry) klass) -> singleton(::Registry)\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":14},\"end\":{\"line\":11,\"character\":18}}}"
+  completion 1 items efe6f77b9035 ["wrap Builder.wrap"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 11, character: 11}, end: {line: 11, character: 15}}"]
+  implementation []
+  type_definition ["sig/registry.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 104 items 95f8bd2098f0 ["a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+lib/registry.rb:14:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":18},\"end\":{\"line\":13,\"character\":7}}}"
+  completion 310 items 9207fcdddba1 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "mod ::Module", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:17:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.a_module: () -> ::Module\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":16,\"character\":11},\"end\":{\"line\":16,\"character\":19}}}"
+  completion 309 items a36b2fc7d88e ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 6, character: 11}, end: {line: 6, character: 19}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:18:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":4},\"end\":{\"line\":17,\"character\":13}}}"
+  completion 309 items e25c92d02ec2 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:22:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `mod: ::Module`\\n\"},\"range\":{\"start\":{\"line\":21,\"character\":4},\"end\":{\"line\":21,\"character\":7}}}"
+  completion 310 items 50a56f1cc0d4 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "mod ::Module", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:26:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Builder\\n```\\n\"},\"range\":{\"start\":{\"line\":25,\"character\":6},\"end\":{\"line\":25,\"character\":13}}}"
+  completion 305 items 37a910c59972 ["Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "class Kernel#class", "inherited Class#inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "wrap Builder.wrap"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 13}}"]
+  implementation []
+  type_definition ["sig/registry.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:32:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Item < ::Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":31,\"character\":6},\"end\":{\"line\":31,\"character\":10}}}"
+  completion 309 items 4e9546a281d0 ["@a_module (::Module | nil)", "@z_module (::Module | nil)", "Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "a_module Registry.a_module", "class Kernel#class", "finish Registry.finish", "inherited Registry.inherited", "instance_variable_set Kernel#instance_variable_set", "new BasicObject.new", "z_module Registry.z_module"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 10}}"]
+  implementation []
+  type_definition ["sig/registry.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:35:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Item < ::Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":34,\"character\":0},\"end\":{\"line\":34,\"character\":4}}}"
+  completion 232 items a7a41b149227 ["Builder class Builder", "Class class Class < ::Module", "Item class Item < ::Registry", "Module class Module", "Registry class Registry", "class Kernel#class", "instance_variable_set Kernel#instance_variable_set"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 10}}"]
+  implementation []
+  type_definition ["sig/registry.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/registry.rb:35:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":34,\"character\":5},\"end\":{\"line\":34,\"character\":13}}}"
+  completion 1 items 9188c9a9e2fa ["z_module Registry.z_module"]
+  signature "null"
+  definition ["sig/registry.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 19}}"]
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 95 items 97f9fc03472e ["class Kernel#class", "instance_variable_set Kernel#instance_variable_set"]

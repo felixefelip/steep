@@ -1,0 +1,160 @@
+lib/rules.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":17}}}"
+  completion 232 items 15bb013a2392 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:6:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::Regexp | ::String)\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":13},\"end\":{\"line\":5,\"character\":17}}}"
+  completion 234 items 33bb47d7d569 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural", "replacement ::String", "rule (::Regexp | ::String)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/regexp.rbs:{start: {line: 1328, character: 6}, end: {line: 1328, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 48 items b5e979dd042c ["class Kernel#class"]
+lib/rules.rb:6:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":19},\"end\":{\"line\":5,\"character\":30}}}"
+  completion 234 items 4088dd734296 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural", "replacement ::String", "rule (::Regexp | ::String)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:6:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":19},\"end\":{\"line\":5,\"character\":30}}}"
+  completion 234 items 37e960fbebc9 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural", "replacement ::String", "rule (::Regexp | ::String)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "prepend String#prepend"]
+lib/rules.rb:7:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[(::Regexp | ::String)]\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":21},\"end\":{\"line\":6,\"character\":40}}}"
+  completion 234 items ad1fd4467dd5 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural", "replacement ::String", "rule (::Regexp | ::String)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/regexp.rbs:{start: {line: 1328, character: 6}, end: {line: 1328, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:8:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[(::Regexp | ::String)]\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":4},\"end\":{\"line\":7,\"character\":23}}}"
+  completion 234 items e82859d48615 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural", "replacement ::String", "rule (::Regexp | ::String)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/regexp.rbs:{start: {line: 1328, character: 6}, end: {line: 1328, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:8:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `replacement: ::String`\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":11},\"end\":{\"line\":7,\"character\":22}}}"
+  completion 234 items 934cd45a975f ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural Rules#plural", "replacement ::String", "rule (::Regexp | ::String)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:11:26
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":26},\"end\":{\"line\":10,\"character\":32}}}"
+  completion 234 items 36e8f9d06243 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural ::String", "plural Rules#plural", "singular ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:12:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `s0: (::String | nil)`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":4},\"end\":{\"line\":11,\"character\":6}}}"
+  completion 234 items e9474a331567 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural ::String", "plural Rules#plural", "singular ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:12:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `singular: ::String`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":9},\"end\":{\"line\":11,\"character\":17}}}"
+  completion 1 items 9d8dd545bb7a ["singular ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "prepend String#prepend"]
+lib/rules.rb:12:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::int start, ?::int length) -> ::String?\\n```\\n----\\n### 📚 String#[]\\n\\nReturns the substring of `self` specified by the arguments.\\n\\n<strong>Form <code>self[index]</code></strong>\\n\\nWith non-negative integer argument `index` given, returns the 1-character\\nsubstring found in self at character offset index:\\n\\n    'hello'[0]    # => \\\"h\\\"\\n    'hello'[4]    # => \\\"o\\\"\\n    'hello'[5]    # => nil\\n    'Привет'[2]   # => \\\"и\\\"\\n    'こんにちは'[4] # => \\\"は\\\"\\n\\nWith negative integer argument `index` given, counts backward from the end of\\n`self`:\\n\\n    'hello'[-1] # => \\\"o\\\"\\n    'hello'[-5] # => \\\"h\\\"\\n    'hello'[-6] # => nil\\n\\n<strong>Form <code>self[start, length]</code></strong>\\n\\nWith integer arguments `start` and `length` given, returns a substring of size\\n`length` characters (as available) beginning at character offset specified by\\n`start`.\\n\\nIf argument `start` is non-negative, the offset is `start`:\\n\\n    'hello'[0, 1]  # => \\\"h\\\"\\n    'hello'[0, 5]  # => \\\"hello\\\"\\n    'hello'[0, 6]  # => \\\"hello\\\"\\n    'hello'[2, 3]  # => \\\"llo\\\"\\n    'hello'[2, 0]  # => \\\"\\\"\\n    'hello'[2, -1] # => nil\\n\\nIf argument `start` is negative, counts backward from the end of `self`:\\n\\n    'hello'[-1, 1] # => \\\"o\\\"\\n    'hello'[-5, 5] # => \\\"hello\\\"\\n    'hello'[-1, 0] # => \\\"\\\"\\n    'hello'[-6, 5] # => nil\\n\\nSpecial case: if `start` equals the length of `self`, returns a new empty\\nstring:\\n\\n    'hello'[5, 3]  # => \\\"\\\"\\n\\n<strong>Form <code>self[range]</code></strong>\\n\\nWith Range argument `range` given, forms substring <code>self[range.start,\\nrange.size]</code>:\\n\\n    'hello'[0..2]  # => \\\"hel\\\"\\n    'hello'[0, 3]  # => \\\"hel\\\"\\n\\n    'hello'[0...2] # => \\\"he\\\"\\n    'hello'[0, 2]  # => \\\"he\\\"\\n\\n    'hello'[0, 0]  # => \\\"\\\"\\n    'hello'[0...0] # => \\\"\\\"\\n\\n<strong>Form <code>self[regexp, capture = 0]</code></strong>\\n\\nWith Regexp argument `regexp` given and `capture` as zero, searches for a\\nmatching substring in `self`; updates [Regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n    'hello'[/ell/]     # => \\\"ell\\\"\\n    'hello'[/l+/]      # => \\\"ll\\\"\\n    'hello'[//]        # => \\\"\\\"\\n    'hello'[/nosuch/]  # => nil\\n\\nWith `capture` as a positive integer `n`, returns the +n+th matched group:\\n\\n    'hello'[/(h)(e)(l+)(o)/]    # => \\\"hello\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 1] # => \\\"h\\\"\\n    $1                          # => \\\"h\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 2] # => \\\"e\\\"\\n    $2                          # => \\\"e\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 3] # => \\\"ll\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 4] # => \\\"o\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 5] # => nil\\n\\n<strong>Form <code>self[substring]</code></strong>\\n\\nWith string argument `substring` given, returns the matching substring of\\n`self`, if found:\\n\\n    'hello'['ell']      # => \\\"ell\\\"\\n    'hello'['']         # => \\\"\\\"\\n    'hello'['nosuch']   # => nil\\n    'Привет'['ив']      # => \\\"ив\\\"\\n    'こんにちは'['んにち'] # => \\\"んにち\\\"\\n\\nRelated: see [Converting to New\\nString](rdoc-ref:String@Converting+to+New+String).\\n\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":17},\"end\":{\"line\":11,\"character\":20}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 1415, character: 6}, end: {line: 1415, character: 8}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/rules.rb:14:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `prest: (::String | nil)`\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":4},\"end\":{\"line\":13,\"character\":9}}}"
+  completion 236 items 55732ebcc73b ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural ::String", "plural Rules#plural", "s0 (::String | nil)", "singular ::String", "srest (::String | nil)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:14:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::range[::int?] range) -> ::String?\\n```\\n----\\n### 📚 String#[]\\n\\nReturns the substring of `self` specified by the arguments.\\n\\n<strong>Form <code>self[index]</code></strong>\\n\\nWith non-negative integer argument `index` given, returns the 1-character\\nsubstring found in self at character offset index:\\n\\n    'hello'[0]    # => \\\"h\\\"\\n    'hello'[4]    # => \\\"o\\\"\\n    'hello'[5]    # => nil\\n    'Привет'[2]   # => \\\"и\\\"\\n    'こんにちは'[4] # => \\\"は\\\"\\n\\nWith negative integer argument `index` given, counts backward from the end of\\n`self`:\\n\\n    'hello'[-1] # => \\\"o\\\"\\n    'hello'[-5] # => \\\"h\\\"\\n    'hello'[-6] # => nil\\n\\n<strong>Form <code>self[start, length]</code></strong>\\n\\nWith integer arguments `start` and `length` given, returns a substring of size\\n`length` characters (as available) beginning at character offset specified by\\n`start`.\\n\\nIf argument `start` is non-negative, the offset is `start`:\\n\\n    'hello'[0, 1]  # => \\\"h\\\"\\n    'hello'[0, 5]  # => \\\"hello\\\"\\n    'hello'[0, 6]  # => \\\"hello\\\"\\n    'hello'[2, 3]  # => \\\"llo\\\"\\n    'hello'[2, 0]  # => \\\"\\\"\\n    'hello'[2, -1] # => nil\\n\\nIf argument `start` is negative, counts backward from the end of `self`:\\n\\n    'hello'[-1, 1] # => \\\"o\\\"\\n    'hello'[-5, 5] # => \\\"hello\\\"\\n    'hello'[-1, 0] # => \\\"\\\"\\n    'hello'[-6, 5] # => nil\\n\\nSpecial case: if `start` equals the length of `self`, returns a new empty\\nstring:\\n\\n    'hello'[5, 3]  # => \\\"\\\"\\n\\n<strong>Form <code>self[range]</code></strong>\\n\\nWith Range argument `range` given, forms substring <code>self[range.start,\\nrange.size]</code>:\\n\\n    'hello'[0..2]  # => \\\"hel\\\"\\n    'hello'[0, 3]  # => \\\"hel\\\"\\n\\n    'hello'[0...2] # => \\\"he\\\"\\n    'hello'[0, 2]  # => \\\"he\\\"\\n\\n    'hello'[0, 0]  # => \\\"\\\"\\n    'hello'[0...0] # => \\\"\\\"\\n\\n<strong>Form <code>self[regexp, capture = 0]</code></strong>\\n\\nWith Regexp argument `regexp` given and `capture` as zero, searches for a\\nmatching substring in `self`; updates [Regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n    'hello'[/ell/]     # => \\\"ell\\\"\\n    'hello'[/l+/]      # => \\\"ll\\\"\\n    'hello'[//]        # => \\\"\\\"\\n    'hello'[/nosuch/]  # => nil\\n\\nWith `capture` as a positive integer `n`, returns the +n+th matched group:\\n\\n    'hello'[/(h)(e)(l+)(o)/]    # => \\\"hello\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 1] # => \\\"h\\\"\\n    $1                          # => \\\"h\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 2] # => \\\"e\\\"\\n    $2                          # => \\\"e\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 3] # => \\\"ll\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 4] # => \\\"o\\\"\\n    'hello'[/(h)(e)(l+)(o)/, 5] # => nil\\n\\n<strong>Form <code>self[substring]</code></strong>\\n\\nWith string argument `substring` given, returns the matching substring of\\n`self`, if found:\\n\\n    'hello'['ell']      # => \\\"ell\\\"\\n    'hello'['']         # => \\\"\\\"\\n    'hello'['nosuch']   # => nil\\n    'Привет'['ив']      # => \\\"ив\\\"\\n    'こんにちは'['んにち'] # => \\\"んにち\\\"\\n\\nRelated: see [Converting to New\\nString](rdoc-ref:String@Converting+to+New+String).\\n\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":18},\"end\":{\"line\":13,\"character\":24}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 1415, character: 6}, end: {line: 1415, character: 8}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/rules.rb:15:35
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":32},\"end\":{\"line\":14,\"character\":36}}}"
+  completion 237 items 5eee69e3bee4 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural ::String", "plural Rules#plural", "prest (::String | nil)", "s0 (::String | nil)", "singular ::String", "srest (::String | nil)"]
+  signature "{\"signatures\":[{\"label\":\"(::Regexp | ::String, ::String) -> ::Array[::Regexp | ::String]\",\"parameters\":[{\"label\":\"::Regexp | ::String\"},{\"label\":\"::String\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 237 items c39dd96e2676 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class", "irregular Rules#irregular", "plural ::String", "plural Rules#plural", "prest (::String | nil)", "s0 (::String | nil)", "singular ::String", "srest (::String | nil)"]
+lib/rules.rb:19:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Rules\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":12},\"end\":{\"line\":18,\"character\":15}}}"
+  completion 303 items a9c4d7f309f8 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "boot Rules.boot", "class Kernel#class", "new BasicObject.new", "prepend Module#prepend"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:20:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[(::Regexp | ::String)]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::String singular, ::String plural) -> ::Array[::Regexp | ::String]\\n```\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":10},\"end\":{\"line\":19,\"character\":19}}}"
+  completion 1 items 8d28a6ebdda4 ["irregular Rules#irregular"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 2, character: 6}, end: {line: 2, character: 15}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/regexp.rbs:{start: {line: 1328, character: 6}, end: {line: 1328, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 173 items adfe25ed2141 ["class Kernel#class", "prepend Array#prepend"]
+lib/rules.rb:20:27
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"person\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":20},\"end\":{\"line\":19,\"character\":28}}}"
+  completion 304 items 183b7f4499b5 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "boot Rules.boot", "class Kernel#class", "new BasicObject.new", "prepend Module#prepend", "rules ::Rules"]
+  signature "{\"signatures\":[{\"label\":\"(::String, ::String) -> ::Array[::Regexp | ::String]\",\"parameters\":[{\"label\":\"::String\"},{\"label\":\"::String\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 304 items 95a9498aa4bd ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "boot Rules.boot", "class Kernel#class", "new BasicObject.new", "prepend Module#prepend", "rules ::Rules"]
+lib/rules.rb:21:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `rules: ::Rules`\\n\"},\"range\":{\"start\":{\"line\":20,\"character\":4},\"end\":{\"line\":20,\"character\":9}}}"
+  completion 304 items 1bfae7fa11f9 ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "boot Rules.boot", "class Kernel#class", "new BasicObject.new", "prepend Module#prepend", "rules ::Rules"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 173 items adfe25ed2141 ["class Kernel#class", "prepend Array#prepend"]
+lib/rules.rb:25:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":0},\"end\":{\"line\":24,\"character\":5}}}"
+  completion 230 items 837ff8d4dede ["Array Kernel#Array", "Array class Array[E]", "Regexp class Regexp", "Rules class Rules", "String Kernel#String", "String class String", "class Kernel#class"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:25:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":6},\"end\":{\"line\":24,\"character\":10}}}"
+  completion 1 items 73c50120ed6d ["boot Rules.boot"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 1, character: 11}, end: {line: 1, character: 15}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 47 items 1f282d71073e ["class Kernel#class", "irregular Rules#irregular", "plural Rules#plural"]

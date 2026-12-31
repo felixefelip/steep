@@ -1,0 +1,27 @@
+lib/maker.rb
+  1:0-5:3 nil
+  1:0-18:18 untyped
+  1:6-1:14 singleton(::Registry)
+  2:2-4:5 ::Symbol
+  2:6-2:10 self
+  3:4-3:12 ::Registry
+  3:4-3:25 ::Registry
+  3:17-3:25 ::Registry
+  7:0-16:3 nil
+  7:6-7:11 singleton(::Maker)
+  8:2-11:5 ::Symbol
+  8:2-15:5 ::Symbol
+  8:6-8:10 self
+  8:18-8:23 ::Integer
+  9:4-9:12 singleton(::Registry)
+  9:4-9:20 ::Registry
+  9:4-10:9 ::Integer
+  10:4-10:9 ::Integer
+  13:2-15:5 ::Symbol
+  13:6-13:10 self
+  13:17-13:22 singleton(::Maker)
+  14:4-14:17 untyped
+  14:11-14:16 singleton(::Maker)
+  18:0-18:5 singleton(::Maker)
+  18:0-18:18 untyped
+  18:12-18:17 singleton(::Maker)

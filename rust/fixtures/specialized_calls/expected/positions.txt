@@ -1,0 +1,792 @@
+lib/example105.rb:7:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":6},\"end\":{\"line\":6,\"character\":16}}}"
+  completion 308 items b13d0f9a2e45 ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:7:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":6},\"end\":{\"line\":6,\"character\":16}}}"
+  completion 4 items 8b87f60f4ed0 ["Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  typed_dot 100 items 2e069bb20253 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105.rb:8:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":8},\"end\":{\"line\":7,\"character\":14}}}"
+  completion 308 items 651fc71b80b5 ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:8:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":8},\"end\":{\"line\":7,\"character\":14}}}"
+  completion 1 items 4cf83b3d2b60 ["Animal class Example105::Animal"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  typed_dot 100 items 661307161518 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105.rb:9:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef introduce: () -> (\\\"hello, meow\\\" | \\\"hello, woof\\\")\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":8},\"end\":{\"line\":8,\"character\":17}}}"
+  completion 237 items dca730644091 ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 2, character: 8}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:9:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef introduce: () -> (\\\"hello, meow\\\" | \\\"hello, woof\\\")\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":8},\"end\":{\"line\":8,\"character\":17}}}"
+  completion 237 items d5c2d1aa29cd ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 2, character: 8}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:10:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(\\\"hello, woof\\\" | \\\"hello, meow\\\")\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":6},\"end\":{\"line\":9,\"character\":20}}}"
+  completion 237 items 5b963ebc07cb ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:10:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(\\\"hello, woof\\\" | \\\"hello, meow\\\")\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":6},\"end\":{\"line\":9,\"character\":20}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:10:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":12},\"end\":{\"line\":9,\"character\":19}}}"
+  completion 237 items 6e36f629340d ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105.rb:10:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":12},\"end\":{\"line\":9,\"character\":19}}}"
+  completion 237 items aa92baf87714 ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 237 items 2edc0bf8e58e ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105.rb:10:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":12},\"end\":{\"line\":9,\"character\":19}}}"
+  completion 237 items 2edc0bf8e58e ["Animal class Example105::Animal", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_caller.rb:3:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Caller\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":22}}}"
+  completion 307 items 2038d66b9d57 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105_caller.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 22}}"]
+  implementation []
+  type_definition ["sig/example105_caller.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 22}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:3:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Caller\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":22}}}"
+  completion 1 items 04041ed16e55 ["Example105Caller class Example105Caller"]
+  signature "null"
+  definition ["sig/example105_caller.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 22}}"]
+  implementation []
+  type_definition ["sig/example105_caller.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 22}}"]
+  typed_dot 100 items 7073d2947e38 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105_caller.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef dog: () -> \\\"hello, woof\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 237 items 559ba7725697 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105_caller.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:4:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef dog: () -> \\\"hello, woof\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 237 items f151845ecef0 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105_caller.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Dog < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":17}}}"
+  completion 237 items 77867eb54862 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:5:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Dog < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":17}}}"
+  completion 1 items b8e8d0a472b2 ["Example105Dog class Example105Dog < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 237 items fb46f8d89de7 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:5:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Example105Dog\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Example105Dog\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":18},\"end\":{\"line\":4,\"character\":21}}}"
+  completion 100 items ae4b735c4f73 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 237 items 90c00387bf5c ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:5:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Example105Dog\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Example105Dog\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":18},\"end\":{\"line\":4,\"character\":21}}}"
+  completion 1 items 99a0413269e3 ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 237 items 56d7f06f7eae ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:5:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello, woof\\\"\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> (\\\"hello, meow\\\" | \\\"hello, woof\\\")\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":22},\"end\":{\"line\":4,\"character\":31}}}"
+  completion 47 items 78aec758ca1f ["__send__ BasicObject#__send__", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 2, character: 8}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 237 items 94e0fd18ac33 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:5:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello, woof\\\"\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> (\\\"hello, meow\\\" | \\\"hello, woof\\\")\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":22},\"end\":{\"line\":4,\"character\":31}}}"
+  completion 1 items 215f0e6bda49 ["introduce Example105::Animal#introduce"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 2, character: 8}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 9b47f496d41d ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_caller.rb:8:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef cat: () -> \\\"hello, meow\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":6},\"end\":{\"line\":7,\"character\":9}}}"
+  completion 237 items 602cbdd4c51e ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105_caller.rbs:{start: {line: 2, character: 6}, end: {line: 2, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:8:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef cat: () -> \\\"hello, meow\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":6},\"end\":{\"line\":7,\"character\":9}}}"
+  completion 237 items f062be1c616a ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105_caller.rbs:{start: {line: 2, character: 6}, end: {line: 2, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Cat < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":17}}}"
+  completion 237 items 7b536967555c ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_caller.rb:9:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Cat < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":17}}}"
+  completion 1 items 3d51b75b300d ["Example105Cat class Example105Cat < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 237 items ad725ccd465e ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:9:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Example105Cat\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Example105Cat\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":18},\"end\":{\"line\":8,\"character\":21}}}"
+  completion 100 items da6a5a1c5b31 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 237 items bdddc122e213 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:9:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Example105Cat\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Example105Cat\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":18},\"end\":{\"line\":8,\"character\":21}}}"
+  completion 1 items 4227c7ffaa3e ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 237 items 23549cc310e0 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:9:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello, meow\\\"\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> (\\\"hello, meow\\\" | \\\"hello, woof\\\")\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":22},\"end\":{\"line\":8,\"character\":31}}}"
+  completion 47 items dcde3bcedb50 ["__send__ BasicObject#__send__", "class Kernel#class", "introduce Example105::Animal#introduce", "method Kernel#method", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 2, character: 8}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 237 items edc56e878fc3 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "cat Example105Caller#cat", "class Kernel#class", "dog Example105Caller#dog", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/example105_caller.rb:9:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello, meow\\\"\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> (\\\"hello, meow\\\" | \\\"hello, woof\\\")\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":22},\"end\":{\"line\":8,\"character\":31}}}"
+  completion 1 items 215f0e6bda49 ["introduce Example105::Animal#introduce"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 2, character: 8}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items b2bdf68cf62b ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_cat.rb:3:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Cat < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":19}}}"
+  completion 307 items 889452054a32 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:3:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Cat < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":19}}}"
+  completion 1 items 746915ac7912 ["Example105Cat class Example105Cat < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_cat.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 100 items da6a5a1c5b31 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105_cat.rb:3:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":22},\"end\":{\"line\":2,\"character\":32}}}"
+  completion 307 items c5a5b87329b2 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:3:32
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":22},\"end\":{\"line\":2,\"character\":32}}}"
+  completion 4 items 69cf12e59b93 ["Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:3:34
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":34},\"end\":{\"line\":2,\"character\":40}}}"
+  completion 307 items 033bbbac1faf ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:3:40
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":34},\"end\":{\"line\":2,\"character\":40}}}"
+  completion 1 items 2790b1c1f499 ["Animal class Example105::Animal"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  typed_dot 100 items 661307161518 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105_cat.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef speak: (\\\"hello\\\" greeting) -> \\\"hello, meow\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":11}}}"
+  completion 238 items ddea43292571 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition ["sig/example105_cat.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:4:11
+  hover "null"
+  completion 238 items bb7b40a5d44b ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:4:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":12},\"end\":{\"line\":3,\"character\":20}}}"
+  completion 238 items 6947acc58b1c ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:4:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":12},\"end\":{\"line\":3,\"character\":20}}}"
+  completion 238 items 5090ae9926f0 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 883e66dcacac ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_cat.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello, meow\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":23}}}"
+  completion 238 items acb05a67baf7 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:5:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":5},\"end\":{\"line\":4,\"character\":16}}}"
+  completion 238 items a13fd36d67ae ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 238 items 3c132617bada ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+lib/example105_cat.rb:5:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `greeting: \\\"hello\\\"`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":7},\"end\":{\"line\":4,\"character\":15}}}"
+  completion 238 items 176d00900739 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_cat.rb:5:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `greeting: \\\"hello\\\"`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":7},\"end\":{\"line\":4,\"character\":15}}}"
+  completion 1 items d2d607742142 ["greeting \"hello\""]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 883e66dcacac ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_cat.rb:5:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":16},\"end\":{\"line\":4,\"character\":22}}}"
+  completion 238 items 1e8aa326d0b3 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 238 items f2d98d3b0c29 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Cat#speak"]
+lib/example105_dog.rb:3:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Dog < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":19}}}"
+  completion 307 items 15e95acf85de ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:3:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105Dog < ::Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":19}}}"
+  completion 1 items 881e4c48948f ["Example105Dog class Example105Dog < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  implementation []
+  type_definition ["sig/example105_dog.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 19}}"]
+  typed_dot 100 items ae4b735c4f73 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105_dog.rb:3:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":22},\"end\":{\"line\":2,\"character\":32}}}"
+  completion 307 items 57e93d879c68 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:3:32
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":22},\"end\":{\"line\":2,\"character\":32}}}"
+  completion 4 items 69cf12e59b93 ["Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 16}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:3:34
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":34},\"end\":{\"line\":2,\"character\":40}}}"
+  completion 307 items 14788f03fbc7 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:3:40
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example105::Animal\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":34},\"end\":{\"line\":2,\"character\":40}}}"
+  completion 1 items 2790b1c1f499 ["Animal class Example105::Animal"]
+  signature "null"
+  definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  implementation []
+  type_definition ["sig/example105.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 14}}"]
+  typed_dot 100 items 661307161518 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/example105_dog.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef speak: (\\\"hello\\\" greeting) -> \\\"hello, woof\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":11}}}"
+  completion 238 items a3cefd5ad810 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition ["sig/example105_dog.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:4:11
+  hover "null"
+  completion 238 items e307afacd7cb ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:4:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":12},\"end\":{\"line\":3,\"character\":20}}}"
+  completion 238 items 1c426a78a3b2 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:4:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":12},\"end\":{\"line\":3,\"character\":20}}}"
+  completion 238 items 59273596a33d ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 883e66dcacac ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_dog.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello, woof\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":23}}}"
+  completion 238 items f42ac20adb9c ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:5:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"hello\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":5},\"end\":{\"line\":4,\"character\":16}}}"
+  completion 238 items 41d03004c975 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 238 items fd225d4c7f91 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+lib/example105_dog.rb:5:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `greeting: \\\"hello\\\"`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":7},\"end\":{\"line\":4,\"character\":15}}}"
+  completion 238 items a6144effd9ac ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example105_dog.rb:5:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `greeting: \\\"hello\\\"`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":7},\"end\":{\"line\":4,\"character\":15}}}"
+  completion 1 items d2d607742142 ["greeting \"hello\""]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 883e66dcacac ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example105_dog.rb:5:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":16},\"end\":{\"line\":4,\"character\":22}}}"
+  completion 238 items 08ebc3c95734 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 238 items 5b948f27c60f ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "caller Kernel#caller", "class Kernel#class", "greeting \"hello\"", "introduce Example105::Animal#introduce", "method Kernel#method", "open Kernel#open", "send Kernel#send", "speak Example105Dog#speak"]
+lib/example19.rb:44:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Example19::User\\n```\\n\"},\"range\":{\"start\":{\"line\":43,\"character\":8},\"end\":{\"line\":43,\"character\":12}}}"
+  completion 310 items f9d290066f9a ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new Example19::User.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  implementation []
+  type_definition ["sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:53:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.user: () -> ::Example19::User?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":52,\"character\":13},\"end\":{\"line\":52,\"character\":17}}}"
+  completion 313 items 40e2f1d0d664 ["@user (::Example19::User | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses", "user Example19::Registry.user"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 36, character: 13}, end: {line: 36, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:54:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::Example19::User | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":53,\"character\":6},\"end\":{\"line\":53,\"character\":11}}}"
+  completion 1 items a0d8f89d68ec ["@user (::Example19::User | nil)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 45 items 6c93bea9fb96 ["__send__ BasicObject#__send__", "class Kernel#class", "method Kernel#method", "send Kernel#send"]
+lib/example19.rb:58:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `value: ::Example19::User`\\n\"},\"range\":{\"start\":{\"line\":57,\"character\":14},\"end\":{\"line\":57,\"character\":19}}}"
+  completion 1 items 16fbe10951ab ["value ::Example19::User"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 46 items f223b88ec406 ["__send__ BasicObject#__send__", "class Kernel#class", "method Kernel#method", "name Example19::User#name", "send Kernel#send"]
+lib/example19.rb:65:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.deny: (::Example19 host, \\\"denied\\\" message) -> true\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":64,\"character\":13},\"end\":{\"line\":64,\"character\":17}}}"
+  completion 307 items 69dca2531999 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "deny Example19::Responder.deny", "host ::Example19", "message \"denied\"", "method Kernel#method", "name Module#name", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 5, character: 13}, end: {line: 5, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:65:17
+  hover "null"
+  completion 307 items bce37cf88bc6 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "deny Example19::Responder.deny", "host ::Example19", "message \"denied\"", "method Kernel#method", "name Module#name", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:65:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Example19\\n```\\n\"},\"range\":{\"start\":{\"line\":64,\"character\":18},\"end\":{\"line\":64,\"character\":22}}}"
+  completion 307 items 740b6fe35edb ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "deny Example19::Responder.deny", "host ::Example19", "message \"denied\"", "method Kernel#method", "name Module#name", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/example19.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 15}}", "sig/example19.rbs:{start: {line: 24, character: 6}, end: {line: 24, character: 15}}", "sig/example19.rbs:{start: {line: 32, character: 6}, end: {line: 32, character: 15}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:66:25
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `message: \\\"denied\\\"`\\n\"},\"range\":{\"start\":{\"line\":65,\"character\":18},\"end\":{\"line\":65,\"character\":25}}}"
+  completion 1 items 624022d3cae1 ["message \"denied\""]
+  signature "{\"signatures\":[{\"label\":\"(\\\"denied\\\" | nil) -> \\\"denied\\\"\",\"parameters\":[{\"label\":\"\\\"denied\\\" | nil\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items f5fc917ccad6 ["__send__ BasicObject#__send__", "class Kernel#class", "empty? String#empty?", "method Kernel#method", "send Kernel#send", "start_with? String#start_with?", "upcase String#upcase"]
+lib/example19.rb:78:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(true | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":77,\"character\":14},\"end\":{\"line\":77,\"character\":21}}}"
+  completion 1 items 5e209fc8bd0d ["@halted nil"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 45 items b1973ad3d3f3 ["__send__ BasicObject#__send__", "class Kernel#class", "method Kernel#method", "send Kernel#send"]
+lib/example19.rb:88:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef record: (\\\"denied\\\"? message) -> \\\"denied\\\"\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":87,\"character\":6},\"end\":{\"line\":87,\"character\":12}}}"
+  completion 252 items 45dff70fb0cb ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "message (\"denied\" | nil)", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token_value Example19#token_value", "with_token Example19#with_token"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 11, character: 6}, end: {line: 11, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:89:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"denied\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":88,\"character\":4},\"end\":{\"line\":88,\"character\":22}}}"
+  completion 252 items d406e59cc927 ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "message (\"denied\" | nil)", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token_value Example19#token_value", "with_token Example19#with_token"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:102:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `user: ::Example19::User`\\n\"},\"range\":{\"start\":{\"line\":101,\"character\":24},\"end\":{\"line\":101,\"character\":28}}}"
+  completion 253 items 46755e8bbd6a ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token ::String", "token_value Example19#token_value", "user ::Example19::User", "with_token Example19#with_token"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:109:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":108,\"character\":17},\"end\":{\"line\":108,\"character\":23}}}"
+  completion 252 items 6104ffa50490 ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "block ^(::String) -> (::Example19::User | nil)", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token_value Example19#token_value", "with_token Example19#with_token"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:110:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::Example19::User | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() { (::String) -> ::Example19::User? } -> ::Example19::User?\\n```\\n\"},\"range\":{\"start\":{\"line\":109,\"character\":4},\"end\":{\"line\":109,\"character\":15}}}"
+  completion 1 items 01610ef843a0 ["fetch_token Example19#fetch_token"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 18, character: 6}, end: {line: 18, character: 17}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 45 items 6c93bea9fb96 ["__send__ BasicObject#__send__", "class Kernel#class", "method Kernel#method", "send Kernel#send"]
+lib/example19.rb:110:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `block: ^(::String) -> (::Example19::User | nil)`\\n\"},\"range\":{\"start\":{\"line\":109,\"character\":17},\"end\":{\"line\":109,\"character\":22}}}"
+  completion 1 items d2ffbdfca0ca ["block ^(::String) -> (::Example19::User | nil)"]
+  signature "{\"signatures\":[]}"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 55 items b1086f6f37cc ["__send__ BasicObject#__send__", "call (Generated)", "class Kernel#class", "method Kernel#method", "send Kernel#send"]
+lib/example19.rb:117:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `block: ^(::String) -> (::Example19::User | nil)`\\n\"},\"range\":{\"start\":{\"line\":116,\"character\":6},\"end\":{\"line\":116,\"character\":11}}}"
+  completion 1 items d2ffbdfca0ca ["block ^(::String) -> (::Example19::User | nil)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 253 items ad4bd1b1ac5f ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "block ^(::String) -> (::Example19::User | nil)", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token ::String", "token_value Example19#token_value", "with_token Example19#with_token"]
+lib/example19.rb:124:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef refuse: () -> true\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":123,\"character\":6},\"end\":{\"line\":123,\"character\":12}}}"
+  completion 251 items 9cc1e8884e20 ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token_value Example19#token_value", "with_token Example19#with_token"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 19, character: 6}, end: {line: 19, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/example19.rb:125:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ntrue\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Example19 host, \\\"denied\\\" message) -> true\\n```\\n\"},\"range\":{\"start\":{\"line\":124,\"character\":14},\"end\":{\"line\":124,\"character\":18}}}"
+  completion 96 items 5b62e80452e2 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "deny Example19::Responder.deny", "method Kernel#method", "name Module#name", "send Kernel#send"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 5, character: 13}, end: {line: 5, character: 17}}"]
+  implementation []
+  type_definition ["<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 251 items 8580e908afde ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token_value Example19#token_value", "with_token Example19#with_token"]
+lib/example19.rb:129:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Example19::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(name: \\\"token\\\") -> ::Example19::User\\n```\\n\"},\"range\":{\"start\":{\"line\":128,\"character\":9},\"end\":{\"line\":128,\"character\":12}}}"
+  completion 100 items 0d285f123ca4 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new Example19::User.new", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/example19.rbs:{start: {line: 28, character: 8}, end: {line: 28, character: 18}}"]
+  implementation []
+  type_definition ["sig/example19.rbs:{start: {line: 25, character: 8}, end: {line: 25, character: 12}}"]
+  typed_dot 252 items d45e6663c0e5 ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token ::String", "token_value Example19#token_value", "with_token Example19#with_token"]
+lib/example19.rb:133:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[X] (::String name, X default) -> (::String | X)\\n```\\n----\\n### 📚 RBS::Unnamed::ENVClass#fetch\\n\\nIf `name` is the name of an environment variable, returns its value:\\n    ENV['foo'] = '0'\\n    ENV.fetch('foo') # => '0'\\n\\nOtherwise if a block is given (but not a default value), yields `name` to the\\nblock and returns the block's return value:\\n    ENV.fetch('foo') { |name| :need_not_return_a_string } # => :need_not_return_a_string\\n\\nOtherwise if a default value is given (but not a block), returns the default\\nvalue:\\n    ENV.delete('foo')\\n    ENV.fetch('foo', :default_need_not_be_a_string) # => :default_need_not_be_a_string\\n\\nIf the environment variable does not exist and both default and block are\\ngiven, issues a warning (\\\"warning: block supersedes default value argument\\\"),\\nyields `name` to the block, and returns the block's return value:\\n    ENV.fetch('foo', :default) { |name| :block_return } # => :block_return\\n\\nRaises KeyError if `name` is valid, but not found, and neither default value\\nnor block is given:\\n    ENV.fetch('foo') # Raises KeyError (key not found: \\\"foo\\\")\\n\\nRaises an exception if `name` is invalid. See [Invalid Names and\\nValues](rdoc-ref:ENV@Invalid+Names+and+Values).\\n\\n\"},\"range\":{\"start\":{\"line\":132,\"character\":8},\"end\":{\"line\":132,\"character\":13}}}"
+  completion 141 items 568096989608 ["__send__ BasicObject#__send__", "chain Enumerable#chain", "class Kernel#class", "each RBS::Unnamed::ENVClass#each", "empty? RBS::Unnamed::ENVClass#empty?", "fetch RBS::Unnamed::ENVClass#fetch", "first Enumerable#first", "method Kernel#method", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/rbs/unnamed/env_class.rbs:{start: {line: 220, character: 10}, end: {line: 220, character: 15}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 251 items e8bb8f760089 ["@halted (true | nil)", "@message (\"denied\" | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Registry class Example19::Registry", "Responder module Example19::Responder", "String Kernel#String", "String class String", "Symbol class Symbol", "User class Example19::User", "__send__ BasicObject#__send__", "authenticate Example19#authenticate", "call Example19#call", "caller Kernel#caller", "class Kernel#class", "fetch_token Example19#fetch_token", "from_token Example19#from_token", "halt Example19#halt", "lookup Example19#lookup", "method Kernel#method", "open Kernel#open", "record Example19#record", "refuse Example19#refuse", "send Kernel#send", "show Example19#show", "token_value Example19#token_value", "with_token Example19#with_token"]
+lib/memo.rb:1:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Memo\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":10}}}"
+  completion 1 items 715feeba1e41 ["Memo class Memo"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  implementation []
+  type_definition ["sig/memo.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 102 items 5d7af91e7be5 ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+lib/memo.rb:2:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Memo::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":8},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 1 items 33c289d66a9b ["Rules class Memo::Rules"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  implementation []
+  type_definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  typed_dot 100 items 3c5e2d90498f ["__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "class Kernel#class", "method Kernel#method", "name Module#name", "new Memo::Rules.new", "send Kernel#send", "subclasses Class#subclasses"]
+lib/memo.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*::interned names) -> ::Array[::Symbol]\\n```\\n----\\n### 📚 Module#attr\\\\_reader\\n\\nCreates instance variables and corresponding methods that return the value of\\neach instance variable. Equivalent to calling ```attr`<em>:name</em>'' on each\\nname in turn. String arguments are converted to symbols. Returns an array of\\ndefined method names as symbols.\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":15}}}"
+  completion 308 items 574c47f14f26 ["Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "method Kernel#method", "name Module#name", "new Memo::Rules.new", "open Kernel#open", "private Module#private", "public Module#public", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 319, character: 6}, end: {line: 319, character: 17}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:5:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef initialize: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":8},\"end\":{\"line\":4,\"character\":18}}}"
+  completion 239 items f01f343489cd ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 12, character: 8}, end: {line: 12, character: 18}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:6:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":6},\"end\":{\"line\":5,\"character\":17}}}"
+  completion 239 items a837e26a182d ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:6:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":15},\"end\":{\"line\":5,\"character\":17}}}"
+  completion 239 items c3a6e58c8b2d ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:9:11
+  hover "null"
+  completion 240 items 8e3d16145bb9 ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "item ::Symbol", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:9:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":12},\"end\":{\"line\":8,\"character\":16}}}"
+  completion 240 items df214fe700b3 ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "item ::Symbol", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["__send__ BasicObject#__send__", "class Kernel#class", "empty? Symbol#empty?", "method Kernel#method", "name Symbol#name", "send Kernel#send", "start_with? Symbol#start_with?", "upcase Symbol#upcase"]
+lib/memo.rb:10:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":6},\"end\":{\"line\":9,\"character\":12}}}"
+  completion 240 items ae82b8b31576 ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "item ::Symbol", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:10:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":6},\"end\":{\"line\":9,\"character\":12}}}"
+  completion 1 items 428783bd78aa ["@items ::Array[::Symbol]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 240 items b777111c06d7 ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "item ::Symbol", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/memo.rb:10:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*E objects) -> self\\n```\\n----\\n### 📚 Array#push\\n\\nAppends each argument in `objects` to `self`; returns `self`:\\n\\n    a = [:foo, 'bar', 2] # => [:foo, \\\"bar\\\", 2]\\n    a.push(:baz, :bat)   # => [:foo, \\\"bar\\\", 2, :baz, :bat]\\n\\nAppends each argument as a single element, even if it is another array:\\n\\n    a = [:foo, 'bar', 2]               # => [:foo, \\\"bar\\\", 2]\\n    a.push([:baz, :bat], [:bam, :bad]) # => [:foo, \\\"bar\\\", 2, [:baz, :bat], [:bam, :bad]]\\n\\nRelated: see [Methods for Assigning](rdoc-ref:Array@Methods+for+Assigning).\\n\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":13},\"end\":{\"line\":9,\"character\":17}}}"
+  completion 173 items c408b9ecdd5a ["__send__ BasicObject#__send__", "at Array#at", "chain Enumerable#chain", "class Kernel#class", "each Array#each", "empty? Array#empty?", "fetch Array#fetch", "first Array#first", "method Kernel#method", "push Array#push", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 2884, character: 6}, end: {line: 2884, character: 10}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 240 items a4a4fa530f9b ["@items ::Array[::Symbol]", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "add Memo::Rules#add", "caller Kernel#caller", "class Kernel#class", "item ::Symbol", "items Memo::Rules#items", "method Kernel#method", "open Kernel#open", "send Kernel#send"]
+lib/memo.rb:10:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*E objects) -> self\\n```\\n----\\n### 📚 Array#push\\n\\nAppends each argument in `objects` to `self`; returns `self`:\\n\\n    a = [:foo, 'bar', 2] # => [:foo, \\\"bar\\\", 2]\\n    a.push(:baz, :bat)   # => [:foo, \\\"bar\\\", 2, :baz, :bat]\\n\\nAppends each argument as a single element, even if it is another array:\\n\\n    a = [:foo, 'bar', 2]               # => [:foo, \\\"bar\\\", 2]\\n    a.push([:baz, :bat], [:bam, :bad]) # => [:foo, \\\"bar\\\", 2, [:baz, :bat], [:bam, :bad]]\\n\\nRelated: see [Methods for Assigning](rdoc-ref:Array@Methods+for+Assigning).\\n\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":13},\"end\":{\"line\":9,\"character\":17}}}"
+  completion 1 items 19cabde688ef ["push Array#push"]
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 2884, character: 6}, end: {line: 2884, character: 10}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 173 items c408b9ecdd5a ["__send__ BasicObject#__send__", "at Array#at", "chain Enumerable#chain", "class Kernel#class", "each Array#each", "empty? Array#empty?", "fetch Array#fetch", "first Array#first", "method Kernel#method", "push Array#push", "send Kernel#send"]
+lib/memo.rb:15:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Memo::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":15},\"end\":{\"line\":14,\"character\":20}}}"
+  completion 1 items 02dc3cf73f49 ["Rules class Memo::Rules"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  implementation []
+  type_definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  typed_dot 311 items ba2315601bf8 ["@rules (::Memo::Rules | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+lib/memo.rb:15:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Memo::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Memo::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":21},\"end\":{\"line\":14,\"character\":24}}}"
+  completion 1 items 272e9d6fa2a6 ["new Memo::Rules.new"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 12, character: 8}, end: {line: 12, character: 18}}"]
+  implementation []
+  type_definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  typed_dot 47 items 240b92b7e8d0 ["__send__ BasicObject#__send__", "add Memo::Rules#add", "class Kernel#class", "items Memo::Rules#items", "method Kernel#method", "send Kernel#send"]
+lib/memo.rb:18:2
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Memo::Rules{}\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Memo::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":2},\"end\":{\"line\":17,\"character\":7}}}"
+  completion 311 items d2f80f88aa44 ["@rules nil", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 3, character: 11}, end: {line: 3, character: 16}}"]
+  implementation []
+  type_definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:18:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol item) -> ::Array[::Symbol]\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":8},\"end\":{\"line\":17,\"character\":11}}}"
+  completion 47 items ee51a77c3b92 ["__send__ BasicObject#__send__", "add Memo::Rules#add", "class Kernel#class", "items Memo::Rules#items", "method Kernel#method", "send Kernel#send"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 14, character: 8}, end: {line: 14, character: 11}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 311 items e46f689b953c ["@rules nil", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+lib/memo.rb:18:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:a\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":12},\"end\":{\"line\":17,\"character\":14}}}"
+  completion 311 items 318d0f4598fc ["@rules nil", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol) -> ::Array[::Symbol]\",\"parameters\":[{\"label\":\"::Symbol\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items eff0f086f5db ["__send__ BasicObject#__send__", "class Kernel#class", "empty? Symbol#empty?", "method Kernel#method", "name Symbol#name", "send Kernel#send", "start_with? Symbol#start_with?", "upcase Symbol#upcase"]
+lib/memo.rb:20:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.first: () -> ::Symbol?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":11},\"end\":{\"line\":19,\"character\":16}}}"
+  completion 311 items 0233bcebedcb ["@rules (::Memo::Rules | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:20:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.first: () -> ::Symbol?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":11},\"end\":{\"line\":19,\"character\":16}}}"
+  completion 311 items a7e4cfba50ad ["@rules (::Memo::Rules | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memo.rb:21:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Memo::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Memo::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":20,\"character\":4},\"end\":{\"line\":20,\"character\":9}}}"
+  completion 311 items 7ecdb834bbcd ["@rules (::Memo::Rules | nil)", "Array Kernel#Array", "Array class Array[E]", "BasicObject class BasicObject", "ENV ENV: ::RBS::Unnamed::ENVClass", "Example105 class Example105", "Example105Caller class Example105Caller", "Example105Cat class Example105Cat < ::Example105::Animal", "Example105Dog class Example105Dog < ::Example105::Animal", "Example19 class Example19", "Memo class Memo", "Rules class Memo::Rules", "String Kernel#String", "String class String", "Symbol class Symbol", "__send__ BasicObject#__send__", "attr_reader Module#attr_reader", "caller Kernel#caller", "class Kernel#class", "first Memo.first", "method Kernel#method", "name Module#name", "new BasicObject.new", "open Kernel#open", "private Module#private", "public Module#public", "rules Memo.rules", "send Kernel#send", "subclasses Class#subclasses"]
+  signature "null"
+  definition ["sig/memo.rbs:{start: {line: 3, character: 11}, end: {line: 3, character: 16}}"]
+  implementation []
+  type_definition ["sig/memo.rbs:{start: {line: 7, character: 8}, end: {line: 7, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []

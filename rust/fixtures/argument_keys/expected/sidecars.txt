@@ -1,0 +1,44 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions: []
+  method_entry_facts:
+  - class: Texts
+    method: call
+    ivars:
+      "@count": "::Integer"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/texts.rb:16:13:
+    - "::Texts"
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions: []
+  method_entry_facts:
+  - class: Texts
+    method: call
+    ivars:
+      "@count": "::Integer"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/texts.rb:16:13:
+    - "::Texts"
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

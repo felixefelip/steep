@@ -1,0 +1,160 @@
+lib/memos.rb:2:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":2},\"end\":{\"line\":1,\"character\":20}}}"
+  completion 305 items 98c80f26b35a ["@__instance__ ::Hash[::Symbol, untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "instance Infl.instance", "instance_or_fallback Infl.instance_or_fallback", "new Infl.new", "prepend Module#prepend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:2:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":18},\"end\":{\"line\":1,\"character\":20}}}"
+  completion 305 items 08a1da01a9af ["@__instance__ ::Hash[::Symbol, untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "instance Infl.instance", "instance_or_fallback Infl.instance_or_fallback", "new Infl.new", "prepend Module#prepend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef initialize: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":16}}}"
+  completion 234 items 98a1128157fc ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals"]
+  signature "null"
+  definition ["sig/memos.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":12}}}"
+  completion 234 items 8946f64ab802 ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:5:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":14},\"end\":{\"line\":4,\"character\":23}}}"
+  completion 234 items 513e4ba58bcc ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 158 items 4509d0979e62 ["class Kernel#class"]
+lib/memos.rb:5:27
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":26},\"end\":{\"line\":4,\"character\":28}}}"
+  completion 234 items 7f9e54e9c2ee ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:5:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[untyped, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":30},\"end\":{\"line\":4,\"character\":32}}}"
+  completion 234 items 4d7603314c34 ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:8:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef plurals: () -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":6},\"end\":{\"line\":7,\"character\":13}}}"
+  completion 234 items c2315b3030e8 ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals"]
+  signature "null"
+  definition ["sig/memos.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 13}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:9:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":12}}}"
+  completion 1 items 83849b7d68e3 ["@plurals ::Array[untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 173 items f24a33250005 ["class Kernel#class", "prepend Array#prepend"]
+lib/memos.rb:12:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef plural: (::String rule) -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":6},\"end\":{\"line\":11,\"character\":12}}}"
+  completion 235 items 49d809594eda ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals", "rule ::String"]
+  signature "null"
+  definition ["sig/memos.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:12:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":13},\"end\":{\"line\":11,\"character\":17}}}"
+  completion 235 items 3ec9f87f7ee4 ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals", "rule ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:12:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":13},\"end\":{\"line\":11,\"character\":17}}}"
+  completion 235 items 33c4d2bce57c ["@acronyms ::Hash[untyped, untyped]", "@plurals ::Array[untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "plural Infl#plural", "plurals Infl#plurals", "rule ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "prepend String#prepend"]
+lib/memos.rb:13:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*E objects) -> self\\n```\\n----\\n### 📚 Array#prepend\\n\\nPrepends the given `objects` to `self`:\\n\\n    a = [:foo, 'bar', 2]\\n    a.unshift(:bam, :bat) # => [:bam, :bat, :foo, \\\"bar\\\", 2]\\n\\nRelated: Array#shift; see also [Methods for\\nAssigning](rdoc-ref:Array@Methods+for+Assigning).\\n\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":13},\"end\":{\"line\":12,\"character\":20}}}"
+  completion 1 items 8bc76e31af6b ["prepend Array#prepend"]
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 2803, character: 8}, end: {line: 2803, character: 15}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 173 items f24a33250005 ["class Kernel#class", "prepend Array#prepend"]
+lib/memos.rb:16:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:en\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":29},\"end\":{\"line\":15,\"character\":32}}}"
+  completion 306 items 049494dd8dd1 ["@__instance__ ::Hash[::Symbol, untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "instance Infl.instance", "instance_or_fallback Infl.instance_or_fallback", "locale ::Symbol", "new Infl.new", "prepend Module#prepend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:17:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":16,\"character\":4},\"end\":{\"line\":16,\"character\":17}}}"
+  completion 306 items 938ff70b5577 ["@__instance__ ::Hash[::Symbol, untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "instance Infl.instance", "instance_or_fallback Infl.instance_or_fallback", "locale ::Symbol", "new Infl.new", "prepend Module#prepend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:17:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":16,\"character\":4},\"end\":{\"line\":16,\"character\":17}}}"
+  completion 1 items ccbc277c66a2 ["@__instance__ ::Hash[::Symbol, untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 158 items 79f1ba2c319e ["class Kernel#class"]
+lib/memos.rb:17:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `locale: ::Symbol`\\n\"},\"range\":{\"start\":{\"line\":16,\"character\":18},\"end\":{\"line\":16,\"character\":24}}}"
+  completion 306 items c2cbe4a94067 ["@__instance__ ::Hash[::Symbol, untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "instance Infl.instance", "instance_or_fallback Infl.instance_or_fallback", "locale ::Symbol", "new Infl.new", "prepend Module#prepend"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:20:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.instance_or_fallback: (::Symbol locale) -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":11},\"end\":{\"line\":19,\"character\":31}}}"
+  completion 306 items 14538e2f58fc ["@__instance__ ::Hash[::Symbol, untyped]", "Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "instance Infl.instance", "instance_or_fallback Infl.instance_or_fallback", "locale ::Symbol", "new Infl.new", "prepend Module#prepend"]
+  signature "null"
+  definition ["sig/memos.rbs:{start: {line: 6, character: 11}, end: {line: 6, character: 31}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/memos.rb:25:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:en\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":26},\"end\":{\"line\":24,\"character\":29}}}"
+  completion 230 items 85b5e0ba1be8 ["Array Kernel#Array", "Array class Array[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Infl class Infl", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol) -> untyped\",\"parameters\":[{\"label\":\"::Symbol\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items c369b8a02240 ["class Kernel#class"]
+lib/memos.rb:25:38
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":0},\"end\":{\"line\":24,\"character\":38}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []

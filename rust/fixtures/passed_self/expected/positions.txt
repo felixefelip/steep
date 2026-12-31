@@ -1,0 +1,160 @@
+lib/namer.rb:1:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nmodule Namer\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":7},\"end\":{\"line\":0,\"character\":12}}}"
+  completion 298 items ccd4dadb07d4 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "module_eval Module#module_eval", "to_s Module#to_s"]
+  signature "null"
+  definition ["sig/namer.rbs:{start: {line: 0, character: 7}, end: {line: 0, character: 12}}"]
+  implementation []
+  type_definition ["sig/namer.rbs:{start: {line: 0, character: 7}, end: {line: 0, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:2:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module module, *::Module other_modules) -> self\\n```\\n----\\n### 📚 Kernel#extend\\n\\nAdds to *obj* the instance methods from each module given as a parameter.\\n\\n    module Mod\\n      def hello\\n        \\\"Hello from Mod.\\\\n\\\"\\n      end\\n    end\\n\\n    class Klass\\n      def hello\\n        \\\"Hello from Klass.\\\\n\\\"\\n      end\\n    end\\n\\n    k = Klass.new\\n    k.hello         #=> \\\"Hello from Klass.\\\\n\\\"\\n    k.extend(Mod)   #=> #<Klass:0x401b3bc8>\\n    k.hello         #=> \\\"Hello from Mod.\\\\n\\\"\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":2},\"end\":{\"line\":1,\"character\":8}}}"
+  completion 3 items 7f169a0ad1ad ["extend Kernel#extend"]
+  signature "null"
+  definition ["<core>/kernel.rbs:{start: {line: 2553, character: 6}, end: {line: 2553, character: 12}}"]
+  implementation []
+  type_definition []
+  typed_dot 96 items 5747f5fb21d7 ["class Kernel#class", "extend Kernel#extend", "label Namer#label", "module_eval Module#module_eval", "to_s Module#to_s"]
+lib/namer.rb:4:11
+  hover "null"
+  completion 234 items 71f8832f3d81 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:4:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":12},\"end\":{\"line\":3,\"character\":16}}}"
+  completion 234 items 49467097d6c5 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:4:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ntrue\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":18},\"end\":{\"line\":3,\"character\":30}}}"
+  completion 234 items 28999a05ffad ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `string: untyped`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":10}}}"
+  completion 234 items 534b7ea9d5f0 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:5:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `string: untyped`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":10}}}"
+  completion 234 items 27409fb81671 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:5:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `term: untyped`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":13},\"end\":{\"line\":4,\"character\":17}}}"
+  completion 234 items 1a9bad8f2f1c ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:5:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":13},\"end\":{\"line\":4,\"character\":22}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 234 items ec852cd0e190 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "term untyped", "to_s Kernel#to_s", "upper bool"]
+lib/namer.rb:6:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":4},\"end\":{\"line\":5,\"character\":34}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:7:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"plain\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":11},\"end\":{\"line\":6,\"character\":18}}}"
+  completion 235 items 8ad3802e4f1d ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "string untyped", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:7:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":22},\"end\":{\"line\":6,\"character\":49}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 235 items 516ff2c6abb2 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "string untyped", "term untyped", "to_s Kernel#to_s", "upper bool"]
+lib/namer.rb:7:35
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":22},\"end\":{\"line\":6,\"character\":49}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:7:48
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":48},\"end\":{\"line\":6,\"character\":48}}}"
+  completion 235 items 63808585cdc9 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "string untyped", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:9:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `string: untyped`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":7},\"end\":{\"line\":8,\"character\":13}}}"
+  completion 235 items a24cc5790a32 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "label Namer#label", "string untyped", "term untyped", "to_s Kernel#to_s", "upper bool"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:9:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `string: untyped`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":7},\"end\":{\"line\":8,\"character\":13}}}"
+  completion 1 items 84cd2fa38745 ["string untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:13:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Tag\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":6},\"end\":{\"line\":12,\"character\":9}}}"
+  completion 1 items 214bd8d40fdf ["Tag class Tag"]
+  signature "null"
+  definition ["sig/namer.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 9}}"]
+  implementation []
+  type_definition ["sig/namer.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 9}}"]
+  typed_dot 100 items 005b3005a833 ["class Kernel#class", "extend Kernel#extend", "module_eval Module#module_eval", "new BasicObject.new", "to_s Module#to_s"]
+lib/namer.rb:14:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef title: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":6},\"end\":{\"line\":13,\"character\":11}}}"
+  completion 232 items 90011f24c238 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "title Tag#title", "to_s Kernel#to_s"]
+  signature "null"
+  definition ["sig/namer.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:15:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":16},\"end\":{\"line\":14,\"character\":20}}}"
+  completion 232 items 9e98bc345811 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "title Tag#title", "to_s Kernel#to_s"]
+  signature "{\"signatures\":[{\"label\":\"(untyped, ?bool) -> ::String\",\"parameters\":[{\"label\":\"untyped\"},{\"label\":\"?bool\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/namer.rb:19:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":8},\"end\":{\"line\":18,\"character\":13}}}"
+  completion 46 items bc76de26d2d7 ["class Kernel#class", "extend Kernel#extend", "title Tag#title", "to_s Kernel#to_s"]
+  signature "null"
+  definition ["sig/namer.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 231 items e4275bd66187 ["Namer module Namer", "String Kernel#String", "String class String", "Tag class Tag", "class Kernel#class", "extend Kernel#extend", "to_s Kernel#to_s"]

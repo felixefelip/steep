@@ -1,0 +1,118 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Backend
+    method: initialize
+    effects:
+      may_write:
+      - "@store"
+  - class: Locked
+    method: initialize
+    effects:
+      may_write:
+      - "@lock"
+  - class: Thread::Mutex
+    method: synchronize
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Backend#first:
+      "(:a)": "(nil | ::Object)"
+    Backend#second:
+      "(:b)": "(::Object | nil)"
+    Locked.new:
+      "()":
+        class: "::Locked"
+        ivars:
+          "@store": "{  }"
+    Thread::Mutex#synchronize:
+      "() &-> (nil | ::Object)": "(nil | ::Object)"
+  selves:
+    Backend#first:
+    - "::Locked"
+    Backend#second:
+    - "::Locked"
+  receivers:
+    lib/backend.rb:38:11:
+    - "::Locked"
+    lib/backend.rb:39:11:
+    - "::Locked"
+  exits:
+    Backend#initialize:
+      "() with {@lock: nil, @store: nil}":
+        ivars:
+          "@store": "{  }"
+from its sidecars: found by postconditions
+  Backend#initialize []
+  Locked#initialize []
+  Thread::Mutex#synchronize []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Backend#first(:a)", "Backend#second(:b)", "Locked.new()", "Thread::Mutex#synchronize() &-> (nil | ::Object)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Backend
+    method: initialize
+    effects:
+      may_write:
+      - "@store"
+  - class: Locked
+    method: initialize
+    effects:
+      may_write:
+      - "@lock"
+  - class: Thread::Mutex
+    method: synchronize
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Backend#first:
+      "(:a)": "(nil | ::Object)"
+    Backend#second:
+      "(:b)": "(::Object | nil)"
+    Locked.new:
+      "()":
+        class: "::Locked"
+        ivars:
+          "@store": "{  }"
+    Thread::Mutex#synchronize:
+      "() &-> (nil | ::Object)": "(nil | ::Object)"
+  selves:
+    Backend#first:
+    - "::Locked"
+    Backend#second:
+    - "::Locked"
+  receivers:
+    lib/backend.rb:38:11:
+    - "::Locked"
+    lib/backend.rb:39:11:
+    - "::Locked"
+  exits:
+    Backend#initialize:
+      "() with {@lock: nil, @store: nil}":
+        ivars:
+          "@store": "{  }"
+from the ones written: found by postconditions
+  Backend#initialize []
+  Locked#initialize []
+  Thread::Mutex#synchronize []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Backend#first(:a)", "Backend#second(:b)", "Locked.new()", "Thread::Mutex#synchronize() &-> (nil | ::Object)"]
+  unrecorded []

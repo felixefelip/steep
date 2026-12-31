@@ -1,0 +1,150 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Registry
+    method: a_module
+    effects:
+      may_write:
+      - "@a_module"
+  - class: Registry
+    method: z_module
+    effects:
+      may_write:
+      - "@z_module"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Builder.wrap:
+      "(self) with {::Registry{@a_module: nil, @z_module: nil}}": self
+      "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}": singleton(::Item)
+  declarations:
+    Builder.wrap: singleton(::Item)
+  selves:
+    Registry.finish:
+    - singleton(::Item)
+    Registry.z_module:
+    - singleton(::Item)
+  receivers:
+    lib/registry.rb:35:5:
+    - singleton(::Item)
+  exits:
+    Builder.wrap:
+      "(self) with {::Registry{@a_module: nil, @z_module: nil}}":
+        ivars: {}
+        classes:
+          "::Registry":
+            "@z_module": nil
+            "@a_module": nil
+      "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}":
+        ivars: {}
+        classes:
+          "::Item":
+            "@z_module": nil
+            "@a_module": nil
+    Registry.finish:
+      "(::Module) with {@a_module: nil, @z_module: nil}":
+        ivars:
+          "@z_module": nil
+          "@a_module": nil
+    Registry.inherited:
+      "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}":
+        ivars: {}
+        classes:
+          "::Item":
+            "@z_module": nil
+            "@a_module": nil
+    Registry.z_module:
+      "() on singleton(::Item) with {@a_module: nil, @z_module: nil}":
+        ivars:
+          "@a_module": nil
+      "() with {@a_module: nil, @z_module: nil}":
+        ivars:
+          "@a_module": nil
+  loaded:
+    "::Item":
+      "@a_module": nil
+from its sidecars: found by postconditions
+  Registry.a_module []
+  Registry.z_module []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Builder.wrap(self) with {::Registry{@a_module: nil, @z_module: nil}}", "Builder.wrap(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Registry
+    method: a_module
+    effects:
+      may_write:
+      - "@a_module"
+  - class: Registry
+    method: z_module
+    effects:
+      may_write:
+      - "@z_module"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Builder.wrap:
+      "(self) with {::Registry{@a_module: nil, @z_module: nil}}": self
+      "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}": singleton(::Item)
+  declarations:
+    Builder.wrap: singleton(::Item)
+  selves:
+    Registry.finish:
+    - singleton(::Item)
+    Registry.z_module:
+    - singleton(::Item)
+  receivers:
+    lib/registry.rb:35:5:
+    - singleton(::Item)
+  exits:
+    Builder.wrap:
+      "(self) with {::Registry{@a_module: nil, @z_module: nil}}":
+        ivars: {}
+        classes:
+          "::Registry":
+            "@z_module": nil
+            "@a_module": nil
+      "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}":
+        ivars: {}
+        classes:
+          "::Item":
+            "@z_module": nil
+            "@a_module": nil
+    Registry.finish:
+      "(::Module) with {@a_module: nil, @z_module: nil}":
+        ivars:
+          "@z_module": nil
+          "@a_module": nil
+    Registry.inherited:
+      "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}":
+        ivars: {}
+        classes:
+          "::Item":
+            "@z_module": nil
+            "@a_module": nil
+    Registry.z_module:
+      "() on singleton(::Item) with {@a_module: nil, @z_module: nil}":
+        ivars:
+          "@a_module": nil
+      "() with {@a_module: nil, @z_module: nil}":
+        ivars:
+          "@a_module": nil
+  loaded:
+    "::Item":
+      "@a_module": nil
+from the ones written: found by postconditions
+  Registry.a_module []
+  Registry.z_module []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Builder.wrap(self) with {::Registry{@a_module: nil, @z_module: nil}}", "Builder.wrap(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}"]
+  unrecorded []

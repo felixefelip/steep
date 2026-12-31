@@ -1,0 +1,33 @@
+as it is: sig/options.rbs lib
+as it is: lib/options.rb
+  calls "[6, 0, 0]"
+  1:6-1:13 definition "::Options"
+  4:6-4:16 definition "::Options#initialize"
+  8:6-8:10 definition "::Options#mark"
+  13:6-13:11 definition "::Marks"
+  14:11-14:18 definition "::Marks.through"
+  15:11-15:16 definition "::Marks.plain"
+unsaved edits: sig/options.rbs lib
+unsaved edits: lib/options.rb
+  calls "[6, 0, 0]"
+  2:6-2:13 definition "::Options"
+  5:6-5:16 definition "::Options#initialize"
+  9:6-9:10 definition "::Options#mark"
+  14:6-14:11 definition "::Marks"
+  15:11-15:18 definition "::Marks.through"
+  16:11-16:16 definition "::Marks.plain"
+wrong signature: sig/options.rbs lib
+  14:21-14:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/options.rbs lib
+  15:0-16:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/options.rb
+  calls "[6, 0, 0]"
+  1:0-17:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:13 definition "::Options"
+  4:6-4:16 definition "::Options#initialize"
+  8:6-8:10 definition "::Options#mark"
+  13:6-13:11 definition "::Marks"
+  14:11-14:18 definition "::Marks.through"
+  15:11-15:16 definition "::Marks.plain"
+signature that does not parse: sig/options.rbs lib
+  14:0-14:0 RBS::SyntaxError "sig/options.rbs:14:0...14:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

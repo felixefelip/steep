@@ -1,0 +1,165 @@
+as it is: sig/example105.rbs lib
+as it is: sig/example105_caller.rbs lib
+as it is: sig/example105_cat.rbs lib
+as it is: sig/example105_dog.rbs lib
+as it is: sig/example19.rbs lib
+as it is: sig/memo.rbs lib
+as it is: lib/example105.rb
+  calls "[0, 0, 1]"
+  7:6-7:16 definition "::Example105"
+  8:8-8:14 definition "::Example105::Animal"
+  9:8-9:17 definition "::Example105::Animal#introduce"
+as it is: lib/example105_caller.rb
+  calls "[4, 0, 0]"
+  3:6-3:22 definition "::Example105Caller"
+  4:6-4:9 definition "::Example105Caller#dog"
+  8:6-8:9 definition "::Example105Caller#cat"
+as it is: lib/example105_cat.rb
+  calls "[0, 0, 0]"
+  3:6-3:19 definition "::Example105Cat"
+  4:6-4:11 definition "::Example105Cat#speak"
+as it is: lib/example105_dog.rb
+  calls "[0, 0, 0]"
+  3:6-3:19 definition "::Example105Dog"
+  4:6-4:11 definition "::Example105Dog#speak"
+as it is: lib/example19.rb
+  calls "[23, 0, 0]"
+  43:6-43:15 definition "::Example19"
+  44:8-44:12 definition "::Example19::User"
+  47:8-47:18 definition "::Example19::User#initialize"
+  52:8-52:16 definition "::Example19::Registry"
+  53:13-53:17 definition "::Example19::Registry.user"
+  57:13-57:18 definition "::Example19::Registry.user="
+  64:9-64:18 definition "::Example19::Responder"
+  65:13-65:17 definition "::Example19::Responder.deny"
+  71:6-71:10 definition "::Example19#show"
+  75:6-75:10 definition "::Example19#call"
+  84:6-84:10 definition "::Example19#halt"
+  88:6-88:12 definition "::Example19#record"
+  94:6-94:18 definition "::Example19#authenticate"
+  99:6-99:16 definition "::Example19#from_token"
+  109:6-109:16 definition "::Example19#with_token"
+  113:6-113:17 definition "::Example19#fetch_token"
+  124:6-124:12 definition "::Example19#refuse"
+  128:6-128:12 definition "::Example19#lookup"
+  132:6-132:17 definition "::Example19#token_value"
+as it is: lib/memo.rb
+  calls "[8, 0, 0]"
+  1:6-1:10 definition "::Memo"
+  2:8-2:13 definition "::Memo::Rules"
+  5:8-5:18 definition "::Memo::Rules#initialize"
+  9:8-9:11 definition "::Memo::Rules#add"
+  14:11-14:16 definition "::Memo.rules"
+  20:11-20:16 definition "::Memo.first"
+unsaved edits: sig/example105.rbs lib
+unsaved edits: sig/example105_caller.rbs lib
+unsaved edits: sig/example105_cat.rbs lib
+unsaved edits: sig/example105_dog.rbs lib
+unsaved edits: sig/example19.rbs lib
+unsaved edits: sig/memo.rbs lib
+unsaved edits: lib/example105.rb
+  calls "[0, 0, 1]"
+  8:6-8:16 definition "::Example105"
+  9:8-9:14 definition "::Example105::Animal"
+  10:8-10:17 definition "::Example105::Animal#introduce"
+unsaved edits: lib/example105_caller.rb
+  calls "[4, 0, 0]"
+  4:6-4:22 definition "::Example105Caller"
+  5:6-5:9 definition "::Example105Caller#dog"
+  9:6-9:9 definition "::Example105Caller#cat"
+unsaved edits: lib/example105_cat.rb
+  calls "[0, 0, 0]"
+  4:6-4:19 definition "::Example105Cat"
+  5:6-5:11 definition "::Example105Cat#speak"
+unsaved edits: lib/example105_dog.rb
+  calls "[0, 0, 0]"
+  4:6-4:19 definition "::Example105Dog"
+  5:6-5:11 definition "::Example105Dog#speak"
+unsaved edits: lib/example19.rb
+  calls "[23, 0, 0]"
+  44:6-44:15 definition "::Example19"
+  45:8-45:12 definition "::Example19::User"
+  48:8-48:18 definition "::Example19::User#initialize"
+  53:8-53:16 definition "::Example19::Registry"
+  54:13-54:17 definition "::Example19::Registry.user"
+  58:13-58:18 definition "::Example19::Registry.user="
+  65:9-65:18 definition "::Example19::Responder"
+  66:13-66:17 definition "::Example19::Responder.deny"
+  72:6-72:10 definition "::Example19#show"
+  76:6-76:10 definition "::Example19#call"
+  85:6-85:10 definition "::Example19#halt"
+  89:6-89:12 definition "::Example19#record"
+  95:6-95:18 definition "::Example19#authenticate"
+  100:6-100:16 definition "::Example19#from_token"
+  110:6-110:16 definition "::Example19#with_token"
+  114:6-114:17 definition "::Example19#fetch_token"
+  125:6-125:12 definition "::Example19#refuse"
+  129:6-129:12 definition "::Example19#lookup"
+  133:6-133:17 definition "::Example19#token_value"
+unsaved edits: lib/memo.rb
+  calls "[8, 0, 0]"
+  2:6-2:10 definition "::Memo"
+  3:8-3:13 definition "::Memo::Rules"
+  6:8-6:18 definition "::Memo::Rules#initialize"
+  10:8-10:11 definition "::Memo::Rules#add"
+  15:11-15:16 definition "::Memo.rules"
+  21:11-21:16 definition "::Memo.first"
+wrong signature: sig/example105.rbs lib
+  8:21-8:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/example105.rbs lib
+  9:0-10:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/example105.rb
+  calls "[0, 0, 1]"
+  1:0-14:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  7:6-7:16 definition "::Example105"
+  8:8-8:14 definition "::Example105::Animal"
+  9:8-9:17 definition "::Example105::Animal#introduce"
+library superclass changed: lib/example105_caller.rb
+  calls "[4, 0, 0]"
+  1:0-12:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  3:6-3:22 definition "::Example105Caller"
+  4:6-4:9 definition "::Example105Caller#dog"
+  8:6-8:9 definition "::Example105Caller#cat"
+library superclass changed: lib/example105_cat.rb
+  calls "[0, 0, 0]"
+  1:0-8:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  3:6-3:19 definition "::Example105Cat"
+  4:6-4:11 definition "::Example105Cat#speak"
+library superclass changed: lib/example105_dog.rb
+  calls "[0, 0, 0]"
+  1:0-8:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  3:6-3:19 definition "::Example105Dog"
+  4:6-4:11 definition "::Example105Dog#speak"
+library superclass changed: lib/example19.rb
+  calls "[23, 0, 0]"
+  1:0-136:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  43:6-43:15 definition "::Example19"
+  44:8-44:12 definition "::Example19::User"
+  47:8-47:18 definition "::Example19::User#initialize"
+  52:8-52:16 definition "::Example19::Registry"
+  53:13-53:17 definition "::Example19::Registry.user"
+  57:13-57:18 definition "::Example19::Registry.user="
+  64:9-64:18 definition "::Example19::Responder"
+  65:13-65:17 definition "::Example19::Responder.deny"
+  71:6-71:10 definition "::Example19#show"
+  75:6-75:10 definition "::Example19#call"
+  84:6-84:10 definition "::Example19#halt"
+  88:6-88:12 definition "::Example19#record"
+  94:6-94:18 definition "::Example19#authenticate"
+  99:6-99:16 definition "::Example19#from_token"
+  109:6-109:16 definition "::Example19#with_token"
+  113:6-113:17 definition "::Example19#fetch_token"
+  124:6-124:12 definition "::Example19#refuse"
+  128:6-128:12 definition "::Example19#lookup"
+  132:6-132:17 definition "::Example19#token_value"
+library superclass changed: lib/memo.rb
+  calls "[8, 0, 0]"
+  1:0-24:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:10 definition "::Memo"
+  2:8-2:13 definition "::Memo::Rules"
+  5:8-5:18 definition "::Memo::Rules#initialize"
+  9:8-9:11 definition "::Memo::Rules#add"
+  14:11-14:16 definition "::Memo.rules"
+  20:11-20:16 definition "::Memo.first"
+signature that does not parse: sig/example105.rbs lib
+  8:0-8:0 RBS::SyntaxError "sig/example105.rbs:8:0...8:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

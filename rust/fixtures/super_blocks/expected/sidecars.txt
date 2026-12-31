@@ -1,0 +1,342 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: NamedStore
+    method: keep
+    unconditional:
+      ivars:
+        "@name": "::Symbol"
+      self: "::NamedStore & ::NamedStore::AfterKeep"
+    effects:
+      may_write:
+      - "@name"
+      returns_ivar: "@name"
+  - class: Reader
+    method: read
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Registry
+    method: initialize
+    unconditional:
+      ivars:
+        "@names": "::Array[untyped]"
+      self: "::Registry & ::Registry::AfterInitialize"
+    effects:
+      may_write:
+      - "@names"
+      returns_ivar: "@names"
+  - class: Rows
+    method: each_row
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Rows
+    method: keyword
+    effects:
+      runs_block: once
+  - class: Rows
+    method: pairs
+    effects:
+      runs_block: once
+  - class: Rows
+    method: required
+    effects:
+      runs_block: once
+  - class: Rows
+    method: build
+    effects:
+      runs_block: once
+  - class: Settings
+    method: mode
+    effects:
+      returns_ivar: "@mode"
+  - class: Store
+    method: fetch
+    effects:
+      runs_block: once
+  - class: Store
+    method: keep
+    unconditional:
+      ivars:
+        "@name": untyped
+      self: "::Store & ::Store::AfterKeep"
+    effects:
+      may_write:
+      - "@name"
+      runs_block: once
+    when_true:
+      block_truthy: true
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    ConstStore#fetch:
+      ("id") &{5624895a7bd494c2}: '"id"'
+      "(:id) &{5624895a7bd494c2}": ":id"
+    NamedStore#fetch:
+      ("id") &{0eaafb8a190a4488}: '"id"'
+      ("id") &{5624895a7bd494c2}: '"id"'
+      "(:id) &{0eaafb8a190a4488}": ":id"
+      "(:id) &{5624895a7bd494c2}": ":id"
+      "(singleton(::String)) &{0eaafb8a190a4488}": singleton(::String)
+    NamedStore#keep:
+      "(:here) &{3103a40f6d14acd3}": ":given"
+    Rows#each_row:
+      "() &-> ::Integer": "::Integer"
+      "() &{9e19f8118aa2d55e}": '2'
+      "() &{f6b154addce928da}": '2'
+    Rows#generic:
+      "() &-> ::Integer": "::Array[::Integer]"
+      "() &{28154f6525cb454c}": '::Array["1"]'
+    Rows.build:
+      "() &{f07605eb788c91a5}":
+        class: "::Rows"
+        ivars: {}
+    Store#fetch:
+      ("id") &{bfdbea642148ae7c}: '"id"'
+      "(:id) &{bfdbea642148ae7c}": ":id"
+      "(singleton(::String)) &{bfdbea642148ae7c}": singleton(::String)
+    Store#keep:
+      "(:given) &-> :before": ":before"
+      "(:given) &-> :before with {@name: :before}": ":before"
+  declarations:
+    ConstStore#fetch: (:id | "id")
+    NamedStore#fetch: (:id | "id" | singleton(::String))
+    NamedStore#keep: ":given"
+    Rows#generic: (::Array["1"] | ::Array[T])
+    Store#fetch: (:id | "id" | singleton(::String))
+  selves:
+    ConstStore#fetch:
+    - "::NamedStore"
+    Kid#required:
+    - "::Grandkid"
+    NamedStore#fetch:
+    - "::ConstStore"
+    - "::NamedStore"
+    Reader#read:
+    - "::DirectReader"
+    - "::LoudReader"
+    Rows#blockless:
+    - "::Kid"
+    Rows#generic:
+    - "::Kid"
+    Rows#keyword:
+    - "::Kid"
+    - "::Reshaped"
+    Rows#overloaded:
+    - "::Kid"
+    Rows#pairs:
+    - "::Kid"
+    Rows#required:
+    - "::Kid"
+    Rows.build:
+    - singleton(::Kid)
+    Store#fetch:
+    - "::NamedStore"
+    Store#keep:
+    - "::NamedStore"
+  receivers:
+    lib/super_states.rb:30:4:
+    - "::NamedStore"
+    lib/super_states.rb:31:4:
+    - "::NamedStore"
+  exits:
+    Store#keep:
+      "(:given) &-> :before with {@name: :before}":
+        ivars:
+          "@name": ":given"
+      "(:given) &./lib/super_states.rb:262 with {@name: :before}":
+        ivars:
+          "@name": ":given"
+from its sidecars: found by postconditions
+  NamedStore#keep [["@name", "::Symbol"]]
+  Reader#read []
+  Registry#initialize [["@names", "::Array[untyped]"]]
+  Rows#each_row []
+  Rows#keyword []
+  Rows#pairs []
+  Rows#required []
+  Rows.build []
+  Settings.mode []
+  Store#fetch []
+  Store#keep [["@name", "untyped"]]
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["ConstStore#fetch(\"id\") &{5624895a7bd494c2}", "ConstStore#fetch(:id) &{5624895a7bd494c2}", "NamedStore#fetch(\"id\") &{0eaafb8a190a4488}", "NamedStore#fetch(\"id\") &{5624895a7bd494c2}", "NamedStore#fetch(:id) &{0eaafb8a190a4488}", "NamedStore#fetch(:id) &{5624895a7bd494c2}", "NamedStore#fetch(singleton(::String)) &{0eaafb8a190a4488}", "NamedStore#keep(:here) &{3103a40f6d14acd3}", "Rows#each_row() &-> ::Integer", "Rows#each_row() &{9e19f8118aa2d55e}", "Rows#each_row() &{f6b154addce928da}", "Rows#generic() &-> ::Integer", "Rows#generic() &{28154f6525cb454c}", "Rows.build() &{f07605eb788c91a5}", "Store#fetch(\"id\") &{bfdbea642148ae7c}", "Store#fetch(:id) &{bfdbea642148ae7c}", "Store#fetch(singleton(::String)) &{bfdbea642148ae7c}", "Store#keep(:given) &-> :before", "Store#keep(:given) &-> :before with {@name: :before}"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: NamedStore
+    method: keep
+    unconditional:
+      ivars:
+        "@name": "::Symbol"
+      self: "::NamedStore & ::NamedStore::AfterKeep"
+    effects:
+      may_write:
+      - "@name"
+      returns_ivar: "@name"
+  - class: Reader
+    method: read
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Registry
+    method: initialize
+    unconditional:
+      ivars:
+        "@names": "::Array[untyped]"
+      self: "::Registry & ::Registry::AfterInitialize"
+    effects:
+      may_write:
+      - "@names"
+      returns_ivar: "@names"
+  - class: Rows
+    method: each_row
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Rows
+    method: keyword
+    effects:
+      runs_block: once
+  - class: Rows
+    method: pairs
+    effects:
+      runs_block: once
+  - class: Rows
+    method: required
+    effects:
+      runs_block: once
+  - class: Rows
+    method: build
+    effects:
+      runs_block: once
+  - class: Settings
+    method: mode
+    effects:
+      returns_ivar: "@mode"
+  - class: Store
+    method: fetch
+    effects:
+      runs_block: once
+  - class: Store
+    method: keep
+    unconditional:
+      ivars:
+        "@name": untyped
+      self: "::Store & ::Store::AfterKeep"
+    effects:
+      may_write:
+      - "@name"
+      runs_block: once
+    when_true:
+      block_truthy: true
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    ConstStore#fetch:
+      ("id") &{5624895a7bd494c2}: '"id"'
+      "(:id) &{5624895a7bd494c2}": ":id"
+    NamedStore#fetch:
+      ("id") &{0eaafb8a190a4488}: '"id"'
+      ("id") &{5624895a7bd494c2}: '"id"'
+      "(:id) &{0eaafb8a190a4488}": ":id"
+      "(:id) &{5624895a7bd494c2}": ":id"
+      "(singleton(::String)) &{0eaafb8a190a4488}": singleton(::String)
+    NamedStore#keep:
+      "(:here) &{3103a40f6d14acd3}": ":given"
+    Rows#each_row:
+      "() &-> ::Integer": "::Integer"
+      "() &{9e19f8118aa2d55e}": '2'
+      "() &{f6b154addce928da}": '2'
+    Rows#generic:
+      "() &-> ::Integer": "::Array[::Integer]"
+      "() &{28154f6525cb454c}": '::Array["1"]'
+    Rows.build:
+      "() &{f07605eb788c91a5}":
+        class: "::Rows"
+        ivars: {}
+    Store#fetch:
+      ("id") &{bfdbea642148ae7c}: '"id"'
+      "(:id) &{bfdbea642148ae7c}": ":id"
+      "(singleton(::String)) &{bfdbea642148ae7c}": singleton(::String)
+    Store#keep:
+      "(:given) &-> :before": ":before"
+      "(:given) &-> :before with {@name: :before}": ":before"
+  declarations:
+    ConstStore#fetch: (:id | "id")
+    NamedStore#fetch: (:id | "id" | singleton(::String))
+    NamedStore#keep: ":given"
+    Rows#generic: (::Array["1"] | ::Array[T])
+    Store#fetch: (:id | "id" | singleton(::String))
+  selves:
+    ConstStore#fetch:
+    - "::NamedStore"
+    Kid#required:
+    - "::Grandkid"
+    NamedStore#fetch:
+    - "::ConstStore"
+    - "::NamedStore"
+    Reader#read:
+    - "::DirectReader"
+    - "::LoudReader"
+    Rows#blockless:
+    - "::Kid"
+    Rows#generic:
+    - "::Kid"
+    Rows#keyword:
+    - "::Kid"
+    - "::Reshaped"
+    Rows#overloaded:
+    - "::Kid"
+    Rows#pairs:
+    - "::Kid"
+    Rows#required:
+    - "::Kid"
+    Rows.build:
+    - singleton(::Kid)
+    Store#fetch:
+    - "::NamedStore"
+    Store#keep:
+    - "::NamedStore"
+  receivers:
+    lib/super_states.rb:30:4:
+    - "::NamedStore"
+    lib/super_states.rb:31:4:
+    - "::NamedStore"
+  exits:
+    Store#keep:
+      "(:given) &-> :before with {@name: :before}":
+        ivars:
+          "@name": ":given"
+      "(:given) &./lib/super_states.rb:262 with {@name: :before}":
+        ivars:
+          "@name": ":given"
+from the ones written: found by postconditions
+  NamedStore#keep [["@name", "::Symbol"]]
+  Reader#read []
+  Registry#initialize [["@names", "::Array[untyped]"]]
+  Rows#each_row []
+  Rows#keyword []
+  Rows#pairs []
+  Rows#required []
+  Rows.build []
+  Settings.mode []
+  Store#fetch []
+  Store#keep [["@name", "untyped"]]
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["ConstStore#fetch(\"id\") &{5624895a7bd494c2}", "ConstStore#fetch(:id) &{5624895a7bd494c2}", "NamedStore#fetch(\"id\") &{0eaafb8a190a4488}", "NamedStore#fetch(\"id\") &{5624895a7bd494c2}", "NamedStore#fetch(:id) &{0eaafb8a190a4488}", "NamedStore#fetch(:id) &{5624895a7bd494c2}", "NamedStore#fetch(singleton(::String)) &{0eaafb8a190a4488}", "NamedStore#keep(:here) &{3103a40f6d14acd3}", "Rows#each_row() &-> ::Integer", "Rows#each_row() &{9e19f8118aa2d55e}", "Rows#each_row() &{f6b154addce928da}", "Rows#generic() &-> ::Integer", "Rows#generic() &{28154f6525cb454c}", "Rows.build() &{f07605eb788c91a5}", "Store#fetch(\"id\") &{bfdbea642148ae7c}", "Store#fetch(:id) &{bfdbea642148ae7c}", "Store#fetch(singleton(::String)) &{bfdbea642148ae7c}", "Store#keep(:given) &-> :before", "Store#keep(:given) &-> :before with {@name: :before}"]
+  unrecorded []

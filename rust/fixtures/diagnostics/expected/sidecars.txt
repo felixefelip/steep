@@ -1,0 +1,206 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Box
+    method: each_value
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Box
+    method: need_block
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Box
+    method: no_block
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Outer
+    method: initialize
+    effects:
+      may_write:
+      - "@inner"
+  - class: Outer
+    method: inner
+    effects:
+      returns_ivar: "@inner"
+  - class: Outer
+    method: kept
+    effects:
+      returns_ivar: "@kept"
+  - class: Refused
+    method: each
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Refused
+    method: in_ivar
+    effects:
+      may_write:
+      - "@held"
+  - class: Refused
+    method: initialize
+    effects:
+      may_write:
+      - "@held"
+from its sidecars: sig/generated/.steep_contracts.yml
+  ---
+  version: 1
+  methods:
+    Outer#written:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: kept
+          chain:
+          - label
+      enforced: false
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Box#pick:
+      (1, "a"): '1'
+  declarations:
+    Box#pick: '1'
+  receivers:
+    lib/refused.rb:185:10:
+    - "::Inner"
+    lib/refused.rb:185:4:
+    - "::Outer"
+    lib/refused.rb:189:4:
+    - "::Outer"
+    lib/refused.rb:190:10:
+    - "::Outer"
+    lib/refused.rb:196:9:
+    - "::Outer"
+    lib/refused.rb:197:4:
+    - "::Outer"
+from its sidecars: found by postconditions
+  Box#each_value []
+  Box#need_block []
+  Box#no_block []
+  Outer#initialize []
+  Outer#inner []
+  Outer#kept []
+  Refused#each []
+  Refused#in_ivar []
+  Refused#initialize []
+from its sidecars: found by contracts
+  Outer#written ["not_nil(self.kept.label)"]
+from its sidecars: found by specializations
+  evals []
+  tuples ["Box#pick(1, \"a\")"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Box
+    method: each_value
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Box
+    method: need_block
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Box
+    method: no_block
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Outer
+    method: initialize
+    effects:
+      may_write:
+      - "@inner"
+  - class: Outer
+    method: inner
+    effects:
+      returns_ivar: "@inner"
+  - class: Outer
+    method: kept
+    effects:
+      returns_ivar: "@kept"
+  - class: Refused
+    method: each
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Refused
+    method: in_ivar
+    effects:
+      may_write:
+      - "@held"
+  - class: Refused
+    method: initialize
+    effects:
+      may_write:
+      - "@held"
+from the ones written: sig/generated/.steep_contracts.yml
+  ---
+  version: 1
+  methods:
+    Outer#written:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: kept
+          chain:
+          - label
+      enforced: false
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Box#pick:
+      (1, "a"): '1'
+  declarations:
+    Box#pick: '1'
+  receivers:
+    lib/refused.rb:185:10:
+    - "::Inner"
+    lib/refused.rb:185:4:
+    - "::Outer"
+    lib/refused.rb:189:4:
+    - "::Outer"
+    lib/refused.rb:190:10:
+    - "::Outer"
+    lib/refused.rb:196:9:
+    - "::Outer"
+    lib/refused.rb:197:4:
+    - "::Outer"
+from the ones written: found by postconditions
+  Box#each_value []
+  Box#need_block []
+  Box#no_block []
+  Outer#initialize []
+  Outer#inner []
+  Outer#kept []
+  Refused#each []
+  Refused#in_ivar []
+  Refused#initialize []
+from the ones written: found by contracts
+  Outer#written ["not_nil(self.kept.label)"]
+from the ones written: found by specializations
+  evals []
+  tuples ["Box#pick(1, \"a\")"]
+  unrecorded []

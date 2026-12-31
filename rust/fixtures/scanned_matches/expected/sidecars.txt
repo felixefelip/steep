@@ -1,0 +1,38 @@
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Words.pairs:
+      ("a1b2"): '["a1a1b2", "b2b2"]'
+      ("a1b2") on singleton(::Words): '["a1a1b2", "b2b2"]'
+    Words.parts:
+      ("Example::Post"): '["Example::Comment", "Example::Post::Comment"]'
+      ("Example::Post") on singleton(::Words): '["Example::Comment", "Example::Post::Comment"]'
+  declarations:
+    Words.pairs: '["a1a1b2", "b2b2"]'
+    Words.parts: '["Example::Comment", "Example::Post::Comment"]'
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Words.pairs(\"a1b2\")", "Words.pairs(\"a1b2\") on singleton(::Words)", "Words.parts(\"Example::Post\")", "Words.parts(\"Example::Post\") on singleton(::Words)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Words.pairs:
+      ("a1b2"): '["a1a1b2", "b2b2"]'
+      ("a1b2") on singleton(::Words): '["a1a1b2", "b2b2"]'
+    Words.parts:
+      ("Example::Post"): '["Example::Comment", "Example::Post::Comment"]'
+      ("Example::Post") on singleton(::Words): '["Example::Comment", "Example::Post::Comment"]'
+  declarations:
+    Words.pairs: '["a1a1b2", "b2b2"]'
+    Words.parts: '["Example::Comment", "Example::Post::Comment"]'
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Words.pairs(\"a1b2\")", "Words.pairs(\"a1b2\") on singleton(::Words)", "Words.parts(\"Example::Post\")", "Words.parts(\"Example::Post\") on singleton(::Words)"]
+  unrecorded []

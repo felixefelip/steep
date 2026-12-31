@@ -1,0 +1,228 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Guarded
+    method: guard_tenant
+    effects:
+      may_write:
+      - "@halted"
+    conditional_const_returns:
+      Registry.tenant:
+        gate_ivar: "@halted"
+        type: "::String"
+  - class: Guarded
+    method: guard_user
+    effects:
+      may_write:
+      - "@halted"
+    conditional_returns:
+      current_user:
+        gate_ivar: "@halted"
+        type: "::Viewer"
+  - class: Guarded
+    method: halt
+    unconditional:
+      ivars:
+        "@halted": 'true'
+      self: "::Guarded & ::Guarded::AfterHalt"
+    effects:
+      may_write:
+      - "@halted"
+  - class: Guarded
+    method: initialize
+    unconditional:
+      ivars:
+        "@halted": 'false'
+      self: "::Guarded & ::Guarded::AfterInitialize"
+    effects:
+      may_write:
+      - "@halted"
+      - "@name"
+  - class: Guarded
+    method: named?
+    when_true:
+      ivars:
+        "@name": "::String"
+      self: "::Guarded & ::Guarded::AfterNamed"
+  - class: Guarded
+    method: resume
+    when_true:
+      consts:
+        Registry.user: "::Viewer"
+  - class: Guarded
+    method: viewer?
+    when_true:
+      methods:
+        current_user: "::Viewer"
+      self: "::Guarded & ::Guarded::AfterViewer"
+  - class: Registry
+    method: tenant=
+    effects:
+      may_write:
+      - "@tenant"
+  - class: Registry
+    method: user=
+    effects:
+      may_write:
+      - "@user"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Registry.user=:
+      "(::Viewer)": "::Viewer"
+      "(::Viewer) on singleton(::Registry)": "::Viewer"
+  declarations:
+    Guarded#with_format: void
+    Registry.user=: "::Viewer"
+  receivers:
+    lib/entries.rb:23:13:
+    - "::Registry"
+    lib/entries.rb:27:13:
+    - "::Registry"
+    lib/entries.rb:31:13:
+    - "::Registry"
+    lib/entries.rb:54:5:
+    - "::Guarded"
+    lib/entries.rb:58:11:
+    - "::Guarded"
+    lib/entries.rb:59:6:
+    - "::Guarded"
+    lib/entries.rb:65:20:
+    - singleton(::Registry)
+    lib/entries.rb:66:6:
+    - "::Guarded"
+    lib/entries.rb:72:25:
+    - "::Guarded"
+    lib/entries.rb:73:15:
+    - singleton(::Registry)
+from its sidecars: found by postconditions
+  Guarded#guard_tenant []
+  Guarded#guard_user []
+  Guarded#halt [["@halted", "true"]]
+  Guarded#initialize [["@halted", "false"]]
+  Guarded#named? []
+  Guarded#resume []
+  Guarded#viewer? []
+  Registry#tenant= []
+  Registry#user= []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Registry.user=(::Viewer)", "Registry.user=(::Viewer) on singleton(::Registry)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Guarded
+    method: guard_tenant
+    effects:
+      may_write:
+      - "@halted"
+    conditional_const_returns:
+      Registry.tenant:
+        gate_ivar: "@halted"
+        type: "::String"
+  - class: Guarded
+    method: guard_user
+    effects:
+      may_write:
+      - "@halted"
+    conditional_returns:
+      current_user:
+        gate_ivar: "@halted"
+        type: "::Viewer"
+  - class: Guarded
+    method: halt
+    unconditional:
+      ivars:
+        "@halted": 'true'
+      self: "::Guarded & ::Guarded::AfterHalt"
+    effects:
+      may_write:
+      - "@halted"
+  - class: Guarded
+    method: initialize
+    unconditional:
+      ivars:
+        "@halted": 'false'
+      self: "::Guarded & ::Guarded::AfterInitialize"
+    effects:
+      may_write:
+      - "@halted"
+      - "@name"
+  - class: Guarded
+    method: named?
+    when_true:
+      ivars:
+        "@name": "::String"
+      self: "::Guarded & ::Guarded::AfterNamed"
+  - class: Guarded
+    method: resume
+    when_true:
+      consts:
+        Registry.user: "::Viewer"
+  - class: Guarded
+    method: viewer?
+    when_true:
+      methods:
+        current_user: "::Viewer"
+      self: "::Guarded & ::Guarded::AfterViewer"
+  - class: Registry
+    method: tenant=
+    effects:
+      may_write:
+      - "@tenant"
+  - class: Registry
+    method: user=
+    effects:
+      may_write:
+      - "@user"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Registry.user=:
+      "(::Viewer)": "::Viewer"
+      "(::Viewer) on singleton(::Registry)": "::Viewer"
+  declarations:
+    Guarded#with_format: void
+    Registry.user=: "::Viewer"
+  receivers:
+    lib/entries.rb:23:13:
+    - "::Registry"
+    lib/entries.rb:27:13:
+    - "::Registry"
+    lib/entries.rb:31:13:
+    - "::Registry"
+    lib/entries.rb:54:5:
+    - "::Guarded"
+    lib/entries.rb:58:11:
+    - "::Guarded"
+    lib/entries.rb:59:6:
+    - "::Guarded"
+    lib/entries.rb:65:20:
+    - singleton(::Registry)
+    lib/entries.rb:66:6:
+    - "::Guarded"
+    lib/entries.rb:72:25:
+    - "::Guarded"
+    lib/entries.rb:73:15:
+    - singleton(::Registry)
+from the ones written: found by postconditions
+  Guarded#guard_tenant []
+  Guarded#guard_user []
+  Guarded#halt [["@halted", "true"]]
+  Guarded#initialize [["@halted", "false"]]
+  Guarded#named? []
+  Guarded#resume []
+  Guarded#viewer? []
+  Registry#tenant= []
+  Registry#user= []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Registry.user=(::Viewer)", "Registry.user=(::Viewer) on singleton(::Registry)"]
+  unrecorded []

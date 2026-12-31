@@ -1,0 +1,304 @@
+lib/callbacked.rb:3:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":7}}}"
+  completion 235 items ee604297120c ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacked.rb:3:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":7}}}"
+  completion 1 items d116b7b0aa79 ["Current class Current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 235 items 191f7eb6632e ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/callbacked.rb:3:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":8},\"end\":{\"line\":2,\"character\":12}}}"
+  completion 101 items e73b4f787517 ["class Kernel#class", "name Module#name", "user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 235 items dbcf74ad9dd4 ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/callbacked.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":8},\"end\":{\"line\":2,\"character\":12}}}"
+  completion 1 items 69d3cbf8533a ["user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 235 items b7633c4eb3e1 ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/callbacked.rb:3:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":13},\"end\":{\"line\":2,\"character\":17}}}"
+  completion 46 items 535025783433 ["class Kernel#class", "name User#name"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 235 items dc4d1ab2c136 ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/callbacked.rb:3:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":13},\"end\":{\"line\":2,\"character\":17}}}"
+  completion 1 items b017672d02c0 ["name User#name"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "count String#count", "size String#size"]
+lib/known.rb:6:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `count: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":0},\"end\":{\"line\":5,\"character\":5}}}"
+  completion 236 items 2a3a2d70a2df ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/known.rb:6:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `count: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":0},\"end\":{\"line\":5,\"character\":5}}}"
+  completion 236 items 7dd99318e450 ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/known.rb:7:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":0},\"end\":{\"line\":6,\"character\":6}}}"
+  completion 236 items b0096ed103ec ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/known.rb:7:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":0},\"end\":{\"line\":6,\"character\":6}}}"
+  completion 1 items a4a893dfbcdb ["@title ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 236 items 3b193e0b4a9a ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+lib/known.rb:7:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Integer\\n```\\n----\\n### 📚 String#size\\n\\nReturns the count of characters (not bytes) in `self`:\\n\\n    'foo'.length        # => 3\\n    'тест'.length       # => 4\\n    'こんにちは'.length  # => 5\\n\\nContrast with String#bytesize:\\n\\n    'foo'.bytesize        # => 3\\n    'тест'.bytesize       # => 8\\n    'こんにちは'.bytesize  # => 15\\n\\nRelated: see [Querying](rdoc-ref:String@Querying).\\n\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":7},\"end\":{\"line\":6,\"character\":11}}}"
+  completion 163 items 441c8c1b6777 ["class Kernel#class", "count String#count", "size String#size"]
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 4365, character: 8}, end: {line: 4365, character: 12}}"]
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 236 items 5fd3931303c4 ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+lib/known.rb:7:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Integer\\n```\\n----\\n### 📚 String#size\\n\\nReturns the count of characters (not bytes) in `self`:\\n\\n    'foo'.length        # => 3\\n    'тест'.length       # => 4\\n    'こんにちは'.length  # => 5\\n\\nContrast with String#bytesize:\\n\\n    'foo'.bytesize        # => 3\\n    'тест'.bytesize       # => 8\\n    'こんにちは'.bytesize  # => 15\\n\\nRelated: see [Querying](rdoc-ref:String@Querying).\\n\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":7},\"end\":{\"line\":6,\"character\":11}}}"
+  completion 1 items 0829cc827d9c ["size String#size"]
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 4365, character: 8}, end: {line: 4365, character: 12}}"]
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "size Integer#size"]
+lib/known.rb:8:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":0},\"end\":{\"line\":7,\"character\":5}}}"
+  completion 236 items f8908c7b1b60 ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 16, character: 6}, end: {line: 16, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "size Integer#size"]
+lib/known.rb:8:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":0},\"end\":{\"line\":7,\"character\":5}}}"
+  completion 1 items 51b3e9ecb9e9 ["title Page#title"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 16, character: 6}, end: {line: 16, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/known.rb:9:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":0},\"end\":{\"line\":8,\"character\":7}}}"
+  completion 236 items 6d46a37af09b ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/known.rb:9:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":0},\"end\":{\"line\":8,\"character\":7}}}"
+  completion 1 items 43c8817d1a72 ["Current class Current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 236 items 638d48be7c88 ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+lib/known.rb:9:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":8},\"end\":{\"line\":8,\"character\":12}}}"
+  completion 101 items e73b4f787517 ["class Kernel#class", "name Module#name", "user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 236 items bcb248869799 ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+lib/known.rb:9:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":8},\"end\":{\"line\":8,\"character\":12}}}"
+  completion 1 items 69d3cbf8533a ["user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 236 items 01b3a3f0c31e ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+lib/known.rb:9:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":13},\"end\":{\"line\":8,\"character\":17}}}"
+  completion 46 items 535025783433 ["class Kernel#class", "name User#name"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 236 items 3855af93484d ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+lib/known.rb:9:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":13},\"end\":{\"line\":8,\"character\":17}}}"
+  completion 1 items b017672d02c0 ["name User#name"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "count String#count", "size String#size"]
+lib/known.rb:10:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `count: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":0},\"end\":{\"line\":9,\"character\":5}}}"
+  completion 236 items ebc23a0f108e ["@title ::String", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "count ::Integer", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "count String#count", "size String#size"]
+lib/known.rb:10:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `count: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":0},\"end\":{\"line\":9,\"character\":5}}}"
+  completion 1 items fa7e2d7adcd7 ["count ::Integer"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "size Integer#size"]
+lib/plain.rb:1:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":7}}}"
+  completion 232 items eec99b5d16a0 ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/plain.rb:1:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":7}}}"
+  completion 1 items 029db86034d4 ["Current class Current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 232 items 13e906fa4463 ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class"]
+lib/plain.rb:1:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":8},\"end\":{\"line\":0,\"character\":12}}}"
+  completion 101 items e73b4f787517 ["class Kernel#class", "name Module#name", "user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 232 items 24bf77bc35f5 ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class"]
+lib/plain.rb:1:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":8},\"end\":{\"line\":0,\"character\":12}}}"
+  completion 1 items 69d3cbf8533a ["user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 46 items 535025783433 ["class Kernel#class", "name User#name"]
+lib/singleton.rb:3:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Page\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Page\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":5}}}"
+  completion 306 items 418ec6672021 ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "build Page.build", "class Kernel#class", "name Module#name"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 15, character: 11}, end: {line: 15, character: 16}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/singleton.rb:3:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Page\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Page\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":5}}}"
+  completion 1 items 05c0d2004b62 ["build Page.build"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 15, character: 11}, end: {line: 15, character: 16}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  typed_dot 47 items 80972b3b8fe2 ["class Kernel#class", "show Page#show", "title Page#title"]
+lib/unknown.rb:3:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":5}}}"
+  completion 232 items 5bdaab006574 ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/unknown.rb:3:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":5}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/view.rb:3:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":5}}}"
+  completion 235 items ee604297120c ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 16, character: 6}, end: {line: 16, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/view.rb:3:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":5}}}"
+  completion 1 items 51b3e9ecb9e9 ["title Page#title"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 16, character: 6}, end: {line: 16, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 235 items fae16c4d662e ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/view.rb:3:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":10}}}"
+  completion 49 items 310eeeb75f56 ["class Kernel#class"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 235 items 77150c8501e5 ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/view.rb:3:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":10}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/view.rb:4:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":0},\"end\":{\"line\":3,\"character\":7}}}"
+  completion 235 items afdab30b501b ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/view.rb:4:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":0},\"end\":{\"line\":3,\"character\":7}}}"
+  completion 1 items a12fb30de410 ["Current class Current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 235 items 0280a78a8a15 ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/view.rb:4:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":8},\"end\":{\"line\":3,\"character\":12}}}"
+  completion 101 items e73b4f787517 ["class Kernel#class", "name Module#name", "user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 235 items 6fbceca8632c ["@title (::String | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Page class Page", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "show Page#show", "title Page#title"]
+lib/view.rb:4:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::User?\\n| () -> ::User\\n```\\n**Possible methods**: `Current.user`, `Current::UserPopulated#user`\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":8},\"end\":{\"line\":3,\"character\":12}}}"
+  completion 1 items 69d3cbf8533a ["user Current.user, Current::UserPopulated#user"]
+  signature "null"
+  definition ["sig/top_level.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}", "sig/top_level.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/top_level.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 46 items 535025783433 ["class Kernel#class", "name User#name"]

@@ -1,0 +1,308 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Infl
+    method: initialize
+    effects:
+      may_write:
+      - "@acronyms"
+      - "@plurals"
+  - class: Infl
+    method: plurals
+    effects:
+      returns_ivar: "@plurals"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Infl#plurals:
+      "() with {@plurals: [], ::Infl{@__instance__: { :en => ::Infl{@plurals: []} }, @acronyms: {  }, @plurals: []}}": "[]"
+      "() with {@plurals: []}": "[]"
+    Infl.instance:
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+    Infl.instance_or_fallback:
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+    Infl.new:
+      "() with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+      "() with {@__instance__: { :en => ::Infl{@plurals: []} }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+  declarations:
+    Infl.instance: "::Infl"
+    Infl.instance_or_fallback: "::Infl"
+  receivers:
+    lib/memos.rb:21:4:
+    - singleton(::Infl)
+    lib/memos.rb:25:31:
+    - untyped
+    lib/memos.rb:25:5:
+    - singleton(::Infl)
+  exits:
+    Infl#plurals:
+      "() with {@plurals: [], ::Infl{@__instance__: { :en => ::Infl{@plurals: []} }, @acronyms: {  }, @plurals: []}}":
+        ivars:
+          "@plurals": "[]"
+        classes:
+          "::Infl":
+            "@plurals": "[]"
+            "@acronyms": "{  }"
+            "@__instance__":
+              record:
+                ":en":
+                  class: "::Infl"
+                  ivars:
+                    "@plurals": "[]"
+      "() with {@plurals: []}":
+        ivars:
+          "@plurals": "[]"
+    Infl.instance:
+      "(::Symbol) with {@__instance__: { :en => ::Infl{@plurals: []} }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+    Infl.instance_or_fallback:
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+    Infl.new:
+      "() with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+      "() with {@__instance__: { :en => ::Infl{@plurals: []} }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+  loaded:
+    "::Infl":
+      "@plurals": "[]"
+      "@acronyms": "{  }"
+      "@__instance__":
+        record:
+          ":en":
+            class: "::Infl"
+            ivars:
+              "@plurals": "[]"
+from its sidecars: found by postconditions
+  Infl#initialize []
+  Infl#plurals []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Infl#plurals() with {@plurals: [], ::Infl{@__instance__: { :en => ::Infl{@plurals: []} }, @acronyms: {  }, @plurals: []}}", "Infl#plurals() with {@plurals: []}", "Infl.instance(:en) on singleton(::Infl) with {@__instance__: {  }}", "Infl.instance(:en) with {@__instance__: {  }}", "Infl.instance_or_fallback(:en) on singleton(::Infl) with {@__instance__: {  }}", "Infl.instance_or_fallback(:en) with {@__instance__: {  }}", "Infl.new() with {@__instance__: {  }}", "Infl.new() with {@__instance__: { :en => ::Infl{@plurals: []} }}"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Infl
+    method: initialize
+    effects:
+      may_write:
+      - "@acronyms"
+      - "@plurals"
+  - class: Infl
+    method: plurals
+    effects:
+      returns_ivar: "@plurals"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Infl#plurals:
+      "() with {@plurals: [], ::Infl{@__instance__: { :en => ::Infl{@plurals: []} }, @acronyms: {  }, @plurals: []}}": "[]"
+      "() with {@plurals: []}": "[]"
+    Infl.instance:
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+    Infl.instance_or_fallback:
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+    Infl.new:
+      "() with {@__instance__: {  }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+      "() with {@__instance__: { :en => ::Infl{@plurals: []} }}":
+        class: "::Infl"
+        ivars:
+          "@acronyms": "{  }"
+          "@plurals": "[]"
+  declarations:
+    Infl.instance: "::Infl"
+    Infl.instance_or_fallback: "::Infl"
+  receivers:
+    lib/memos.rb:21:4:
+    - singleton(::Infl)
+    lib/memos.rb:25:31:
+    - untyped
+    lib/memos.rb:25:5:
+    - singleton(::Infl)
+  exits:
+    Infl#plurals:
+      "() with {@plurals: [], ::Infl{@__instance__: { :en => ::Infl{@plurals: []} }, @acronyms: {  }, @plurals: []}}":
+        ivars:
+          "@plurals": "[]"
+        classes:
+          "::Infl":
+            "@plurals": "[]"
+            "@acronyms": "{  }"
+            "@__instance__":
+              record:
+                ":en":
+                  class: "::Infl"
+                  ivars:
+                    "@plurals": "[]"
+      "() with {@plurals: []}":
+        ivars:
+          "@plurals": "[]"
+    Infl.instance:
+      "(::Symbol) with {@__instance__: { :en => ::Infl{@plurals: []} }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+    Infl.instance_or_fallback:
+      "(:en) on singleton(::Infl) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+      "(:en) with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Infl"
+                ivars:
+                  "@plurals": "[]"
+    Infl.new:
+      "() with {@__instance__: {  }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+      "() with {@__instance__: { :en => ::Infl{@plurals: []} }}":
+        ivars:
+          "@plurals": "[]"
+          "@acronyms": "{  }"
+  loaded:
+    "::Infl":
+      "@plurals": "[]"
+      "@acronyms": "{  }"
+      "@__instance__":
+        record:
+          ":en":
+            class: "::Infl"
+            ivars:
+              "@plurals": "[]"
+from the ones written: found by postconditions
+  Infl#initialize []
+  Infl#plurals []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Infl#plurals() with {@plurals: [], ::Infl{@__instance__: { :en => ::Infl{@plurals: []} }, @acronyms: {  }, @plurals: []}}", "Infl#plurals() with {@plurals: []}", "Infl.instance(:en) on singleton(::Infl) with {@__instance__: {  }}", "Infl.instance(:en) with {@__instance__: {  }}", "Infl.instance_or_fallback(:en) on singleton(::Infl) with {@__instance__: {  }}", "Infl.instance_or_fallback(:en) with {@__instance__: {  }}", "Infl.new() with {@__instance__: {  }}", "Infl.new() with {@__instance__: { :en => ::Infl{@plurals: []} }}"]
+  unrecorded []

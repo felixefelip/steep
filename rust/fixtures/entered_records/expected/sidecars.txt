@@ -1,0 +1,128 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Options
+    method: initialize
+    unconditional:
+      ivars:
+        "@options": "{ ?:through => :taggings }"
+      self: "::Options & ::Options::AfterInitialize"
+    effects:
+      may_write:
+      - "@options"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Options#mark:
+      "(:yes) with {@options: {  }}": ":yes"
+      "(:yes) with {@options: { ?:marked => untyped }}": ":yes"
+      "(true) with {@options: { :through => :taggings }}": 'true'
+      "(true) with {@options: { ?:marked => untyped, :through => :taggings }}": 'true'
+    Options.new:
+      "({  })":
+        class: "::Options"
+        ivars:
+          "@options": "{  }"
+      "({ :through => :taggings })":
+        class: "::Options"
+        ivars:
+          "@options": "{ :through => :taggings }"
+  receivers:
+    lib/options.rb:14:57:
+    - "::Options"
+    lib/options.rb:15:35:
+    - "::Options"
+  exits:
+    Options#mark:
+      "(:yes) with {@options: {  }}":
+        ivars:
+          "@options": "{ :marked => :yes }"
+      "(:yes) with {@options: { ?:marked => untyped }}":
+        ivars:
+          "@options": "{ :marked => :yes }"
+      "(true) with {@options: { :through => :taggings }}":
+        ivars:
+          "@options": "{ :marked => true, :through => :taggings }"
+      "(true) with {@options: { ?:marked => untyped, :through => :taggings }}":
+        ivars:
+          "@options": "{ :marked => true, :through => :taggings }"
+    Options.new:
+      "({  })":
+        ivars:
+          "@options": "{  }"
+      "({ :through => :taggings })":
+        ivars:
+          "@options": "{ :through => :taggings }"
+from its sidecars: found by postconditions
+  Options#initialize [["@options", "{ ?:through => :taggings }"]]
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Options#mark(:yes) with {@options: {  }}", "Options#mark(:yes) with {@options: { ?:marked => untyped }}", "Options#mark(true) with {@options: { :through => :taggings }}", "Options#mark(true) with {@options: { ?:marked => untyped, :through => :taggings }}", "Options.new({  })", "Options.new({ :through => :taggings })"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Options
+    method: initialize
+    unconditional:
+      ivars:
+        "@options": "{ ?:through => :taggings }"
+      self: "::Options & ::Options::AfterInitialize"
+    effects:
+      may_write:
+      - "@options"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Options#mark:
+      "(:yes) with {@options: {  }}": ":yes"
+      "(:yes) with {@options: { ?:marked => untyped }}": ":yes"
+      "(true) with {@options: { :through => :taggings }}": 'true'
+      "(true) with {@options: { ?:marked => untyped, :through => :taggings }}": 'true'
+    Options.new:
+      "({  })":
+        class: "::Options"
+        ivars:
+          "@options": "{  }"
+      "({ :through => :taggings })":
+        class: "::Options"
+        ivars:
+          "@options": "{ :through => :taggings }"
+  receivers:
+    lib/options.rb:14:57:
+    - "::Options"
+    lib/options.rb:15:35:
+    - "::Options"
+  exits:
+    Options#mark:
+      "(:yes) with {@options: {  }}":
+        ivars:
+          "@options": "{ :marked => :yes }"
+      "(:yes) with {@options: { ?:marked => untyped }}":
+        ivars:
+          "@options": "{ :marked => :yes }"
+      "(true) with {@options: { :through => :taggings }}":
+        ivars:
+          "@options": "{ :marked => true, :through => :taggings }"
+      "(true) with {@options: { ?:marked => untyped, :through => :taggings }}":
+        ivars:
+          "@options": "{ :marked => true, :through => :taggings }"
+    Options.new:
+      "({  })":
+        ivars:
+          "@options": "{  }"
+      "({ :through => :taggings })":
+        ivars:
+          "@options": "{ :through => :taggings }"
+from the ones written: found by postconditions
+  Options#initialize [["@options", "{ ?:through => :taggings }"]]
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Options#mark(:yes) with {@options: {  }}", "Options#mark(:yes) with {@options: { ?:marked => untyped }}", "Options#mark(true) with {@options: { :through => :taggings }}", "Options#mark(true) with {@options: { ?:marked => untyped, :through => :taggings }}", "Options.new({  })", "Options.new({ :through => :taggings })"]
+  unrecorded []

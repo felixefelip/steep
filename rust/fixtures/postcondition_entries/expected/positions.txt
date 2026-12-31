@@ -1,0 +1,160 @@
+lib/entries.rb:18:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":6},\"end\":{\"line\":17,\"character\":10}}}"
+  completion 308 items 9dc21565994c ["Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "attr_accessor Module#attr_accessor", "class Kernel#class", "instance Registry.instance", "name Module#name", "new BasicObject.new", "nil? Kernel#nil?", "tenant Registry.tenant", "user Registry.user"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 104 items 83f75b686a7d ["attr_accessor Module#attr_accessor", "class Kernel#class", "instance Registry.instance", "name Module#name", "new BasicObject.new", "nil? Kernel#nil?", "tenant Registry.tenant", "user Registry.user"]
+lib/entries.rb:18:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.instance: () -> ::Registry\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":11},\"end\":{\"line\":17,\"character\":19}}}"
+  completion 308 items 543586656325 ["Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "attr_accessor Module#attr_accessor", "class Kernel#class", "instance Registry.instance", "name Module#name", "new BasicObject.new", "nil? Kernel#nil?", "tenant Registry.tenant", "user Registry.user"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 9, character: 11}, end: {line: 9, character: 19}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:19:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Registry\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Registry\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":4},\"end\":{\"line\":18,\"character\":7}}}"
+  completion 1 items b05f766b573b ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/entries.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 14}}"]
+  typed_dot 49 items 346d96ddbf89 ["class Kernel#class", "nil? Kernel#nil?", "tenant Registry#tenant", "user Registry#user"]
+lib/entries.rb:22:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef user: () -> ::Viewer?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":21,\"character\":11},\"end\":{\"line\":21,\"character\":15}}}"
+  completion 308 items 215a2a692a09 ["Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "attr_accessor Module#attr_accessor", "class Kernel#class", "instance Registry.instance", "name Module#name", "new BasicObject.new", "nil? Kernel#nil?", "tenant Registry.tenant", "user Registry.user"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 10, character: 11}, end: {line: 10, character: 15}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:23:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::Viewer | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Viewer?\\n```\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":13},\"end\":{\"line\":22,\"character\":17}}}"
+  completion 2 items 5fe967c8aa22 ["user Registry#user"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 7, character: 16}, end: {line: 7, character: 20}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/entries.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 45 items fa29aaf07656 ["class Kernel#class", "nil? Kernel#nil?, NilClass#nil?"]
+lib/entries.rb:26:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":25,\"character\":6},\"end\":{\"line\":25,\"character\":10}}}"
+  completion 309 items b874ff26f38a ["Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "attr_accessor Module#attr_accessor", "class Kernel#class", "instance Registry.instance", "name Module#name", "new BasicObject.new", "nil? Kernel#nil?", "tenant Registry.tenant", "user Registry.user", "value (::Viewer | nil)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 104 items 83f75b686a7d ["attr_accessor Module#attr_accessor", "class Kernel#class", "instance Registry.instance", "name Module#name", "new BasicObject.new", "nil? Kernel#nil?", "tenant Registry.tenant", "user Registry.user"]
+lib/entries.rb:37:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":36,\"character\":4},\"end\":{\"line\":36,\"character\":16}}}"
+  completion 244 items e1fac9fc7b91 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "name (::String | nil)", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:42:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Viewer\\n```\\n\"},\"range\":{\"start\":{\"line\":41,\"character\":4},\"end\":{\"line\":41,\"character\":10}}}"
+  completion 1 items a2a9a959db2e ["Viewer class Viewer"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  implementation []
+  type_definition ["sig/entries.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 243 items 248bf866e549 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+lib/entries.rb:46:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ntrue\\n```\\n\"},\"range\":{\"start\":{\"line\":45,\"character\":4},\"end\":{\"line\":45,\"character\":18}}}"
+  completion 243 items 824f8b2f6683 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:49:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef named?: () -> bool\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":48,\"character\":6},\"end\":{\"line\":48,\"character\":12}}}"
+  completion 243 items d2cac30ff004 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 22, character: 6}, end: {line: 22, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:50:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n<% Steep::AST::Types::Logic::Not %>\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> true\\n| () -> false\\n```\\n**Possible methods**: `FalseClass#!`, `TrueClass#!`\\n\\n\"},\"range\":{\"start\":{\"line\":49,\"character\":4},\"end\":{\"line\":49,\"character\":5}}}"
+  completion 243 items 480d98a4770d ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition ["<core>/false_class.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 7}}", "<core>/true_class.rbs:{start: {line: 15, character: 6}, end: {line: 15, character: 7}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:50:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":49,\"character\":5},\"end\":{\"line\":49,\"character\":10}}}"
+  completion 243 items dc51db9a49c1 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:50:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n<% Steep::AST::Types::Logic::ReceiverIsNil %>\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> false\\n| () -> true\\n```\\n**Possible methods**: `Kernel#nil?`, `NilClass#nil?`\\n\\n----\\n### 📚 Kernel#nil?\\n\\nOnly the object *nil* responds `true` to `nil?`.\\n\\n    Object.new.nil?   #=> false\\n    nil.nil?          #=> true\\n\\n### 📚 NilClass#nil?\\n\\nReturns `true`. For all other objects, method <code>nil?</code> returns\\n`false`.\\n\\n\"},\"range\":{\"start\":{\"line\":49,\"character\":11},\"end\":{\"line\":49,\"character\":15}}}"
+  completion 1 items ba5c32ad1d1f ["nil? Kernel#nil?, NilClass#nil?"]
+  signature "null"
+  definition ["<core>/kernel.rbs:{start: {line: 2866, character: 6}, end: {line: 2866, character: 10}}", "<core>/nil_class.rbs:{start: {line: 112, character: 6}, end: {line: 112, character: 10}}"]
+  implementation []
+  type_definition []
+  typed_dot 45 items 199a18a91493 ["class Kernel#class", "nil? Kernel#nil?"]
+lib/entries.rb:64:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef guard_tenant: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":63,\"character\":6},\"end\":{\"line\":63,\"character\":18}}}"
+  completion 243 items bc9255817929 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 25, character: 6}, end: {line: 25, character: 18}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:71:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Viewer\\n```\\n\"},\"range\":{\"start\":{\"line\":70,\"character\":13},\"end\":{\"line\":70,\"character\":19}}}"
+  completion 244 items 9ede8a9573a5 ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer ::Viewer", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/entries.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 47 items 43df5624e349 ["active? Viewer#active?", "class Kernel#class", "name Viewer#name", "nil? Kernel#nil?"]
+lib/entries.rb:72:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nbool\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> bool\\n```\\n\"},\"range\":{\"start\":{\"line\":71,\"character\":14},\"end\":{\"line\":71,\"character\":21}}}"
+  completion 47 items 43df5624e349 ["active? Viewer#active?", "class Kernel#class", "name Viewer#name", "nil? Kernel#nil?"]
+  signature "null"
+  definition ["sig/entries.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 13}}"]
+  implementation []
+  type_definition ["<core>/false_class.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 16}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 244 items 14c6856a7c1e ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer ::Viewer", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+lib/entries.rb:73:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `viewer: ::Viewer`\\n\"},\"range\":{\"start\":{\"line\":72,\"character\":22},\"end\":{\"line\":72,\"character\":28}}}"
+  completion 244 items 13d57aa8752e ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer ::Viewer", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/entries.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:81:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":80,\"character\":18},\"end\":{\"line\":80,\"character\":24}}}"
+  completion 244 items 7e7de683720f ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "block (^(::Symbol) -> void | nil)", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:82:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(void | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":81,\"character\":4},\"end\":{\"line\":81,\"character\":22}}}"
+  completion 1 items 34702cfaedd2 ["call (Generated)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/entries.rb:82:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:html\\n```\\n\"},\"range\":{\"start\":{\"line\":81,\"character\":16},\"end\":{\"line\":81,\"character\":21}}}"
+  completion 244 items 01b5e5a6b4ae ["@halted bool", "@name (::String | nil)", "Guarded class Guarded", "Registry class Registry", "String Kernel#String", "String class String", "Symbol class Symbol", "Viewer class Viewer", "block (^(::Symbol) -> void | nil)", "class Kernel#class", "current_user Guarded#current_user", "forward Guarded#forward", "guard_tenant Guarded#guard_tenant", "guard_user Guarded#guard_user", "halt Guarded#halt", "named? Guarded#named?", "nil? Kernel#nil?", "resume Guarded#resume", "viewer? Guarded#viewer?", "with_format Guarded#with_format"]
+  signature "{\"signatures\":[{\"label\":\"(::Symbol) -> void\",\"parameters\":[{\"label\":\"::Symbol\"}]}]}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []

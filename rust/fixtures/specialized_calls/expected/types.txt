@@ -1,0 +1,185 @@
+lib/example105.rb
+  7:0-13:3 nil
+  7:6-7:16 singleton(::Example105)
+  8:2-12:5 nil
+  8:8-8:14 singleton(::Example105::Animal)
+  9:4-11:7 ::Symbol
+  10:6-10:20 ("hello, woof" | "hello, meow")
+  10:12-10:19 ::String
+lib/example105_caller.rb
+  3:0-11:3 nil
+  3:6-3:22 singleton(::Example105Caller)
+  4:2-6:5 ::Symbol
+  4:2-10:5 ::Symbol
+  5:4-5:17 singleton(::Example105Dog)
+  5:4-5:21 ::Example105Dog
+  5:4-5:31 "hello, woof"
+  8:2-10:5 ::Symbol
+  9:4-9:17 singleton(::Example105Cat)
+  9:4-9:21 ::Example105Cat
+  9:4-9:31 "hello, meow"
+lib/example105_cat.rb
+  3:0-7:3 nil
+  3:6-3:19 singleton(::Example105Cat)
+  3:22-3:32 singleton(::Example105)
+  3:22-3:40 singleton(::Example105::Animal)
+  4:2-6:5 ::Symbol
+  4:12-4:20 "hello"
+  5:4-5:23 "hello, meow"
+  5:5-5:16 "hello"
+  5:7-5:15 "hello"
+  5:16-5:22 ::String
+lib/example105_dog.rb
+  3:0-7:3 nil
+  3:6-3:19 singleton(::Example105Dog)
+  3:22-3:32 singleton(::Example105)
+  3:22-3:40 singleton(::Example105::Animal)
+  4:2-6:5 ::Symbol
+  4:12-4:20 "hello"
+  5:4-5:23 "hello, woof"
+  5:5-5:16 "hello"
+  5:7-5:15 "hello"
+  5:16-5:22 ::String
+lib/example19.rb
+  43:0-135:3 nil
+  43:6-43:15 singleton(::Example19)
+  44:2-50:5 nil
+  44:2-134:5 ::Symbol
+  44:8-44:12 singleton(::Example19::User)
+  45:4-45:21 ::Array[::Symbol]
+  45:4-49:7 ::Symbol
+  45:16-45:21 :name
+  47:4-49:7 ::Symbol
+  47:19-47:24 "token"
+  48:6-48:18 "token"
+  48:14-48:18 "token"
+  52:2-60:5 nil
+  52:8-52:16 singleton(::Example19::Registry)
+  53:4-55:7 ::Symbol
+  53:4-59:7 ::Symbol
+  53:8-53:12 self
+  54:6-54:11 (::Example19::User | nil)
+  57:4-59:7 ::Symbol
+  57:8-57:12 self
+  57:19-57:24 ::Example19::User
+  58:6-58:19 ::Example19::User
+  58:14-58:19 ::Example19::User
+  64:2-69:5 nil
+  64:9-64:18 singleton(::Example19::Responder)
+  65:4-68:7 ::Symbol
+  65:8-65:12 self
+  65:18-65:22 ::Example19
+  65:24-65:31 "denied"
+  66:6-66:10 ::Example19
+  66:6-66:26 "denied"
+  66:6-67:15 true
+  66:18-66:25 "denied"
+  67:6-67:10 ::Example19
+  67:6-67:15 true
+  71:2-73:5 ::Symbol
+  72:4-72:39 "Hi, TOKEN!"
+  72:5-72:9 ::String
+  72:9-72:37 "TOKEN"
+  72:11-72:19 singleton(::Example19::Registry)
+  72:11-72:24 ::Example19::User
+  72:11-72:29 "token"
+  72:11-72:36 "TOKEN"
+  72:37-72:38 ::String
+  75:2-81:5 ::Symbol
+  76:4-76:16 (::Example19::User | true)
+  76:4-80:8 "Hi, TOKEN!"
+  78:4-78:10 bot
+  78:4-78:21 nil
+  78:14-78:21 (true | nil)
+  80:4-80:8 "Hi, TOKEN!"
+  84:2-86:5 ::Symbol
+  85:4-85:18 true
+  85:14-85:18 true
+  88:2-90:5 ::Symbol
+  88:13-88:20 ("denied" | nil)
+  89:4-89:22 "denied"
+  89:15-89:22 ("denied" | nil)
+  92:2-92:9 nil
+  94:2-96:5 ::Symbol
+  95:4-95:14 (::Example19::User | true)
+  95:4-95:24 (::Example19::User | true)
+  95:18-95:24 true
+  99:2-105:5 ::Symbol
+  100:4-104:7 (::Example19::User | true)
+  100:19-100:24 ::String
+  101:6-103:9 (::Example19::User | nil)
+  101:9-101:29 (::Example19::User | nil)
+  101:16-101:29 (::Example19::User | nil)
+  101:23-101:28 ::String
+  102:8-102:16 singleton(::Example19::Registry)
+  102:8-102:28 ::Example19::User
+  102:24-102:28 ::Example19::User
+  109:2-111:5 ::Symbol
+  109:17-109:23 untyped
+  110:4-110:23 (::Example19::User | nil)
+  110:4-110:33 (::Example19::User | true)
+  110:16-110:22 ^(::String) -> (::Example19::User | nil)
+  110:17-110:22 ^(::String) -> (::Example19::User | nil)
+  110:27-110:33 true
+  113:2-119:5 ::Symbol
+  113:18-113:24 untyped
+  114:4-114:23 ::String
+  114:4-118:7 (::Example19::User | nil)
+  114:12-114:23 ::String
+  116:4-118:7 (::Example19::User | nil)
+  116:11-116:16 ::String
+  116:11-116:23 bool
+  117:6-117:11 ^(::String) -> (::Example19::User | nil)
+  117:6-117:23 (::Example19::User | nil)
+  117:17-117:22 ::String
+  124:2-126:5 ::Symbol
+  125:4-125:13 singleton(::Example19::Responder)
+  125:4-125:34 true
+  125:19-125:23 self
+  125:25-125:33 "denied"
+  128:2-130:5 ::Symbol
+  128:13-128:18 ::String
+  129:4-129:8 singleton(::Example19::User)
+  129:4-129:27 ::Example19::User
+  129:4-129:53 (::Example19::User | nil)
+  129:13-129:17 :name
+  129:19-129:26 "token"
+  129:31-129:36 ::String
+  129:31-129:53 bool
+  129:49-129:52 "t"
+  132:2-134:5 ::Symbol
+  133:4-133:7 ::RBS::Unnamed::ENVClass
+  133:4-133:36 ::String
+  133:14-133:31 "EXAMPLE19_TOKEN"
+  133:33-133:35 ::String
+lib/memo.rb
+  1:0-23:3 nil
+  1:6-1:10 singleton(::Memo)
+  2:2-12:5 nil
+  2:2-22:5 ::Symbol
+  2:8-2:13 singleton(::Memo::Rules)
+  3:4-3:22 ::Array[::Symbol]
+  3:4-11:7 ::Symbol
+  3:16-3:22 :items
+  5:4-7:7 ::Symbol
+  6:6-6:17 ::Array[::Symbol]
+  6:15-6:17 ::Array[::Symbol]
+  9:4-11:7 ::Symbol
+  9:12-9:16 ::Symbol
+  10:6-10:12 ::Array[::Symbol]
+  10:6-10:23 ::Array[::Symbol]
+  10:18-10:22 ::Symbol
+  14:2-16:5 ::Symbol
+  14:6-14:10 self
+  15:4-15:10 ::Memo::Rules
+  15:4-15:24 ::Memo::Rules
+  15:15-15:20 singleton(::Memo::Rules)
+  15:15-15:24 ::Memo::Rules
+  18:2-18:7 ::Memo::Rules
+  18:2-18:15 ::Array[::Symbol]
+  18:12-18:14 :a
+  20:2-22:5 ::Symbol
+  20:6-20:10 self
+  21:4-21:9 ::Memo::Rules
+  21:4-21:15 ::Array[::Symbol]
+  21:4-21:21 ::Symbol

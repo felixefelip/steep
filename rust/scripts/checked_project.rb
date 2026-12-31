@@ -1,15 +1,5 @@
-# Checks every source and validates every signature of the project in the
-# current directory with the Ruby checker and with the extension, as the
-# language server's worker does, and compares what they send to the editor,
-# how many calls of each kind `steep stats` counts, and where each constant and
-# method is defined:
-# as the project is, after an unsaved edit of each source that adds a line to
-# its top, and after signature edits that load, declare something wrong, do not
-# load and do not parse.
-#
-# usage: bundle exec ruby compare_checkers.rb
-require "steep/ruby_checker"
-
+# What a type check service answers of the project in the current directory, as
+# text or data that two of them can be compared by.
 def service(checker)
   project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
   Steep::Project::DSL.parse(project, project.steepfile_path.read, filename: "Steepfile")
@@ -72,35 +62,6 @@ def check(service, signatures)
   (validated + checked).to_h
 end
 
-services = [Steep::Services::RubyTypeCheckService, Steep::Services::TypeCheckService].map { service(_1) }
-changes = load_changes(services[0].project)
-sources, signatures = changes.partition { |path, _| path.extname != ".rbs" }.map(&:to_h)
-failed = 0
-
-compare = lambda do |label|
-  seconds = []
-  ruby, extension = services.map do |service|
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    check(service, signatures.keys).tap { seconds << (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) }
-  end
-  different = ruby.keys.reject { ruby[_1] == extension[_1] }
-  different.each do |path|
-    failed += 1
-    puts "#{label}: #{path}"
-    (Array(ruby[path]) - Array(extension[path])).each { puts "  only ruby      #{_1.slice(:range, :code, :message)}" }
-    (Array(extension[path]) - Array(ruby[path])).each { puts "  only extension #{_1.slice(:range, :code, :message)}" }
-  end
-  total = ruby.each_value.sum { Array(_1).size }
-  puts format("%s: files=%d answers=%d different=%d ruby=%.1fs extension=%.1fs", label, ruby.size, total, different.size, *seconds)
-end
-
-services.each { _1.update(changes: changes) }
-compare.("as it is")
-
-edited = sources.to_h { |path, (change)| [path, [Steep::Services::ContentChange.string("\n#{change.text}")]] }
-services.each { _1.update(changes: edited) }
-compare.("unsaved edits")
-
 EDITS = {
   "signature edit" => "class EditedBySteep\n  def edited: () -> Integer\nend\n",
   "wrong signature" => "class EditedBySteep\n  def edited: () -> (Missing | Array)\nend\n",
@@ -109,14 +70,3 @@ EDITS = {
   "signature that does not parse" => "class EditedBySteep\n",
   "signature restored" => ""
 }.freeze
-
-path, content = signatures.first
-if path
-  EDITS.each do |label, added|
-    signature = Steep::Services::ContentChange.string("#{content.first.text}\n#{added}")
-    services.each { _1.update(changes: { path => [signature] }) }
-    compare.(label)
-  end
-end
-
-exit 1 if failed > 0

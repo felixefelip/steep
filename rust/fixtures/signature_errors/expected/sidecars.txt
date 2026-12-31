@@ -1,0 +1,12 @@
+from its sidecars: found by postconditions
+  failed
+from its sidecars: found by contracts
+  failed
+from its sidecars: found by specializations
+  failed
+from the ones written: found by postconditions
+  failed
+from the ones written: found by contracts
+  failed
+from the ones written: found by specializations
+  failed

@@ -1,0 +1,36 @@
+as it is: sig/texts.rbs lib
+as it is: lib/texts.rb
+  calls "[11, 0, 0]"
+  1:6-1:11 definition "::Texts"
+  2:6-2:10 definition "::Texts#call"
+  4:6-4:9 definition "::Texts#run"
+  5:4-5:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@count`"
+unsaved edits: sig/texts.rbs lib
+unsaved edits: lib/texts.rb
+  calls "[11, 0, 0]"
+  2:6-2:11 definition "::Texts"
+  3:6-3:10 definition "::Texts#call"
+  5:6-5:9 definition "::Texts#run"
+  6:4-6:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@count`"
+wrong signature: sig/texts.rbs lib
+  7:21-7:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/texts.rbs lib
+  8:0-9:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/texts.rb
+  calls "[11, 0, 0]"
+  1:6-1:11 definition "::Texts"
+  2:6-2:10 definition "::Texts#call"
+  4:6-4:9 definition "::Texts#run"
+library superclass changed: lib/texts.rb
+  calls "[11, 0, 0]"
+  1:0-19:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:11 definition "::Texts"
+  2:6-2:10 definition "::Texts#call"
+  4:6-4:9 definition "::Texts#run"
+signature that does not parse: sig/texts.rbs lib
+  7:0-7:0 RBS::SyntaxError "sig/texts.rbs:7:0...7:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/texts.rb
+  calls "[11, 0, 0]"
+  1:6-1:11 definition "::Texts"
+  2:6-2:10 definition "::Texts#call"
+  4:6-4:9 definition "::Texts#run"

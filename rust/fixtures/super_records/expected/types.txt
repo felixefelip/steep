@@ -1,0 +1,53 @@
+lib/made.rb
+  1:0-11:3 nil
+  1:0-26:27 (::Child | :through)
+  1:6-1:10 singleton(::Base)
+  2:2-5:5 ::Symbol
+  2:2-10:5 ::Symbol
+  2:17-2:21 ::Symbol
+  2:23-2:30 ::Hash[::Symbol, untyped]
+  3:4-3:16 ::Symbol
+  3:4-4:33 ::Hash[::Symbol, untyped]
+  3:12-3:16 ::Symbol
+  4:4-4:33 ::Hash[::Symbol, untyped]
+  4:15-4:33 ::Hash[::Symbol, untyped]
+  4:25-4:32 ::Hash[::Symbol, untyped]
+  7:2-10:5 ::Symbol
+  7:16-7:23 ::Hash[::Symbol, untyped]
+  8:4-8:11 ::Hash[::Symbol, untyped]
+  8:4-8:28 (untyped | nil)
+  8:4-9:11 ::Hash[::Symbol, untyped]
+  8:19-8:27 :counter
+  9:4-9:11 ::Hash[::Symbol, untyped]
+  13:0-17:3 nil
+  13:6-13:11 singleton(::Child)
+  13:14-13:18 singleton(::Base)
+  14:2-16:5 ::Symbol
+  14:17-14:21 ::Symbol
+  14:23-14:30 ::Hash[::Symbol, untyped]
+  15:4-15:9 ::Hash[::Symbol, untyped]
+  15:4-15:9 ::Symbol
+  15:4-15:9 nil
+  15:4-15:9 void
+  19:0-24:3 nil
+  19:6-19:11 singleton(::Maker)
+  20:2-23:5 ::Symbol
+  20:6-20:10 self
+  20:18-20:22 ::Symbol
+  20:24-20:31 ::Hash[::Symbol, untyped]
+  21:4-21:35 ::Child
+  21:4-22:39 (:through | ::Child)
+  21:11-21:16 singleton(::Child)
+  21:11-21:35 ::Child
+  21:21-21:25 ::Symbol
+  21:27-21:34 ::Hash[::Symbol, untyped]
+  22:4-22:11 ::Hash[::Symbol, untyped]
+  22:4-22:21 untyped
+  22:4-22:39 (:through | ::Child)
+  22:12-22:20 :through
+  22:24-22:32 :through
+  22:35-22:39 ::Child
+  26:0-26:5 singleton(::Maker)
+  26:0-26:27 (::Child | :through)
+  26:13-26:22 :comments
+  26:24-26:26 ::Hash[::Symbol, untyped]

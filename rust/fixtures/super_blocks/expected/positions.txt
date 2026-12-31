@@ -1,0 +1,320 @@
+lib/super_blocks.rb:24:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nT\\n```\\n\"},\"range\":{\"start\":{\"line\":23,\"character\":5},\"end\":{\"line\":23,\"character\":13}}}"
+  completion 252 items 2c6d7d9f6704 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "blockless Rows#blockless", "class Kernel#class", "each_row Rows#each_row", "generic Rows#generic", "hash Kernel#hash", "keyword Rows#keyword", "overloaded Rows#overloaded", "pairs Rows#pairs", "required Rows#required", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:41:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `row: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":40,\"character\":20},\"end\":{\"line\":40,\"character\":23}}}"
+  completion 256 items ae392cbd0cf0 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "row ::Integer", "to_s Kernel#to_s", "total ::Integer", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:52:38
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":51,\"character\":4},\"end\":{\"line\":51,\"character\":39}}}"
+  completion 256 items babed8d71f0c ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "count ::Integer", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "name ::String", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:53:14
+  hover "null"
+  completion 255 items f4a193fa207c ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "count ::Integer", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:59:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `name: ::String`\\n\"},\"range\":{\"start\":{\"line\":58,\"character\":29},\"end\":{\"line\":58,\"character\":33}}}"
+  completion 256 items 449113938998 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "key ::Integer", "keyword Kid#keyword", "name ::String", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:69:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef pairs: () { (::Integer, ::String) -> void } -> ::Array[::Integer]\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":68,\"character\":6},\"end\":{\"line\":68,\"character\":11}}}"
+  completion 254 items e8289944940a ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition ["sig/super_blocks.rbs:{start: {line: 20, character: 6}, end: {line: 20, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:70:44
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Integer]\\n```\\n\"},\"range\":{\"start\":{\"line\":69,\"character\":4},\"end\":{\"line\":69,\"character\":45}}}"
+  completion 256 items 8bed6e203df7 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "count ::Integer", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "name ::String", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:72:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\"},\"range\":{\"start\":{\"line\":71,\"character\":16},\"end\":{\"line\":71,\"character\":21}}}"
+  completion 254 items b8f11132f054 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "hash Kernel#hash", "size Integer#size", "to_s Integer#to_s"]
+lib/super_blocks.rb:72:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\"},\"range\":{\"start\":{\"line\":71,\"character\":23},\"end\":{\"line\":71,\"character\":29}}}"
+  completion 254 items f000cb08b337 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:77:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\"},\"range\":{\"start\":{\"line\":76,\"character\":23},\"end\":{\"line\":76,\"character\":28}}}"
+  completion 254 items 452afa09cc84 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "hash Kernel#hash", "size Integer#size", "to_s Integer#to_s"]
+lib/super_blocks.rb:77:41
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::String]\\n```\\n\"},\"range\":{\"start\":{\"line\":76,\"character\":12},\"end\":{\"line\":76,\"character\":42}}}"
+  completion 255 items 64fb3caa5381 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "count ::Integer", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:91:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `_1: untyped`\\n\"},\"range\":{\"start\":{\"line\":90,\"character\":14},\"end\":{\"line\":90,\"character\":16}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:lvar, :_1)"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:100:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `y: untyped`\\n\"},\"range\":{\"start\":{\"line\":99,\"character\":16},\"end\":{\"line\":99,\"character\":17}}}"
+  completion 255 items c4fc9808a67d ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "alone Kid#alone", "blockless Kid#blockless", "class Kernel#class", "each_row Kid#each_row", "generic Kid#generic", "hash Kernel#hash", "keyword Kid#keyword", "overloaded Kid#overloaded", "pairs Kid#pairs", "required Kid#required", "to_s Kernel#to_s", "undeclared_block Kid#undeclared_block", "x untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:lvar, :y)"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:105:32
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Rows\\n```\\n\"},\"range\":{\"start\":{\"line\":104,\"character\":4},\"end\":{\"line\":104,\"character\":33}}}"
+  completion 317 items 081e73a3b2ae ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "attr_reader Module#attr_reader", "build Kid.build", "class Kernel#class", "count ::Integer", "hash Kernel#hash", "name Module#name", "new BasicObject.new", "to_s Module#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/super_blocks.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:121:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `_1: ::String`\\n\"},\"range\":{\"start\":{\"line\":120,\"character\":12},\"end\":{\"line\":120,\"character\":14}}}"
+  completion 1 items 962886af9fee ["_1 ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 253 items 70a7e2aa623f ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "_1 ::String", "blockless Reshaped#blockless", "class Kernel#class", "each_row Rows#each_row", "generic Reshaped#generic", "hash Kernel#hash", "keyword Reshaped#keyword", "overloaded Reshaped#overloaded", "pairs Reshaped#pairs", "required Reshaped#required", "to_s Kernel#to_s"]
+lib/super_blocks.rb:126:38
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Integer\\n```\\n----\\n### 📚 String#size\\n\\nReturns the count of characters (not bytes) in `self`:\\n\\n    'foo'.length        # => 3\\n    'тест'.length       # => 4\\n    'こんにちは'.length  # => 5\\n\\nContrast with String#bytesize:\\n\\n    'foo'.bytesize        # => 3\\n    'тест'.bytesize       # => 8\\n    'こんにちは'.bytesize  # => 15\\n\\nRelated: see [Querying](rdoc-ref:String@Querying).\\n\\n\"},\"range\":{\"start\":{\"line\":125,\"character\":34},\"end\":{\"line\":125,\"character\":38}}}"
+  completion 1 items 0829cc827d9c ["size String#size"]
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 4365, character: 8}, end: {line: 4365, character: 12}}"]
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "hash Kernel#hash", "size Integer#size", "to_s Integer#to_s"]
+lib/super_blocks.rb:129:36
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":128,\"character\":31},\"end\":{\"line\":128,\"character\":36}}}"
+  completion 252 items 7c8ccc5dd83c ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "blockless Reshaped#blockless", "class Kernel#class", "each_row Rows#each_row", "generic Reshaped#generic", "hash Kernel#hash", "keyword Reshaped#keyword", "overloaded Reshaped#overloaded", "pairs Reshaped#pairs", "required Reshaped#required", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:130:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":129,\"character\":14},\"end\":{\"line\":129,\"character\":15}}}"
+  completion 252 items 0979e581f699 ["@last (::Integer | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "blockless Reshaped#blockless", "class Kernel#class", "each_row Rows#each_row", "generic Reshaped#generic", "hash Kernel#hash", "keyword Reshaped#keyword", "overloaded Reshaped#overloaded", "pairs Reshaped#pairs", "required Reshaped#required", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:144:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":143,\"character\":11},\"end\":{\"line\":143,\"character\":16}}}"
+  completion 370 items 88799b08c610 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "count Array#count", "fetch Array#fetch", "first Array#first", "hash Array#hash", "map Collected#map", "size Array#size", "to_s Array#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_blocks.rb:150:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kid < ::Rows\\n```\\n\"},\"range\":{\"start\":{\"line\":149,\"character\":6},\"end\":{\"line\":149,\"character\":9}}}"
+  completion 1 items 922d39aa332a ["Kid class Kid < ::Rows"]
+  signature "null"
+  definition ["sig/super_blocks.rbs:{start: {line: 15, character: 6}, end: {line: 15, character: 9}}"]
+  implementation []
+  type_definition ["sig/super_blocks.rbs:{start: {line: 15, character: 6}, end: {line: 15, character: 9}}"]
+  typed_dot 101 items 8580bf4321ef ["attr_reader Module#attr_reader", "build Kid.build", "class Kernel#class", "hash Kernel#hash", "name Module#name", "new BasicObject.new", "to_s Module#to_s"]
+lib/super_states.rb:6:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `key: untyped`\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":4},\"end\":{\"line\":5,\"character\":7}}}"
+  completion 1 items 6480776da820 ["key untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:9:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef keep: (untyped name) { () -> untyped } -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":6},\"end\":{\"line\":8,\"character\":10}}}"
+  completion 248 items e48366b8991e ["@name (::Symbol | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "fetch Store#fetch", "hash Kernel#hash", "keep Store#keep", "name Store#name", "name untyped", "to_s Kernel#to_s"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:15:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Store\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":19},\"end\":{\"line\":14,\"character\":24}}}"
+  completion 315 items 28780b1dc537 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "attr_reader Module#attr_reader", "class Kernel#class", "hash Kernel#hash", "name Module#name", "new BasicObject.new", "to_s Module#to_s"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  implementation []
+  type_definition ["sig/super_states.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:17:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `key: untyped`\\n\"},\"range\":{\"start\":{\"line\":16,\"character\":10},\"end\":{\"line\":16,\"character\":13}}}"
+  completion 1 items 6480776da820 ["key untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:27:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef second: () -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":26,\"character\":6},\"end\":{\"line\":26,\"character\":12}}}"
+  completion 250 items d1e3315652e2 ["@name (::Symbol | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "fetch NamedStore#fetch", "first NamedStore#first", "hash Kernel#hash", "keep NamedStore#keep", "kept NamedStore#kept", "name Store#name", "second NamedStore#second", "to_s Kernel#to_s"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:27:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(untyped key) { (untyped) -> untyped } -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":26,\"character\":15},\"end\":{\"line\":26,\"character\":20}}}"
+  completion 250 items a46a92fa1116 ["@name (::Symbol | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "fetch NamedStore#fetch", "first NamedStore#first", "hash Kernel#hash", "keep NamedStore#keep", "kept NamedStore#kept", "name Store#name", "second NamedStore#second", "to_s Kernel#to_s"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 11}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send, nil, :fetch,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:27:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":26,\"character\":21},\"end\":{\"line\":26,\"character\":25}}}"
+  completion 250 items 1504c1e8cdf2 ["@name (::Symbol | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "fetch NamedStore#fetch", "first NamedStore#first", "hash Kernel#hash", "keep NamedStore#keep", "kept NamedStore#kept", "name Store#name", "second NamedStore#second", "to_s Kernel#to_s"]
+  signature "{\"signatures\":[{\"label\":\"(untyped) { (untyped) -> untyped } -> untyped\",\"parameters\":[{\"label\":\"untyped\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:27:35
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":26,\"character\":15},\"end\":{\"line\":26,\"character\":36}}}"
+  completion 251 items b8d87d2f6569 ["@name (::Symbol | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "fetch NamedStore#fetch", "first NamedStore#first", "hash Kernel#hash", "keep NamedStore#keep", "kept NamedStore#kept", "name Store#name", "second NamedStore#second", "to_s Kernel#to_s", "x untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:31:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::Symbol | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Symbol?\\n```\\n\"},\"range\":{\"start\":{\"line\":30,\"character\":4},\"end\":{\"line\":30,\"character\":8}}}"
+  completion 1 items 893137d33fab ["name Store#name"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 3, character: 14}, end: {line: 3, character: 18}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 45 items e0706259f171 ["class Kernel#class", "hash Kernel#hash", "to_s NilClass#to_s, Symbol#to_s"]
+lib/super_states.rb:37:4
+  hover "null"
+  completion 251 items 8398f8a3222d ["@name (::Symbol | nil)", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "fetch ConstStore#fetch", "first NamedStore#first", "hash Kernel#hash", "keep NamedStore#keep", "kept NamedStore#kept", "key untyped", "name Store#name", "second NamedStore#second", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:super,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:48:33
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `source: untyped`\\n\"},\"range\":{\"start\":{\"line\":47,\"character\":27},\"end\":{\"line\":47,\"character\":33}}}"
+  completion 1 items f2db329c67f2 ["source untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 245 items dd4783f5fa36 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "read Reader#read", "source untyped", "to_s Kernel#to_s"]
+lib/super_states.rb:52:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":51,\"character\":11},\"end\":{\"line\":51,\"character\":17}}}"
+  completion 246 items da8a8fa1dda5 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "read LoudReader#read", "reread LoudReader#reread", "source untyped", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:53:4
+  hover "null"
+  completion 246 items c673e9b53636 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "read LoudReader#read", "reread LoudReader#reread", "source untyped", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:zsuper)"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:53:12
+  hover "null"
+  completion 246 items 6666bd5cbed3 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "read LoudReader#read", "reread LoudReader#reread", "source untyped", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:57:19
+  hover "null"
+  completion 246 items 0e7f4724b462 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "read LoudReader#read", "reread LoudReader#reread", "source untyped", "to_s Kernel#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:68:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass DirectReader < ::Reader\\n```\\n\"},\"range\":{\"start\":{\"line\":67,\"character\":0},\"end\":{\"line\":67,\"character\":12}}}"
+  completion 243 items 8c127ff65980 ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "to_s Kernel#to_s"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 34, character: 6}, end: {line: 34, character: 18}}"]
+  implementation []
+  type_definition ["sig/super_states.rbs:{start: {line: 34, character: 6}, end: {line: 34, character: 18}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:73:10
+  hover "null"
+  completion 357 items bd85a6378df0 ["@names untyped", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "count Enumerable#count", "fetch Hash#fetch", "first Enumerable#first", "hash Hash#hash", "key Hash#key", "map Enumerable#map", "names ::Array[untyped]", "size Hash#size", "to_s Hash#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:super)"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:73:14
+  hover "null"
+  completion 357 items c8a4db8a1d02 ["@names untyped", "Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "count Enumerable#count", "fetch Hash#fetch", "first Enumerable#first", "hash Hash#hash", "key Hash#key", "map Enumerable#map", "names ::Array[untyped]", "size Hash#size", "to_s Hash#to_s"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:73:34
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `key: untyped`\\n\"},\"range\":{\"start\":{\"line\":72,\"character\":31},\"end\":{\"line\":72,\"character\":34}}}"
+  completion 1 items 6480776da820 ["key untyped"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/super_states.rb:78:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Registry\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*untyped names) -> ::Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":77,\"character\":9},\"end\":{\"line\":77,\"character\":12}}}"
+  completion 101 items 6c5f08bec636 ["attr_reader Module#attr_reader", "class Kernel#class", "hash Kernel#hash", "name Module#name", "new Registry.new", "to_s Module#to_s"]
+  signature "null"
+  definition ["sig/super_states.rbs:{start: {line: 40, character: 6}, end: {line: 40, character: 16}}"]
+  implementation []
+  type_definition ["sig/super_states.rbs:{start: {line: 38, character: 6}, end: {line: 38, character: 14}}"]
+  typed_dot 243 items 5a88a8f508ce ["Array Kernel#Array", "Array class Array[E]", "Collected class Collected < ::Array[::Integer]", "ConstStore class ConstStore < ::NamedStore", "DirectReader class DirectReader < ::Reader", "Enumerator class Enumerator[E, R] < ::Object", "Grandkid class Grandkid < ::Kid", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kid class Kid < ::Rows", "LoudReader class LoudReader < ::Reader", "NamedStore class NamedStore < ::Store", "Reader class Reader", "Registry class Registry < ::Hash[untyped, untyped]", "Reshaped class Reshaped < ::Rows", "Rowed module Rowed : ::Rows", "Rows class Rows", "Settings class Settings", "Store class Store", "String Kernel#String", "String class String", "Symbol class Symbol", "class Kernel#class", "hash Kernel#hash", "to_s Kernel#to_s"]

@@ -1,0 +1,78 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Uses
+    method: given_then_self
+    effects:
+      may_write:
+      - "@x"
+      returns_ivar: "@x"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Array#map:
+      "() &{88a3888a1e156d56}": "(::Array[untyped] | ::Enumerator[E, ::Array[untyped]])"
+    Hash#store:
+      "(:b, 2)": '2'
+  declarations:
+    Array#map: "(::Array[untyped] | ::Enumerator[E, ::Array[untyped]])"
+    Hash#store: '2'
+  selves:
+    Array#map:
+    - "::Array[::Integer]"
+    Hash#fetch:
+    - "::Hash[untyped, untyped]"
+    Hash#store:
+    - "::Hash[untyped, untyped]"
+    Kernel#block_given?:
+    - "::Uses"
+    String#upcase:
+    - '"a"'
+from its sidecars: found by postconditions
+  Uses#given_then_self []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Array#map() &{88a3888a1e156d56}", "Hash#store(:b, 2)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Uses
+    method: given_then_self
+    effects:
+      may_write:
+      - "@x"
+      returns_ivar: "@x"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Array#map:
+      "() &{88a3888a1e156d56}": "(::Array[untyped] | ::Enumerator[E, ::Array[untyped]])"
+    Hash#store:
+      "(:b, 2)": '2'
+  declarations:
+    Array#map: "(::Array[untyped] | ::Enumerator[E, ::Array[untyped]])"
+    Hash#store: '2'
+  selves:
+    Array#map:
+    - "::Array[::Integer]"
+    Hash#fetch:
+    - "::Hash[untyped, untyped]"
+    Hash#store:
+    - "::Hash[untyped, untyped]"
+    Kernel#block_given?:
+    - "::Uses"
+    String#upcase:
+    - '"a"'
+from the ones written: found by postconditions
+  Uses#given_then_self []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Array#map() &{88a3888a1e156d56}", "Hash#store(:b, 2)"]
+  unrecorded []

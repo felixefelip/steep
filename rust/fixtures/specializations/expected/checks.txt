@@ -1,0 +1,18 @@
+as it is: sig/box.rbs lib
+as it is: lib/box.rb
+  calls "[0, 0, 0]"
+  1:6-1:9 definition "::Box"
+unsaved edits: sig/box.rbs lib
+unsaved edits: lib/box.rb
+  calls "[0, 0, 0]"
+  2:6-2:9 definition "::Box"
+wrong signature: sig/box.rbs lib
+  13:21-13:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/box.rbs lib
+  14:0-15:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/box.rb
+  calls "[0, 0, 0]"
+  1:0-3:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:9 definition "::Box"
+signature that does not parse: sig/box.rbs lib
+  13:0-13:0 RBS::SyntaxError "sig/box.rbs:13:0...13:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

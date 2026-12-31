@@ -1,0 +1,1022 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Chain
+    method: add
+    effects:
+      may_write:
+      - "@words"
+  - class: Chain
+    method: initialize
+    effects:
+      may_write:
+      - "@defaults"
+      - "@map"
+      - "@words"
+  - class: Chain
+    method: instance
+    effects:
+      may_write:
+      - "@instance"
+  - class: Entry
+    method: initialize
+    effects:
+      may_write:
+      - "@name"
+  - class: Tag
+    method: initialize
+    effects:
+      may_write:
+      - "@tag"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Chain#[]:
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : "[:en]"
+      "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+    Chain#add:
+      "([:a])": '::Array[(::String | "a")]'
+      "([:a]) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}": '::Array[(::String
+        | "a")]'
+      ? "([:a]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : '::Array[(::String | "a")]'
+      "([:a]) with {@defaults: [], @map: {  }}": '::Array[(::String | "a")]'
+    Chain#compute:
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : "[:en]"
+      "(:en) with {@defaults: [], @map: {  }, @words: []}": "[:en]"
+      "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+      ? "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults:
+        [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : "[]"
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}": "[]"
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}": "[]"
+    Chain.instance:
+      "() on singleton(::Chain)":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() on singleton(::Chain) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() on singleton(::Chain) with {@instance: nil}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() with {@instance: nil}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+    Chain.new:
+      "()":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+          "@words": "[]"
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+          "@words": "[]"
+      "() with {@instance: nil}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+          "@words": "[]"
+    Entry.new:
+      "()":
+        class: "::Entry"
+        ivars:
+          "@name": ":entry"
+    Registry.add:
+      "(:tags)":
+        record:
+          ":tags":
+            class: "::Entry"
+            ivars:
+              "@name": "::Symbol"
+    Registry.keep:
+      "({ :tags => ::Entry })": "{ :tags => ::Entry }"
+      "({ :tags => ::Entry{@name: :entry} })":
+        record:
+          ":tags":
+            class: "::Entry"
+            ivars:
+              "@name": ":entry"
+    Tag#self_and_parents:
+      "() with {@tag: :en}": "[self]"
+    Tag.new:
+      "(:en)":
+        class: "::Tag"
+        ivars:
+          "@tag": ":en"
+  declarations:
+    Chain#[]: "[:en]"
+    Chain#add: '::Array[(::String | "a")]'
+    Chain#compute: "([:en] | ::Array[untyped])"
+    Registry.add: "{ :tags => ::Entry }"
+    Registry.keep: "{ :tags => ::Entry }"
+  receivers:
+    lib/chain.rb:22:4:
+    - "::Chain"
+    lib/chain.rb:26:4:
+    - "::Chain"
+    lib/chain.rb:31:16:
+    - "::Array[untyped]"
+    lib/chain.rb:31:4:
+    - "::Chain"
+    lib/chain.rb:34:11:
+    - "::Symbol"
+    - bot
+    - nil
+    - untyped
+    lib/chain.rb:34:35:
+    - "::Chain"
+    lib/chain.rb:34:47:
+    - "::Hash[::Symbol, untyped]"
+    lib/chain.rb:34:87:
+    - "::Hash[::Symbol, untyped]"
+    lib/chain.rb:36:17:
+    - "::Chain"
+    lib/chain.rb:47:14:
+    - "::Chain"
+    lib/chain.rb:47:6:
+    - singleton(::Chain)
+    lib/chain.rb:48:15:
+    - "::Chain"
+    lib/chain.rb:48:6:
+    - singleton(::Chain)
+    lib/chain.rb:78:9:
+    - singleton(::Registry)
+  exits:
+    Chain#[]:
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "(:en) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+    Chain#add:
+      "([:a]) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}":
+        ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      ? "([:a]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "([:a]) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+    Chain#compute:
+      "(::Symbol) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}":
+        ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+      "(:en) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}":
+        ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+      "(:en) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "(:en) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance": nil
+        keeps_self: true
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "(:en) with {@defaults: [], @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "(:en) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance": nil
+      ? "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults:
+        [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance": nil
+        keeps_self: true
+      ? "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults:
+        [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+      ? "(untyped, false, ::Array[untyped]) with {::Chain{@defaults: [], @instance:
+        ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+    Chain.instance:
+      "() on singleton(::Chain) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "() on singleton(::Chain) with {@instance: nil}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "() with {@instance: nil}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+    Chain.new:
+      "()":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "() with {@instance: ::Chain{@defaults: [], @map: {  }}}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "() with {@instance: nil}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+    Node.inherited:
+      "(singleton(::Leaf)) with {::Leaf{}}":
+        ivars: {}
+        classes:
+          "::Leaf":
+            "@zeta": '1'
+            "@alpha": '2'
+    Registry.keep:
+      "({ :tags => ::Entry })":
+        ivars: {}
+        params:
+          '0': "{ :tags => ::Entry }"
+      "({ :tags => ::Entry{@name: :entry} })":
+        ivars: {}
+        params:
+          '0':
+            record:
+              ":tags":
+                class: "::Entry"
+                ivars:
+                  "@name": ":entry"
+    Tag#self_and_parents:
+      "() with {@tag: :en}":
+        ivars:
+          "@tag": ":en"
+  loaded:
+    "::Chain":
+      "@map": "{  }"
+      "@words": "[]"
+      "@defaults": "[]"
+      "@instance":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+from its sidecars: found by postconditions
+  Chain#add []
+  Chain#initialize []
+  Chain.instance []
+  Entry#initialize []
+  Tag#initialize []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Chain#[](:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#[](:en) with {@defaults: [], @map: {  }}", "Chain#add([:a])", "Chain#add([:a]) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#add([:a]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#add([:a]) with {@defaults: [], @map: {  }}", "Chain#compute(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#compute(:en) with {@defaults: [], @map: {  }, @words: []}", "Chain#compute(:en) with {@defaults: [], @map: {  }}", "Chain#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}", "Chain#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}", "Chain.instance() on singleton(::Chain)", "Chain.instance() on singleton(::Chain) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}", "Chain.instance() on singleton(::Chain) with {@instance: nil}", "Chain.instance() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}", "Chain.instance() with {@instance: nil}", "Chain.new()", "Chain.new() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}", "Chain.new() with {@instance: nil}", "Entry.new()", "Registry.add(:tags)", "Registry.keep({ :tags => ::Entry })", "Registry.keep({ :tags => ::Entry{@name: :entry} })", "Tag#self_and_parents() with {@tag: :en}", "Tag.new(:en)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Chain
+    method: add
+    effects:
+      may_write:
+      - "@words"
+  - class: Chain
+    method: initialize
+    effects:
+      may_write:
+      - "@defaults"
+      - "@map"
+      - "@words"
+  - class: Chain
+    method: instance
+    effects:
+      may_write:
+      - "@instance"
+  - class: Entry
+    method: initialize
+    effects:
+      may_write:
+      - "@name"
+  - class: Tag
+    method: initialize
+    effects:
+      may_write:
+      - "@tag"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Chain#[]:
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : "[:en]"
+      "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+    Chain#add:
+      "([:a])": '::Array[(::String | "a")]'
+      "([:a]) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}": '::Array[(::String
+        | "a")]'
+      ? "([:a]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : '::Array[(::String | "a")]'
+      "([:a]) with {@defaults: [], @map: {  }}": '::Array[(::String | "a")]'
+    Chain#compute:
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : "[:en]"
+      "(:en) with {@defaults: [], @map: {  }, @words: []}": "[:en]"
+      "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+      ? "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults:
+        [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : "[]"
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}": "[]"
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}": "[]"
+    Chain.instance:
+      "() on singleton(::Chain)":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() on singleton(::Chain) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() on singleton(::Chain) with {@instance: nil}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "() with {@instance: nil}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+    Chain.new:
+      "()":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+          "@words": "[]"
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+          "@words": "[]"
+      "() with {@instance: nil}":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+          "@words": "[]"
+    Entry.new:
+      "()":
+        class: "::Entry"
+        ivars:
+          "@name": ":entry"
+    Registry.add:
+      "(:tags)":
+        record:
+          ":tags":
+            class: "::Entry"
+            ivars:
+              "@name": "::Symbol"
+    Registry.keep:
+      "({ :tags => ::Entry })": "{ :tags => ::Entry }"
+      "({ :tags => ::Entry{@name: :entry} })":
+        record:
+          ":tags":
+            class: "::Entry"
+            ivars:
+              "@name": ":entry"
+    Tag#self_and_parents:
+      "() with {@tag: :en}": "[self]"
+    Tag.new:
+      "(:en)":
+        class: "::Tag"
+        ivars:
+          "@tag": ":en"
+  declarations:
+    Chain#[]: "[:en]"
+    Chain#add: '::Array[(::String | "a")]'
+    Chain#compute: "([:en] | ::Array[untyped])"
+    Registry.add: "{ :tags => ::Entry }"
+    Registry.keep: "{ :tags => ::Entry }"
+  receivers:
+    lib/chain.rb:22:4:
+    - "::Chain"
+    lib/chain.rb:26:4:
+    - "::Chain"
+    lib/chain.rb:31:16:
+    - "::Array[untyped]"
+    lib/chain.rb:31:4:
+    - "::Chain"
+    lib/chain.rb:34:11:
+    - "::Symbol"
+    - bot
+    - nil
+    - untyped
+    lib/chain.rb:34:35:
+    - "::Chain"
+    lib/chain.rb:34:47:
+    - "::Hash[::Symbol, untyped]"
+    lib/chain.rb:34:87:
+    - "::Hash[::Symbol, untyped]"
+    lib/chain.rb:36:17:
+    - "::Chain"
+    lib/chain.rb:47:14:
+    - "::Chain"
+    lib/chain.rb:47:6:
+    - singleton(::Chain)
+    lib/chain.rb:48:15:
+    - "::Chain"
+    lib/chain.rb:48:6:
+    - singleton(::Chain)
+    lib/chain.rb:78:9:
+    - singleton(::Registry)
+  exits:
+    Chain#[]:
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "(:en) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+    Chain#add:
+      "([:a]) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}":
+        ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      ? "([:a]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "([:a]) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+    Chain#compute:
+      "(::Symbol) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}":
+        ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+      "(:en) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}":
+        ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+      "(:en) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "(:en) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance": nil
+        keeps_self: true
+      ? "(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults:
+        [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "(:en) with {@defaults: [], @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "(:en) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance": nil
+      ? "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults:
+        [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+      "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance": nil
+        keeps_self: true
+      ? "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults:
+        [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+        keeps_self: true
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}":
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+        keeps_self: true
+      ? "(untyped, false, ::Array[untyped]) with {::Chain{@defaults: [], @instance:
+        ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}"
+      : ivars: {}
+        classes:
+          "::Chain":
+            "@map": "{  }"
+            "@words": "[]"
+            "@defaults": "[]"
+            "@instance":
+              class: "::Chain"
+              ivars:
+                "@defaults": "[]"
+                "@map": "{  }"
+    Chain.instance:
+      "() on singleton(::Chain) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "() on singleton(::Chain) with {@instance: nil}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+      "() with {@instance: nil}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+          "@instance":
+            class: "::Chain"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        keeps_self: true
+    Chain.new:
+      "()":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "() with {@instance: ::Chain{@defaults: [], @map: {  }}}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+      "() with {@instance: nil}":
+        ivars:
+          "@map": "{  }"
+          "@words": "[]"
+          "@defaults": "[]"
+        keeps_self: true
+    Node.inherited:
+      "(singleton(::Leaf)) with {::Leaf{}}":
+        ivars: {}
+        classes:
+          "::Leaf":
+            "@zeta": '1'
+            "@alpha": '2'
+    Registry.keep:
+      "({ :tags => ::Entry })":
+        ivars: {}
+        params:
+          '0': "{ :tags => ::Entry }"
+      "({ :tags => ::Entry{@name: :entry} })":
+        ivars: {}
+        params:
+          '0':
+            record:
+              ":tags":
+                class: "::Entry"
+                ivars:
+                  "@name": ":entry"
+    Tag#self_and_parents:
+      "() with {@tag: :en}":
+        ivars:
+          "@tag": ":en"
+  loaded:
+    "::Chain":
+      "@map": "{  }"
+      "@words": "[]"
+      "@defaults": "[]"
+      "@instance":
+        class: "::Chain"
+        ivars:
+          "@defaults": "[]"
+          "@map": "{  }"
+from the ones written: found by postconditions
+  Chain#add []
+  Chain#initialize []
+  Chain.instance []
+  Entry#initialize []
+  Tag#initialize []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Chain#[](:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#[](:en) with {@defaults: [], @map: {  }}", "Chain#add([:a])", "Chain#add([:a]) with {::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#add([:a]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#add([:a]) with {@defaults: [], @map: {  }}", "Chain#compute(:en) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#compute(:en) with {@defaults: [], @map: {  }, @words: []}", "Chain#compute(:en) with {@defaults: [], @map: {  }}", "Chain#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, ::Chain{@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}}", "Chain#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }, @words: []}", "Chain#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}", "Chain.instance() on singleton(::Chain)", "Chain.instance() on singleton(::Chain) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}", "Chain.instance() on singleton(::Chain) with {@instance: nil}", "Chain.instance() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}", "Chain.instance() with {@instance: nil}", "Chain.new()", "Chain.new() with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}", "Chain.new() with {@instance: nil}", "Entry.new()", "Registry.add(:tags)", "Registry.keep({ :tags => ::Entry })", "Registry.keep({ :tags => ::Entry{@name: :entry} })", "Tag#self_and_parents() with {@tag: :en}", "Tag.new(:en)"]
+  unrecorded []

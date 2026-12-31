@@ -1,0 +1,432 @@
+lib/applications.rb:2:11
+  hover "null"
+  completion 239 items 0abd14a18b98 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/applications.rb:2:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Maker\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":12},\"end\":{\"line\":1,\"character\":17}}}"
+  completion 239 items 6c40be844fcc ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/applications.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":9}}}"
+  completion 239 items 6c43ca3e88b8 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/applications.rb:3:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":9}}}"
+  completion 1 items c3ed2a3acd25 ["maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 239 items 456ebb303eb1 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:3:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Integer]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[A] (A) -> ::Array[A]\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":10},\"end\":{\"line\":2,\"character\":14}}}"
+  completion 48 items dd85e47df194 ["bounded Maker#bounded", "class Kernel#class", "extend Kernel#extend", "make Maker#make", "pair Maker#pair"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 10}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 239 items 4b58fcb194dc ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:4:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 239 items 2d4624530bf2 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 173 items 2640c2572754 ["class Kernel#class", "extend Kernel#extend", "first Array#first"]
+lib/applications.rb:4:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n[A] (A) -> ::Array[A]\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":10},\"end\":{\"line\":3,\"character\":14}}}"
+  completion 1 items b2eb47666315 ["make Maker#make"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 10}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 153 items 2f6a9e6abf51 ["Applications", "Array", "Assertions", "Box", "Comparable", "Constraints", "Enumerable", "Hash", "Ignores", "Integer", "Maker", "Numeric", "OldBox", "String", "Symbol", "Valid", "class", "module", "nil", "untyped", "void"]
+lib/applications.rb:4:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":15},\"end\":{\"line\":3,\"character\":16}}}"
+  completion 239 items 06a9fed13eaf ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "{\"signatures\":[{\"label\":\"[A] (A) -> ::Array[A]\",\"parameters\":[{\"label\":\"A\"}],\"activeParameter\":0}]}"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/applications.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 239 items 1d987dc82712 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 173 items 55d70817b0ea ["class Kernel#class", "extend Kernel#extend", "first Array#first"]
+lib/applications.rb:5:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 1 items c3ed2a3acd25 ["maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 239 items 7368bc51fabc ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:5:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n[::Integer, ::String]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[A, B] (A, B) -> [ A, B ]\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":10},\"end\":{\"line\":4,\"character\":14}}}"
+  completion 1 items 5a9e79a0f4bd ["pair Maker#pair"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 10}}"]
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 153 items b45743128084 ["Applications", "Array", "Assertions", "Box", "Comparable", "Constraints", "Enumerable", "Hash", "Ignores", "Integer", "Maker", "Numeric", "OldBox", "String", "Symbol", "Valid", "class", "module", "nil", "untyped", "void"]
+lib/applications.rb:5:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n1\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":15},\"end\":{\"line\":4,\"character\":16}}}"
+  completion 239 items 65662b549e77 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "{\"signatures\":[{\"label\":\"[A, B] (A, B) -> [ A, B ]\",\"parameters\":[{\"label\":\"A\"},{\"label\":\"B\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/applications.rb:5:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"a\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":18},\"end\":{\"line\":4,\"character\":21}}}"
+  completion 239 items 5b0894414af2 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "{\"signatures\":[{\"label\":\"[A, B] (A, B) -> [ A, B ]\",\"parameters\":[{\"label\":\"A\"},{\"label\":\"B\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 239 items 3bb1c31f3f27 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:7:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":4},\"end\":{\"line\":6,\"character\":9}}}"
+  completion 239 items 25a7f1d0e73a ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 174 items 9cb8718db275 ["class Kernel#class", "extend Kernel#extend", "first (Generated)"]
+lib/applications.rb:7:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":4},\"end\":{\"line\":6,\"character\":9}}}"
+  completion 1 items c3ed2a3acd25 ["maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 239 items 3692b2ec753f ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:7:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":15},\"end\":{\"line\":6,\"character\":16}}}"
+  completion 239 items 733d2e2e46ba ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "{\"signatures\":[{\"label\":\"[A] (A) -> ::Array[A]\",\"parameters\":[{\"label\":\"A\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+lib/applications.rb:8:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[N < ::Numeric] (N) -> N\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":10},\"end\":{\"line\":7,\"character\":17}}}"
+  completion 48 items dd85e47df194 ["bounded Maker#bounded", "class Kernel#class", "extend Kernel#extend", "make Maker#make", "pair Maker#pair"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 13}}"]
+  implementation []
+  type_definition []
+  typed_dot 239 items d1d89270d11d ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:8:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":18},\"end\":{\"line\":7,\"character\":19}}}"
+  completion 239 items edee55fb1071 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+  signature "{\"signatures\":[{\"label\":\"[N < ::Numeric] (N) -> N\",\"parameters\":[{\"label\":\"N\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/applications.rb:10:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `maker: ::Maker`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":4},\"end\":{\"line\":9,\"character\":9}}}"
+  completion 1 items c3ed2a3acd25 ["maker ::Maker"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 239 items 52d24147a4b1 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/applications.rb:10:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n[A] (A) -> ::Array[A]\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":10},\"end\":{\"line\":9,\"character\":14}}}"
+  completion 48 items dd85e47df194 ["bounded Maker#bounded", "class Kernel#class", "extend Kernel#extend", "make Maker#make", "pair Maker#pair"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 10}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 239 items 70767a683f5d ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "calls Applications#calls", "class Kernel#class", "extend Kernel#extend", "maker ::Maker"]
+lib/assertions.rb:2:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef numbers: () -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 238 items 910465598f30 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 16, character: 6}, end: {line: 16, character: 13}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:4:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `b: ::Hash[::Symbol, ::String]`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":5}}}"
+  completion 239 items dd6b1fd1d0ad ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "class Kernel#class", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:4:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Hash[::Symbol, ::String]\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":8},\"end\":{\"line\":3,\"character\":10}}}"
+  completion 239 items bad5e1aab1cc ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "class Kernel#class", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:6:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":8},\"end\":{\"line\":5,\"character\":11}}}"
+  completion 241 items 24a100f7f171 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:6:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":8},\"end\":{\"line\":5,\"character\":11}}}"
+  completion 241 items b0dee1a667f1 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 241 items 5d017e8f2d24 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "extend Kernel#extend", "numbers Assertions#numbers"]
+lib/assertions.rb:7:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `e: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":4},\"end\":{\"line\":6,\"character\":5}}}"
+  completion 242 items 3a3d1630605d ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+lib/assertions.rb:8:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `f: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":4},\"end\":{\"line\":7,\"character\":5}}}"
+  completion 243 items fc3b3e7e7251 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `g: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":5}}}"
+  completion 244 items f785e50a11c6 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "f ::Integer", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot "Steep::Typing::UnknownNodeError: Unknown node for type: s(:assertion,\n"
+lib/assertions.rb:10:5
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `h: ::OldBox`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":4},\"end\":{\"line\":9,\"character\":5}}}"
+  completion 245 items 3666d11632a6 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "f ::Integer", "g ::Integer", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:10:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass OldBox\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":8},\"end\":{\"line\":9,\"character\":14}}}"
+  completion 1 items 9a4c009677b6 ["OldBox class OldBox"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}", "sig/constraints.rbs:{start: {line: 63, character: 6}, end: {line: 63, character: 12}}"]
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}"]
+  typed_dot 245 items 972aa7b00301 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "f ::Integer", "g ::Integer", "numbers Assertions#numbers"]
+lib/assertions.rb:10:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::OldBox\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::OldBox\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":15},\"end\":{\"line\":9,\"character\":18}}}"
+  completion 1 items 36695de7d07a ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}"]
+  typed_dot 153 items 8214da7a4a00 ["Applications", "Array", "Assertions", "Box", "Comparable", "Constraints", "Enumerable", "Hash", "Ignores", "Integer", "Maker", "Numeric", "OldBox", "String", "Symbol", "Valid", "class", "module", "nil", "untyped", "void"]
+lib/assertions.rb:11:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `i: ::Comparable`\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":4},\"end\":{\"line\":10,\"character\":5}}}"
+  completion 246 items 48128736374d ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "f ::Integer", "g ::Integer", "h ::OldBox", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/comparable.rbs:{start: {line: 57, character: 7}, end: {line: 57, character: 17}}"]
+  typed_dot "Steep::Typing::UnknownNodeError: Unknown node for type: s(:assertion,\n"
+lib/assertions.rb:12:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[(::Array[::Integer] | ::Hash[::Symbol, ::String] | ::Integer | nil | ::OldBox | ::Comparable)]\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":4},\"end\":{\"line\":11,\"character\":31}}}"
+  completion 247 items 2c3ddf266afd ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "f ::Integer", "g ::Integer", "h ::OldBox", "i ::Comparable", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/comparable.rbs:{start: {line: 57, character: 7}, end: {line: 57, character: 17}}", "<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}", "<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "sig/check.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:12:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `a: ::Array[::Integer]`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":5},\"end\":{\"line\":11,\"character\":6}}}"
+  completion 1 items a9069d7a5cf9 ["a ::Array[::Integer]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 173 items 2640c2572754 ["class Kernel#class", "extend Kernel#extend", "first Array#first"]
+lib/assertions.rb:12:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `b: ::Hash[::Symbol, ::String]`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":8},\"end\":{\"line\":11,\"character\":9}}}"
+  completion 1 items 94413fe7d95e ["b ::Hash[::Symbol, ::String]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/hash.rbs:{start: {line: 471, character: 6}, end: {line: 471, character: 10}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 158 items 17432d47300d ["class Kernel#class", "extend Kernel#extend", "first Enumerable#first"]
+lib/assertions.rb:12:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `c: (::Integer | nil)`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":11},\"end\":{\"line\":11,\"character\":12}}}"
+  completion 1 items 0283236a9e46 ["c (::Integer | nil)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}", "<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 50 items 54e036d71ba8 ["class Kernel#class", "extend Kernel#extend"]
+lib/assertions.rb:12:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `e: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":17},\"end\":{\"line\":11,\"character\":18}}}"
+  completion 247 items e49338804e0a ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "a ::Array[::Integer]", "b ::Hash[::Symbol, ::String]", "c (::Integer | nil)", "class Kernel#class", "d ::Integer", "e ::Integer", "extend Kernel#extend", "f ::Integer", "g ::Integer", "h ::OldBox", "i ::Comparable", "numbers Assertions#numbers"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/assertions.rb:12:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `e: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":17},\"end\":{\"line\":11,\"character\":18}}}"
+  completion 1 items 2070d0ff8941 ["e ::Integer"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+lib/assertions.rb:12:27
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `h: ::OldBox`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":26},\"end\":{\"line\":11,\"character\":27}}}"
+  completion 1 items 414c1a4cd5aa ["h ::OldBox"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 12}}"]
+  typed_dot 45 items fc044ac870a4 ["class Kernel#class", "extend Kernel#extend"]
+lib/assertions.rb:12:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `i: ::Comparable`\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":29},\"end\":{\"line\":11,\"character\":30}}}"
+  completion 1 items d0527e9967e5 ["i ::Comparable"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/comparable.rbs:{start: {line: 57, character: 7}, end: {line: 57, character: 17}}"]
+  typed_dot 2 items 61751aca2206 []
+lib/ignores.rb:1:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Ignores\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":13}}}"
+  completion 309 items 3e5c654b3e7c ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "attr_accessor Module#attr_accessor", "class Kernel#class", "extend Kernel#extend", "include Module#include", "new BasicObject.new"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 23, character: 6}, end: {line: 23, character: 13}}"]
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 23, character: 6}, end: {line: 23, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:1:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Ignores\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":13}}}"
+  completion 1 items 126cf86b8368 ["Ignores class Ignores"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 23, character: 6}, end: {line: 23, character: 13}}"]
+  implementation []
+  type_definition ["sig/check.rbs:{start: {line: 23, character: 6}, end: {line: 23, character: 13}}"]
+  typed_dot 100 items af58435d7112 ["attr_accessor Module#attr_accessor", "class Kernel#class", "extend Kernel#extend", "include Module#include", "new BasicObject.new"]
+lib/ignores.rb:2:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef run: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":9}}}"
+  completion 238 items b659ee9d92ba ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 24, character: 6}, end: {line: 24, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:2:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef run: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":9}}}"
+  completion 238 items 5c01e339f94a ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+  signature "null"
+  definition ["sig/check.rbs:{start: {line: 24, character: 6}, end: {line: 24, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:3:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":9}}}"
+  completion 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 238 items 94f422f06ad8 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+lib/ignores.rb:3:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":9}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 238 items 3d39b7ec4399 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+lib/ignores.rb:4:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:5:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 238 items 4e3294b4e440 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+lib/ignores.rb:5:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:8:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":4},\"end\":{\"line\":7,\"character\":9}}}"
+  completion 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 238 items 8df2ace065e4 ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+lib/ignores.rb:8:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":4},\"end\":{\"line\":7,\"character\":9}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/ignores.rb:12:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":4},\"end\":{\"line\":11,\"character\":10}}}"
+  completion 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend", "i Numeric#i"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 238 items eb762ed41c0d ["Applications class Applications", "Array Kernel#Array", "Array class Array[E]", "Assertions class Assertions", "Box class Box[T < ::Numeric]", "Comparable module Comparable : ::Comparable::_WithSpaceshipOperator", "Constraints module Constraints", "Enumerable module Enumerable[E] : ::_Each[E]", "Hash Kernel#Hash", "Hash class Hash[K, V]", "Ignores class Ignores", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Numeric class Numeric", "OldBox class OldBox", "String Kernel#String", "String class String", "Symbol class Symbol", "Valid module Valid", "class Kernel#class", "extend Kernel#extend", "run Ignores#run"]
+lib/ignores.rb:12:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":4},\"end\":{\"line\":11,\"character\":10}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
