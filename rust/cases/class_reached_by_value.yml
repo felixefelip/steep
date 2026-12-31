@@ -1,6 +1,6 @@
 ---
 - test: a_class_held_in_an_ivar_of_the_receiver_carries_its_state
-  infer: &1
+  infer:
   - postconditions
   - specializations
   files:
@@ -3313,7 +3313,9 @@
       1:6-1:11 definition "::Other"
       2:11-2:18 definition "::Other.compute"
 - test: a_class_self_holds_in_an_ivar_carries_its_state_into_a_call_on_self
-  infer: *1
+  infer:
+  - postconditions
+  - specializations
   files:
     Steepfile: |
       target :app do

@@ -32500,7 +32500,6 @@
         Fallbacks#[]: "(::Array[::Symbol] | [:en])"
         Fallbacks#compute: "(::Array[untyped] | [:en])"
         Fallbacks#defaults: "(::Array[::Symbol] | [:en])"
-        Fallbacks#map: "({ :en => ::Array[::Symbol] } | untyped)"
         Inflector.has_many_like: "(:post_ids | :category_ids)"
         Inflector.instances: "(::Hash[::Symbol, ::Inflector::Rules] | { :en => ::Inflector::Rules
           })"
@@ -33138,7 +33137,7 @@
         29:2-35:5 ::Symbol
         29:10-29:15 ::Array[untyped]
         29:17-29:23 untyped
-        30:4-34:7 ({ :en => ::Array[::Symbol] } | untyped)
+        30:4-34:7 untyped
         30:7-30:11 ::Array[untyped]
         30:7-30:17 ::Integer
         30:7-30:22 logic
@@ -80516,7 +80515,6 @@
         Fallbacks#compute: "(::Array[untyped] | [:en])"
         Fallbacks#defaults: "(::Array[::Symbol] | [:en])"
         Fallbacks#initialize: nil
-        Fallbacks#map: "({ :en => ::Array[::Symbol] } | untyped)"
         Inflector.instances: "(::Hash[::Symbol, ::Inflector::Rules] | { :en => ::Inflector::Rules
           })"
         Inflector::Rules#singular: ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
@@ -81108,7 +81106,7 @@
         29:2-35:5 ::Symbol
         29:10-29:15 ::Array[untyped]
         29:17-29:23 untyped
-        30:4-34:7 ({ :en => ::Array[::Symbol] } | untyped)
+        30:4-34:7 untyped
         30:7-30:11 ::Array[untyped]
         30:7-30:17 ::Integer
         30:7-30:22 logic

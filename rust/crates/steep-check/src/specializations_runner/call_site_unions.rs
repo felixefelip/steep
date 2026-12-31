@@ -352,14 +352,23 @@ impl<'r> SiteReader<'r> {
                 }
                 continue;
             };
+            let (_, body) = self.definition(&enclosing).ok_or("a definition")?;
+            // SAFETY: a node of a source the run keeps.
+            let body = unsafe { &*body };
             for each in outer {
                 let at = self.check(runner, builder, &enclosing, &each)?;
                 let checks = self.checks.borrow();
                 let Some(checked) = checks[at].1.as_ref() else {
                     continue;
                 };
+                let written = node;
                 // SAFETY: a node of the source, or one its typing keeps.
                 let node = unsafe { &*checked.typing.borrow().checked_call_node(node) };
+                if runner
+                    .with_construction(builder, checked, |c| Ok(c.passes_over(body, written)))?
+                {
+                    continue;
+                }
                 let call = checked.typing.borrow().call_of(node).cloned();
                 if call
                     .as_ref()

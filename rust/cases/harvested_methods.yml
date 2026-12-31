@@ -233,7 +233,7 @@
       13:11-13:24 definition "::Base.define_reader"
       19:6-19:12 definition "::Widget"
 - test: a_local_another_block_of_the_frame_assigns_is_read_widened
-  infer: &1
+  infer:
   - specializations
   files:
     Steepfile: |
@@ -8822,7 +8822,8 @@
       3:6-3:12 definition "::Gadget"
       5:11-5:15 definition "::Gadget.read"
 - test: a_local_another_block_of_the_frame_assigns_holds_what_its_calls_give_it
-  infer: *1
+  infer:
+  - specializations
   files:
     Steepfile: |
       target :app do
@@ -9099,7 +9100,8 @@
       14:11-14:24 definition "::Base.define_reader"
       20:6-20:12 definition "::Widget"
 - test: a_local_another_block_of_the_frame_gives_any_value_of_a_class_holds_that_class
-  infer: *1
+  infer:
+  - specializations
   files:
     Steepfile: |
       target :app do
@@ -9379,7 +9381,8 @@
       14:11-14:24 definition "::Base.define_reader"
       20:6-20:12 definition "::Widget"
 - test: a_local_only_a_method_nobody_calls_assigns_is_read_widened
-  infer: *1
+  infer:
+  - specializations
   files:
     Steepfile: |
       target :app do
