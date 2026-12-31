@@ -1,0 +1,56 @@
+---
+- test: the_call_runs_on_the_self_of_every_branch
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      module Foo
+        def bazinga(module_included)
+          module_included.bazingado(self)
+        end
+      end
+    sig/foo.rbs: |
+      module Foo
+        def bazinga: (singleton(Baz) | singleton(BazOther) module_included) -> void
+      end
+      module Baz
+        def self.bazingado: (untyped base) -> void
+      end
+      module BazOther
+        def self.bazingado: (untyped base) -> void
+      end
+      class Bar
+      end
+      class BarOther
+      end
+    sig/generated/.steep_module_self_types.yml: |
+      app/foo.rb:
+        modules:
+        - anchor: Foo
+          annotations: []
+          paths:
+            bazinga:
+            - when:
+                module_included: singleton(Baz)
+              self: singleton(Bar)
+            - when:
+                module_included: singleton(BazOther)
+              self: singleton(BarOther)
+  expected: |
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:7-1:10 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        2:14-2:29 (singleton(::Baz) | singleton(::BazOther))
+        3:4-3:19 (singleton(::Baz) | singleton(::BazOther))
+        3:4-3:35 void
+        3:30-3:34 self
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 0]"
+      1:7-1:10 definition "::Foo"
+      2:6-2:13 definition "::Foo#bazinga"

@@ -1,0 +1,1565 @@
+---
+- test: nilable_write_through_accessor_invalidates_pure_cache_from_intervening_read
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.foo_instance: () -> Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+        def self.name=: (String? value) -> void
+        def name: () -> String?
+        def name=: (String? value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      # @type var maybe: ::String?
+      maybe = nil
+      Foo.user = "x"                 # establishes Foo.name non-nil
+      Foo.foo_instance.name          # narrowed read through the accessor — caches non-nil
+      Foo.foo_instance.name = maybe  # nilable write through the accessor — must invalidate
+      Foo.foo_instance.name          # must be nilable again
+  expected: |
+    types
+      app/test.rb
+        2:0-2:11 nil
+        2:0-6:21 (::String | nil)
+        2:8-2:11 nil
+        3:0-3:3 singleton(::Foo)
+        3:0-3:14 "x"
+        3:11-3:14 "x"
+        4:0-4:3 singleton(::Foo)
+        4:0-4:16 ::Foo
+        4:0-4:21 ::String
+        5:0-5:3 singleton(::Foo)
+        5:0-5:16 ::Foo
+        5:0-5:29 (::String | nil)
+        5:24-5:29 (::String | nil)
+        6:0-6:3 singleton(::Foo)
+        6:0-6:16 ::Foo
+        6:0-6:21 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[7, 0, 0]"
+- test: nilable_write_invalidates_earlier_establishment
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: name=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      # @type var maybe: ::String?
+      maybe = nil
+      Foo.name = "x"
+      Foo.name = maybe
+      Foo.name
+  expected: |
+    types
+      app/test.rb
+        2:0-2:11 nil
+        2:0-5:8 (::String | nil)
+        2:8-2:11 nil
+        3:0-3:3 singleton(::Foo)
+        3:0-3:14 "x"
+        3:11-3:14 "x"
+        4:0-4:3 singleton(::Foo)
+        4:0-4:16 (::String | nil)
+        4:11-4:16 (::String | nil)
+        5:0-5:3 singleton(::Foo)
+        5:0-5:8 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: nilable_write_to_sibling_established_attr_invalidates
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.foo_instance: () -> Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+        def self.name=: (String? value) -> void
+        def name: () -> String?
+        def name=: (String? value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      # @type var maybe: ::String?
+      maybe = nil
+      Foo.user = "x"
+      Foo.name = maybe
+      Foo.name
+  expected: |
+    types
+      app/test.rb
+        2:0-2:11 nil
+        2:0-5:8 (::String | nil)
+        2:8-2:11 nil
+        3:0-3:3 singleton(::Foo)
+        3:0-3:14 "x"
+        3:11-3:14 "x"
+        4:0-4:3 singleton(::Foo)
+        4:0-4:16 (::String | nil)
+        4:11-4:16 (::String | nil)
+        5:0-5:3 singleton(::Foo)
+        5:0-5:8 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: no_sidecar_leaves_const_read_nilable
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      Foo.user = "x"
+      Foo.name
+  expected: |
+    types
+      app/test.rb
+        1:0-1:3 singleton(::Foo)
+        1:0-1:14 "x"
+        1:0-2:8 (::String | nil)
+        1:11-1:14 "x"
+        2:0-2:3 singleton(::Foo)
+        2:0-2:8 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: nilable_write_through_accessor_invalidates
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.foo_instance: () -> Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+        def self.name=: (String? value) -> void
+        def name: () -> String?
+        def name=: (String? value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      # @type var maybe: ::String?
+      maybe = nil
+      Foo.user = "x"
+      Foo.foo_instance.name = maybe
+      Foo.name
+  expected: |
+    types
+      app/test.rb
+        2:0-2:11 nil
+        2:0-5:8 (::String | nil)
+        2:8-2:11 nil
+        3:0-3:3 singleton(::Foo)
+        3:0-3:14 "x"
+        3:11-3:14 "x"
+        4:0-4:3 singleton(::Foo)
+        4:0-4:16 ::Foo
+        4:0-4:29 (::String | nil)
+        4:24-4:29 (::String | nil)
+        5:0-5:3 singleton(::Foo)
+        5:0-5:8 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+- test: nilable_write_invalidates_pure_cache_from_intervening_read
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.foo_instance: () -> Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+        def self.name=: (String? value) -> void
+        def name: () -> String?
+        def name=: (String? value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      # @type var maybe: ::String?
+      maybe = nil
+      Foo.user = "x"     # establishes Foo.name non-nil
+      Foo.name           # narrowed read — caches Foo.name non-nil in the pure-send cache
+      Foo.name = maybe   # nilable write — must invalidate the fact AND the pure cache
+      Foo.name           # must be nilable again
+  expected: |
+    types
+      app/test.rb
+        2:0-2:11 nil
+        2:0-6:8 (::String | nil)
+        2:8-2:11 nil
+        3:0-3:3 singleton(::Foo)
+        3:0-3:14 "x"
+        3:11-3:14 "x"
+        4:0-4:3 singleton(::Foo)
+        4:0-4:8 ::String
+        5:0-5:3 singleton(::Foo)
+        5:0-5:16 (::String | nil)
+        5:11-5:16 (::String | nil)
+        6:0-6:3 singleton(::Foo)
+        6:0-6:8 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+- test: read_narrows_sibling_through_memoized_accessor
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.foo_instance: () -> Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+        def self.name=: (String? value) -> void
+        def name: () -> String?
+        def name=: (String? value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      Foo.user = "x"
+      Foo.foo_instance.name
+  expected: |
+    types
+      app/test.rb
+        1:0-1:3 singleton(::Foo)
+        1:0-1:14 "x"
+        1:0-2:21 ::String
+        1:11-1:14 "x"
+        2:0-2:3 singleton(::Foo)
+        2:0-2:16 ::Foo
+        2:0-2:21 ::String
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: write_establishes_sibling_const_non_nil
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      Foo.user = "x"
+      Foo.name
+  expected: |
+    types
+      app/test.rb
+        1:0-1:3 singleton(::Foo)
+        1:0-1:14 "x"
+        1:0-2:8 ::String
+        1:11-1:14 "x"
+        2:0-2:3 singleton(::Foo)
+        2:0-2:8 ::String
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: nested_const_establishes_via_resolved_name
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      module Bar
+        class Foo
+          def self.name: () -> String?
+          def self.user=: (String value) -> void
+        end
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Bar::Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      module Bar
+        Foo.user = "x"
+        Foo.name
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:7-1:10 singleton(::Bar)
+        2:2-2:5 singleton(::Bar::Foo)
+        2:2-2:16 "x"
+        2:2-3:10 ::String
+        2:13-2:16 "x"
+        3:2-3:5 singleton(::Bar::Foo)
+        3:2-3:10 ::String
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:7-1:10 definition "::Bar"
+- test: nil_write_does_not_establish
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        def self.name: () -> String?
+        def self.user=: (String value) -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Foo
+        method: user=
+        unconditional:
+          establishes_consts:
+            name: "::String"
+    app/test.rb: |
+      # @type var maybe: ::String?
+      maybe = nil
+      Foo.user = maybe
+      Foo.name
+  expected: |
+    types
+      app/test.rb
+        2:0-2:11 nil
+        2:0-4:8 (::String | nil)
+        2:8-2:11 nil
+        3:0-3:3 singleton(::Foo)
+        3:0-3:16 (::String | nil)
+        3:11-3:16 (::String | nil)
+        4:0-4:3 singleton(::Foo)
+        4:0-4:8 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      3:11-3:16 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::String | nil)` as an argument of type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"

@@ -1,0 +1,3311 @@
+---
+- test: a_two_segment_locale_answers_its_parent_and_the_chain_of_them
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        # @type instance: Simple & Parents
+        def parent
+          @parent ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? self.class.tag(*segs[0..(segs.length - 2)].join('-')) : nil
+            end
+        end
+
+        def parents
+          @parents ||= parent ? [parent].concat(parent.parents) : []
+        end
+
+        def self_and_parents
+          @self_and_parents ||= [self].concat parents
+        end
+      end
+
+      class Simple
+        def self.tag(tag) = new(tag)
+
+        include Parents
+
+        attr_reader :tag
+
+        def initialize(*tag)
+          @tag = tag.join('-').to_sym
+        end
+
+        def subtags
+          @subtags = tag.to_s.split('-').map!(&:to_s)
+        end
+
+        def to_a = subtags
+
+        def sliced
+          segs = to_a
+          segs[0..(segs.length - 2)].join('-')
+        end
+
+        def passed
+          segs = to_a
+          self.class.tag(segs.join('-'))
+        end
+
+        def splatted = self.class.tag(*"fr")
+      end
+
+      class P
+        def sliced(locale) = Simple.new(locale).sliced
+        def passed(locale) = Simple.new(locale).passed
+        def splatted(locale) = Simple.new(locale).splatted
+        def parent(locale) = Simple.new(locale).parent
+        def parents(locale) = Simple.new(locale).parents
+        def tags(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+        def one_tag(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+      end
+    sig/p.rbs: |
+      module Parents
+        @parent: Simple?
+        @parents: Array[Simple]
+        @self_and_parents: Array[Simple]
+        def self_and_parents: () -> Array[Simple]
+        def parent: () -> Simple?
+        def parents: () -> Array[Simple]
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        @subtags: Array[String]
+        def self.tag: (Symbol | String tag) -> Simple
+        def initialize: (*(Symbol | String) tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def sliced: () -> String
+        def passed: () -> Simple
+        def splatted: () -> Simple
+      end
+      class P
+        def sliced: (:"fr-CA" locale) -> untyped
+        def passed: (:"fr-CA" locale) -> untyped
+        def splatted: (:"fr-CA" locale) -> untyped
+        def parent: (:"fr-CA" locale) -> untyped
+        def parents: (:"fr-CA" locale) -> untyped
+        def tags: (:"fr-CA" locale) -> untyped
+        def one_tag: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Parents
+        method: parent
+        effects:
+          may_write:
+          - "@parent"
+          - "@subtags"
+      - class: Parents
+        method: parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@subtags"
+      - class: Parents
+        method: self_and_parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@self_and_parents"
+          - "@subtags"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: passed
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: sliced
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@parent: nil, @tag: :fr}": nil
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": nil
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@parent: nil, @tag: :fr}": nil
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": nil
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[]"
+          '() with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[::Simple]"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[self]"
+          '() with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[(self | ::Simple)]"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}': '"fr"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          (:"fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple.tag:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          ("fr-CA") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+      declarations:
+        Parents#parents: "([::Simple] | [])"
+        Simple#sliced: '"fr"'
+        Simple#subtags: (["fr", "CA"] | ["fr"])
+        Simple#to_a: (["fr", "CA"] | ["fr"])
+      receivers:
+        app/p.rb:13:17:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:27:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:42:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:49:
+        - "(::Simple | nil)"
+        app/p.rb:17:40:
+        - "(::Simple & ::Parents)"
+        app/p.rb:33:15:
+        - "::Simple"
+        app/p.rb:36:13:
+        - "::Simple"
+        app/p.rb:39:11:
+        - "::Simple"
+        app/p.rb:44:11:
+        - "::Simple"
+        app/p.rb:45:15:
+        - singleton(::Simple)
+        app/p.rb:48:28:
+        - singleton(::Simple)
+        app/p.rb:52:42:
+        - "::Simple"
+        app/p.rb:53:42:
+        - "::Simple"
+        app/p.rb:54:44:
+        - "::Simple"
+        app/p.rb:55:42:
+        - "::Simple"
+        app/p.rb:56:43:
+        - "::Simple"
+        app/p.rb:57:40:
+        - "::Simple"
+        app/p.rb:57:57:
+        - "::Array[::Simple]"
+        app/p.rb:57:69:
+        - "::Simple"
+        app/p.rb:58:43:
+        - "::Simple"
+        app/p.rb:58:60:
+        - "::Array[::Simple]"
+        app/p.rb:58:72:
+        - "::Simple"
+        app/p.rb:6:15:
+        - "(::Simple & ::Parents)"
+        app/p.rb:8:37:
+        - "(singleton(::Simple) & singleton(::Parents))"
+      exits:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Parents#parent []
+      Parents#parents []
+      Parents#self_and_parents []
+      Simple#initialize []
+      Simple#passed []
+      Simple#sliced []
+      Simple#subtags []
+      Simple#to_a []
+    found by specializations
+      evals []
+      tuples ["Parents#parent() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@parent: nil, @tag: :fr}", "Parents#parent() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@tag: :fr}", "Parents#parent() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() with {@parent: nil, @tag: :fr}", "Parents#parent() with {@tag: :\"fr-CA\"}", "Parents#parent() with {@tag: :fr}", "Parents#parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parents() on ::Simple with {@tag: :fr}", "Parents#parents() with {@tag: :\"fr-CA\"}", "Parents#parents() with {@tag: :fr}", "Parents#self_and_parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() on ::Simple with {@tag: :fr}", "Parents#self_and_parents() with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() with {@tag: :fr}", "Simple#passed() with {@tag: :\"fr-CA\"}", "Simple#sliced() with {@tag: :\"fr-CA\"}", "Simple#splatted() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: nil, @tag: :fr}", "Simple#subtags() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@tag: :fr}", "Simple#to_a() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#to_a() with {@parent: nil, @tag: :fr}", "Simple#to_a() with {@tag: :\"fr-CA\"}", "Simple#to_a() with {@tag: :fr}", "Simple.new(\"fr\")", "Simple.new(\"fr-CA\")", "Simple.new(:\"fr-CA\")", "Simple.new(:fr)", "Simple.tag(\"fr\")", "Simple.tag(\"fr\") on singleton(::Simple)", "Simple.tag(\"fr-CA\")", "Simple.tag(\"fr-CA\") on singleton(::Simple)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-59:3 nil
+        1:7-1:14 singleton(::Parents)
+        3:2-10:5 ::Symbol
+        3:2-18:5 ::Symbol
+        4:4-4:11 (::Simple | nil)
+        4:4-9:9 (::Simple | nil)
+        5:6-9:9 (::Simple | nil)
+        6:8-6:19 ::Array[::String]
+        6:15-6:19 ::Array[::String]
+        7:8-7:12 ::Array[::String]
+        7:8-7:21 (::Array[::String] | nil)
+        8:8-8:12 ::Array[::String]
+        8:8-8:19 ::Integer
+        8:8-8:23 bool
+        8:8-8:85 (::Simple | nil)
+        8:22-8:23 1
+        8:26-8:30 self
+        8:26-8:36 (singleton(::Simple) & singleton(::Parents))
+        8:26-8:79 ::Simple
+        8:41-8:78 untyped
+        8:42-8:46 ::Array[::String]
+        8:42-8:68 (::Array[::String] | nil)
+        8:42-8:78 untyped
+        8:47-8:48 ::Integer
+        8:47-8:67 ::Range[::Integer]
+        8:50-8:67 ::Integer
+        8:51-8:55 ::Array[::String]
+        8:51-8:62 ::Integer
+        8:51-8:66 ::Integer
+        8:65-8:66 2
+        8:74-8:77 ::String
+        8:82-8:85 nil
+        12:2-14:5 ::Symbol
+        13:4-13:12 ::Array[(::Simple | nil)]
+        13:4-13:62 ([::Simple] | [])
+        13:17-13:23 (::Simple | nil)
+        13:17-13:62 ::Array[(::Simple | nil)]
+        13:26-13:34 ::Array[(::Simple | nil)]
+        13:26-13:57 ::Array[(::Simple | nil)]
+        13:27-13:33 (::Simple | nil)
+        13:42-13:48 (::Simple | nil)
+        13:42-13:56 untyped
+        13:60-13:62 ::Array[::Simple]
+        16:2-18:5 ::Symbol
+        17:4-17:21 ::Array[(self | ::Simple)]
+        17:4-17:47 ::Array[(self | ::Simple)]
+        17:26-17:32 ::Array[self]
+        17:26-17:47 ::Array[(self | ::Simple)]
+        17:27-17:31 self
+        17:40-17:47 ::Array[::Simple]
+        21:0-49:3 nil
+        21:6-21:12 singleton(::Simple)
+        22:2-22:30 ::Symbol
+        22:2-48:38 ::Symbol
+        22:6-22:10 self
+        22:15-22:18 (::Symbol | ::String)
+        22:22-22:30 ::Simple
+        22:26-22:29 (::Symbol | ::String)
+        24:2-24:17 self
+        24:10-24:17 singleton(::Parents)
+        26:2-26:18 ::Array[::Symbol]
+        26:14-26:18 :tag
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Array[(::Symbol | ::String)]
+        29:4-29:31 ::Symbol
+        29:11-29:14 ::Array[(::Symbol | ::String)]
+        29:11-29:24 ::String
+        29:11-29:31 ::Symbol
+        29:20-29:23 "-"
+        32:2-34:5 ::Symbol
+        33:4-33:47 (["fr", "CA"] | ["fr"])
+        33:15-33:18 ::Symbol
+        33:15-33:23 ::String
+        33:15-33:34 ::Array[::String]
+        33:15-33:47 ::Array[::String]
+        33:30-33:33 "-"
+        33:40-33:46 ^(::String) -> ::String
+        33:41-33:46 ::Symbol
+        36:2-36:20 ::Symbol
+        36:13-36:20 (["fr", "CA"] | ["fr"])
+        38:2-41:5 ::Symbol
+        39:4-39:15 ::Array[::String]
+        39:4-40:40 "fr"
+        39:11-39:15 ::Array[::String]
+        40:4-40:8 ::Array[::String]
+        40:4-40:30 (::Array[::String] | nil)
+        40:4-40:40 untyped
+        40:9-40:10 ::Integer
+        40:9-40:29 ::Range[::Integer]
+        40:12-40:29 ::Integer
+        40:13-40:17 ::Array[::String]
+        40:13-40:24 ::Integer
+        40:13-40:28 ::Integer
+        40:27-40:28 2
+        40:36-40:39 ::String
+        43:2-46:5 ::Symbol
+        44:4-44:15 ::Array[::String]
+        44:4-45:34 ::Simple
+        44:11-44:15 ::Array[::String]
+        45:4-45:8 self
+        45:4-45:14 singleton(::Simple)
+        45:4-45:34 ::Simple
+        45:19-45:23 ::Array[::String]
+        45:19-45:33 ::String
+        45:29-45:32 "-"
+        48:2-48:38 ::Symbol
+        48:17-48:21 self
+        48:17-48:27 singleton(::Simple)
+        48:17-48:38 ::Simple
+        48:32-48:37 "fr"
+        48:33-48:37 "fr"
+        51:0-59:3 nil
+        51:6-51:7 singleton(::P)
+        52:2-52:48 ::Symbol
+        52:2-58:77 ::Symbol
+        52:13-52:19 :"fr-CA"
+        52:23-52:29 singleton(::Simple)
+        52:23-52:41 ::Simple
+        52:23-52:48 "fr"
+        52:34-52:40 :"fr-CA"
+        53:2-53:48 ::Symbol
+        53:13-53:19 :"fr-CA"
+        53:23-53:29 singleton(::Simple)
+        53:23-53:41 ::Simple
+        53:23-53:48 ::Simple
+        53:34-53:40 :"fr-CA"
+        54:2-54:52 ::Symbol
+        54:15-54:21 :"fr-CA"
+        54:25-54:31 singleton(::Simple)
+        54:25-54:43 ::Simple
+        54:25-54:52 ::Simple
+        54:36-54:42 :"fr-CA"
+        55:2-55:48 ::Symbol
+        55:13-55:19 :"fr-CA"
+        55:23-55:29 singleton(::Simple)
+        55:23-55:41 ::Simple
+        55:23-55:48 ::Simple
+        55:34-55:40 :"fr-CA"
+        56:2-56:50 ::Symbol
+        56:14-56:20 :"fr-CA"
+        56:24-56:30 singleton(::Simple)
+        56:24-56:42 ::Simple
+        56:24-56:50 [::Simple]
+        56:35-56:41 :"fr-CA"
+        57:2-57:74 ::Symbol
+        57:11-57:17 :"fr-CA"
+        57:21-57:27 singleton(::Simple)
+        57:21-57:39 ::Simple
+        57:21-57:56 [::Simple, ::Simple]
+        57:21-57:74 [:"fr-CA", :fr]
+        57:32-57:38 :"fr-CA"
+        57:64-57:65 ::Simple
+        57:67-57:68 ::Simple
+        57:67-57:72 ::Symbol
+        58:2-58:77 ::Symbol
+        58:14-58:20 :fr
+        58:24-58:30 singleton(::Simple)
+        58:24-58:42 ::Simple
+        58:24-58:59 [::Simple]
+        58:24-58:77 [:fr]
+        58:35-58:41 :fr
+        58:67-58:68 ::Simple
+        58:70-58:71 ::Simple
+        58:70-58:75 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[52, 0, 4]"
+      1:7-1:14 definition "::Parents"
+      3:6-3:12 definition "::Parents#parent"
+      8:41-8:78 Ruby::UnexpectedPositionalArgument "Unexpected positional argument"
+      8:69-8:73 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      12:6-12:13 definition "::Parents#parents"
+      13:4-13:12 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[(::Simple | nil)]` to a variable of type `::Array[::Simple]`\n  ::Array[(::Simple | nil)] <: ::Array[::Simple]\n    (::Simple | nil) <: ::Simple\n      nil <: ::Simple"
+      13:49-13:56 Ruby::NoMethod "Type `(::Simple | nil)` does not have method `parents`"
+      16:6-16:22 definition "::Parents#self_and_parents"
+      21:6-21:12 definition "::Simple"
+      22:11-22:14 definition "::Simple.tag"
+      28:6-28:16 definition "::Simple#initialize"
+      32:6-32:13 definition "::Simple#subtags"
+      36:6-36:10 definition "::Simple#to_a"
+      38:6-38:12 definition "::Simple#sliced"
+      40:31-40:35 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      43:6-43:12 definition "::Simple#passed"
+      48:6-48:14 definition "::Simple#splatted"
+      51:6-51:7 definition "::P"
+      52:6-52:12 definition "::P#sliced"
+      53:6-53:12 definition "::P#passed"
+      54:6-54:14 definition "::P#splatted"
+      55:6-55:12 definition "::P#parent"
+      56:6-56:13 definition "::P#parents"
+      57:6-57:10 definition "::P#tags"
+      58:6-58:13 definition "::P#one_tag"
+- test: a_call_through_a_splat_of_a_value_with_no_to_a_specializes
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        # @type instance: Simple & Parents
+        def parent
+          @parent ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? self.class.tag(*segs[0..(segs.length - 2)].join('-')) : nil
+            end
+        end
+
+        def parents
+          @parents ||= parent ? [parent].concat(parent.parents) : []
+        end
+
+        def self_and_parents
+          @self_and_parents ||= [self].concat parents
+        end
+      end
+
+      class Simple
+        def self.tag(tag) = new(tag)
+
+        include Parents
+
+        attr_reader :tag
+
+        def initialize(*tag)
+          @tag = tag.join('-').to_sym
+        end
+
+        def subtags
+          @subtags = tag.to_s.split('-').map!(&:to_s)
+        end
+
+        def to_a = subtags
+
+        def sliced
+          segs = to_a
+          segs[0..(segs.length - 2)].join('-')
+        end
+
+        def passed
+          segs = to_a
+          self.class.tag(segs.join('-'))
+        end
+
+        def splatted = self.class.tag(*"fr")
+      end
+
+      class P
+        def sliced(locale) = Simple.new(locale).sliced
+        def passed(locale) = Simple.new(locale).passed
+        def splatted(locale) = Simple.new(locale).splatted
+        def parent(locale) = Simple.new(locale).parent
+        def parents(locale) = Simple.new(locale).parents
+        def tags(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+        def one_tag(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+      end
+    sig/p.rbs: |
+      module Parents
+        @parent: Simple?
+        @parents: Array[Simple]
+        @self_and_parents: Array[Simple]
+        def self_and_parents: () -> Array[Simple]
+        def parent: () -> Simple?
+        def parents: () -> Array[Simple]
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        @subtags: Array[String]
+        def self.tag: (Symbol | String tag) -> Simple
+        def initialize: (*(Symbol | String) tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def sliced: () -> String
+        def passed: () -> Simple
+        def splatted: () -> Simple
+      end
+      class P
+        def sliced: (:"fr-CA" locale) -> untyped
+        def passed: (:"fr-CA" locale) -> untyped
+        def splatted: (:"fr-CA" locale) -> untyped
+        def parent: (:"fr-CA" locale) -> untyped
+        def parents: (:"fr-CA" locale) -> untyped
+        def tags: (:"fr-CA" locale) -> untyped
+        def one_tag: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Parents
+        method: parent
+        effects:
+          may_write:
+          - "@parent"
+          - "@subtags"
+      - class: Parents
+        method: parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@subtags"
+      - class: Parents
+        method: self_and_parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@self_and_parents"
+          - "@subtags"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: passed
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: sliced
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@parent: nil, @tag: :fr}": nil
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": nil
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@parent: nil, @tag: :fr}": nil
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": nil
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[]"
+          '() with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[::Simple]"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[self]"
+          '() with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[(self | ::Simple)]"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}': '"fr"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          (:"fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple.tag:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          ("fr-CA") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+      declarations:
+        Parents#parents: "([::Simple] | [])"
+        Simple#sliced: '"fr"'
+        Simple#subtags: (["fr", "CA"] | ["fr"])
+        Simple#to_a: (["fr", "CA"] | ["fr"])
+      receivers:
+        app/p.rb:13:17:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:27:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:42:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:49:
+        - "(::Simple | nil)"
+        app/p.rb:17:40:
+        - "(::Simple & ::Parents)"
+        app/p.rb:33:15:
+        - "::Simple"
+        app/p.rb:36:13:
+        - "::Simple"
+        app/p.rb:39:11:
+        - "::Simple"
+        app/p.rb:44:11:
+        - "::Simple"
+        app/p.rb:45:15:
+        - singleton(::Simple)
+        app/p.rb:48:28:
+        - singleton(::Simple)
+        app/p.rb:52:42:
+        - "::Simple"
+        app/p.rb:53:42:
+        - "::Simple"
+        app/p.rb:54:44:
+        - "::Simple"
+        app/p.rb:55:42:
+        - "::Simple"
+        app/p.rb:56:43:
+        - "::Simple"
+        app/p.rb:57:40:
+        - "::Simple"
+        app/p.rb:57:57:
+        - "::Array[::Simple]"
+        app/p.rb:57:69:
+        - "::Simple"
+        app/p.rb:58:43:
+        - "::Simple"
+        app/p.rb:58:60:
+        - "::Array[::Simple]"
+        app/p.rb:58:72:
+        - "::Simple"
+        app/p.rb:6:15:
+        - "(::Simple & ::Parents)"
+        app/p.rb:8:37:
+        - "(singleton(::Simple) & singleton(::Parents))"
+      exits:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Parents#parent []
+      Parents#parents []
+      Parents#self_and_parents []
+      Simple#initialize []
+      Simple#passed []
+      Simple#sliced []
+      Simple#subtags []
+      Simple#to_a []
+    found by specializations
+      evals []
+      tuples ["Parents#parent() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@parent: nil, @tag: :fr}", "Parents#parent() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@tag: :fr}", "Parents#parent() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() with {@parent: nil, @tag: :fr}", "Parents#parent() with {@tag: :\"fr-CA\"}", "Parents#parent() with {@tag: :fr}", "Parents#parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parents() on ::Simple with {@tag: :fr}", "Parents#parents() with {@tag: :\"fr-CA\"}", "Parents#parents() with {@tag: :fr}", "Parents#self_and_parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() on ::Simple with {@tag: :fr}", "Parents#self_and_parents() with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() with {@tag: :fr}", "Simple#passed() with {@tag: :\"fr-CA\"}", "Simple#sliced() with {@tag: :\"fr-CA\"}", "Simple#splatted() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: nil, @tag: :fr}", "Simple#subtags() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@tag: :fr}", "Simple#to_a() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#to_a() with {@parent: nil, @tag: :fr}", "Simple#to_a() with {@tag: :\"fr-CA\"}", "Simple#to_a() with {@tag: :fr}", "Simple.new(\"fr\")", "Simple.new(\"fr-CA\")", "Simple.new(:\"fr-CA\")", "Simple.new(:fr)", "Simple.tag(\"fr\")", "Simple.tag(\"fr\") on singleton(::Simple)", "Simple.tag(\"fr-CA\")", "Simple.tag(\"fr-CA\") on singleton(::Simple)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-59:3 nil
+        1:7-1:14 singleton(::Parents)
+        3:2-10:5 ::Symbol
+        3:2-18:5 ::Symbol
+        4:4-4:11 (::Simple | nil)
+        4:4-9:9 (::Simple | nil)
+        5:6-9:9 (::Simple | nil)
+        6:8-6:19 ::Array[::String]
+        6:15-6:19 ::Array[::String]
+        7:8-7:12 ::Array[::String]
+        7:8-7:21 (::Array[::String] | nil)
+        8:8-8:12 ::Array[::String]
+        8:8-8:19 ::Integer
+        8:8-8:23 bool
+        8:8-8:85 (::Simple | nil)
+        8:22-8:23 1
+        8:26-8:30 self
+        8:26-8:36 (singleton(::Simple) & singleton(::Parents))
+        8:26-8:79 ::Simple
+        8:41-8:78 untyped
+        8:42-8:46 ::Array[::String]
+        8:42-8:68 (::Array[::String] | nil)
+        8:42-8:78 untyped
+        8:47-8:48 ::Integer
+        8:47-8:67 ::Range[::Integer]
+        8:50-8:67 ::Integer
+        8:51-8:55 ::Array[::String]
+        8:51-8:62 ::Integer
+        8:51-8:66 ::Integer
+        8:65-8:66 2
+        8:74-8:77 ::String
+        8:82-8:85 nil
+        12:2-14:5 ::Symbol
+        13:4-13:12 ::Array[(::Simple | nil)]
+        13:4-13:62 ([::Simple] | [])
+        13:17-13:23 (::Simple | nil)
+        13:17-13:62 ::Array[(::Simple | nil)]
+        13:26-13:34 ::Array[(::Simple | nil)]
+        13:26-13:57 ::Array[(::Simple | nil)]
+        13:27-13:33 (::Simple | nil)
+        13:42-13:48 (::Simple | nil)
+        13:42-13:56 untyped
+        13:60-13:62 ::Array[::Simple]
+        16:2-18:5 ::Symbol
+        17:4-17:21 ::Array[(self | ::Simple)]
+        17:4-17:47 ::Array[(self | ::Simple)]
+        17:26-17:32 ::Array[self]
+        17:26-17:47 ::Array[(self | ::Simple)]
+        17:27-17:31 self
+        17:40-17:47 ::Array[::Simple]
+        21:0-49:3 nil
+        21:6-21:12 singleton(::Simple)
+        22:2-22:30 ::Symbol
+        22:2-48:38 ::Symbol
+        22:6-22:10 self
+        22:15-22:18 (::Symbol | ::String)
+        22:22-22:30 ::Simple
+        22:26-22:29 (::Symbol | ::String)
+        24:2-24:17 self
+        24:10-24:17 singleton(::Parents)
+        26:2-26:18 ::Array[::Symbol]
+        26:14-26:18 :tag
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Array[(::Symbol | ::String)]
+        29:4-29:31 ::Symbol
+        29:11-29:14 ::Array[(::Symbol | ::String)]
+        29:11-29:24 ::String
+        29:11-29:31 ::Symbol
+        29:20-29:23 "-"
+        32:2-34:5 ::Symbol
+        33:4-33:47 (["fr", "CA"] | ["fr"])
+        33:15-33:18 ::Symbol
+        33:15-33:23 ::String
+        33:15-33:34 ::Array[::String]
+        33:15-33:47 ::Array[::String]
+        33:30-33:33 "-"
+        33:40-33:46 ^(::String) -> ::String
+        33:41-33:46 ::Symbol
+        36:2-36:20 ::Symbol
+        36:13-36:20 (["fr", "CA"] | ["fr"])
+        38:2-41:5 ::Symbol
+        39:4-39:15 ::Array[::String]
+        39:4-40:40 "fr"
+        39:11-39:15 ::Array[::String]
+        40:4-40:8 ::Array[::String]
+        40:4-40:30 (::Array[::String] | nil)
+        40:4-40:40 untyped
+        40:9-40:10 ::Integer
+        40:9-40:29 ::Range[::Integer]
+        40:12-40:29 ::Integer
+        40:13-40:17 ::Array[::String]
+        40:13-40:24 ::Integer
+        40:13-40:28 ::Integer
+        40:27-40:28 2
+        40:36-40:39 ::String
+        43:2-46:5 ::Symbol
+        44:4-44:15 ::Array[::String]
+        44:4-45:34 ::Simple
+        44:11-44:15 ::Array[::String]
+        45:4-45:8 self
+        45:4-45:14 singleton(::Simple)
+        45:4-45:34 ::Simple
+        45:19-45:23 ::Array[::String]
+        45:19-45:33 ::String
+        45:29-45:32 "-"
+        48:2-48:38 ::Symbol
+        48:17-48:21 self
+        48:17-48:27 singleton(::Simple)
+        48:17-48:38 ::Simple
+        48:32-48:37 "fr"
+        48:33-48:37 "fr"
+        51:0-59:3 nil
+        51:6-51:7 singleton(::P)
+        52:2-52:48 ::Symbol
+        52:2-58:77 ::Symbol
+        52:13-52:19 :"fr-CA"
+        52:23-52:29 singleton(::Simple)
+        52:23-52:41 ::Simple
+        52:23-52:48 "fr"
+        52:34-52:40 :"fr-CA"
+        53:2-53:48 ::Symbol
+        53:13-53:19 :"fr-CA"
+        53:23-53:29 singleton(::Simple)
+        53:23-53:41 ::Simple
+        53:23-53:48 ::Simple
+        53:34-53:40 :"fr-CA"
+        54:2-54:52 ::Symbol
+        54:15-54:21 :"fr-CA"
+        54:25-54:31 singleton(::Simple)
+        54:25-54:43 ::Simple
+        54:25-54:52 ::Simple
+        54:36-54:42 :"fr-CA"
+        55:2-55:48 ::Symbol
+        55:13-55:19 :"fr-CA"
+        55:23-55:29 singleton(::Simple)
+        55:23-55:41 ::Simple
+        55:23-55:48 ::Simple
+        55:34-55:40 :"fr-CA"
+        56:2-56:50 ::Symbol
+        56:14-56:20 :"fr-CA"
+        56:24-56:30 singleton(::Simple)
+        56:24-56:42 ::Simple
+        56:24-56:50 [::Simple]
+        56:35-56:41 :"fr-CA"
+        57:2-57:74 ::Symbol
+        57:11-57:17 :"fr-CA"
+        57:21-57:27 singleton(::Simple)
+        57:21-57:39 ::Simple
+        57:21-57:56 [::Simple, ::Simple]
+        57:21-57:74 [:"fr-CA", :fr]
+        57:32-57:38 :"fr-CA"
+        57:64-57:65 ::Simple
+        57:67-57:68 ::Simple
+        57:67-57:72 ::Symbol
+        58:2-58:77 ::Symbol
+        58:14-58:20 :fr
+        58:24-58:30 singleton(::Simple)
+        58:24-58:42 ::Simple
+        58:24-58:59 [::Simple]
+        58:24-58:77 [:fr]
+        58:35-58:41 :fr
+        58:67-58:68 ::Simple
+        58:70-58:71 ::Simple
+        58:70-58:75 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[52, 0, 4]"
+      1:7-1:14 definition "::Parents"
+      3:6-3:12 definition "::Parents#parent"
+      8:41-8:78 Ruby::UnexpectedPositionalArgument "Unexpected positional argument"
+      8:69-8:73 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      12:6-12:13 definition "::Parents#parents"
+      13:4-13:12 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[(::Simple | nil)]` to a variable of type `::Array[::Simple]`\n  ::Array[(::Simple | nil)] <: ::Array[::Simple]\n    (::Simple | nil) <: ::Simple\n      nil <: ::Simple"
+      13:49-13:56 Ruby::NoMethod "Type `(::Simple | nil)` does not have method `parents`"
+      16:6-16:22 definition "::Parents#self_and_parents"
+      21:6-21:12 definition "::Simple"
+      22:11-22:14 definition "::Simple.tag"
+      28:6-28:16 definition "::Simple#initialize"
+      32:6-32:13 definition "::Simple#subtags"
+      36:6-36:10 definition "::Simple#to_a"
+      38:6-38:12 definition "::Simple#sliced"
+      40:31-40:35 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      43:6-43:12 definition "::Simple#passed"
+      48:6-48:14 definition "::Simple#splatted"
+      51:6-51:7 definition "::P"
+      52:6-52:12 definition "::P#sliced"
+      53:6-53:12 definition "::P#passed"
+      54:6-54:14 definition "::P#splatted"
+      55:6-55:12 definition "::P#parent"
+      56:6-56:13 definition "::P#parents"
+      57:6-57:10 definition "::P#tags"
+      58:6-58:13 definition "::P#one_tag"
+- test: a_slice_of_a_local_tuple_by_a_range_it_computes_folds
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        # @type instance: Simple & Parents
+        def parent
+          @parent ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? self.class.tag(*segs[0..(segs.length - 2)].join('-')) : nil
+            end
+        end
+
+        def parents
+          @parents ||= parent ? [parent].concat(parent.parents) : []
+        end
+
+        def self_and_parents
+          @self_and_parents ||= [self].concat parents
+        end
+      end
+
+      class Simple
+        def self.tag(tag) = new(tag)
+
+        include Parents
+
+        attr_reader :tag
+
+        def initialize(*tag)
+          @tag = tag.join('-').to_sym
+        end
+
+        def subtags
+          @subtags = tag.to_s.split('-').map!(&:to_s)
+        end
+
+        def to_a = subtags
+
+        def sliced
+          segs = to_a
+          segs[0..(segs.length - 2)].join('-')
+        end
+
+        def passed
+          segs = to_a
+          self.class.tag(segs.join('-'))
+        end
+
+        def splatted = self.class.tag(*"fr")
+      end
+
+      class P
+        def sliced(locale) = Simple.new(locale).sliced
+        def passed(locale) = Simple.new(locale).passed
+        def splatted(locale) = Simple.new(locale).splatted
+        def parent(locale) = Simple.new(locale).parent
+        def parents(locale) = Simple.new(locale).parents
+        def tags(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+        def one_tag(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+      end
+    sig/p.rbs: |
+      module Parents
+        @parent: Simple?
+        @parents: Array[Simple]
+        @self_and_parents: Array[Simple]
+        def self_and_parents: () -> Array[Simple]
+        def parent: () -> Simple?
+        def parents: () -> Array[Simple]
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        @subtags: Array[String]
+        def self.tag: (Symbol | String tag) -> Simple
+        def initialize: (*(Symbol | String) tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def sliced: () -> String
+        def passed: () -> Simple
+        def splatted: () -> Simple
+      end
+      class P
+        def sliced: (:"fr-CA" locale) -> untyped
+        def passed: (:"fr-CA" locale) -> untyped
+        def splatted: (:"fr-CA" locale) -> untyped
+        def parent: (:"fr-CA" locale) -> untyped
+        def parents: (:"fr-CA" locale) -> untyped
+        def tags: (:"fr-CA" locale) -> untyped
+        def one_tag: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Parents
+        method: parent
+        effects:
+          may_write:
+          - "@parent"
+          - "@subtags"
+      - class: Parents
+        method: parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@subtags"
+      - class: Parents
+        method: self_and_parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@self_and_parents"
+          - "@subtags"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: passed
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: sliced
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@parent: nil, @tag: :fr}": nil
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": nil
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@parent: nil, @tag: :fr}": nil
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": nil
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[]"
+          '() with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[::Simple]"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[self]"
+          '() with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[(self | ::Simple)]"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}': '"fr"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          (:"fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple.tag:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          ("fr-CA") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+      declarations:
+        Parents#parents: "([::Simple] | [])"
+        Simple#sliced: '"fr"'
+        Simple#subtags: (["fr", "CA"] | ["fr"])
+        Simple#to_a: (["fr", "CA"] | ["fr"])
+      receivers:
+        app/p.rb:13:17:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:27:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:42:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:49:
+        - "(::Simple | nil)"
+        app/p.rb:17:40:
+        - "(::Simple & ::Parents)"
+        app/p.rb:33:15:
+        - "::Simple"
+        app/p.rb:36:13:
+        - "::Simple"
+        app/p.rb:39:11:
+        - "::Simple"
+        app/p.rb:44:11:
+        - "::Simple"
+        app/p.rb:45:15:
+        - singleton(::Simple)
+        app/p.rb:48:28:
+        - singleton(::Simple)
+        app/p.rb:52:42:
+        - "::Simple"
+        app/p.rb:53:42:
+        - "::Simple"
+        app/p.rb:54:44:
+        - "::Simple"
+        app/p.rb:55:42:
+        - "::Simple"
+        app/p.rb:56:43:
+        - "::Simple"
+        app/p.rb:57:40:
+        - "::Simple"
+        app/p.rb:57:57:
+        - "::Array[::Simple]"
+        app/p.rb:57:69:
+        - "::Simple"
+        app/p.rb:58:43:
+        - "::Simple"
+        app/p.rb:58:60:
+        - "::Array[::Simple]"
+        app/p.rb:58:72:
+        - "::Simple"
+        app/p.rb:6:15:
+        - "(::Simple & ::Parents)"
+        app/p.rb:8:37:
+        - "(singleton(::Simple) & singleton(::Parents))"
+      exits:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Parents#parent []
+      Parents#parents []
+      Parents#self_and_parents []
+      Simple#initialize []
+      Simple#passed []
+      Simple#sliced []
+      Simple#subtags []
+      Simple#to_a []
+    found by specializations
+      evals []
+      tuples ["Parents#parent() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@parent: nil, @tag: :fr}", "Parents#parent() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@tag: :fr}", "Parents#parent() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() with {@parent: nil, @tag: :fr}", "Parents#parent() with {@tag: :\"fr-CA\"}", "Parents#parent() with {@tag: :fr}", "Parents#parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parents() on ::Simple with {@tag: :fr}", "Parents#parents() with {@tag: :\"fr-CA\"}", "Parents#parents() with {@tag: :fr}", "Parents#self_and_parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() on ::Simple with {@tag: :fr}", "Parents#self_and_parents() with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() with {@tag: :fr}", "Simple#passed() with {@tag: :\"fr-CA\"}", "Simple#sliced() with {@tag: :\"fr-CA\"}", "Simple#splatted() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: nil, @tag: :fr}", "Simple#subtags() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@tag: :fr}", "Simple#to_a() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#to_a() with {@parent: nil, @tag: :fr}", "Simple#to_a() with {@tag: :\"fr-CA\"}", "Simple#to_a() with {@tag: :fr}", "Simple.new(\"fr\")", "Simple.new(\"fr-CA\")", "Simple.new(:\"fr-CA\")", "Simple.new(:fr)", "Simple.tag(\"fr\")", "Simple.tag(\"fr\") on singleton(::Simple)", "Simple.tag(\"fr-CA\")", "Simple.tag(\"fr-CA\") on singleton(::Simple)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-59:3 nil
+        1:7-1:14 singleton(::Parents)
+        3:2-10:5 ::Symbol
+        3:2-18:5 ::Symbol
+        4:4-4:11 (::Simple | nil)
+        4:4-9:9 (::Simple | nil)
+        5:6-9:9 (::Simple | nil)
+        6:8-6:19 ::Array[::String]
+        6:15-6:19 ::Array[::String]
+        7:8-7:12 ::Array[::String]
+        7:8-7:21 (::Array[::String] | nil)
+        8:8-8:12 ::Array[::String]
+        8:8-8:19 ::Integer
+        8:8-8:23 bool
+        8:8-8:85 (::Simple | nil)
+        8:22-8:23 1
+        8:26-8:30 self
+        8:26-8:36 (singleton(::Simple) & singleton(::Parents))
+        8:26-8:79 ::Simple
+        8:41-8:78 untyped
+        8:42-8:46 ::Array[::String]
+        8:42-8:68 (::Array[::String] | nil)
+        8:42-8:78 untyped
+        8:47-8:48 ::Integer
+        8:47-8:67 ::Range[::Integer]
+        8:50-8:67 ::Integer
+        8:51-8:55 ::Array[::String]
+        8:51-8:62 ::Integer
+        8:51-8:66 ::Integer
+        8:65-8:66 2
+        8:74-8:77 ::String
+        8:82-8:85 nil
+        12:2-14:5 ::Symbol
+        13:4-13:12 ::Array[(::Simple | nil)]
+        13:4-13:62 ([::Simple] | [])
+        13:17-13:23 (::Simple | nil)
+        13:17-13:62 ::Array[(::Simple | nil)]
+        13:26-13:34 ::Array[(::Simple | nil)]
+        13:26-13:57 ::Array[(::Simple | nil)]
+        13:27-13:33 (::Simple | nil)
+        13:42-13:48 (::Simple | nil)
+        13:42-13:56 untyped
+        13:60-13:62 ::Array[::Simple]
+        16:2-18:5 ::Symbol
+        17:4-17:21 ::Array[(self | ::Simple)]
+        17:4-17:47 ::Array[(self | ::Simple)]
+        17:26-17:32 ::Array[self]
+        17:26-17:47 ::Array[(self | ::Simple)]
+        17:27-17:31 self
+        17:40-17:47 ::Array[::Simple]
+        21:0-49:3 nil
+        21:6-21:12 singleton(::Simple)
+        22:2-22:30 ::Symbol
+        22:2-48:38 ::Symbol
+        22:6-22:10 self
+        22:15-22:18 (::Symbol | ::String)
+        22:22-22:30 ::Simple
+        22:26-22:29 (::Symbol | ::String)
+        24:2-24:17 self
+        24:10-24:17 singleton(::Parents)
+        26:2-26:18 ::Array[::Symbol]
+        26:14-26:18 :tag
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Array[(::Symbol | ::String)]
+        29:4-29:31 ::Symbol
+        29:11-29:14 ::Array[(::Symbol | ::String)]
+        29:11-29:24 ::String
+        29:11-29:31 ::Symbol
+        29:20-29:23 "-"
+        32:2-34:5 ::Symbol
+        33:4-33:47 (["fr", "CA"] | ["fr"])
+        33:15-33:18 ::Symbol
+        33:15-33:23 ::String
+        33:15-33:34 ::Array[::String]
+        33:15-33:47 ::Array[::String]
+        33:30-33:33 "-"
+        33:40-33:46 ^(::String) -> ::String
+        33:41-33:46 ::Symbol
+        36:2-36:20 ::Symbol
+        36:13-36:20 (["fr", "CA"] | ["fr"])
+        38:2-41:5 ::Symbol
+        39:4-39:15 ::Array[::String]
+        39:4-40:40 "fr"
+        39:11-39:15 ::Array[::String]
+        40:4-40:8 ::Array[::String]
+        40:4-40:30 (::Array[::String] | nil)
+        40:4-40:40 untyped
+        40:9-40:10 ::Integer
+        40:9-40:29 ::Range[::Integer]
+        40:12-40:29 ::Integer
+        40:13-40:17 ::Array[::String]
+        40:13-40:24 ::Integer
+        40:13-40:28 ::Integer
+        40:27-40:28 2
+        40:36-40:39 ::String
+        43:2-46:5 ::Symbol
+        44:4-44:15 ::Array[::String]
+        44:4-45:34 ::Simple
+        44:11-44:15 ::Array[::String]
+        45:4-45:8 self
+        45:4-45:14 singleton(::Simple)
+        45:4-45:34 ::Simple
+        45:19-45:23 ::Array[::String]
+        45:19-45:33 ::String
+        45:29-45:32 "-"
+        48:2-48:38 ::Symbol
+        48:17-48:21 self
+        48:17-48:27 singleton(::Simple)
+        48:17-48:38 ::Simple
+        48:32-48:37 "fr"
+        48:33-48:37 "fr"
+        51:0-59:3 nil
+        51:6-51:7 singleton(::P)
+        52:2-52:48 ::Symbol
+        52:2-58:77 ::Symbol
+        52:13-52:19 :"fr-CA"
+        52:23-52:29 singleton(::Simple)
+        52:23-52:41 ::Simple
+        52:23-52:48 "fr"
+        52:34-52:40 :"fr-CA"
+        53:2-53:48 ::Symbol
+        53:13-53:19 :"fr-CA"
+        53:23-53:29 singleton(::Simple)
+        53:23-53:41 ::Simple
+        53:23-53:48 ::Simple
+        53:34-53:40 :"fr-CA"
+        54:2-54:52 ::Symbol
+        54:15-54:21 :"fr-CA"
+        54:25-54:31 singleton(::Simple)
+        54:25-54:43 ::Simple
+        54:25-54:52 ::Simple
+        54:36-54:42 :"fr-CA"
+        55:2-55:48 ::Symbol
+        55:13-55:19 :"fr-CA"
+        55:23-55:29 singleton(::Simple)
+        55:23-55:41 ::Simple
+        55:23-55:48 ::Simple
+        55:34-55:40 :"fr-CA"
+        56:2-56:50 ::Symbol
+        56:14-56:20 :"fr-CA"
+        56:24-56:30 singleton(::Simple)
+        56:24-56:42 ::Simple
+        56:24-56:50 [::Simple]
+        56:35-56:41 :"fr-CA"
+        57:2-57:74 ::Symbol
+        57:11-57:17 :"fr-CA"
+        57:21-57:27 singleton(::Simple)
+        57:21-57:39 ::Simple
+        57:21-57:56 [::Simple, ::Simple]
+        57:21-57:74 [:"fr-CA", :fr]
+        57:32-57:38 :"fr-CA"
+        57:64-57:65 ::Simple
+        57:67-57:68 ::Simple
+        57:67-57:72 ::Symbol
+        58:2-58:77 ::Symbol
+        58:14-58:20 :fr
+        58:24-58:30 singleton(::Simple)
+        58:24-58:42 ::Simple
+        58:24-58:59 [::Simple]
+        58:24-58:77 [:fr]
+        58:35-58:41 :fr
+        58:67-58:68 ::Simple
+        58:70-58:71 ::Simple
+        58:70-58:75 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[52, 0, 4]"
+      1:7-1:14 definition "::Parents"
+      3:6-3:12 definition "::Parents#parent"
+      8:41-8:78 Ruby::UnexpectedPositionalArgument "Unexpected positional argument"
+      8:69-8:73 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      12:6-12:13 definition "::Parents#parents"
+      13:4-13:12 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[(::Simple | nil)]` to a variable of type `::Array[::Simple]`\n  ::Array[(::Simple | nil)] <: ::Array[::Simple]\n    (::Simple | nil) <: ::Simple\n      nil <: ::Simple"
+      13:49-13:56 Ruby::NoMethod "Type `(::Simple | nil)` does not have method `parents`"
+      16:6-16:22 definition "::Parents#self_and_parents"
+      21:6-21:12 definition "::Simple"
+      22:11-22:14 definition "::Simple.tag"
+      28:6-28:16 definition "::Simple#initialize"
+      32:6-32:13 definition "::Simple#subtags"
+      36:6-36:10 definition "::Simple#to_a"
+      38:6-38:12 definition "::Simple#sliced"
+      40:31-40:35 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      43:6-43:12 definition "::Simple#passed"
+      48:6-48:14 definition "::Simple#splatted"
+      51:6-51:7 definition "::P"
+      52:6-52:12 definition "::P#sliced"
+      53:6-53:12 definition "::P#passed"
+      54:6-54:14 definition "::P#splatted"
+      55:6-55:12 definition "::P#parent"
+      56:6-56:13 definition "::P#parents"
+      57:6-57:10 definition "::P#tags"
+      58:6-58:13 definition "::P#one_tag"
+- test: a_local_read_past_self_class_keeps_what_a_method_answered
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        # @type instance: Simple & Parents
+        def parent
+          @parent ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? self.class.tag(*segs[0..(segs.length - 2)].join('-')) : nil
+            end
+        end
+
+        def parents
+          @parents ||= parent ? [parent].concat(parent.parents) : []
+        end
+
+        def self_and_parents
+          @self_and_parents ||= [self].concat parents
+        end
+      end
+
+      class Simple
+        def self.tag(tag) = new(tag)
+
+        include Parents
+
+        attr_reader :tag
+
+        def initialize(*tag)
+          @tag = tag.join('-').to_sym
+        end
+
+        def subtags
+          @subtags = tag.to_s.split('-').map!(&:to_s)
+        end
+
+        def to_a = subtags
+
+        def sliced
+          segs = to_a
+          segs[0..(segs.length - 2)].join('-')
+        end
+
+        def passed
+          segs = to_a
+          self.class.tag(segs.join('-'))
+        end
+
+        def splatted = self.class.tag(*"fr")
+      end
+
+      class P
+        def sliced(locale) = Simple.new(locale).sliced
+        def passed(locale) = Simple.new(locale).passed
+        def splatted(locale) = Simple.new(locale).splatted
+        def parent(locale) = Simple.new(locale).parent
+        def parents(locale) = Simple.new(locale).parents
+        def tags(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+        def one_tag(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+      end
+    sig/p.rbs: |
+      module Parents
+        @parent: Simple?
+        @parents: Array[Simple]
+        @self_and_parents: Array[Simple]
+        def self_and_parents: () -> Array[Simple]
+        def parent: () -> Simple?
+        def parents: () -> Array[Simple]
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        @subtags: Array[String]
+        def self.tag: (Symbol | String tag) -> Simple
+        def initialize: (*(Symbol | String) tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def sliced: () -> String
+        def passed: () -> Simple
+        def splatted: () -> Simple
+      end
+      class P
+        def sliced: (:"fr-CA" locale) -> untyped
+        def passed: (:"fr-CA" locale) -> untyped
+        def splatted: (:"fr-CA" locale) -> untyped
+        def parent: (:"fr-CA" locale) -> untyped
+        def parents: (:"fr-CA" locale) -> untyped
+        def tags: (:"fr-CA" locale) -> untyped
+        def one_tag: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Parents
+        method: parent
+        effects:
+          may_write:
+          - "@parent"
+          - "@subtags"
+      - class: Parents
+        method: parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@subtags"
+      - class: Parents
+        method: self_and_parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@self_and_parents"
+          - "@subtags"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: passed
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: sliced
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@parent: nil, @tag: :fr}": nil
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": nil
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@parent: nil, @tag: :fr}": nil
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": nil
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[]"
+          '() with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[::Simple]"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[self]"
+          '() with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[(self | ::Simple)]"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}': '"fr"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          (:"fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple.tag:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          ("fr-CA") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+      declarations:
+        Parents#parents: "([::Simple] | [])"
+        Simple#sliced: '"fr"'
+        Simple#subtags: (["fr", "CA"] | ["fr"])
+        Simple#to_a: (["fr", "CA"] | ["fr"])
+      receivers:
+        app/p.rb:13:17:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:27:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:42:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:49:
+        - "(::Simple | nil)"
+        app/p.rb:17:40:
+        - "(::Simple & ::Parents)"
+        app/p.rb:33:15:
+        - "::Simple"
+        app/p.rb:36:13:
+        - "::Simple"
+        app/p.rb:39:11:
+        - "::Simple"
+        app/p.rb:44:11:
+        - "::Simple"
+        app/p.rb:45:15:
+        - singleton(::Simple)
+        app/p.rb:48:28:
+        - singleton(::Simple)
+        app/p.rb:52:42:
+        - "::Simple"
+        app/p.rb:53:42:
+        - "::Simple"
+        app/p.rb:54:44:
+        - "::Simple"
+        app/p.rb:55:42:
+        - "::Simple"
+        app/p.rb:56:43:
+        - "::Simple"
+        app/p.rb:57:40:
+        - "::Simple"
+        app/p.rb:57:57:
+        - "::Array[::Simple]"
+        app/p.rb:57:69:
+        - "::Simple"
+        app/p.rb:58:43:
+        - "::Simple"
+        app/p.rb:58:60:
+        - "::Array[::Simple]"
+        app/p.rb:58:72:
+        - "::Simple"
+        app/p.rb:6:15:
+        - "(::Simple & ::Parents)"
+        app/p.rb:8:37:
+        - "(singleton(::Simple) & singleton(::Parents))"
+      exits:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Parents#parent []
+      Parents#parents []
+      Parents#self_and_parents []
+      Simple#initialize []
+      Simple#passed []
+      Simple#sliced []
+      Simple#subtags []
+      Simple#to_a []
+    found by specializations
+      evals []
+      tuples ["Parents#parent() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@parent: nil, @tag: :fr}", "Parents#parent() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@tag: :fr}", "Parents#parent() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() with {@parent: nil, @tag: :fr}", "Parents#parent() with {@tag: :\"fr-CA\"}", "Parents#parent() with {@tag: :fr}", "Parents#parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parents() on ::Simple with {@tag: :fr}", "Parents#parents() with {@tag: :\"fr-CA\"}", "Parents#parents() with {@tag: :fr}", "Parents#self_and_parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() on ::Simple with {@tag: :fr}", "Parents#self_and_parents() with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() with {@tag: :fr}", "Simple#passed() with {@tag: :\"fr-CA\"}", "Simple#sliced() with {@tag: :\"fr-CA\"}", "Simple#splatted() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: nil, @tag: :fr}", "Simple#subtags() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@tag: :fr}", "Simple#to_a() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#to_a() with {@parent: nil, @tag: :fr}", "Simple#to_a() with {@tag: :\"fr-CA\"}", "Simple#to_a() with {@tag: :fr}", "Simple.new(\"fr\")", "Simple.new(\"fr-CA\")", "Simple.new(:\"fr-CA\")", "Simple.new(:fr)", "Simple.tag(\"fr\")", "Simple.tag(\"fr\") on singleton(::Simple)", "Simple.tag(\"fr-CA\")", "Simple.tag(\"fr-CA\") on singleton(::Simple)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-59:3 nil
+        1:7-1:14 singleton(::Parents)
+        3:2-10:5 ::Symbol
+        3:2-18:5 ::Symbol
+        4:4-4:11 (::Simple | nil)
+        4:4-9:9 (::Simple | nil)
+        5:6-9:9 (::Simple | nil)
+        6:8-6:19 ::Array[::String]
+        6:15-6:19 ::Array[::String]
+        7:8-7:12 ::Array[::String]
+        7:8-7:21 (::Array[::String] | nil)
+        8:8-8:12 ::Array[::String]
+        8:8-8:19 ::Integer
+        8:8-8:23 bool
+        8:8-8:85 (::Simple | nil)
+        8:22-8:23 1
+        8:26-8:30 self
+        8:26-8:36 (singleton(::Simple) & singleton(::Parents))
+        8:26-8:79 ::Simple
+        8:41-8:78 untyped
+        8:42-8:46 ::Array[::String]
+        8:42-8:68 (::Array[::String] | nil)
+        8:42-8:78 untyped
+        8:47-8:48 ::Integer
+        8:47-8:67 ::Range[::Integer]
+        8:50-8:67 ::Integer
+        8:51-8:55 ::Array[::String]
+        8:51-8:62 ::Integer
+        8:51-8:66 ::Integer
+        8:65-8:66 2
+        8:74-8:77 ::String
+        8:82-8:85 nil
+        12:2-14:5 ::Symbol
+        13:4-13:12 ::Array[(::Simple | nil)]
+        13:4-13:62 ([::Simple] | [])
+        13:17-13:23 (::Simple | nil)
+        13:17-13:62 ::Array[(::Simple | nil)]
+        13:26-13:34 ::Array[(::Simple | nil)]
+        13:26-13:57 ::Array[(::Simple | nil)]
+        13:27-13:33 (::Simple | nil)
+        13:42-13:48 (::Simple | nil)
+        13:42-13:56 untyped
+        13:60-13:62 ::Array[::Simple]
+        16:2-18:5 ::Symbol
+        17:4-17:21 ::Array[(self | ::Simple)]
+        17:4-17:47 ::Array[(self | ::Simple)]
+        17:26-17:32 ::Array[self]
+        17:26-17:47 ::Array[(self | ::Simple)]
+        17:27-17:31 self
+        17:40-17:47 ::Array[::Simple]
+        21:0-49:3 nil
+        21:6-21:12 singleton(::Simple)
+        22:2-22:30 ::Symbol
+        22:2-48:38 ::Symbol
+        22:6-22:10 self
+        22:15-22:18 (::Symbol | ::String)
+        22:22-22:30 ::Simple
+        22:26-22:29 (::Symbol | ::String)
+        24:2-24:17 self
+        24:10-24:17 singleton(::Parents)
+        26:2-26:18 ::Array[::Symbol]
+        26:14-26:18 :tag
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Array[(::Symbol | ::String)]
+        29:4-29:31 ::Symbol
+        29:11-29:14 ::Array[(::Symbol | ::String)]
+        29:11-29:24 ::String
+        29:11-29:31 ::Symbol
+        29:20-29:23 "-"
+        32:2-34:5 ::Symbol
+        33:4-33:47 (["fr", "CA"] | ["fr"])
+        33:15-33:18 ::Symbol
+        33:15-33:23 ::String
+        33:15-33:34 ::Array[::String]
+        33:15-33:47 ::Array[::String]
+        33:30-33:33 "-"
+        33:40-33:46 ^(::String) -> ::String
+        33:41-33:46 ::Symbol
+        36:2-36:20 ::Symbol
+        36:13-36:20 (["fr", "CA"] | ["fr"])
+        38:2-41:5 ::Symbol
+        39:4-39:15 ::Array[::String]
+        39:4-40:40 "fr"
+        39:11-39:15 ::Array[::String]
+        40:4-40:8 ::Array[::String]
+        40:4-40:30 (::Array[::String] | nil)
+        40:4-40:40 untyped
+        40:9-40:10 ::Integer
+        40:9-40:29 ::Range[::Integer]
+        40:12-40:29 ::Integer
+        40:13-40:17 ::Array[::String]
+        40:13-40:24 ::Integer
+        40:13-40:28 ::Integer
+        40:27-40:28 2
+        40:36-40:39 ::String
+        43:2-46:5 ::Symbol
+        44:4-44:15 ::Array[::String]
+        44:4-45:34 ::Simple
+        44:11-44:15 ::Array[::String]
+        45:4-45:8 self
+        45:4-45:14 singleton(::Simple)
+        45:4-45:34 ::Simple
+        45:19-45:23 ::Array[::String]
+        45:19-45:33 ::String
+        45:29-45:32 "-"
+        48:2-48:38 ::Symbol
+        48:17-48:21 self
+        48:17-48:27 singleton(::Simple)
+        48:17-48:38 ::Simple
+        48:32-48:37 "fr"
+        48:33-48:37 "fr"
+        51:0-59:3 nil
+        51:6-51:7 singleton(::P)
+        52:2-52:48 ::Symbol
+        52:2-58:77 ::Symbol
+        52:13-52:19 :"fr-CA"
+        52:23-52:29 singleton(::Simple)
+        52:23-52:41 ::Simple
+        52:23-52:48 "fr"
+        52:34-52:40 :"fr-CA"
+        53:2-53:48 ::Symbol
+        53:13-53:19 :"fr-CA"
+        53:23-53:29 singleton(::Simple)
+        53:23-53:41 ::Simple
+        53:23-53:48 ::Simple
+        53:34-53:40 :"fr-CA"
+        54:2-54:52 ::Symbol
+        54:15-54:21 :"fr-CA"
+        54:25-54:31 singleton(::Simple)
+        54:25-54:43 ::Simple
+        54:25-54:52 ::Simple
+        54:36-54:42 :"fr-CA"
+        55:2-55:48 ::Symbol
+        55:13-55:19 :"fr-CA"
+        55:23-55:29 singleton(::Simple)
+        55:23-55:41 ::Simple
+        55:23-55:48 ::Simple
+        55:34-55:40 :"fr-CA"
+        56:2-56:50 ::Symbol
+        56:14-56:20 :"fr-CA"
+        56:24-56:30 singleton(::Simple)
+        56:24-56:42 ::Simple
+        56:24-56:50 [::Simple]
+        56:35-56:41 :"fr-CA"
+        57:2-57:74 ::Symbol
+        57:11-57:17 :"fr-CA"
+        57:21-57:27 singleton(::Simple)
+        57:21-57:39 ::Simple
+        57:21-57:56 [::Simple, ::Simple]
+        57:21-57:74 [:"fr-CA", :fr]
+        57:32-57:38 :"fr-CA"
+        57:64-57:65 ::Simple
+        57:67-57:68 ::Simple
+        57:67-57:72 ::Symbol
+        58:2-58:77 ::Symbol
+        58:14-58:20 :fr
+        58:24-58:30 singleton(::Simple)
+        58:24-58:42 ::Simple
+        58:24-58:59 [::Simple]
+        58:24-58:77 [:fr]
+        58:35-58:41 :fr
+        58:67-58:68 ::Simple
+        58:70-58:71 ::Simple
+        58:70-58:75 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[52, 0, 4]"
+      1:7-1:14 definition "::Parents"
+      3:6-3:12 definition "::Parents#parent"
+      8:41-8:78 Ruby::UnexpectedPositionalArgument "Unexpected positional argument"
+      8:69-8:73 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      12:6-12:13 definition "::Parents#parents"
+      13:4-13:12 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[(::Simple | nil)]` to a variable of type `::Array[::Simple]`\n  ::Array[(::Simple | nil)] <: ::Array[::Simple]\n    (::Simple | nil) <: ::Simple\n      nil <: ::Simple"
+      13:49-13:56 Ruby::NoMethod "Type `(::Simple | nil)` does not have method `parents`"
+      16:6-16:22 definition "::Parents#self_and_parents"
+      21:6-21:12 definition "::Simple"
+      22:11-22:14 definition "::Simple.tag"
+      28:6-28:16 definition "::Simple#initialize"
+      32:6-32:13 definition "::Simple#subtags"
+      36:6-36:10 definition "::Simple#to_a"
+      38:6-38:12 definition "::Simple#sliced"
+      40:31-40:35 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      43:6-43:12 definition "::Simple#passed"
+      48:6-48:14 definition "::Simple#splatted"
+      51:6-51:7 definition "::P"
+      52:6-52:12 definition "::P#sliced"
+      53:6-53:12 definition "::P#passed"
+      54:6-54:14 definition "::P#splatted"
+      55:6-55:12 definition "::P#parent"
+      56:6-56:13 definition "::P#parents"
+      57:6-57:10 definition "::P#tags"
+      58:6-58:13 definition "::P#one_tag"
+- test: a_locale_and_its_parents_answer_their_tags
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        # @type instance: Simple & Parents
+        def parent
+          @parent ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? self.class.tag(*segs[0..(segs.length - 2)].join('-')) : nil
+            end
+        end
+
+        def parents
+          @parents ||= parent ? [parent].concat(parent.parents) : []
+        end
+
+        def self_and_parents
+          @self_and_parents ||= [self].concat parents
+        end
+      end
+
+      class Simple
+        def self.tag(tag) = new(tag)
+
+        include Parents
+
+        attr_reader :tag
+
+        def initialize(*tag)
+          @tag = tag.join('-').to_sym
+        end
+
+        def subtags
+          @subtags = tag.to_s.split('-').map!(&:to_s)
+        end
+
+        def to_a = subtags
+
+        def sliced
+          segs = to_a
+          segs[0..(segs.length - 2)].join('-')
+        end
+
+        def passed
+          segs = to_a
+          self.class.tag(segs.join('-'))
+        end
+
+        def splatted = self.class.tag(*"fr")
+      end
+
+      class P
+        def sliced(locale) = Simple.new(locale).sliced
+        def passed(locale) = Simple.new(locale).passed
+        def splatted(locale) = Simple.new(locale).splatted
+        def parent(locale) = Simple.new(locale).parent
+        def parents(locale) = Simple.new(locale).parents
+        def tags(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+        def one_tag(locale) = Simple.new(locale).self_and_parents.map { |t| t.tag }
+      end
+    sig/p.rbs: |
+      module Parents
+        @parent: Simple?
+        @parents: Array[Simple]
+        @self_and_parents: Array[Simple]
+        def self_and_parents: () -> Array[Simple]
+        def parent: () -> Simple?
+        def parents: () -> Array[Simple]
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        @subtags: Array[String]
+        def self.tag: (Symbol | String tag) -> Simple
+        def initialize: (*(Symbol | String) tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def sliced: () -> String
+        def passed: () -> Simple
+        def splatted: () -> Simple
+      end
+      class P
+        def sliced: (:"fr-CA" locale) -> untyped
+        def passed: (:"fr-CA" locale) -> untyped
+        def splatted: (:"fr-CA" locale) -> untyped
+        def parent: (:"fr-CA" locale) -> untyped
+        def parents: (:"fr-CA" locale) -> untyped
+        def tags: (:"fr-CA" locale) -> untyped
+        def one_tag: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Parents
+        method: parent
+        effects:
+          may_write:
+          - "@parent"
+          - "@subtags"
+      - class: Parents
+        method: parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@subtags"
+      - class: Parents
+        method: self_and_parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@self_and_parents"
+          - "@subtags"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: passed
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: sliced
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Simple
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@parent: nil, @tag: :fr}": nil
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": nil
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@parent: nil, @tag: :fr}": nil
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": nil
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[]"
+          '() with {@tag: :"fr-CA"}':
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[::Simple]"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}": "[self]"
+          '() with {@tag: :"fr-CA"}':
+          - self
+          - class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}": "::Array[(self | ::Simple)]"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}': '"fr"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          (:"fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+        Simple.tag:
+          ("fr"):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr-CA"):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          ("fr-CA") on singleton(::Simple):
+            class: "::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+      declarations:
+        Parents#parents: "([::Simple] | [])"
+        Simple#sliced: '"fr"'
+        Simple#subtags: (["fr", "CA"] | ["fr"])
+        Simple#to_a: (["fr", "CA"] | ["fr"])
+      receivers:
+        app/p.rb:13:17:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:27:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:42:
+        - "(::Simple & ::Parents)"
+        app/p.rb:13:49:
+        - "(::Simple | nil)"
+        app/p.rb:17:40:
+        - "(::Simple & ::Parents)"
+        app/p.rb:33:15:
+        - "::Simple"
+        app/p.rb:36:13:
+        - "::Simple"
+        app/p.rb:39:11:
+        - "::Simple"
+        app/p.rb:44:11:
+        - "::Simple"
+        app/p.rb:45:15:
+        - singleton(::Simple)
+        app/p.rb:48:28:
+        - singleton(::Simple)
+        app/p.rb:52:42:
+        - "::Simple"
+        app/p.rb:53:42:
+        - "::Simple"
+        app/p.rb:54:44:
+        - "::Simple"
+        app/p.rb:55:42:
+        - "::Simple"
+        app/p.rb:56:43:
+        - "::Simple"
+        app/p.rb:57:40:
+        - "::Simple"
+        app/p.rb:57:57:
+        - "::Array[::Simple]"
+        app/p.rb:57:69:
+        - "::Simple"
+        app/p.rb:58:43:
+        - "::Simple"
+        app/p.rb:58:60:
+        - "::Array[::Simple]"
+        app/p.rb:58:72:
+        - "::Simple"
+        app/p.rb:6:15:
+        - "(::Simple & ::Parents)"
+        app/p.rb:8:37:
+        - "(singleton(::Simple) & singleton(::Parents))"
+      exits:
+        Parents#parent:
+          '() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Parents#self_and_parents:
+          '() on ::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        Simple#passed:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#sliced:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#splatted:
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+        Simple#subtags:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          '() with {@parent: ::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Parents#parent []
+      Parents#parents []
+      Parents#self_and_parents []
+      Simple#initialize []
+      Simple#passed []
+      Simple#sliced []
+      Simple#subtags []
+      Simple#to_a []
+    found by specializations
+      evals []
+      tuples ["Parents#parent() on ::Simple with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@parent: nil, @tag: :fr}", "Parents#parent() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parent() on ::Simple with {@tag: :fr}", "Parents#parent() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Parents#parent() with {@parent: nil, @tag: :fr}", "Parents#parent() with {@tag: :\"fr-CA\"}", "Parents#parent() with {@tag: :fr}", "Parents#parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#parents() on ::Simple with {@tag: :fr}", "Parents#parents() with {@tag: :\"fr-CA\"}", "Parents#parents() with {@tag: :fr}", "Parents#self_and_parents() on ::Simple with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() on ::Simple with {@tag: :fr}", "Parents#self_and_parents() with {@tag: :\"fr-CA\"}", "Parents#self_and_parents() with {@tag: :fr}", "Simple#passed() with {@tag: :\"fr-CA\"}", "Simple#sliced() with {@tag: :\"fr-CA\"}", "Simple#splatted() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#subtags() with {@parent: nil, @tag: :fr}", "Simple#subtags() with {@tag: :\"fr-CA\"}", "Simple#subtags() with {@tag: :fr}", "Simple#to_a() with {@parent: ::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "Simple#to_a() with {@parent: nil, @tag: :fr}", "Simple#to_a() with {@tag: :\"fr-CA\"}", "Simple#to_a() with {@tag: :fr}", "Simple.new(\"fr\")", "Simple.new(\"fr-CA\")", "Simple.new(:\"fr-CA\")", "Simple.new(:fr)", "Simple.tag(\"fr\")", "Simple.tag(\"fr\") on singleton(::Simple)", "Simple.tag(\"fr-CA\")", "Simple.tag(\"fr-CA\") on singleton(::Simple)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-59:3 nil
+        1:7-1:14 singleton(::Parents)
+        3:2-10:5 ::Symbol
+        3:2-18:5 ::Symbol
+        4:4-4:11 (::Simple | nil)
+        4:4-9:9 (::Simple | nil)
+        5:6-9:9 (::Simple | nil)
+        6:8-6:19 ::Array[::String]
+        6:15-6:19 ::Array[::String]
+        7:8-7:12 ::Array[::String]
+        7:8-7:21 (::Array[::String] | nil)
+        8:8-8:12 ::Array[::String]
+        8:8-8:19 ::Integer
+        8:8-8:23 bool
+        8:8-8:85 (::Simple | nil)
+        8:22-8:23 1
+        8:26-8:30 self
+        8:26-8:36 (singleton(::Simple) & singleton(::Parents))
+        8:26-8:79 ::Simple
+        8:41-8:78 untyped
+        8:42-8:46 ::Array[::String]
+        8:42-8:68 (::Array[::String] | nil)
+        8:42-8:78 untyped
+        8:47-8:48 ::Integer
+        8:47-8:67 ::Range[::Integer]
+        8:50-8:67 ::Integer
+        8:51-8:55 ::Array[::String]
+        8:51-8:62 ::Integer
+        8:51-8:66 ::Integer
+        8:65-8:66 2
+        8:74-8:77 ::String
+        8:82-8:85 nil
+        12:2-14:5 ::Symbol
+        13:4-13:12 ::Array[(::Simple | nil)]
+        13:4-13:62 ([::Simple] | [])
+        13:17-13:23 (::Simple | nil)
+        13:17-13:62 ::Array[(::Simple | nil)]
+        13:26-13:34 ::Array[(::Simple | nil)]
+        13:26-13:57 ::Array[(::Simple | nil)]
+        13:27-13:33 (::Simple | nil)
+        13:42-13:48 (::Simple | nil)
+        13:42-13:56 untyped
+        13:60-13:62 ::Array[::Simple]
+        16:2-18:5 ::Symbol
+        17:4-17:21 ::Array[(self | ::Simple)]
+        17:4-17:47 ::Array[(self | ::Simple)]
+        17:26-17:32 ::Array[self]
+        17:26-17:47 ::Array[(self | ::Simple)]
+        17:27-17:31 self
+        17:40-17:47 ::Array[::Simple]
+        21:0-49:3 nil
+        21:6-21:12 singleton(::Simple)
+        22:2-22:30 ::Symbol
+        22:2-48:38 ::Symbol
+        22:6-22:10 self
+        22:15-22:18 (::Symbol | ::String)
+        22:22-22:30 ::Simple
+        22:26-22:29 (::Symbol | ::String)
+        24:2-24:17 self
+        24:10-24:17 singleton(::Parents)
+        26:2-26:18 ::Array[::Symbol]
+        26:14-26:18 :tag
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Array[(::Symbol | ::String)]
+        29:4-29:31 ::Symbol
+        29:11-29:14 ::Array[(::Symbol | ::String)]
+        29:11-29:24 ::String
+        29:11-29:31 ::Symbol
+        29:20-29:23 "-"
+        32:2-34:5 ::Symbol
+        33:4-33:47 (["fr", "CA"] | ["fr"])
+        33:15-33:18 ::Symbol
+        33:15-33:23 ::String
+        33:15-33:34 ::Array[::String]
+        33:15-33:47 ::Array[::String]
+        33:30-33:33 "-"
+        33:40-33:46 ^(::String) -> ::String
+        33:41-33:46 ::Symbol
+        36:2-36:20 ::Symbol
+        36:13-36:20 (["fr", "CA"] | ["fr"])
+        38:2-41:5 ::Symbol
+        39:4-39:15 ::Array[::String]
+        39:4-40:40 "fr"
+        39:11-39:15 ::Array[::String]
+        40:4-40:8 ::Array[::String]
+        40:4-40:30 (::Array[::String] | nil)
+        40:4-40:40 untyped
+        40:9-40:10 ::Integer
+        40:9-40:29 ::Range[::Integer]
+        40:12-40:29 ::Integer
+        40:13-40:17 ::Array[::String]
+        40:13-40:24 ::Integer
+        40:13-40:28 ::Integer
+        40:27-40:28 2
+        40:36-40:39 ::String
+        43:2-46:5 ::Symbol
+        44:4-44:15 ::Array[::String]
+        44:4-45:34 ::Simple
+        44:11-44:15 ::Array[::String]
+        45:4-45:8 self
+        45:4-45:14 singleton(::Simple)
+        45:4-45:34 ::Simple
+        45:19-45:23 ::Array[::String]
+        45:19-45:33 ::String
+        45:29-45:32 "-"
+        48:2-48:38 ::Symbol
+        48:17-48:21 self
+        48:17-48:27 singleton(::Simple)
+        48:17-48:38 ::Simple
+        48:32-48:37 "fr"
+        48:33-48:37 "fr"
+        51:0-59:3 nil
+        51:6-51:7 singleton(::P)
+        52:2-52:48 ::Symbol
+        52:2-58:77 ::Symbol
+        52:13-52:19 :"fr-CA"
+        52:23-52:29 singleton(::Simple)
+        52:23-52:41 ::Simple
+        52:23-52:48 "fr"
+        52:34-52:40 :"fr-CA"
+        53:2-53:48 ::Symbol
+        53:13-53:19 :"fr-CA"
+        53:23-53:29 singleton(::Simple)
+        53:23-53:41 ::Simple
+        53:23-53:48 ::Simple
+        53:34-53:40 :"fr-CA"
+        54:2-54:52 ::Symbol
+        54:15-54:21 :"fr-CA"
+        54:25-54:31 singleton(::Simple)
+        54:25-54:43 ::Simple
+        54:25-54:52 ::Simple
+        54:36-54:42 :"fr-CA"
+        55:2-55:48 ::Symbol
+        55:13-55:19 :"fr-CA"
+        55:23-55:29 singleton(::Simple)
+        55:23-55:41 ::Simple
+        55:23-55:48 ::Simple
+        55:34-55:40 :"fr-CA"
+        56:2-56:50 ::Symbol
+        56:14-56:20 :"fr-CA"
+        56:24-56:30 singleton(::Simple)
+        56:24-56:42 ::Simple
+        56:24-56:50 [::Simple]
+        56:35-56:41 :"fr-CA"
+        57:2-57:74 ::Symbol
+        57:11-57:17 :"fr-CA"
+        57:21-57:27 singleton(::Simple)
+        57:21-57:39 ::Simple
+        57:21-57:56 [::Simple, ::Simple]
+        57:21-57:74 [:"fr-CA", :fr]
+        57:32-57:38 :"fr-CA"
+        57:64-57:65 ::Simple
+        57:67-57:68 ::Simple
+        57:67-57:72 ::Symbol
+        58:2-58:77 ::Symbol
+        58:14-58:20 :fr
+        58:24-58:30 singleton(::Simple)
+        58:24-58:42 ::Simple
+        58:24-58:59 [::Simple]
+        58:24-58:77 [:fr]
+        58:35-58:41 :fr
+        58:67-58:68 ::Simple
+        58:70-58:71 ::Simple
+        58:70-58:75 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[52, 0, 4]"
+      1:7-1:14 definition "::Parents"
+      3:6-3:12 definition "::Parents#parent"
+      8:41-8:78 Ruby::UnexpectedPositionalArgument "Unexpected positional argument"
+      8:69-8:73 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      12:6-12:13 definition "::Parents#parents"
+      13:4-13:12 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[(::Simple | nil)]` to a variable of type `::Array[::Simple]`\n  ::Array[(::Simple | nil)] <: ::Array[::Simple]\n    (::Simple | nil) <: ::Simple\n      nil <: ::Simple"
+      13:49-13:56 Ruby::NoMethod "Type `(::Simple | nil)` does not have method `parents`"
+      16:6-16:22 definition "::Parents#self_and_parents"
+      21:6-21:12 definition "::Simple"
+      22:11-22:14 definition "::Simple.tag"
+      28:6-28:16 definition "::Simple#initialize"
+      32:6-32:13 definition "::Simple#subtags"
+      36:6-36:10 definition "::Simple#to_a"
+      38:6-38:12 definition "::Simple#sliced"
+      40:31-40:35 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      43:6-43:12 definition "::Simple#passed"
+      48:6-48:14 definition "::Simple#splatted"
+      51:6-51:7 definition "::P"
+      52:6-52:12 definition "::P#sliced"
+      53:6-53:12 definition "::P#passed"
+      54:6-54:14 definition "::P#splatted"
+      55:6-55:12 definition "::P#parent"
+      56:6-56:13 definition "::P#parents"
+      57:6-57:10 definition "::P#tags"
+      58:6-58:13 definition "::P#one_tag"

@@ -1,0 +1,523 @@
+---
+- test: a_local_read_again_inside_an_argument_of_a_store_on_it_hands_on_its_record
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Refl
+        def self.create(options) = options[:through]
+      end
+
+      module Builder
+        def self.build(options, ext)
+          options[:extend] = [*options[:extend], ext] if ext
+          Refl.create(options)
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Builder.build(options, nil)
+        has_records
+      end
+    sig/app.rbs: |
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      module Builder
+        def self.build: (Hash[Symbol, untyped] options, untyped ext) -> untyped
+        def self.pair: (untyped, untyped) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Builder.build:
+          "({  }, nil)": nil
+        Model.has_records:
+          "(**{  })": nil
+        Refl.create:
+          "({  })": nil
+      declarations:
+        Builder.build: nil
+        Model.has_records: nil
+        Refl.create: nil
+      exits:
+        Builder.build:
+          "({  }, nil)":
+            ivars: {}
+            params:
+              '0': "{  }"
+        Refl.create:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+    found by specializations
+      evals []
+      tuples ["Builder.build({  }, nil)", "Model.has_records(**{  })", "Refl.create({  })"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:7-1:11 singleton(::Refl)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:18-2:25 ::Hash[::Symbol, untyped]
+        2:29-2:36 ::Hash[::Symbol, untyped]
+        2:29-2:46 nil
+        2:37-2:45 :through
+        5:0-10:3 nil
+        5:7-5:14 singleton(::Builder)
+        6:2-9:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:24 ::Hash[::Symbol, untyped]
+        6:26-6:29 untyped
+        7:4-7:11 ::Hash[::Symbol, untyped]
+        7:4-7:47 ::Array[untyped]
+        7:4-7:54 (::Array[untyped] | nil)
+        7:4-8:24 nil
+        7:12-7:19 :extend
+        7:23-7:47 ::Array[untyped]
+        7:25-7:32 ::Hash[::Symbol, untyped]
+        7:25-7:41 untyped
+        7:33-7:40 :extend
+        7:43-7:46 untyped
+        7:51-7:54 untyped
+        8:4-8:8 singleton(::Refl)
+        8:4-8:24 untyped
+        8:16-8:23 ::Hash[::Symbol, untyped]
+        12:0-15:3 nil
+        12:6-12:11 singleton(::Model)
+        13:2-13:63 ::Symbol
+        13:2-14:13 nil
+        13:6-13:10 self
+        13:23-13:32 ::Hash[::Symbol, untyped]
+        13:36-13:43 singleton(::Builder)
+        13:36-13:63 nil
+        13:50-13:57 ::Hash[::Symbol, untyped]
+        13:59-13:62 nil
+        14:2-14:13 nil
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:7-1:11 definition "::Refl"
+      2:11-2:17 definition "::Refl.create"
+      5:7-5:14 definition "::Builder"
+      6:11-6:16 definition "::Builder.build"
+      12:6-12:11 definition "::Model"
+      13:11-13:22 definition "::Model.has_records"
+- test: a_store_is_made_on_the_record_its_argument_left
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Refl
+        def self.create(options) = options[:through]
+      end
+
+      module Builder
+        def self.build(options, ext)
+          options[:through_was] = options.delete(:through)
+          Refl.create(options)
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Builder.build(options, nil)
+        has_records(through: :posts)
+      end
+    sig/app.rbs: |
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      module Builder
+        def self.build: (Hash[Symbol, untyped] options, untyped ext) -> untyped
+        def self.pair: (untyped, untyped) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Builder.build:
+          "({ :through => :posts }, nil)": nil
+        Model.has_records:
+          "(**{ :through => :posts })": nil
+        Refl.create:
+          "({ :through_was => :posts })": nil
+      declarations:
+        Builder.build: nil
+        Model.has_records: nil
+        Refl.create: nil
+      exits:
+        Builder.build:
+          "({ :through => :posts }, nil)":
+            ivars: {}
+            params:
+              '0': "{ :through_was => :posts }"
+        Refl.create:
+          "({ :through_was => :posts })":
+            ivars: {}
+            params:
+              '0': "{ :through_was => :posts }"
+    found by specializations
+      evals []
+      tuples ["Builder.build({ :through => :posts }, nil)", "Model.has_records(**{ :through => :posts })", "Refl.create({ :through_was => :posts })"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:7-1:11 singleton(::Refl)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:18-2:25 ::Hash[::Symbol, untyped]
+        2:29-2:36 ::Hash[::Symbol, untyped]
+        2:29-2:46 nil
+        2:37-2:45 :through
+        5:0-10:3 nil
+        5:7-5:14 singleton(::Builder)
+        6:2-9:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:24 ::Hash[::Symbol, untyped]
+        6:26-6:29 untyped
+        7:4-7:11 ::Hash[::Symbol, untyped]
+        7:4-7:52 (untyped | nil)
+        7:4-8:24 nil
+        7:12-7:24 :through_was
+        7:28-7:35 ::Hash[::Symbol, untyped]
+        7:28-7:52 (untyped | nil)
+        7:43-7:51 :through
+        8:4-8:8 singleton(::Refl)
+        8:4-8:24 untyped
+        8:16-8:23 ::Hash[::Symbol, untyped]
+        12:0-15:3 nil
+        12:6-12:11 singleton(::Model)
+        13:2-13:63 ::Symbol
+        13:2-14:30 nil
+        13:6-13:10 self
+        13:23-13:32 ::Hash[::Symbol, untyped]
+        13:36-13:43 singleton(::Builder)
+        13:36-13:63 nil
+        13:50-13:57 ::Hash[::Symbol, untyped]
+        13:59-13:62 nil
+        14:2-14:30 nil
+        14:14-14:21 :through
+        14:23-14:29 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:7-1:11 definition "::Refl"
+      2:11-2:17 definition "::Refl.create"
+      5:7-5:14 definition "::Builder"
+      6:11-6:16 definition "::Builder.build"
+      12:6-12:11 definition "::Model"
+      13:11-13:22 definition "::Model.has_records"
+- test: a_local_handed_to_a_call_on_itself_hands_on_a_hash
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Refl
+        def self.create(options) = options[:through]
+      end
+
+      module Builder
+        def self.build(options, ext)
+          options.merge!(options)
+          Refl.create(options)
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Builder.build(options, nil)
+        has_records
+      end
+    sig/app.rbs: |
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      module Builder
+        def self.build: (Hash[Symbol, untyped] options, untyped ext) -> untyped
+        def self.pair: (untyped, untyped) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:7-1:11 singleton(::Refl)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:18-2:25 ::Hash[::Symbol, untyped]
+        2:29-2:36 ::Hash[::Symbol, untyped]
+        2:29-2:46 untyped
+        2:37-2:45 :through
+        5:0-10:3 nil
+        5:7-5:14 singleton(::Builder)
+        6:2-9:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:24 ::Hash[::Symbol, untyped]
+        6:26-6:29 untyped
+        7:4-7:11 ::Hash[::Symbol, untyped]
+        7:4-7:27 ::Hash[::Symbol, untyped]
+        7:4-8:24 untyped
+        7:19-7:26 ::Hash[::Symbol, untyped]
+        8:4-8:8 singleton(::Refl)
+        8:4-8:24 untyped
+        8:16-8:23 ::Hash[::Symbol, untyped]
+        12:0-15:3 nil
+        12:6-12:11 singleton(::Model)
+        13:2-13:63 ::Symbol
+        13:2-14:13 untyped
+        13:6-13:10 self
+        13:23-13:32 ::Hash[::Symbol, untyped]
+        13:36-13:43 singleton(::Builder)
+        13:36-13:63 untyped
+        13:50-13:57 ::Hash[::Symbol, untyped]
+        13:59-13:62 nil
+        14:2-14:13 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:7-1:11 definition "::Refl"
+      2:11-2:17 definition "::Refl.create"
+      5:7-5:14 definition "::Builder"
+      6:11-6:16 definition "::Builder.build"
+      12:6-12:11 definition "::Model"
+      13:11-13:22 definition "::Model.has_records"
+- test: a_local_changed_inside_an_argument_of_a_call_it_is_handed_to_hands_on_a_hash
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Refl
+        def self.create(options) = options[:through]
+      end
+
+      module Builder
+        def self.build(options, ext)
+          Builder.pair(options, options.delete(:extend))
+          Refl.create(options)
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Builder.build(options, nil)
+        has_records
+      end
+    sig/app.rbs: |
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      module Builder
+        def self.build: (Hash[Symbol, untyped] options, untyped ext) -> untyped
+        def self.pair: (untyped, untyped) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:7-1:11 singleton(::Refl)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:18-2:25 ::Hash[::Symbol, untyped]
+        2:29-2:36 ::Hash[::Symbol, untyped]
+        2:29-2:46 untyped
+        2:37-2:45 :through
+        5:0-10:3 nil
+        5:7-5:14 singleton(::Builder)
+        6:2-9:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:24 ::Hash[::Symbol, untyped]
+        6:26-6:29 untyped
+        7:4-7:11 singleton(::Builder)
+        7:4-7:50 untyped
+        7:4-8:24 untyped
+        7:17-7:24 ::Hash[::Symbol, untyped]
+        7:26-7:33 ::Hash[::Symbol, untyped]
+        7:26-7:49 (untyped | nil)
+        7:41-7:48 :extend
+        8:4-8:8 singleton(::Refl)
+        8:4-8:24 untyped
+        8:16-8:23 ::Hash[::Symbol, untyped]
+        12:0-15:3 nil
+        12:6-12:11 singleton(::Model)
+        13:2-13:63 ::Symbol
+        13:2-14:13 untyped
+        13:6-13:10 self
+        13:23-13:32 ::Hash[::Symbol, untyped]
+        13:36-13:43 singleton(::Builder)
+        13:36-13:63 untyped
+        13:50-13:57 ::Hash[::Symbol, untyped]
+        13:59-13:62 nil
+        14:2-14:13 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:7-1:11 definition "::Refl"
+      2:11-2:17 definition "::Refl.create"
+      5:7-5:14 definition "::Builder"
+      6:11-6:16 definition "::Builder.build"
+      12:6-12:11 definition "::Model"
+      13:11-13:22 definition "::Model.has_records"
+- test: a_local_changed_inside_an_argument_of_a_call_on_it_hands_on_its_record
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Refl
+        def self.create(options) = options[:through]
+      end
+
+      module Builder
+        def self.build(options, ext)
+          options[:extend] = [*options.delete(:extend), ext] if ext
+          Refl.create(options)
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Builder.build(options, nil)
+        has_records
+      end
+    sig/app.rbs: |
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      module Builder
+        def self.build: (Hash[Symbol, untyped] options, untyped ext) -> untyped
+        def self.pair: (untyped, untyped) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Builder.build:
+          "({  }, nil)": nil
+        Model.has_records:
+          "(**{  })": nil
+        Refl.create:
+          "({  })": nil
+      declarations:
+        Builder.build: nil
+        Model.has_records: nil
+        Refl.create: nil
+      exits:
+        Builder.build:
+          "({  }, nil)":
+            ivars: {}
+            params:
+              '0': "{  }"
+        Refl.create:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+    found by specializations
+      evals []
+      tuples ["Builder.build({  }, nil)", "Model.has_records(**{  })", "Refl.create({  })"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:7-1:11 singleton(::Refl)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:18-2:25 ::Hash[::Symbol, untyped]
+        2:29-2:36 ::Hash[::Symbol, untyped]
+        2:29-2:46 nil
+        2:37-2:45 :through
+        5:0-10:3 nil
+        5:7-5:14 singleton(::Builder)
+        6:2-9:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:24 ::Hash[::Symbol, untyped]
+        6:26-6:29 untyped
+        7:4-7:11 ::Hash[::Symbol, untyped]
+        7:4-7:54 ::Array[(untyped | nil)]
+        7:4-7:61 (::Array[(untyped | nil)] | nil)
+        7:4-8:24 nil
+        7:12-7:19 :extend
+        7:23-7:54 ::Array[(untyped | nil)]
+        7:25-7:32 ::Hash[::Symbol, untyped]
+        7:25-7:48 (untyped | nil)
+        7:40-7:47 :extend
+        7:50-7:53 untyped
+        7:58-7:61 untyped
+        8:4-8:8 singleton(::Refl)
+        8:4-8:24 untyped
+        8:16-8:23 ::Hash[::Symbol, untyped]
+        12:0-15:3 nil
+        12:6-12:11 singleton(::Model)
+        13:2-13:63 ::Symbol
+        13:2-14:13 nil
+        13:6-13:10 self
+        13:23-13:32 ::Hash[::Symbol, untyped]
+        13:36-13:43 singleton(::Builder)
+        13:36-13:63 nil
+        13:50-13:57 ::Hash[::Symbol, untyped]
+        13:59-13:62 nil
+        14:2-14:13 nil
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:7-1:11 definition "::Refl"
+      2:11-2:17 definition "::Refl.create"
+      5:7-5:14 definition "::Builder"
+      6:11-6:16 definition "::Builder.build"
+      12:6-12:11 definition "::Model"
+      13:11-13:22 definition "::Model.has_records"

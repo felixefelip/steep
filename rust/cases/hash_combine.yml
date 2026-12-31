@@ -1,0 +1,862 @@
+---
+- test: merge_bang_on_a_local_leaves_what_it_holds_unknown
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h.merge!(b: 2)
+      h.key?(:b)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-12:71 untyped
+        1:6-1:16 singleton(::Reflection)
+        3:0-11:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-8:5 ::Symbol
+        4:2-10:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-7:10 bool
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:14 ::Hash[untyped, untyped]
+        6:9-6:10 ::Symbol
+        6:9-6:13 ::Hash[::Symbol, ::Integer]
+        6:12-6:13 ::Integer
+        7:0-7:1 ::Hash[untyped, untyped]
+        7:0-7:10 bool
+        7:7-7:9 :b
+        10:2-10:74 ::Symbol
+        10:14-10:18 ::Hash[::Symbol, untyped]
+        10:20-10:24 ::Symbol
+        10:26-10:31 ::Reflection
+        10:35-10:39 ::Hash[::Symbol, untyped]
+        10:35-10:52 ::Hash[::Symbol, untyped]
+        10:35-10:74 ::Hash[::Symbol, untyped]
+        10:47-10:51 ::Symbol
+        10:60-10:64 ::Symbol
+        10:60-10:73 ::Hash[::Symbol, ::Reflection]
+        10:68-10:73 ::Reflection
+        12:0-12:5 singleton(::Probe)
+        12:0-12:9 ::Probe
+        12:0-12:71 untyped
+        12:18-12:43 ::Hash[:posts, ::Reflection]
+        12:20-12:25 :posts
+        12:27-12:37 singleton(::Reflection)
+        12:27-12:41 ::Reflection
+        12:45-12:54 :comments
+        12:56-12:66 singleton(::Reflection)
+        12:56-12:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      10:6-10:13 definition "::Probe#combine"
+- test: merge_bang_on_a_local_leaves_what_it_holds_unknown (2)
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h.merge!(b: 2)
+      h.key?(:b)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)": "{ :comments => ::Reflection,
+            :posts => ::Reflection }"
+      declarations:
+        Probe#combine: "{ :comments => ::Reflection, :posts => ::Reflection }"
+      exits:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)":
+            ivars: {}
+            params:
+              '0': "{ :posts => ::Reflection }"
+    found by specializations
+      evals []
+      tuples ["Probe#combine({ :posts => ::Reflection }, :comments, ::Reflection)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-12:71 { :comments => ::Reflection, :posts => ::Reflection }
+        1:6-1:16 singleton(::Reflection)
+        3:0-11:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-8:5 ::Symbol
+        4:2-10:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-7:10 bool
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:14 ::Hash[untyped, untyped]
+        6:9-6:10 ::Symbol
+        6:9-6:13 ::Hash[::Symbol, ::Integer]
+        6:12-6:13 ::Integer
+        7:0-7:1 ::Hash[untyped, untyped]
+        7:0-7:10 bool
+        7:7-7:9 :b
+        10:2-10:74 ::Symbol
+        10:14-10:18 ::Hash[::Symbol, untyped]
+        10:20-10:24 ::Symbol
+        10:26-10:31 ::Reflection
+        10:35-10:39 ::Hash[::Symbol, untyped]
+        10:35-10:52 ::Hash[::Symbol, untyped]
+        10:35-10:74 { :comments => ::Reflection, :posts => ::Reflection }
+        10:47-10:51 ::Symbol
+        10:60-10:64 ::Symbol
+        10:60-10:73 ::Hash[::Symbol, ::Reflection]
+        10:68-10:73 ::Reflection
+        12:0-12:5 singleton(::Probe)
+        12:0-12:9 ::Probe
+        12:0-12:71 { :comments => ::Reflection, :posts => ::Reflection }
+        12:18-12:43 ::Hash[:posts, ::Reflection]
+        12:20-12:25 :posts
+        12:27-12:37 singleton(::Reflection)
+        12:27-12:41 ::Reflection
+        12:45-12:54 :comments
+        12:56-12:66 singleton(::Reflection)
+        12:56-12:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      10:6-10:13 definition "::Probe#combine"
+- test: except_drops_a_literal_key
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h[:a] = 1
+      h[:b] = 2
+      h.except(:a)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-13:71 untyped
+        1:6-1:16 singleton(::Reflection)
+        3:0-12:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-9:5 ::Symbol
+        4:2-11:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-8:12 { :b => 2 }
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:9 1
+        6:2-6:4 ::Symbol
+        6:8-6:9 ::Integer
+        7:0-7:1 { :a => 1 }
+        7:0-7:9 2
+        7:2-7:4 ::Symbol
+        7:8-7:9 ::Integer
+        8:0-8:1 { :a => 1, :b => 2 }
+        8:0-8:12 { :b => 2 }
+        8:9-8:11 :a
+        11:2-11:74 ::Symbol
+        11:14-11:18 ::Hash[::Symbol, untyped]
+        11:20-11:24 ::Symbol
+        11:26-11:31 ::Reflection
+        11:35-11:39 ::Hash[::Symbol, untyped]
+        11:35-11:52 ::Hash[::Symbol, untyped]
+        11:35-11:74 ::Hash[::Symbol, untyped]
+        11:47-11:51 ::Symbol
+        11:60-11:64 ::Symbol
+        11:60-11:73 ::Hash[::Symbol, ::Reflection]
+        11:68-11:73 ::Reflection
+        13:0-13:5 singleton(::Probe)
+        13:0-13:9 ::Probe
+        13:0-13:71 untyped
+        13:18-13:43 ::Hash[:posts, ::Reflection]
+        13:20-13:25 :posts
+        13:27-13:37 singleton(::Reflection)
+        13:27-13:41 ::Reflection
+        13:45-13:54 :comments
+        13:56-13:66 singleton(::Reflection)
+        13:56-13:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      11:6-11:13 definition "::Probe#combine"
+- test: except_drops_a_literal_key (2)
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h[:a] = 1
+      h[:b] = 2
+      h.except(:a)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)": "{ :comments => ::Reflection,
+            :posts => ::Reflection }"
+      declarations:
+        Probe#combine: "{ :comments => ::Reflection, :posts => ::Reflection }"
+      exits:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)":
+            ivars: {}
+            params:
+              '0': "{ :posts => ::Reflection }"
+    found by specializations
+      evals []
+      tuples ["Probe#combine({ :posts => ::Reflection }, :comments, ::Reflection)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-13:71 { :comments => ::Reflection, :posts => ::Reflection }
+        1:6-1:16 singleton(::Reflection)
+        3:0-12:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-9:5 ::Symbol
+        4:2-11:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-8:12 { :b => 2 }
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:9 1
+        6:2-6:4 ::Symbol
+        6:8-6:9 ::Integer
+        7:0-7:1 { :a => 1 }
+        7:0-7:9 2
+        7:2-7:4 ::Symbol
+        7:8-7:9 ::Integer
+        8:0-8:1 { :a => 1, :b => 2 }
+        8:0-8:12 { :b => 2 }
+        8:9-8:11 :a
+        11:2-11:74 ::Symbol
+        11:14-11:18 ::Hash[::Symbol, untyped]
+        11:20-11:24 ::Symbol
+        11:26-11:31 ::Reflection
+        11:35-11:39 ::Hash[::Symbol, untyped]
+        11:35-11:52 ::Hash[::Symbol, untyped]
+        11:35-11:74 { :comments => ::Reflection, :posts => ::Reflection }
+        11:47-11:51 ::Symbol
+        11:60-11:64 ::Symbol
+        11:60-11:73 ::Hash[::Symbol, ::Reflection]
+        11:68-11:73 ::Reflection
+        13:0-13:5 singleton(::Probe)
+        13:0-13:9 ::Probe
+        13:0-13:71 { :comments => ::Reflection, :posts => ::Reflection }
+        13:18-13:43 ::Hash[:posts, ::Reflection]
+        13:20-13:25 :posts
+        13:27-13:37 singleton(::Reflection)
+        13:27-13:41 ::Reflection
+        13:45-13:54 :comments
+        13:56-13:66 singleton(::Reflection)
+        13:56-13:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      11:6-11:13 definition "::Probe#combine"
+- test: merge_adds_the_entries_written_at_the_call
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h[:a] = 1
+      h.merge(b: Reflection.new)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-12:71 untyped
+        1:6-1:16 singleton(::Reflection)
+        3:0-11:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-8:5 ::Symbol
+        4:2-10:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-7:26 { :a => 1, :b => ::Reflection }
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:9 1
+        6:2-6:4 ::Symbol
+        6:8-6:9 ::Integer
+        7:0-7:1 { :a => 1 }
+        7:0-7:26 { :a => 1, :b => ::Reflection }
+        7:8-7:9 ::Symbol
+        7:8-7:25 ::Hash[::Symbol, ::Reflection]
+        7:11-7:21 singleton(::Reflection)
+        7:11-7:25 ::Reflection
+        10:2-10:74 ::Symbol
+        10:14-10:18 ::Hash[::Symbol, untyped]
+        10:20-10:24 ::Symbol
+        10:26-10:31 ::Reflection
+        10:35-10:39 ::Hash[::Symbol, untyped]
+        10:35-10:52 ::Hash[::Symbol, untyped]
+        10:35-10:74 ::Hash[::Symbol, untyped]
+        10:47-10:51 ::Symbol
+        10:60-10:64 ::Symbol
+        10:60-10:73 ::Hash[::Symbol, ::Reflection]
+        10:68-10:73 ::Reflection
+        12:0-12:5 singleton(::Probe)
+        12:0-12:9 ::Probe
+        12:0-12:71 untyped
+        12:18-12:43 ::Hash[:posts, ::Reflection]
+        12:20-12:25 :posts
+        12:27-12:37 singleton(::Reflection)
+        12:27-12:41 ::Reflection
+        12:45-12:54 :comments
+        12:56-12:66 singleton(::Reflection)
+        12:56-12:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      10:6-10:13 definition "::Probe#combine"
+- test: merge_adds_the_entries_written_at_the_call (2)
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h[:a] = 1
+      h.merge(b: Reflection.new)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)": "{ :comments => ::Reflection,
+            :posts => ::Reflection }"
+      declarations:
+        Probe#combine: "{ :comments => ::Reflection, :posts => ::Reflection }"
+      exits:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)":
+            ivars: {}
+            params:
+              '0': "{ :posts => ::Reflection }"
+    found by specializations
+      evals []
+      tuples ["Probe#combine({ :posts => ::Reflection }, :comments, ::Reflection)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-12:71 { :comments => ::Reflection, :posts => ::Reflection }
+        1:6-1:16 singleton(::Reflection)
+        3:0-11:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-8:5 ::Symbol
+        4:2-10:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-7:26 { :a => 1, :b => ::Reflection }
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:9 1
+        6:2-6:4 ::Symbol
+        6:8-6:9 ::Integer
+        7:0-7:1 { :a => 1 }
+        7:0-7:26 { :a => 1, :b => ::Reflection }
+        7:8-7:9 ::Symbol
+        7:8-7:25 ::Hash[::Symbol, ::Reflection]
+        7:11-7:21 singleton(::Reflection)
+        7:11-7:25 ::Reflection
+        10:2-10:74 ::Symbol
+        10:14-10:18 ::Hash[::Symbol, untyped]
+        10:20-10:24 ::Symbol
+        10:26-10:31 ::Reflection
+        10:35-10:39 ::Hash[::Symbol, untyped]
+        10:35-10:52 ::Hash[::Symbol, untyped]
+        10:35-10:74 { :comments => ::Reflection, :posts => ::Reflection }
+        10:47-10:51 ::Symbol
+        10:60-10:64 ::Symbol
+        10:60-10:73 ::Hash[::Symbol, ::Reflection]
+        10:68-10:73 ::Reflection
+        12:0-12:5 singleton(::Probe)
+        12:0-12:9 ::Probe
+        12:0-12:71 { :comments => ::Reflection, :posts => ::Reflection }
+        12:18-12:43 ::Hash[:posts, ::Reflection]
+        12:20-12:25 :posts
+        12:27-12:37 singleton(::Reflection)
+        12:27-12:41 ::Reflection
+        12:45-12:54 :comments
+        12:56-12:66 singleton(::Reflection)
+        12:56-12:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      10:6-10:13 definition "::Probe#combine"
+- test: merge_bang_on_a_hash_except_just_built_adds_them
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h[:a] = 1
+      h.except(:a).merge!(b: 2)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-12:71 untyped
+        1:6-1:16 singleton(::Reflection)
+        3:0-11:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-8:5 ::Symbol
+        4:2-10:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-7:25 { :b => 2 }
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:9 1
+        6:2-6:4 ::Symbol
+        6:8-6:9 ::Integer
+        7:0-7:1 { :a => 1 }
+        7:0-7:12 {  }
+        7:0-7:25 { :b => 2 }
+        7:9-7:11 :a
+        7:20-7:21 ::Symbol
+        7:20-7:24 ::Hash[::Symbol, ::Integer]
+        7:23-7:24 ::Integer
+        10:2-10:74 ::Symbol
+        10:14-10:18 ::Hash[::Symbol, untyped]
+        10:20-10:24 ::Symbol
+        10:26-10:31 ::Reflection
+        10:35-10:39 ::Hash[::Symbol, untyped]
+        10:35-10:52 ::Hash[::Symbol, untyped]
+        10:35-10:74 ::Hash[::Symbol, untyped]
+        10:47-10:51 ::Symbol
+        10:60-10:64 ::Symbol
+        10:60-10:73 ::Hash[::Symbol, ::Reflection]
+        10:68-10:73 ::Reflection
+        12:0-12:5 singleton(::Probe)
+        12:0-12:9 ::Probe
+        12:0-12:71 untyped
+        12:18-12:43 ::Hash[:posts, ::Reflection]
+        12:20-12:25 :posts
+        12:27-12:37 singleton(::Reflection)
+        12:27-12:41 ::Reflection
+        12:45-12:54 :comments
+        12:56-12:66 singleton(::Reflection)
+        12:56-12:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 1]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      7:20-7:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Hash[::Symbol, ::Integer]` as an argument of type `::hash[bot, bot]`\n  ::Hash[::Symbol, ::Integer] <: ::hash[bot, bot]\n    ::Hash[::Symbol, ::Integer] <: (::Hash[bot, bot] | ::_ToHash[bot, bot])\n      ::Hash[::Symbol, ::Integer] <: ::Hash[bot, bot]\n        ::Symbol <: bot"
+      10:6-10:13 definition "::Probe#combine"
+- test: merge_bang_on_a_hash_except_just_built_adds_them (2)
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          h = {}
+      h[:a] = 1
+      h.except(:a).merge!(b: 2)
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)": "{ :comments => ::Reflection,
+            :posts => ::Reflection }"
+      declarations:
+        Probe#combine: "{ :comments => ::Reflection, :posts => ::Reflection }"
+      exits:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)":
+            ivars: {}
+            params:
+              '0': "{ :posts => ::Reflection }"
+    found by specializations
+      evals []
+      tuples ["Probe#combine({ :posts => ::Reflection }, :comments, ::Reflection)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-12:71 { :comments => ::Reflection, :posts => ::Reflection }
+        1:6-1:16 singleton(::Reflection)
+        3:0-11:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-8:5 ::Symbol
+        4:2-10:74 ::Symbol
+        5:4-5:10 {  }
+        5:4-7:25 { :b => 2 }
+        5:8-5:10 {  }
+        6:0-6:1 {  }
+        6:0-6:9 1
+        6:2-6:4 ::Symbol
+        6:8-6:9 ::Integer
+        7:0-7:1 { :a => 1 }
+        7:0-7:12 {  }
+        7:0-7:25 { :b => 2 }
+        7:9-7:11 :a
+        7:20-7:21 ::Symbol
+        7:20-7:24 ::Hash[::Symbol, ::Integer]
+        7:23-7:24 ::Integer
+        10:2-10:74 ::Symbol
+        10:14-10:18 ::Hash[::Symbol, untyped]
+        10:20-10:24 ::Symbol
+        10:26-10:31 ::Reflection
+        10:35-10:39 ::Hash[::Symbol, untyped]
+        10:35-10:52 ::Hash[::Symbol, untyped]
+        10:35-10:74 { :comments => ::Reflection, :posts => ::Reflection }
+        10:47-10:51 ::Symbol
+        10:60-10:64 ::Symbol
+        10:60-10:73 ::Hash[::Symbol, ::Reflection]
+        10:68-10:73 ::Reflection
+        12:0-12:5 singleton(::Probe)
+        12:0-12:9 ::Probe
+        12:0-12:71 { :comments => ::Reflection, :posts => ::Reflection }
+        12:18-12:43 ::Hash[:posts, ::Reflection]
+        12:20-12:25 :posts
+        12:27-12:37 singleton(::Reflection)
+        12:27-12:41 ::Reflection
+        12:45-12:54 :comments
+        12:56-12:66 singleton(::Reflection)
+        12:56-12:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 1]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      7:20-7:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Hash[::Symbol, ::Integer]` as an argument of type `::hash[bot, bot]`\n  ::Hash[::Symbol, ::Integer] <: ::hash[bot, bot]\n    ::Hash[::Symbol, ::Integer] <: (::Hash[bot, bot] | ::_ToHash[bot, bot])\n      ::Hash[::Symbol, ::Integer] <: ::Hash[bot, bot]\n        ::Symbol <: bot"
+      10:6-10:13 definition "::Probe#combine"
+- test: a_key_a_parameter_carries_is_a_literal_key
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          1
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-10:71 untyped
+        1:6-1:16 singleton(::Reflection)
+        3:0-9:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-6:5 ::Symbol
+        4:2-8:74 ::Symbol
+        5:4-5:5 ::Integer
+        8:2-8:74 ::Symbol
+        8:14-8:18 ::Hash[::Symbol, untyped]
+        8:20-8:24 ::Symbol
+        8:26-8:31 ::Reflection
+        8:35-8:39 ::Hash[::Symbol, untyped]
+        8:35-8:52 ::Hash[::Symbol, untyped]
+        8:35-8:74 ::Hash[::Symbol, untyped]
+        8:47-8:51 ::Symbol
+        8:60-8:64 ::Symbol
+        8:60-8:73 ::Hash[::Symbol, ::Reflection]
+        8:68-8:73 ::Reflection
+        10:0-10:5 singleton(::Probe)
+        10:0-10:9 ::Probe
+        10:0-10:71 untyped
+        10:18-10:43 ::Hash[:posts, ::Reflection]
+        10:20-10:25 :posts
+        10:27-10:37 singleton(::Reflection)
+        10:27-10:41 ::Reflection
+        10:45-10:54 :comments
+        10:56-10:66 singleton(::Reflection)
+        10:56-10:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      8:6-8:13 definition "::Probe#combine"
+- test: a_key_a_parameter_carries_is_a_literal_key (2)
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+      end
+      class Probe
+        def probe
+          1
+        end
+
+        def combine(held, name, value) = held.except(name).merge!(name => value)
+      end
+      Probe.new.combine({ posts: Reflection.new }, :comments, Reflection.new)
+    sig/app.rbs: |
+      class Reflection
+      end
+      class Probe
+        def probe: () -> untyped
+        def combine: (Hash[Symbol, untyped] held, Symbol name, Reflection value) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)": "{ :comments => ::Reflection,
+            :posts => ::Reflection }"
+      declarations:
+        Probe#combine: "{ :comments => ::Reflection, :posts => ::Reflection }"
+      exits:
+        Probe#combine:
+          "({ :posts => ::Reflection }, :comments, ::Reflection)":
+            ivars: {}
+            params:
+              '0': "{ :posts => ::Reflection }"
+    found by specializations
+      evals []
+      tuples ["Probe#combine({ :posts => ::Reflection }, :comments, ::Reflection)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-10:71 { :comments => ::Reflection, :posts => ::Reflection }
+        1:6-1:16 singleton(::Reflection)
+        3:0-9:3 nil
+        3:6-3:11 singleton(::Probe)
+        4:2-6:5 ::Symbol
+        4:2-8:74 ::Symbol
+        5:4-5:5 ::Integer
+        8:2-8:74 ::Symbol
+        8:14-8:18 ::Hash[::Symbol, untyped]
+        8:20-8:24 ::Symbol
+        8:26-8:31 ::Reflection
+        8:35-8:39 ::Hash[::Symbol, untyped]
+        8:35-8:52 ::Hash[::Symbol, untyped]
+        8:35-8:74 { :comments => ::Reflection, :posts => ::Reflection }
+        8:47-8:51 ::Symbol
+        8:60-8:64 ::Symbol
+        8:60-8:73 ::Hash[::Symbol, ::Reflection]
+        8:68-8:73 ::Reflection
+        10:0-10:5 singleton(::Probe)
+        10:0-10:9 ::Probe
+        10:0-10:71 { :comments => ::Reflection, :posts => ::Reflection }
+        10:18-10:43 ::Hash[:posts, ::Reflection]
+        10:20-10:25 :posts
+        10:27-10:37 singleton(::Reflection)
+        10:27-10:41 ::Reflection
+        10:45-10:54 :comments
+        10:56-10:66 singleton(::Reflection)
+        10:56-10:70 ::Reflection
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:11 definition "::Probe"
+      4:6-4:11 definition "::Probe#probe"
+      8:6-8:13 definition "::Probe#combine"

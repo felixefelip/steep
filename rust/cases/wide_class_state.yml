@@ -1,0 +1,2674 @@
+---
+- test: a_macro_reads_a_table_of_rules_a_block_registers_one_at_a_time
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Inf
+        class Rules
+          @__instance__ = {}
+          attr_reader :singulars
+
+          def self.instance(locale = :en) = (@__instance__[locale] ||= new)
+
+          def initialize
+            @singulars = []
+          end
+
+          def singular(rule, replacement)
+            @singulars.prepend([rule, replacement])
+          end
+        end
+
+        def self.inflections(locale = :en)
+          if block_given?
+            yield Rules.instance(locale)
+          else
+            Rules.instance(locale)
+          end
+        end
+      end
+
+      module Inf
+        inflections(:en) do |inflect|
+          inflect.singular(/(octop1|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop2|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop3|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop4|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop5|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop6|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop7|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop8|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop9|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop10|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop11|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop12|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop13|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop14|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop15|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop16|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop17|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop18|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop19|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop20|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop21|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop22|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop23|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop24|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop25|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop26|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop27|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop28|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop29|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop30|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop31|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop32|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop33|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop34|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop35|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop36|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop37|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop38|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop39|vir)(us|i)$/i, '\1us')
+          inflect.singular(/(octop40|vir)(us|i)$/i, '\1us')
+          inflect.singular(/s$/i, "")
+        end
+      end
+
+      class Post
+        def self.singularize(word)
+          result = word.dup
+          Inf.inflections(:en).singulars.each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+          result
+        end
+
+        def self.m(name) = class_eval("def #{singularize(name.to_s)}_ids; []; end")
+        m :posts
+      end
+    sig/app.rbs: |
+      module Inf
+        class Rules
+          self.@__instance__: Hash[Symbol, Rules]
+          attr_reader singulars: Array[untyped]
+          def self.instance: (?Symbol locale) -> Rules
+          def initialize: () -> void
+          def singular: (untyped rule, untyped replacement) -> Array[untyped]
+        end
+        def self.inflections: (?Symbol locale) ?{ (Rules) -> untyped } -> untyped
+      end
+      class Post
+        def self.singularize: (String word) -> String
+        def self.m: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Inf::Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@singulars"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Inf.inflections:
+          "(:en)": "::Inf::Rules"
+          "(:en) &{aa46dbbb77b43b8e} with {::Inf::Rules{@__instance__: {  }}}": '[[::Regexp,
+            ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"]]'
+          "(:en) on singleton(::Inf)": "::Inf::Rules"
+          "(:en) on singleton(::Inf) &{aa46dbbb77b43b8e} with {::Inf::Rules{@__instance__: {  }}}": '[[::Regexp,
+            ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+            "\\1us"]]'
+          ? '(:en) on singleton(::Inf) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : class: "::Inf::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          ? '(:en) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i,
+            ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i, "\\1us"],
+            [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i,
+            "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"],
+            [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i,
+            "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"],
+            [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i,
+            "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"],
+            [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i,
+            "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"],
+            [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]]} }}}'
+          : class: "::Inf::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+        Inf::Rules.instance:
+          ? '(:en) on singleton(::Inf::Rules) with {@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}'
+          : class: "::Inf::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          ? '(:en) with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, ""],
+            [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i, "\\1us"], [/(octop38|vir)(us|i)$/i,
+            "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i, "\\1us"],
+            [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i,
+            "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"],
+            [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i,
+            "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"],
+            [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i,
+            "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"],
+            [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]]}
+            }}'
+          : class: "::Inf::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+        Inf::Rules.new:
+          "()":
+            class: "::Inf::Rules"
+            ivars:
+              "@singulars": "[]"
+          "() with {@__instance__: {  }}":
+            class: "::Inf::Rules"
+            ivars:
+              "@singulars": "[]"
+          ? '() with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, ""], [/(octop40|vir)(us|i)$/i,
+            "\\1us"], [/(octop39|vir)(us|i)$/i, "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"],
+            [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i,
+            "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"],
+            [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i,
+            "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"],
+            [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i,
+            "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"],
+            [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i,
+            "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"],
+            [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}'
+          : class: "::Inf::Rules"
+            ivars:
+              "@singulars": "[]"
+        Post.m:
+          ? '(:posts) on singleton(::Post) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ":post_ids"
+          ? '(:posts) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ":post_ids"
+        Post.singularize:
+          ? '("posts") on singleton(::Post) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : '"post"'
+          ? '("posts") with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : '"post"'
+      declarations:
+        Inf.inflections: ([[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+          "\\1us"], [::Regexp, "\\1us"]] | ::Inf::Rules)
+        Post.m: ":post_ids"
+        Post.singularize: '"post"'
+      receivers:
+        app/app.rb:19:18:
+        - singleton(::Inf::Rules)
+        app/app.rb:21:12:
+        - singleton(::Inf::Rules)
+        app/app.rb:27:2:
+        - singleton(::Inf)
+        app/app.rb:28:12:
+        - "::Inf::Rules"
+        app/app.rb:29:12:
+        - "::Inf::Rules"
+        app/app.rb:30:12:
+        - "::Inf::Rules"
+        app/app.rb:31:12:
+        - "::Inf::Rules"
+        app/app.rb:32:12:
+        - "::Inf::Rules"
+        app/app.rb:33:12:
+        - "::Inf::Rules"
+        app/app.rb:34:12:
+        - "::Inf::Rules"
+        app/app.rb:35:12:
+        - "::Inf::Rules"
+        app/app.rb:36:12:
+        - "::Inf::Rules"
+        app/app.rb:37:12:
+        - "::Inf::Rules"
+        app/app.rb:38:12:
+        - "::Inf::Rules"
+        app/app.rb:39:12:
+        - "::Inf::Rules"
+        app/app.rb:40:12:
+        - "::Inf::Rules"
+        app/app.rb:41:12:
+        - "::Inf::Rules"
+        app/app.rb:42:12:
+        - "::Inf::Rules"
+        app/app.rb:43:12:
+        - "::Inf::Rules"
+        app/app.rb:44:12:
+        - "::Inf::Rules"
+        app/app.rb:45:12:
+        - "::Inf::Rules"
+        app/app.rb:46:12:
+        - "::Inf::Rules"
+        app/app.rb:47:12:
+        - "::Inf::Rules"
+        app/app.rb:48:12:
+        - "::Inf::Rules"
+        app/app.rb:49:12:
+        - "::Inf::Rules"
+        app/app.rb:50:12:
+        - "::Inf::Rules"
+        app/app.rb:51:12:
+        - "::Inf::Rules"
+        app/app.rb:52:12:
+        - "::Inf::Rules"
+        app/app.rb:53:12:
+        - "::Inf::Rules"
+        app/app.rb:54:12:
+        - "::Inf::Rules"
+        app/app.rb:55:12:
+        - "::Inf::Rules"
+        app/app.rb:56:12:
+        - "::Inf::Rules"
+        app/app.rb:57:12:
+        - "::Inf::Rules"
+        app/app.rb:58:12:
+        - "::Inf::Rules"
+        app/app.rb:59:12:
+        - "::Inf::Rules"
+        app/app.rb:60:12:
+        - "::Inf::Rules"
+        app/app.rb:61:12:
+        - "::Inf::Rules"
+        app/app.rb:62:12:
+        - "::Inf::Rules"
+        app/app.rb:63:12:
+        - "::Inf::Rules"
+        app/app.rb:64:12:
+        - "::Inf::Rules"
+        app/app.rb:65:12:
+        - "::Inf::Rules"
+        app/app.rb:66:12:
+        - "::Inf::Rules"
+        app/app.rb:67:12:
+        - "::Inf::Rules"
+        app/app.rb:68:12:
+        - "::Inf::Rules"
+        app/app.rb:75:25:
+        - "::Inf::Rules"
+        app/app.rb:75:8:
+        - singleton(::Inf)
+        app/app.rb:79:39:
+        - singleton(::Post)
+        app/app.rb:80:2:
+        - singleton(::Post)
+      exits:
+        Inf.inflections:
+          "(:en) &{aa46dbbb77b43b8e} with {::Inf::Rules{@__instance__: {  }}}":
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          "(:en) on singleton(::Inf) &{aa46dbbb77b43b8e} with {::Inf::Rules{@__instance__: {  }}}":
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          ? '(:en) on singleton(::Inf) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          ? '(:en) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i,
+            ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i, "\\1us"],
+            [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i,
+            "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"],
+            [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i,
+            "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"],
+            [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i,
+            "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"],
+            [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i,
+            "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"],
+            [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+        Inf::Rules#singular:
+          '(/(octop10|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop10|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop11|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop11|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop12|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop12|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop13|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop13|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop12|vir)(us|i)$/i,
+            "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"],
+            [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop14|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop14|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop15|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop15|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop16|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop16|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop17|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop17|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop18|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop18|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop17|vir)(us|i)$/i,
+            "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"],
+            [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i,
+            "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"],
+            [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop19|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop19|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop1|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop1|vir)(us|i)$/i, "\\1us") with {@singulars: [], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop20|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop20|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop21|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop21|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop20|vir)(us|i)$/i,
+            "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"],
+            [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop22|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop22|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop21|vir)(us|i)$/i,
+            "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"],
+            [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop23|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop23|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop22|vir)(us|i)$/i,
+            "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"],
+            [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i,
+            "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"],
+            [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i,
+            "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"],
+            [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop24|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop24|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop23|vir)(us|i)$/i,
+            "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"],
+            [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop25|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop25|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop26|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop26|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop25|vir)(us|i)$/i,
+            "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"],
+            [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i,
+            "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"],
+            [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop27|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop27|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop26|vir)(us|i)$/i,
+            "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"],
+            [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i,
+            "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"],
+            [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop28|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop28|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop27|vir)(us|i)$/i,
+            "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"],
+            [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i,
+            "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"],
+            [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i,
+            "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"],
+            [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i,
+            "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"],
+            [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop29|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop29|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop28|vir)(us|i)$/i,
+            "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"],
+            [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i,
+            "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"],
+            [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop2|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop2|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop30|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop30|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop31|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop31|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop30|vir)(us|i)$/i,
+            "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"],
+            [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i,
+            "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"],
+            [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i,
+            "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"],
+            [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop32|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop32|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop31|vir)(us|i)$/i,
+            "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"],
+            [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i,
+            "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"],
+            [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i,
+            "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"],
+            [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop33|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop33|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop32|vir)(us|i)$/i,
+            "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"],
+            [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i,
+            "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"],
+            [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i,
+            "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"],
+            [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i,
+            "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"],
+            [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i,
+            "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"],
+            [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop34|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop34|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop33|vir)(us|i)$/i,
+            "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"],
+            [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i,
+            "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"],
+            [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i,
+            "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"],
+            [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop35|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop35|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop36|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop36|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop35|vir)(us|i)$/i,
+            "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"],
+            [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i,
+            "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"],
+            [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i,
+            "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"],
+            [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i,
+            "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"],
+            [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop37|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop37|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop36|vir)(us|i)$/i,
+            "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"],
+            [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i,
+            "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"],
+            [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i,
+            "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"],
+            [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i,
+            "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"],
+            [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i,
+            "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"],
+            [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i,
+            "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"],
+            [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop38|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop38|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop37|vir)(us|i)$/i,
+            "\\1us"], [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"],
+            [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i,
+            "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"],
+            [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i,
+            "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"],
+            [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i,
+            "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"],
+            [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i,
+            "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"],
+            [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i,
+            "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"],
+            [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop39|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop39|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop38|vir)(us|i)$/i,
+            "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i, "\\1us"],
+            [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i,
+            "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"],
+            [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i,
+            "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"],
+            [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i,
+            "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"],
+            [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop3|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop3|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop40|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop40|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop4|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop4|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop5|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop5|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop6|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop6|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__:
+            { :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop7|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop7|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop6|vir)(us|i)$/i,
+            "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"],
+            [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i,
+            "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []}
+            }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop8|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop8|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop7|vir)(us|i)$/i,
+            "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"],
+            [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i,
+            "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: {
+            :en => ::Inf::Rules{@singulars: []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/(octop9|vir)(us|i)$/i, "\\1us") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/(octop9|vir)(us|i)$/i, "\\1us") with {@singulars: [[/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]],
+            ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: []} }, @singulars:
+            []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+          '(/s$/i, "") with {::Inf::Rules{@__instance__: {  }}}':
+            ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__": "{  }"
+          ? '(/s$/i, "") with {@singulars: [[/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]], ::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            []} }, @singulars: []}}'
+          : ivars:
+              "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            classes:
+              "::Inf::Rules":
+                "@singulars": "[]"
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": "[]"
+        Inf::Rules.instance:
+          ? '(::Symbol) on singleton(::Inf::Rules) with {@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}'
+          : ivars:
+              "@__instance__":
+                record:
+                  ":en":
+                    class: "::Inf::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          "(:en) on singleton(::Inf::Rules) with {@__instance__: {  }}":
+            ivars:
+              "@singulars": "[]"
+              "@__instance__":
+                record:
+                  ":en":
+                    class: "::Inf::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          ? '(:en) on singleton(::Inf::Rules) with {@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}'
+          : ivars:
+              "@__instance__":
+                record:
+                  ":en":
+                    class: "::Inf::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          "(:en) with {@__instance__: {  }}":
+            ivars:
+              "@singulars": "[]"
+              "@__instance__":
+                record:
+                  ":en":
+                    class: "::Inf::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          ? '(:en) with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, ""],
+            [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i, "\\1us"], [/(octop38|vir)(us|i)$/i,
+            "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i, "\\1us"],
+            [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i,
+            "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"],
+            [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i,
+            "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"],
+            [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i,
+            "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"],
+            [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i,
+            "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"],
+            [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i,
+            "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"],
+            [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i,
+            "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"],
+            [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i,
+            "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]]}
+            }}'
+          : ivars:
+              "@__instance__":
+                record:
+                  ":en":
+                    class: "::Inf::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                        "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                        [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+        Inf::Rules.new:
+          "() with {@__instance__: {  }}":
+            ivars:
+              "@singulars": "[]"
+          ? '() with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, ""], [/(octop40|vir)(us|i)$/i,
+            "\\1us"], [/(octop39|vir)(us|i)$/i, "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"],
+            [/(octop37|vir)(us|i)$/i, "\\1us"], [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i,
+            "\\1us"], [/(octop34|vir)(us|i)$/i, "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"],
+            [/(octop32|vir)(us|i)$/i, "\\1us"], [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i,
+            "\\1us"], [/(octop29|vir)(us|i)$/i, "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"],
+            [/(octop27|vir)(us|i)$/i, "\\1us"], [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i,
+            "\\1us"], [/(octop24|vir)(us|i)$/i, "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"],
+            [/(octop22|vir)(us|i)$/i, "\\1us"], [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i,
+            "\\1us"], [/(octop19|vir)(us|i)$/i, "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"],
+            [/(octop17|vir)(us|i)$/i, "\\1us"], [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i,
+            "\\1us"], [/(octop14|vir)(us|i)$/i, "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"],
+            [/(octop12|vir)(us|i)$/i, "\\1us"], [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i,
+            "\\1us"], [/(octop9|vir)(us|i)$/i, "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"],
+            [/(octop7|vir)(us|i)$/i, "\\1us"], [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i,
+            "\\1us"], [/(octop4|vir)(us|i)$/i, "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"],
+            [/(octop2|vir)(us|i)$/i, "\\1us"], [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}'
+          : ivars:
+              "@singulars": "[]"
+        Post.m:
+          ? '(:posts) on singleton(::Post) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+          ? '(:posts) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+        Post.singularize:
+          ? '("posts") on singleton(::Post) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            keeps_self: true
+          ? '("posts") with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            keeps_self: true
+          ? '(::String) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars:
+            [[/s$/i, ""], [/(octop40|vir)(us|i)$/i, "\\1us"], [/(octop39|vir)(us|i)$/i,
+            "\\1us"], [/(octop38|vir)(us|i)$/i, "\\1us"], [/(octop37|vir)(us|i)$/i, "\\1us"],
+            [/(octop36|vir)(us|i)$/i, "\\1us"], [/(octop35|vir)(us|i)$/i, "\\1us"], [/(octop34|vir)(us|i)$/i,
+            "\\1us"], [/(octop33|vir)(us|i)$/i, "\\1us"], [/(octop32|vir)(us|i)$/i, "\\1us"],
+            [/(octop31|vir)(us|i)$/i, "\\1us"], [/(octop30|vir)(us|i)$/i, "\\1us"], [/(octop29|vir)(us|i)$/i,
+            "\\1us"], [/(octop28|vir)(us|i)$/i, "\\1us"], [/(octop27|vir)(us|i)$/i, "\\1us"],
+            [/(octop26|vir)(us|i)$/i, "\\1us"], [/(octop25|vir)(us|i)$/i, "\\1us"], [/(octop24|vir)(us|i)$/i,
+            "\\1us"], [/(octop23|vir)(us|i)$/i, "\\1us"], [/(octop22|vir)(us|i)$/i, "\\1us"],
+            [/(octop21|vir)(us|i)$/i, "\\1us"], [/(octop20|vir)(us|i)$/i, "\\1us"], [/(octop19|vir)(us|i)$/i,
+            "\\1us"], [/(octop18|vir)(us|i)$/i, "\\1us"], [/(octop17|vir)(us|i)$/i, "\\1us"],
+            [/(octop16|vir)(us|i)$/i, "\\1us"], [/(octop15|vir)(us|i)$/i, "\\1us"], [/(octop14|vir)(us|i)$/i,
+            "\\1us"], [/(octop13|vir)(us|i)$/i, "\\1us"], [/(octop12|vir)(us|i)$/i, "\\1us"],
+            [/(octop11|vir)(us|i)$/i, "\\1us"], [/(octop10|vir)(us|i)$/i, "\\1us"], [/(octop9|vir)(us|i)$/i,
+            "\\1us"], [/(octop8|vir)(us|i)$/i, "\\1us"], [/(octop7|vir)(us|i)$/i, "\\1us"],
+            [/(octop6|vir)(us|i)$/i, "\\1us"], [/(octop5|vir)(us|i)$/i, "\\1us"], [/(octop4|vir)(us|i)$/i,
+            "\\1us"], [/(octop3|vir)(us|i)$/i, "\\1us"], [/(octop2|vir)(us|i)$/i, "\\1us"],
+            [/(octop1|vir)(us|i)$/i, "\\1us"]]} }}}'
+          : ivars: {}
+            classes:
+              "::Inf::Rules":
+                "@__instance__":
+                  record:
+                    ":en":
+                      class: "::Inf::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                          "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+            keeps_self: true
+      loaded:
+        "::Inf::Rules":
+          "@__instance__":
+            record:
+              ":en":
+                class: "::Inf::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                    [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                    "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                    [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                    "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                    [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                    "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                    [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                    "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                    [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp,
+                    "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"],
+                    [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:80:2:
+        - def post_ids; []; end
+      folded:
+      - 'app/app.rb:class_eval("def #{singularize(name.to_s)}_ids; []; end")'
+    found by postconditions
+      Inf::Rules#initialize []
+    found by specializations
+      evals ["app/app.rb:80:2"]
+      tuples ["Inf.inflections(:en)", "Inf.inflections(:en) &{aa46dbbb77b43b8e} with {::Inf::Rules{@__instance__: {  }}}", "Inf.inflections(:en) on singleton(::Inf)", "Inf.inflections(:en) on singleton(::Inf) &{aa46dbbb77b43b8e} with {::Inf::Rules{@__instance__: {  }}}", "Inf.inflections(:en) on singleton(::Inf) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}}", "Inf.inflections(:en) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}}", "Inf::Rules.instance(:en) on singleton(::Inf::Rules) with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}", "Inf::Rules.instance(:en) with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}", "Inf::Rules.new()", "Inf::Rules.new() with {@__instance__: {  }}", "Inf::Rules.new() with {@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}", "Post.m(:posts) on singleton(::Post) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}}", "Post.m(:posts) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}}", "Post.singularize(\"posts\") on singleton(::Post) with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}}", "Post.singularize(\"posts\") with {::Inf::Rules{@__instance__: { :en => ::Inf::Rules{@singulars: [[/s$/i, \"\"], [/(octop40|vir)(us|i)$/i, \"\\\\1us\"], [/(octop39|vir)(us|i)$/i, \"\\\\1us\"], [/(octop38|vir)(us|i)$/i, \"\\\\1us\"], [/(octop37|vir)(us|i)$/i, \"\\\\1us\"], [/(octop36|vir)(us|i)$/i, \"\\\\1us\"], [/(octop35|vir)(us|i)$/i, \"\\\\1us\"], [/(octop34|vir)(us|i)$/i, \"\\\\1us\"], [/(octop33|vir)(us|i)$/i, \"\\\\1us\"], [/(octop32|vir)(us|i)$/i, \"\\\\1us\"], [/(octop31|vir)(us|i)$/i, \"\\\\1us\"], [/(octop30|vir)(us|i)$/i, \"\\\\1us\"], [/(octop29|vir)(us|i)$/i, \"\\\\1us\"], [/(octop28|vir)(us|i)$/i, \"\\\\1us\"], [/(octop27|vir)(us|i)$/i, \"\\\\1us\"], [/(octop26|vir)(us|i)$/i, \"\\\\1us\"], [/(octop25|vir)(us|i)$/i, \"\\\\1us\"], [/(octop24|vir)(us|i)$/i, \"\\\\1us\"], [/(octop23|vir)(us|i)$/i, \"\\\\1us\"], [/(octop22|vir)(us|i)$/i, \"\\\\1us\"], [/(octop21|vir)(us|i)$/i, \"\\\\1us\"], [/(octop20|vir)(us|i)$/i, \"\\\\1us\"], [/(octop19|vir)(us|i)$/i, \"\\\\1us\"], [/(octop18|vir)(us|i)$/i, \"\\\\1us\"], [/(octop17|vir)(us|i)$/i, \"\\\\1us\"], [/(octop16|vir)(us|i)$/i, \"\\\\1us\"], [/(octop15|vir)(us|i)$/i, \"\\\\1us\"], [/(octop14|vir)(us|i)$/i, \"\\\\1us\"], [/(octop13|vir)(us|i)$/i, \"\\\\1us\"], [/(octop12|vir)(us|i)$/i, \"\\\\1us\"], [/(octop11|vir)(us|i)$/i, \"\\\\1us\"], [/(octop10|vir)(us|i)$/i, \"\\\\1us\"], [/(octop9|vir)(us|i)$/i, \"\\\\1us\"], [/(octop8|vir)(us|i)$/i, \"\\\\1us\"], [/(octop7|vir)(us|i)$/i, \"\\\\1us\"], [/(octop6|vir)(us|i)$/i, \"\\\\1us\"], [/(octop5|vir)(us|i)$/i, \"\\\\1us\"], [/(octop4|vir)(us|i)$/i, \"\\\\1us\"], [/(octop3|vir)(us|i)$/i, \"\\\\1us\"], [/(octop2|vir)(us|i)$/i, \"\\\\1us\"], [/(octop1|vir)(us|i)$/i, \"\\\\1us\"]]} }}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-24:3 nil
+        1:0-81:3 nil
+        1:7-1:10 singleton(::Inf)
+        2:2-15:5 nil
+        2:2-23:5 ::Symbol
+        2:8-2:13 singleton(::Inf::Rules)
+        3:4-3:22 ::Hash[::Symbol, ::Inf::Rules]
+        3:4-14:7 ::Symbol
+        3:20-3:22 ::Hash[::Symbol, ::Inf::Rules]
+        4:4-4:26 ::Array[::Symbol]
+        4:16-4:26 :singulars
+        6:4-6:69 ::Symbol
+        6:8-6:12 self
+        6:22-6:34 :en
+        6:31-6:34 :en
+        6:38-6:69 ::Inf::Rules
+        6:39-6:52 { :en => ::Inf::Rules }
+        6:39-6:60 ::Inf::Rules
+        6:39-6:68 ::Inf::Rules
+        6:53-6:59 ::Symbol
+        6:65-6:68 ::Inf::Rules
+        8:4-10:7 ::Symbol
+        9:6-9:21 ::Array[untyped]
+        9:19-9:21 ::Array[untyped]
+        12:4-14:7 ::Symbol
+        12:17-12:21 untyped
+        12:23-12:34 untyped
+        13:6-13:16 ::Array[untyped]
+        13:6-13:45 ::Array[untyped]
+        13:25-13:44 ::Array[untyped]
+        13:26-13:30 untyped
+        13:32-13:43 untyped
+        17:2-23:5 ::Symbol
+        17:6-17:10 self
+        17:23-17:35 :en
+        17:32-17:35 :en
+        18:4-22:7 ([[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]] | ::Inf::Rules)
+        18:7-18:19 bool
+        19:6-19:34 untyped
+        19:12-19:17 singleton(::Inf::Rules)
+        19:12-19:34 ::Inf::Rules
+        19:27-19:33 ::Symbol
+        21:6-21:11 singleton(::Inf::Rules)
+        21:6-21:28 ::Inf::Rules
+        21:21-21:27 ::Symbol
+        26:0-70:3 nil
+        26:7-26:10 singleton(::Inf)
+        27:2-69:5 [[::Regexp, ""], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"], [::Regexp, "\\1us"]]
+        27:14-27:17 :en
+        27:23-27:30 ::Inf::Rules
+        28:4-28:11 ::Inf::Rules
+        28:4-28:52 ::Array[untyped]
+        28:4-68:31 ::Array[untyped]
+        28:21-28:43 ::Regexp
+        28:22-28:41 ::String
+        28:42-28:43 untyped
+        28:45-28:51 ::String
+        29:4-29:11 ::Inf::Rules
+        29:4-29:52 ::Array[untyped]
+        29:21-29:43 ::Regexp
+        29:22-29:41 ::String
+        29:42-29:43 untyped
+        29:45-29:51 ::String
+        30:4-30:11 ::Inf::Rules
+        30:4-30:52 ::Array[untyped]
+        30:21-30:43 ::Regexp
+        30:22-30:41 ::String
+        30:42-30:43 untyped
+        30:45-30:51 ::String
+        31:4-31:11 ::Inf::Rules
+        31:4-31:52 ::Array[untyped]
+        31:21-31:43 ::Regexp
+        31:22-31:41 ::String
+        31:42-31:43 untyped
+        31:45-31:51 ::String
+        32:4-32:11 ::Inf::Rules
+        32:4-32:52 ::Array[untyped]
+        32:21-32:43 ::Regexp
+        32:22-32:41 ::String
+        32:42-32:43 untyped
+        32:45-32:51 ::String
+        33:4-33:11 ::Inf::Rules
+        33:4-33:52 ::Array[untyped]
+        33:21-33:43 ::Regexp
+        33:22-33:41 ::String
+        33:42-33:43 untyped
+        33:45-33:51 ::String
+        34:4-34:11 ::Inf::Rules
+        34:4-34:52 ::Array[untyped]
+        34:21-34:43 ::Regexp
+        34:22-34:41 ::String
+        34:42-34:43 untyped
+        34:45-34:51 ::String
+        35:4-35:11 ::Inf::Rules
+        35:4-35:52 ::Array[untyped]
+        35:21-35:43 ::Regexp
+        35:22-35:41 ::String
+        35:42-35:43 untyped
+        35:45-35:51 ::String
+        36:4-36:11 ::Inf::Rules
+        36:4-36:52 ::Array[untyped]
+        36:21-36:43 ::Regexp
+        36:22-36:41 ::String
+        36:42-36:43 untyped
+        36:45-36:51 ::String
+        37:4-37:11 ::Inf::Rules
+        37:4-37:53 ::Array[untyped]
+        37:21-37:44 ::Regexp
+        37:22-37:42 ::String
+        37:43-37:44 untyped
+        37:46-37:52 ::String
+        38:4-38:11 ::Inf::Rules
+        38:4-38:53 ::Array[untyped]
+        38:21-38:44 ::Regexp
+        38:22-38:42 ::String
+        38:43-38:44 untyped
+        38:46-38:52 ::String
+        39:4-39:11 ::Inf::Rules
+        39:4-39:53 ::Array[untyped]
+        39:21-39:44 ::Regexp
+        39:22-39:42 ::String
+        39:43-39:44 untyped
+        39:46-39:52 ::String
+        40:4-40:11 ::Inf::Rules
+        40:4-40:53 ::Array[untyped]
+        40:21-40:44 ::Regexp
+        40:22-40:42 ::String
+        40:43-40:44 untyped
+        40:46-40:52 ::String
+        41:4-41:11 ::Inf::Rules
+        41:4-41:53 ::Array[untyped]
+        41:21-41:44 ::Regexp
+        41:22-41:42 ::String
+        41:43-41:44 untyped
+        41:46-41:52 ::String
+        42:4-42:11 ::Inf::Rules
+        42:4-42:53 ::Array[untyped]
+        42:21-42:44 ::Regexp
+        42:22-42:42 ::String
+        42:43-42:44 untyped
+        42:46-42:52 ::String
+        43:4-43:11 ::Inf::Rules
+        43:4-43:53 ::Array[untyped]
+        43:21-43:44 ::Regexp
+        43:22-43:42 ::String
+        43:43-43:44 untyped
+        43:46-43:52 ::String
+        44:4-44:11 ::Inf::Rules
+        44:4-44:53 ::Array[untyped]
+        44:21-44:44 ::Regexp
+        44:22-44:42 ::String
+        44:43-44:44 untyped
+        44:46-44:52 ::String
+        45:4-45:11 ::Inf::Rules
+        45:4-45:53 ::Array[untyped]
+        45:21-45:44 ::Regexp
+        45:22-45:42 ::String
+        45:43-45:44 untyped
+        45:46-45:52 ::String
+        46:4-46:11 ::Inf::Rules
+        46:4-46:53 ::Array[untyped]
+        46:21-46:44 ::Regexp
+        46:22-46:42 ::String
+        46:43-46:44 untyped
+        46:46-46:52 ::String
+        47:4-47:11 ::Inf::Rules
+        47:4-47:53 ::Array[untyped]
+        47:21-47:44 ::Regexp
+        47:22-47:42 ::String
+        47:43-47:44 untyped
+        47:46-47:52 ::String
+        48:4-48:11 ::Inf::Rules
+        48:4-48:53 ::Array[untyped]
+        48:21-48:44 ::Regexp
+        48:22-48:42 ::String
+        48:43-48:44 untyped
+        48:46-48:52 ::String
+        49:4-49:11 ::Inf::Rules
+        49:4-49:53 ::Array[untyped]
+        49:21-49:44 ::Regexp
+        49:22-49:42 ::String
+        49:43-49:44 untyped
+        49:46-49:52 ::String
+        50:4-50:11 ::Inf::Rules
+        50:4-50:53 ::Array[untyped]
+        50:21-50:44 ::Regexp
+        50:22-50:42 ::String
+        50:43-50:44 untyped
+        50:46-50:52 ::String
+        51:4-51:11 ::Inf::Rules
+        51:4-51:53 ::Array[untyped]
+        51:21-51:44 ::Regexp
+        51:22-51:42 ::String
+        51:43-51:44 untyped
+        51:46-51:52 ::String
+        52:4-52:11 ::Inf::Rules
+        52:4-52:53 ::Array[untyped]
+        52:21-52:44 ::Regexp
+        52:22-52:42 ::String
+        52:43-52:44 untyped
+        52:46-52:52 ::String
+        53:4-53:11 ::Inf::Rules
+        53:4-53:53 ::Array[untyped]
+        53:21-53:44 ::Regexp
+        53:22-53:42 ::String
+        53:43-53:44 untyped
+        53:46-53:52 ::String
+        54:4-54:11 ::Inf::Rules
+        54:4-54:53 ::Array[untyped]
+        54:21-54:44 ::Regexp
+        54:22-54:42 ::String
+        54:43-54:44 untyped
+        54:46-54:52 ::String
+        55:4-55:11 ::Inf::Rules
+        55:4-55:53 ::Array[untyped]
+        55:21-55:44 ::Regexp
+        55:22-55:42 ::String
+        55:43-55:44 untyped
+        55:46-55:52 ::String
+        56:4-56:11 ::Inf::Rules
+        56:4-56:53 ::Array[untyped]
+        56:21-56:44 ::Regexp
+        56:22-56:42 ::String
+        56:43-56:44 untyped
+        56:46-56:52 ::String
+        57:4-57:11 ::Inf::Rules
+        57:4-57:53 ::Array[untyped]
+        57:21-57:44 ::Regexp
+        57:22-57:42 ::String
+        57:43-57:44 untyped
+        57:46-57:52 ::String
+        58:4-58:11 ::Inf::Rules
+        58:4-58:53 ::Array[untyped]
+        58:21-58:44 ::Regexp
+        58:22-58:42 ::String
+        58:43-58:44 untyped
+        58:46-58:52 ::String
+        59:4-59:11 ::Inf::Rules
+        59:4-59:53 ::Array[untyped]
+        59:21-59:44 ::Regexp
+        59:22-59:42 ::String
+        59:43-59:44 untyped
+        59:46-59:52 ::String
+        60:4-60:11 ::Inf::Rules
+        60:4-60:53 ::Array[untyped]
+        60:21-60:44 ::Regexp
+        60:22-60:42 ::String
+        60:43-60:44 untyped
+        60:46-60:52 ::String
+        61:4-61:11 ::Inf::Rules
+        61:4-61:53 ::Array[untyped]
+        61:21-61:44 ::Regexp
+        61:22-61:42 ::String
+        61:43-61:44 untyped
+        61:46-61:52 ::String
+        62:4-62:11 ::Inf::Rules
+        62:4-62:53 ::Array[untyped]
+        62:21-62:44 ::Regexp
+        62:22-62:42 ::String
+        62:43-62:44 untyped
+        62:46-62:52 ::String
+        63:4-63:11 ::Inf::Rules
+        63:4-63:53 ::Array[untyped]
+        63:21-63:44 ::Regexp
+        63:22-63:42 ::String
+        63:43-63:44 untyped
+        63:46-63:52 ::String
+        64:4-64:11 ::Inf::Rules
+        64:4-64:53 ::Array[untyped]
+        64:21-64:44 ::Regexp
+        64:22-64:42 ::String
+        64:43-64:44 untyped
+        64:46-64:52 ::String
+        65:4-65:11 ::Inf::Rules
+        65:4-65:53 ::Array[untyped]
+        65:21-65:44 ::Regexp
+        65:22-65:42 ::String
+        65:43-65:44 untyped
+        65:46-65:52 ::String
+        66:4-66:11 ::Inf::Rules
+        66:4-66:53 ::Array[untyped]
+        66:21-66:44 ::Regexp
+        66:22-66:42 ::String
+        66:43-66:44 untyped
+        66:46-66:52 ::String
+        67:4-67:11 ::Inf::Rules
+        67:4-67:53 ::Array[untyped]
+        67:21-67:44 ::Regexp
+        67:22-67:42 ::String
+        67:43-67:44 untyped
+        67:46-67:52 ::String
+        68:4-68:11 ::Inf::Rules
+        68:4-68:31 ::Array[untyped]
+        68:21-68:26 ::Regexp
+        68:22-68:24 ::String
+        68:25-68:26 untyped
+        68:28-68:30 ::String
+        72:0-81:3 nil
+        72:6-72:10 singleton(::Post)
+        73:2-77:5 ::Symbol
+        73:2-80:10 untyped
+        73:6-73:10 self
+        73:23-73:27 ::String
+        74:4-74:21 ::String
+        74:4-76:10 "post"
+        74:13-74:17 ::String
+        74:13-74:21 ::String
+        75:4-75:7 singleton(::Inf)
+        75:4-75:24 untyped
+        75:4-75:34 untyped
+        75:4-75:105 untyped
+        75:20-75:23 :en
+        75:44-75:48 untyped
+        75:50-75:61 untyped
+        75:64-75:69 bot
+        75:64-75:103 nil
+        75:73-75:79 ::String
+        75:73-75:103 (::String | nil)
+        75:85-75:89 untyped
+        75:91-75:102 untyped
+        76:4-76:10 ::String
+        79:2-79:77 ::Symbol
+        79:6-79:10 self
+        79:13-79:17 ::Symbol
+        79:21-79:77 :post_ids
+        79:32-79:76 ::String
+        79:33-79:37 ::String
+        79:37-79:62 ::String
+        79:39-79:61 ::String
+        79:51-79:55 ::Symbol
+        79:51-79:60 ::String
+        79:62-79:75 ::String
+        80:2-80:10 untyped
+        80:4-80:10 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[57, 2, 0]"
+      1:7-1:10 definition "::Inf"
+      2:8-2:13 definition "::Inf::Rules"
+      6:13-6:21 definition "::Inf::Rules.instance"
+      8:8-8:18 definition "::Inf::Rules#initialize"
+      12:8-12:16 definition "::Inf::Rules#singular"
+      17:11-17:22 definition "::Inf.inflections"
+      26:7-26:10 definition "::Inf"
+      72:6-72:10 definition "::Post"
+      73:11-73:22 definition "::Post.singularize"
+      79:11-79:12 definition "::Post.m"

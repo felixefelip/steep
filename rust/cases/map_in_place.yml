@@ -1,0 +1,443 @@
+---
+- test: declines_a_block_that_names_a_followed_local
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def named(locale)
+          result = [locale, :en]
+          result.map! { |tag| result.pop
+          tag }
+          result
+        end
+        def other(locale)
+          other = [:x]
+          result = [locale, :en]
+          result.map! { |tag| other << tag
+          tag }
+          other.join(",")
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def named: (:fr locale) -> untyped
+        def other: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-15:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-7:5 ::Symbol
+        2:2-14:5 ::Symbol
+        2:12-2:18 :fr
+        3:4-3:26 ::Array[(:fr | ::Symbol)]
+        3:4-6:10 ::Array[(:fr | ::Symbol)]
+        3:13-3:26 ::Array[(:fr | ::Symbol)]
+        3:14-3:20 :fr
+        3:22-3:25 ::Symbol
+        4:4-4:10 ::Array[(:fr | ::Symbol)]
+        4:4-5:9 ::Array[(:fr | ::Symbol)]
+        4:19-4:22 (:fr | ::Symbol)
+        4:24-4:30 ::Array[(:fr | ::Symbol)]
+        4:24-4:34 (:fr | ::Symbol | nil)
+        4:24-5:7 (:fr | ::Symbol)
+        5:4-5:7 (:fr | ::Symbol)
+        6:4-6:10 ::Array[(:fr | ::Symbol)]
+        8:2-14:5 ::Symbol
+        8:12-8:18 :fr
+        9:4-9:16 ::Array[::Symbol]
+        9:4-13:19 ::String
+        9:12-9:16 ::Array[::Symbol]
+        9:13-9:15 ::Symbol
+        10:4-10:26 ::Array[(:fr | ::Symbol)]
+        10:13-10:26 ::Array[(:fr | ::Symbol)]
+        10:14-10:20 :fr
+        10:22-10:25 ::Symbol
+        11:4-11:10 ::Array[(:fr | ::Symbol)]
+        11:4-12:9 ::Array[(:fr | ::Symbol)]
+        11:19-11:22 (:fr | ::Symbol)
+        11:24-11:29 ::Array[::Symbol]
+        11:24-11:36 ::Array[::Symbol]
+        11:24-12:7 (:fr | ::Symbol)
+        11:33-11:36 (:fr | ::Symbol)
+        12:4-12:7 (:fr | ::Symbol)
+        13:4-13:9 ::Array[::Symbol]
+        13:4-13:19 ::String
+        13:15-13:18 ","
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[5, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:11 definition "::P#named"
+      8:6-8:11 definition "::P#other"
+- test: the_value_of_map_bang_is_folded_where_the_block_changes_the_element_type
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def literal(locale)
+          [locale.to_s, "en"].map! { |tag| tag.to_sym }
+        end
+        def chained(locale)
+          ([locale.to_s, "en"].map! { |tag| tag.to_sym } - [:en]).join(",")
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def literal: (:fr locale) -> untyped
+        def chained: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-8:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-4:5 ::Symbol
+        2:2-7:5 ::Symbol
+        2:14-2:20 :fr
+        3:4-3:23 ::Array[("fr" | ::String)]
+        3:4-3:49 [:fr, :en]
+        3:5-3:11 :fr
+        3:5-3:16 "fr"
+        3:18-3:22 ::String
+        3:32-3:35 ("fr" | ::String)
+        3:37-3:40 ("fr" | ::String)
+        3:37-3:47 ::Symbol
+        5:2-7:5 ::Symbol
+        5:14-5:20 :fr
+        6:4-6:59 [:fr]
+        6:4-6:69 "fr"
+        6:5-6:24 ::Array[("fr" | ::String)]
+        6:5-6:50 [:fr, :en]
+        6:5-6:58 [:fr]
+        6:6-6:12 :fr
+        6:6-6:17 "fr"
+        6:19-6:23 ::String
+        6:33-6:36 ("fr" | ::String)
+        6:38-6:41 ("fr" | ::String)
+        6:38-6:48 ::Symbol
+        6:53-6:58 ::Array[::Symbol]
+        6:54-6:57 ::Symbol
+        6:65-6:68 ","
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[6, 0, 2]"
+      1:6-1:7 definition "::P"
+      2:6-2:13 definition "::P#literal"
+      3:29-3:49 Ruby::BlockBodyTypeMismatch "Cannot allow block body have type `::Symbol` because declared as type `(\"fr\" | ::String)`\n  ::Symbol <: (\"fr\" | ::String)\n    ::Symbol <: \"fr\""
+      5:6-5:13 definition "::P#chained"
+      6:30-6:50 Ruby::BlockBodyTypeMismatch "Cannot allow block body have type `::Symbol` because declared as type `(\"fr\" | ::String)`\n  ::Symbol <: (\"fr\" | ::String)\n    ::Symbol <: \"fr\""
+- test: declines_a_map_bang_made_by_a_method_the_local_is_handed_to
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def handed(locale)
+          result = [locale, :en]
+          shout(result)
+          result
+        end
+
+        def shout(parts)
+          parts.map! { |tag| tag.to_s.upcase.to_sym }
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def handed: (:fr locale) -> untyped
+        def shout: (Array[Symbol] parts) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-11:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-6:5 ::Symbol
+        2:2-10:5 ::Symbol
+        2:13-2:19 :fr
+        3:4-3:26 ::Array[(:fr | ::Symbol)]
+        3:4-5:10 ::Array[(:fr | ::Symbol)]
+        3:13-3:26 ::Array[(:fr | ::Symbol)]
+        3:14-3:20 :fr
+        3:22-3:25 ::Symbol
+        4:4-4:17 untyped
+        4:10-4:16 ::Array[(:fr | ::Symbol)]
+        5:4-5:10 ::Array[(:fr | ::Symbol)]
+        8:2-10:5 ::Symbol
+        8:12-8:17 ::Array[::Symbol]
+        9:4-9:9 ::Array[::Symbol]
+        9:4-9:47 ::Array[::Symbol]
+        9:18-9:21 ::Symbol
+        9:23-9:26 ::Symbol
+        9:23-9:31 ::String
+        9:23-9:38 ::String
+        9:23-9:45 ::Symbol
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[5, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:12 definition "::P#handed"
+      8:6-8:11 definition "::P#shout"
+- test: the_value_of_map_bang_is_folded_per_element
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def literal(locale)
+          [locale.to_s, "en"].map! { |tag| tag.upcase }
+        end
+        def chained(locale)
+          ([locale.to_s, "en", "de"].map! { |tag| tag.upcase } - ["EN"]).join(",")
+        end
+        def collect(locale)
+          [locale.to_s, "de"].collect! { |tag| tag.upcase }
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def literal: (:fr locale) -> untyped
+        def chained: (:fr locale) -> untyped
+        def collect: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-11:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-4:5 ::Symbol
+        2:2-10:5 ::Symbol
+        2:14-2:20 :fr
+        3:4-3:23 ::Array[("fr" | ::String)]
+        3:4-3:49 ["FR", "EN"]
+        3:5-3:11 :fr
+        3:5-3:16 "fr"
+        3:18-3:22 ::String
+        3:32-3:35 ("fr" | ::String)
+        3:37-3:40 ("fr" | ::String)
+        3:37-3:47 ::String
+        5:2-7:5 ::Symbol
+        5:14-5:20 :fr
+        6:4-6:66 ["FR", "DE"]
+        6:4-6:76 "FR,DE"
+        6:5-6:30 ::Array[("fr" | ::String)]
+        6:5-6:56 ["FR", "EN", "DE"]
+        6:5-6:65 ["FR", "DE"]
+        6:6-6:12 :fr
+        6:6-6:17 "fr"
+        6:19-6:23 ::String
+        6:25-6:29 ::String
+        6:39-6:42 ("fr" | ::String)
+        6:44-6:47 ("fr" | ::String)
+        6:44-6:54 ::String
+        6:59-6:65 ::Array[::String]
+        6:60-6:64 ::String
+        6:72-6:75 ","
+        8:2-10:5 ::Symbol
+        8:14-8:20 :fr
+        9:4-9:23 ::Array[("fr" | ::String)]
+        9:4-9:53 ["FR", "DE"]
+        9:5-9:11 :fr
+        9:5-9:16 "fr"
+        9:18-9:22 ::String
+        9:36-9:39 ("fr" | ::String)
+        9:41-9:44 ("fr" | ::String)
+        9:41-9:51 ::String
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[11, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:13 definition "::P#literal"
+      5:6-5:13 definition "::P#chained"
+      8:6-8:13 definition "::P#collect"
+- test: map_bang_on_an_accumulated_local_changes_what_it_holds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def returned(locale)
+          result = []
+          result << locale
+          result << :en
+          result.map! { |tag| tag.to_s.upcase.to_sym }
+          result
+        end
+        def joined(locale)
+          result = [locale, :en]
+          result.map! { |tag| tag.to_s.upcase.to_sym }
+          result.join(",")
+        end
+        def then_pushed(locale)
+          result = [locale, :en]
+          result.map! { |tag| tag.to_s.upcase.to_sym }
+          result << :x
+          result.join(",")
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def returned: (:fr locale) -> untyped
+        def joined: (:fr locale) -> untyped
+        def then_pushed: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-20:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-8:5 ::Symbol
+        2:2-19:5 ::Symbol
+        2:15-2:21 :fr
+        3:4-3:15 ::Array[untyped]
+        3:4-7:10 [:FR, :EN]
+        3:13-3:15 ::Array[untyped]
+        4:4-4:10 ::Array[untyped]
+        4:4-4:20 ::Array[untyped]
+        4:14-4:20 :fr
+        5:4-5:10 ::Array[untyped]
+        5:4-5:17 ::Array[untyped]
+        5:14-5:17 ::Symbol
+        6:4-6:10 ::Array[untyped]
+        6:4-6:48 [:FR, :EN]
+        6:19-6:22 untyped
+        6:24-6:27 untyped
+        6:24-6:32 untyped
+        6:24-6:39 untyped
+        6:24-6:46 untyped
+        7:4-7:10 [:FR, :EN]
+        9:2-13:5 ::Symbol
+        9:13-9:19 :fr
+        10:4-10:26 ::Array[(:fr | ::Symbol)]
+        10:4-12:20 "FR,EN"
+        10:13-10:26 ::Array[(:fr | ::Symbol)]
+        10:14-10:20 :fr
+        10:22-10:25 ::Symbol
+        11:4-11:10 ::Array[(:fr | ::Symbol)]
+        11:4-11:48 [:FR, :EN]
+        11:19-11:22 (:fr | ::Symbol)
+        11:24-11:27 (:fr | ::Symbol)
+        11:24-11:32 ::String
+        11:24-11:39 ::String
+        11:24-11:46 ::Symbol
+        12:4-12:10 [:FR, :EN]
+        12:4-12:20 "FR,EN"
+        12:16-12:19 ","
+        14:2-19:5 ::Symbol
+        14:18-14:24 :fr
+        15:4-15:26 ::Array[(:fr | ::Symbol)]
+        15:4-18:20 "FR,EN,x"
+        15:13-15:26 ::Array[(:fr | ::Symbol)]
+        15:14-15:20 :fr
+        15:22-15:25 ::Symbol
+        16:4-16:10 ::Array[(:fr | ::Symbol)]
+        16:4-16:48 [:FR, :EN]
+        16:19-16:22 (:fr | ::Symbol)
+        16:24-16:27 (:fr | ::Symbol)
+        16:24-16:32 ::String
+        16:24-16:39 ::String
+        16:24-16:46 ::Symbol
+        17:4-17:10 ::Array[(:fr | ::Symbol)]
+        17:4-17:16 ::Array[(:fr | ::Symbol)]
+        17:14-17:16 :x
+        18:4-18:10 [:FR, :EN, :x]
+        18:4-18:20 "FR,EN,x"
+        18:16-18:19 ","
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 3, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:14 definition "::P#returned"
+      3:13-3:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      9:6-9:12 definition "::P#joined"
+      14:6-14:17 definition "::P#then_pushed"
+- test: declines_where_the_project_redefines_map_bang
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Array
+        def map! = self
+      end
+      class P
+        def value(locale)
+          [locale, :en].map! { |tag| tag.to_s.upcase.to_sym }
+        end
+        def local(locale)
+          result = [locale, :en]
+          result.map! { |tag| tag.to_s.upcase.to_sym }
+          result
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def value: (:fr locale) -> untyped
+        def local: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-3:3 nil
+        1:0-13:3 nil
+        1:6-1:11 singleton(::Array)
+        2:2-2:17 ::Symbol
+        2:13-2:17 self
+        4:0-13:3 nil
+        4:6-4:7 singleton(::P)
+        5:2-7:5 ::Symbol
+        5:2-12:5 ::Symbol
+        5:12-5:18 :fr
+        6:4-6:17 ::Array[(:fr | ::Symbol)]
+        6:4-6:55 ::Array[(:fr | ::Symbol)]
+        6:5-6:11 :fr
+        6:13-6:16 ::Symbol
+        6:26-6:29 (:fr | ::Symbol)
+        6:31-6:34 (:fr | ::Symbol)
+        6:31-6:39 ::String
+        6:31-6:46 ::String
+        6:31-6:53 ::Symbol
+        8:2-12:5 ::Symbol
+        8:12-8:18 :fr
+        9:4-9:26 ::Array[(:fr | ::Symbol)]
+        9:4-11:10 ::Array[(:fr | ::Symbol)]
+        9:13-9:26 ::Array[(:fr | ::Symbol)]
+        9:14-9:20 :fr
+        9:22-9:25 ::Symbol
+        10:4-10:10 ::Array[(:fr | ::Symbol)]
+        10:4-10:48 ::Array[(:fr | ::Symbol)]
+        10:19-10:22 (:fr | ::Symbol)
+        10:24-10:27 (:fr | ::Symbol)
+        10:24-10:32 ::String
+        10:24-10:39 ::String
+        10:24-10:46 ::Symbol
+        11:4-11:10 ::Array[(:fr | ::Symbol)]
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[8, 0, 0]"
+      1:6-1:11 definition "::Array"
+      2:6-2:10 definition "::Array#map!"
+      4:6-4:7 definition "::P"
+      5:6-5:11 definition "::P#value"
+      8:6-8:11 definition "::P#local"

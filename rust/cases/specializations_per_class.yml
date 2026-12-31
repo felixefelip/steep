@@ -1,0 +1,1559 @@
+---
+- test: runner_runs_a_macro_on_its_literal_receiver
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/literal_macro.rb: |
+      class String
+        def define_it = Host.class_eval("def #{upcase}; end")
+      end
+
+      class Host
+        "abc".define_it
+      end
+    sig/literal_macro.rbs: |
+      class String
+        def define_it: () -> untyped
+      end
+      class Host
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        String#define_it:
+          () on "abc": ":ABC"
+      declarations:
+        String#define_it: ":ABC"
+      selves:
+        String#define_it:
+        - '"abc"'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/literal_macro.rb:6:2:
+        - source: def ABC; end
+          target: "::Host"
+      folded:
+      - 'app/literal_macro.rb:Host.class_eval("def #{upcase}; end")'
+    found by specializations
+      evals ["app/literal_macro.rb:6:2"]
+      tuples ["String#define_it() on \"abc\""]
+      unrecorded []
+    types
+      app/literal_macro.rb
+        1:0-3:3 nil
+        1:0-7:3 nil
+        1:6-1:12 singleton(::String)
+        2:2-2:55 ::Symbol
+        2:18-2:22 singleton(::Host)
+        2:18-2:55 :ABC
+        2:34-2:54 ::String
+        2:35-2:39 ::String
+        2:39-2:48 ::String
+        2:41-2:47 ::String
+        2:48-2:53 ::String
+        5:0-7:3 nil
+        5:6-5:10 singleton(::Host)
+        6:2-6:7 ::String
+        6:2-6:17 :ABC
+    checked: sig/literal_macro.rbs app
+    checked: app/literal_macro.rb
+      calls "[3, 0, 0]"
+      1:6-1:12 definition "::String"
+      2:6-2:15 definition "::String#define_it"
+      5:6-5:10 definition "::Host"
+- test: runner_keys_an_inherited_instance_method_by_a_class_whose_subclass_overrides_what_it_calls_only_where_built_as_it
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/animals.rb: |
+      class Animal
+        def introduce
+          speak("hello")
+        end
+      end
+
+      class Dog < Animal
+        def speak(greeting)
+          "woof"
+        end
+      end
+
+      class Cat < Animal
+        def speak(greeting)
+          "meow"
+        end
+      end
+      class Puppy < Dog
+        def speak(greeting)
+          "yip"
+        end
+      end
+
+      class Caller
+        def any(dog) = dog.introduce
+        def built = Dog.new.introduce
+      end
+    sig/animals.rbs: |
+      class Animal
+        def introduce: () -> untyped
+      end
+      class Dog < Animal
+        def speak: (String greeting) -> "woof"
+      end
+      class Cat < Animal
+        def speak: (String greeting) -> "meow"
+      end
+      class Puppy < Dog
+        def speak: (String greeting) -> "yip"
+      end
+      class Caller
+        def any: (Dog dog) -> untyped
+        def built: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Animal#introduce:
+          "() on ::Dog": '"woof"'
+    found by specializations
+      evals []
+      tuples ["Animal#introduce() on ::Dog"]
+      unrecorded []
+    types
+      app/animals.rb
+        1:0-5:3 nil
+        1:0-27:3 nil
+        1:6-1:12 singleton(::Animal)
+        2:2-4:5 ::Symbol
+        3:4-3:18 untyped
+        3:10-3:17 ::String
+        7:0-11:3 nil
+        7:6-7:9 singleton(::Dog)
+        7:12-7:18 singleton(::Animal)
+        8:2-10:5 ::Symbol
+        8:12-8:20 ::String
+        9:4-9:10 "woof"
+        13:0-17:3 nil
+        13:6-13:9 singleton(::Cat)
+        13:12-13:18 singleton(::Animal)
+        14:2-16:5 ::Symbol
+        14:12-14:20 ::String
+        15:4-15:10 "meow"
+        18:0-22:3 nil
+        18:6-18:11 singleton(::Puppy)
+        18:14-18:17 singleton(::Dog)
+        19:2-21:5 ::Symbol
+        19:12-19:20 ::String
+        20:4-20:9 "yip"
+        24:0-27:3 nil
+        24:6-24:12 singleton(::Caller)
+        25:2-25:30 ::Symbol
+        25:2-26:31 ::Symbol
+        25:10-25:13 ::Dog
+        25:17-25:20 ::Dog
+        25:17-25:30 untyped
+        26:2-26:31 ::Symbol
+        26:14-26:17 singleton(::Dog)
+        26:14-26:21 ::Dog
+        26:14-26:31 "woof"
+    checked: sig/animals.rbs app
+    checked: app/animals.rb
+      calls "[3, 0, 1]"
+      1:6-1:12 definition "::Animal"
+      2:6-2:15 definition "::Animal#introduce"
+      3:4-3:9 Ruby::NoMethod "Type `::Animal` does not have method `speak`"
+      7:6-7:9 definition "::Dog"
+      8:6-8:11 definition "::Dog#speak"
+      13:6-13:9 definition "::Cat"
+      14:6-14:11 definition "::Cat#speak"
+      18:6-18:11 definition "::Puppy"
+      19:6-19:11 definition "::Puppy#speak"
+      24:6-24:12 definition "::Caller"
+      25:6-25:9 definition "::Caller#any"
+      26:6-26:11 definition "::Caller#built"
+- test: runner_widens_a_literal_receiver_that_keeps_growing
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/literal_receiver.rb: |
+      module Ops
+        def self.up(text, locale = :en) = text.upcase
+      end
+
+      class String
+        def shout = upcase
+        def forwarded(locale = :en) = Ops.up(self, locale)
+        def tagged(tag) = tag
+        def outer = inner
+        def inner = upcase
+        def growing
+          (self + "x").growing
+          upcase
+        end
+      end
+
+      class Caller
+        def written = "abc".shout
+        def forwarding = "abc".forwarded
+        def from_symbol(name) = name.to_s.shout
+        def symbol = from_symbol(:abc)
+        def unobserved = "abc".tagged(:x)
+        def grows = "abc".growing
+        def through_self = "abc".outer
+        def relay(text) = text.shout
+        def long = relay("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+      end
+
+      class Macro
+        def self.macro(name) = class_eval("def #{name.to_s.shout}; end")
+        macro :abc
+      end
+    sig/literal_receiver.rbs: |
+      class String
+        def shout: () -> String
+        def forwarded: (?Symbol locale) -> String
+        def tagged: (Symbol tag) -> Symbol
+        def growing: () -> String
+        def outer: () -> String
+        def inner: () -> String
+      end
+      module Ops
+        def self.up: (String text, ?Symbol locale) -> String
+      end
+      class Caller
+        def written: () -> untyped
+        def forwarding: () -> untyped
+        def from_symbol: (Symbol name) -> untyped
+        def symbol: () -> untyped
+        def unobserved: () -> untyped
+        def grows: () -> untyped
+        def through_self: () -> untyped
+        def relay: (String text) -> untyped
+        def long: () -> untyped
+      end
+      class Macro
+        def self.macro: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Caller#from_symbol:
+          "(:abc)": '"ABC"'
+        Macro.macro:
+          "(:abc)": ":ABC"
+          "(:abc) on singleton(::Macro)": ":ABC"
+        Ops.up:
+          ("abc", :en): '"ABC"'
+        String#forwarded:
+          () on "abc": '"ABC"'
+        String#growing:
+          () on "abc": '"ABC"'
+          () on "abcx": '"ABCX"'
+          () on "abcxx": '"ABCXX"'
+          () on "abcxxx": '"ABCXXX"'
+        String#inner:
+          () on "abc": '"ABC"'
+        String#outer:
+          () on "abc": '"ABC"'
+        String#shout:
+          () on "abc": '"ABC"'
+        String#tagged:
+          "(:x)": ":x"
+      declarations:
+        Caller#from_symbol: '"ABC"'
+        Macro.macro: ":ABC"
+        Ops.up: '"ABC"'
+        String#forwarded: '"ABC"'
+        String#growing: (::String | "ABC")
+        String#inner: '"ABC"'
+        String#outer: '"ABC"'
+        String#shout: ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        String#tagged: ":x"
+      selves:
+        String#forwarded:
+        - '"abc"'
+        String#growing:
+        - '"abc"'
+        - "::String"
+        String#inner:
+        - '"abc"'
+        String#outer:
+        - '"abc"'
+        String#shout:
+        - '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'
+        - '"abc"'
+        String#tagged:
+        - '"abc"'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/literal_receiver.rb:31:2:
+        - def ABC; end
+      folded:
+      - 'app/literal_receiver.rb:class_eval("def #{name.to_s.shout}; end")'
+    found by specializations
+      evals ["app/literal_receiver.rb:31:2"]
+      tuples ["Caller#from_symbol(:abc)", "Macro.macro(:abc)", "Macro.macro(:abc) on singleton(::Macro)", "Ops.up(\"abc\", :en)", "String#forwarded() on \"abc\"", "String#growing() on \"abc\"", "String#growing() on \"abcx\"", "String#growing() on \"abcxx\"", "String#growing() on \"abcxxx\"", "String#inner() on \"abc\"", "String#outer() on \"abc\"", "String#shout() on \"abc\"", "String#tagged(:x)"]
+      unrecorded []
+    types
+      app/literal_receiver.rb
+        1:0-3:3 nil
+        1:0-32:3 nil
+        1:7-1:10 singleton(::Ops)
+        2:2-2:47 ::Symbol
+        2:6-2:10 self
+        2:14-2:18 ::String
+        2:20-2:32 :en
+        2:29-2:32 :en
+        2:36-2:40 ::String
+        2:36-2:47 "ABC"
+        5:0-15:3 nil
+        5:6-5:12 singleton(::String)
+        6:2-6:20 ::Symbol
+        6:2-14:5 ::Symbol
+        6:14-6:20 ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        7:2-7:52 ::Symbol
+        7:16-7:28 :en
+        7:25-7:28 :en
+        7:32-7:35 singleton(::Ops)
+        7:32-7:52 "ABC"
+        7:39-7:43 self
+        7:45-7:51 ::Symbol
+        8:2-8:23 ::Symbol
+        8:13-8:16 ::Symbol
+        8:20-8:23 :x
+        9:2-9:19 ::Symbol
+        9:14-9:19 "ABC"
+        10:2-10:20 ::Symbol
+        10:14-10:20 "ABC"
+        11:2-14:5 ::Symbol
+        12:4-12:16 ::String
+        12:4-12:24 ::String
+        12:4-13:10 (::String | "ABC")
+        12:5-12:9 self
+        12:5-12:15 ::String
+        12:12-12:15 "x"
+        13:4-13:10 ::String
+        17:0-27:3 nil
+        17:6-17:12 singleton(::Caller)
+        18:2-18:27 ::Symbol
+        18:2-26:87 ::Symbol
+        18:16-18:21 ::String
+        18:16-18:27 "ABC"
+        19:2-19:34 ::Symbol
+        19:19-19:24 ::String
+        19:19-19:34 "ABC"
+        20:2-20:41 ::Symbol
+        20:18-20:22 ::Symbol
+        20:26-20:30 ::Symbol
+        20:26-20:35 ::String
+        20:26-20:41 "ABC"
+        21:2-21:32 ::Symbol
+        21:15-21:32 "ABC"
+        21:27-21:31 :abc
+        22:2-22:35 ::Symbol
+        22:19-22:24 ::String
+        22:19-22:35 :x
+        22:32-22:34 :x
+        23:2-23:27 ::Symbol
+        23:14-23:19 ::String
+        23:14-23:27 "ABC"
+        24:2-24:32 ::Symbol
+        24:21-24:26 ::String
+        24:21-24:32 "ABC"
+        25:2-25:30 ::Symbol
+        25:12-25:16 ::String
+        25:20-25:24 ::String
+        25:20-25:30 ::String
+        26:2-26:87 ::Symbol
+        26:13-26:87 untyped
+        26:19-26:86 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        29:0-32:3 nil
+        29:6-29:11 singleton(::Macro)
+        30:2-30:66 ::Symbol
+        30:2-31:12 :ABC
+        30:6-30:10 self
+        30:17-30:21 ::Symbol
+        30:25-30:66 :ABC
+        30:36-30:65 ::String
+        30:37-30:41 ::String
+        30:41-30:59 ::String
+        30:43-30:47 ::Symbol
+        30:43-30:52 ::String
+        30:43-30:58 ::String
+        30:59-30:64 ::String
+        31:2-31:12 :ABC
+        31:8-31:12 :abc
+    checked: sig/literal_receiver.rbs app
+    checked: app/literal_receiver.rb
+      calls "[22, 0, 0]"
+      1:7-1:10 definition "::Ops"
+      2:11-2:13 definition "::Ops.up"
+      5:6-5:12 definition "::String"
+      6:6-6:11 definition "::String#shout"
+      7:6-7:15 definition "::String#forwarded"
+      8:6-8:12 definition "::String#tagged"
+      9:6-9:11 definition "::String#outer"
+      10:6-10:11 definition "::String#inner"
+      11:6-11:13 definition "::String#growing"
+      17:6-17:12 definition "::Caller"
+      18:6-18:13 definition "::Caller#written"
+      19:6-19:16 definition "::Caller#forwarding"
+      20:6-20:17 definition "::Caller#from_symbol"
+      21:6-21:12 definition "::Caller#symbol"
+      22:6-22:16 definition "::Caller#unobserved"
+      23:6-23:11 definition "::Caller#grows"
+      24:6-24:18 definition "::Caller#through_self"
+      25:6-25:11 definition "::Caller#relay"
+      26:6-26:10 definition "::Caller#long"
+      29:6-29:11 definition "::Macro"
+      30:11-30:16 definition "::Macro.macro"
+- test: runner_keys_no_literal_receiver_a_body_does_not_observe
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/literal_receiver.rb: |
+      module Ops
+        def self.up(text, locale = :en) = text.upcase
+      end
+
+      class String
+        def shout = upcase
+        def forwarded(locale = :en) = Ops.up(self, locale)
+        def tagged(tag) = tag
+        def outer = inner
+        def inner = upcase
+        def growing
+          (self + "x").growing
+          upcase
+        end
+      end
+
+      class Caller
+        def written = "abc".shout
+        def forwarding = "abc".forwarded
+        def from_symbol(name) = name.to_s.shout
+        def symbol = from_symbol(:abc)
+        def unobserved = "abc".tagged(:x)
+        def grows = "abc".growing
+        def through_self = "abc".outer
+        def relay(text) = text.shout
+        def long = relay("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+      end
+
+      class Macro
+        def self.macro(name) = class_eval("def #{name.to_s.shout}; end")
+        macro :abc
+      end
+    sig/literal_receiver.rbs: |
+      class String
+        def shout: () -> String
+        def forwarded: (?Symbol locale) -> String
+        def tagged: (Symbol tag) -> Symbol
+        def growing: () -> String
+        def outer: () -> String
+        def inner: () -> String
+      end
+      module Ops
+        def self.up: (String text, ?Symbol locale) -> String
+      end
+      class Caller
+        def written: () -> untyped
+        def forwarding: () -> untyped
+        def from_symbol: (Symbol name) -> untyped
+        def symbol: () -> untyped
+        def unobserved: () -> untyped
+        def grows: () -> untyped
+        def through_self: () -> untyped
+        def relay: (String text) -> untyped
+        def long: () -> untyped
+      end
+      class Macro
+        def self.macro: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Caller#from_symbol:
+          "(:abc)": '"ABC"'
+        Macro.macro:
+          "(:abc)": ":ABC"
+          "(:abc) on singleton(::Macro)": ":ABC"
+        Ops.up:
+          ("abc", :en): '"ABC"'
+        String#forwarded:
+          () on "abc": '"ABC"'
+        String#growing:
+          () on "abc": '"ABC"'
+          () on "abcx": '"ABCX"'
+          () on "abcxx": '"ABCXX"'
+          () on "abcxxx": '"ABCXXX"'
+        String#inner:
+          () on "abc": '"ABC"'
+        String#outer:
+          () on "abc": '"ABC"'
+        String#shout:
+          () on "abc": '"ABC"'
+        String#tagged:
+          "(:x)": ":x"
+      declarations:
+        Caller#from_symbol: '"ABC"'
+        Macro.macro: ":ABC"
+        Ops.up: '"ABC"'
+        String#forwarded: '"ABC"'
+        String#growing: (::String | "ABC")
+        String#inner: '"ABC"'
+        String#outer: '"ABC"'
+        String#shout: ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        String#tagged: ":x"
+      selves:
+        String#forwarded:
+        - '"abc"'
+        String#growing:
+        - '"abc"'
+        - "::String"
+        String#inner:
+        - '"abc"'
+        String#outer:
+        - '"abc"'
+        String#shout:
+        - '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'
+        - '"abc"'
+        String#tagged:
+        - '"abc"'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/literal_receiver.rb:31:2:
+        - def ABC; end
+      folded:
+      - 'app/literal_receiver.rb:class_eval("def #{name.to_s.shout}; end")'
+    found by specializations
+      evals ["app/literal_receiver.rb:31:2"]
+      tuples ["Caller#from_symbol(:abc)", "Macro.macro(:abc)", "Macro.macro(:abc) on singleton(::Macro)", "Ops.up(\"abc\", :en)", "String#forwarded() on \"abc\"", "String#growing() on \"abc\"", "String#growing() on \"abcx\"", "String#growing() on \"abcxx\"", "String#growing() on \"abcxxx\"", "String#inner() on \"abc\"", "String#outer() on \"abc\"", "String#shout() on \"abc\"", "String#tagged(:x)"]
+      unrecorded []
+    types
+      app/literal_receiver.rb
+        1:0-3:3 nil
+        1:0-32:3 nil
+        1:7-1:10 singleton(::Ops)
+        2:2-2:47 ::Symbol
+        2:6-2:10 self
+        2:14-2:18 ::String
+        2:20-2:32 :en
+        2:29-2:32 :en
+        2:36-2:40 ::String
+        2:36-2:47 "ABC"
+        5:0-15:3 nil
+        5:6-5:12 singleton(::String)
+        6:2-6:20 ::Symbol
+        6:2-14:5 ::Symbol
+        6:14-6:20 ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        7:2-7:52 ::Symbol
+        7:16-7:28 :en
+        7:25-7:28 :en
+        7:32-7:35 singleton(::Ops)
+        7:32-7:52 "ABC"
+        7:39-7:43 self
+        7:45-7:51 ::Symbol
+        8:2-8:23 ::Symbol
+        8:13-8:16 ::Symbol
+        8:20-8:23 :x
+        9:2-9:19 ::Symbol
+        9:14-9:19 "ABC"
+        10:2-10:20 ::Symbol
+        10:14-10:20 "ABC"
+        11:2-14:5 ::Symbol
+        12:4-12:16 ::String
+        12:4-12:24 ::String
+        12:4-13:10 (::String | "ABC")
+        12:5-12:9 self
+        12:5-12:15 ::String
+        12:12-12:15 "x"
+        13:4-13:10 ::String
+        17:0-27:3 nil
+        17:6-17:12 singleton(::Caller)
+        18:2-18:27 ::Symbol
+        18:2-26:87 ::Symbol
+        18:16-18:21 ::String
+        18:16-18:27 "ABC"
+        19:2-19:34 ::Symbol
+        19:19-19:24 ::String
+        19:19-19:34 "ABC"
+        20:2-20:41 ::Symbol
+        20:18-20:22 ::Symbol
+        20:26-20:30 ::Symbol
+        20:26-20:35 ::String
+        20:26-20:41 "ABC"
+        21:2-21:32 ::Symbol
+        21:15-21:32 "ABC"
+        21:27-21:31 :abc
+        22:2-22:35 ::Symbol
+        22:19-22:24 ::String
+        22:19-22:35 :x
+        22:32-22:34 :x
+        23:2-23:27 ::Symbol
+        23:14-23:19 ::String
+        23:14-23:27 "ABC"
+        24:2-24:32 ::Symbol
+        24:21-24:26 ::String
+        24:21-24:32 "ABC"
+        25:2-25:30 ::Symbol
+        25:12-25:16 ::String
+        25:20-25:24 ::String
+        25:20-25:30 ::String
+        26:2-26:87 ::Symbol
+        26:13-26:87 untyped
+        26:19-26:86 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        29:0-32:3 nil
+        29:6-29:11 singleton(::Macro)
+        30:2-30:66 ::Symbol
+        30:2-31:12 :ABC
+        30:6-30:10 self
+        30:17-30:21 ::Symbol
+        30:25-30:66 :ABC
+        30:36-30:65 ::String
+        30:37-30:41 ::String
+        30:41-30:59 ::String
+        30:43-30:47 ::Symbol
+        30:43-30:52 ::String
+        30:43-30:58 ::String
+        30:59-30:64 ::String
+        31:2-31:12 :ABC
+        31:8-31:12 :abc
+    checked: sig/literal_receiver.rbs app
+    checked: app/literal_receiver.rb
+      calls "[22, 0, 0]"
+      1:7-1:10 definition "::Ops"
+      2:11-2:13 definition "::Ops.up"
+      5:6-5:12 definition "::String"
+      6:6-6:11 definition "::String#shout"
+      7:6-7:15 definition "::String#forwarded"
+      8:6-8:12 definition "::String#tagged"
+      9:6-9:11 definition "::String#outer"
+      10:6-10:11 definition "::String#inner"
+      11:6-11:13 definition "::String#growing"
+      17:6-17:12 definition "::Caller"
+      18:6-18:13 definition "::Caller#written"
+      19:6-19:16 definition "::Caller#forwarding"
+      20:6-20:17 definition "::Caller#from_symbol"
+      21:6-21:12 definition "::Caller#symbol"
+      22:6-22:16 definition "::Caller#unobserved"
+      23:6-23:11 definition "::Caller#grows"
+      24:6-24:18 definition "::Caller#through_self"
+      25:6-25:11 definition "::Caller#relay"
+      26:6-26:10 definition "::Caller#long"
+      29:6-29:11 definition "::Macro"
+      30:11-30:16 definition "::Macro.macro"
+- test: runner_keys_a_self_handed_down_two_calls_as_the_class_that_handed_it
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Builder
+        def self.build(model, name)
+          macro
+          create(model, name)
+        end
+
+        def self.create(model, name)
+          model
+        end
+
+        def self.macro = :base
+      end
+
+      class HasMany < Builder
+        def self.macro = :has_many
+      end
+
+      class Post
+        def self.has_many(name)
+          HasMany.build(self, name)
+        end
+
+        has_many :comments
+      end
+    sig/app.rbs: |
+      class Post
+        def self.has_many: (Symbol name) -> untyped
+      end
+      class Builder
+        def self.build: (untyped model, Symbol name) -> untyped
+        def self.create: (untyped model, Symbol name) -> untyped
+        def self.macro: () -> Symbol
+      end
+      class HasMany < Builder
+        def self.macro: () -> Symbol
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Builder.build:
+          "(self, :comments)": self
+          "(singleton(::Post), :comments)": singleton(::Post)
+          "(singleton(::Post), :comments) on singleton(::HasMany)": singleton(::Post)
+        Builder.create:
+          "(self, :comments)": self
+          "(singleton(::Post), :comments)": singleton(::Post)
+        Post.has_many:
+          "(:comments)": self
+          "(:comments) on singleton(::Post)": singleton(::Post)
+      declarations:
+        Builder.build: singleton(::Post)
+        Builder.create: singleton(::Post)
+        Post.has_many: singleton(::Post)
+      selves:
+        Builder.build:
+        - singleton(::HasMany)
+        Builder.create:
+        - singleton(::HasMany)
+    found by specializations
+      evals []
+      tuples ["Builder.build(self, :comments)", "Builder.build(singleton(::Post), :comments)", "Builder.build(singleton(::Post), :comments) on singleton(::HasMany)", "Builder.create(self, :comments)", "Builder.create(singleton(::Post), :comments)", "Post.has_many(:comments)", "Post.has_many(:comments) on singleton(::Post)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-12:3 nil
+        1:0-24:3 nil
+        1:6-1:13 singleton(::Builder)
+        2:2-5:5 ::Symbol
+        2:2-11:24 ::Symbol
+        2:6-2:10 self
+        2:17-2:22 untyped
+        2:24-2:28 ::Symbol
+        3:4-3:9 ::Symbol
+        3:4-4:23 singleton(::Post)
+        4:4-4:23 untyped
+        4:11-4:16 untyped
+        4:18-4:22 ::Symbol
+        7:2-9:5 ::Symbol
+        7:6-7:10 self
+        7:18-7:23 untyped
+        7:25-7:29 ::Symbol
+        8:4-8:9 singleton(::Post)
+        11:2-11:24 ::Symbol
+        11:6-11:10 self
+        11:19-11:24 :base
+        14:0-16:3 nil
+        14:6-14:13 singleton(::HasMany)
+        14:16-14:23 singleton(::Builder)
+        15:2-15:28 ::Symbol
+        15:6-15:10 self
+        15:19-15:28 :has_many
+        18:0-24:3 nil
+        18:6-18:10 singleton(::Post)
+        19:2-21:5 ::Symbol
+        19:2-23:20 singleton(::Post)
+        19:6-19:10 self
+        19:20-19:24 ::Symbol
+        20:4-20:11 singleton(::HasMany)
+        20:4-20:29 singleton(::Post)
+        20:18-20:22 self
+        20:24-20:28 ::Symbol
+        23:2-23:20 singleton(::Post)
+        23:11-23:20 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[4, 0, 0]"
+      1:6-1:13 definition "::Builder"
+      2:11-2:16 definition "::Builder.build"
+      7:11-7:17 definition "::Builder.create"
+      11:11-11:16 definition "::Builder.macro"
+      14:6-14:13 definition "::HasMany"
+      15:11-15:16 definition "::HasMany.macro"
+      18:6-18:10 definition "::Post"
+      19:11-19:19 definition "::Post.has_many"
+- test: an_assignment_to_a_setter_reads_the_value_assigned
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Item
+        def label = "item"
+      end
+
+      class Box
+        def item=(item)
+          item&.label
+        end
+
+        def fill
+          self.item = Item.new
+        end
+      end
+    sig/box.rbs: |
+      class Item
+        def label: () -> "item"
+      end
+      class Box
+        def item=: (Item? item) -> untyped
+        def fill: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Box#item=:
+          "(::Item)": '"item"'
+      declarations:
+        Box#item=: '"item"'
+    found by specializations
+      evals []
+      tuples ["Box#item=(::Item)"]
+      unrecorded []
+    types
+      app/box.rb
+        1:0-3:3 nil
+        1:0-13:3 nil
+        1:6-1:10 singleton(::Item)
+        2:2-2:20 ::Symbol
+        2:14-2:20 "item"
+        5:0-13:3 nil
+        5:6-5:9 singleton(::Box)
+        6:2-8:5 ::Symbol
+        6:2-12:5 ::Symbol
+        6:12-6:16 (::Item | nil)
+        7:4-7:8 (::Item | nil)
+        7:4-7:15 "item"
+        10:2-12:5 ::Symbol
+        11:4-11:8 self
+        11:4-11:24 ::Item
+        11:16-11:20 singleton(::Item)
+        11:16-11:24 ::Item
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Item"
+      2:6-2:11 definition "::Item#label"
+      5:6-5:9 definition "::Box"
+      6:6-6:11 definition "::Box#item="
+      10:6-10:10 definition "::Box#fill"
+- test: runner_specializes_an_argument_of_a_class_narrower_than_its_parameter
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/leaf.rb: |
+      class Leaf
+        def accept(visitor)
+          visitor.visit_leaf(self)
+        end
+      end
+
+      class Counter
+        def visit_leaf(leaf) = 1
+      end
+
+      class Printer
+        def visit_leaf(leaf) = "leaf"
+      end
+
+      Leaf.new.accept(Counter.new)
+      Leaf.new.accept(Printer.new)
+    sig/leaf.rbs: |
+      class Leaf
+        def accept: (Counter | Printer visitor) -> untyped
+      end
+      class Counter
+        def visit_leaf: (Leaf leaf) -> 1
+      end
+      class Printer
+        def visit_leaf: (Leaf leaf) -> "leaf"
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Leaf#accept:
+          "(::Counter)": '1'
+          "(::Printer)": '"leaf"'
+    found by specializations
+      evals []
+      tuples ["Leaf#accept(::Counter)", "Leaf#accept(::Printer)"]
+      unrecorded []
+    types
+      app/leaf.rb
+        1:0-5:3 nil
+        1:0-16:28 "leaf"
+        1:6-1:10 singleton(::Leaf)
+        2:2-4:5 ::Symbol
+        2:13-2:20 (::Counter | ::Printer)
+        3:4-3:11 (::Counter | ::Printer)
+        3:4-3:28 (1 | "leaf")
+        3:23-3:27 self
+        7:0-9:3 nil
+        7:6-7:13 singleton(::Counter)
+        8:2-8:26 ::Symbol
+        8:17-8:21 ::Leaf
+        8:25-8:26 1
+        11:0-13:3 nil
+        11:6-11:13 singleton(::Printer)
+        12:2-12:31 ::Symbol
+        12:17-12:21 ::Leaf
+        12:25-12:31 "leaf"
+        15:0-15:4 singleton(::Leaf)
+        15:0-15:8 ::Leaf
+        15:0-15:28 1
+        15:16-15:23 singleton(::Counter)
+        15:16-15:27 ::Counter
+        16:0-16:4 singleton(::Leaf)
+        16:0-16:8 ::Leaf
+        16:0-16:28 "leaf"
+        16:16-16:23 singleton(::Printer)
+        16:16-16:27 ::Printer
+    checked: sig/leaf.rbs app
+    checked: app/leaf.rb
+      calls "[7, 0, 0]"
+      1:6-1:10 definition "::Leaf"
+      2:6-2:12 definition "::Leaf#accept"
+      7:6-7:13 definition "::Counter"
+      8:6-8:16 definition "::Counter#visit_leaf"
+      11:6-11:13 definition "::Printer"
+      12:6-12:16 definition "::Printer#visit_leaf"
+- test: runner_specializes_a_method_by_its_literal_receiver
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/literal_receiver.rb: |
+      module Ops
+        def self.up(text, locale = :en) = text.upcase
+      end
+
+      class String
+        def shout = upcase
+        def forwarded(locale = :en) = Ops.up(self, locale)
+        def tagged(tag) = tag
+        def outer = inner
+        def inner = upcase
+        def growing
+          (self + "x").growing
+          upcase
+        end
+      end
+
+      class Caller
+        def written = "abc".shout
+        def forwarding = "abc".forwarded
+        def from_symbol(name) = name.to_s.shout
+        def symbol = from_symbol(:abc)
+        def unobserved = "abc".tagged(:x)
+        def grows = "abc".growing
+        def through_self = "abc".outer
+        def relay(text) = text.shout
+        def long = relay("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+      end
+
+      class Macro
+        def self.macro(name) = class_eval("def #{name.to_s.shout}; end")
+        macro :abc
+      end
+    sig/literal_receiver.rbs: |
+      class String
+        def shout: () -> String
+        def forwarded: (?Symbol locale) -> String
+        def tagged: (Symbol tag) -> Symbol
+        def growing: () -> String
+        def outer: () -> String
+        def inner: () -> String
+      end
+      module Ops
+        def self.up: (String text, ?Symbol locale) -> String
+      end
+      class Caller
+        def written: () -> untyped
+        def forwarding: () -> untyped
+        def from_symbol: (Symbol name) -> untyped
+        def symbol: () -> untyped
+        def unobserved: () -> untyped
+        def grows: () -> untyped
+        def through_self: () -> untyped
+        def relay: (String text) -> untyped
+        def long: () -> untyped
+      end
+      class Macro
+        def self.macro: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Caller#from_symbol:
+          "(:abc)": '"ABC"'
+        Macro.macro:
+          "(:abc)": ":ABC"
+          "(:abc) on singleton(::Macro)": ":ABC"
+        Ops.up:
+          ("abc", :en): '"ABC"'
+        String#forwarded:
+          () on "abc": '"ABC"'
+        String#growing:
+          () on "abc": '"ABC"'
+          () on "abcx": '"ABCX"'
+          () on "abcxx": '"ABCXX"'
+          () on "abcxxx": '"ABCXXX"'
+        String#inner:
+          () on "abc": '"ABC"'
+        String#outer:
+          () on "abc": '"ABC"'
+        String#shout:
+          () on "abc": '"ABC"'
+        String#tagged:
+          "(:x)": ":x"
+      declarations:
+        Caller#from_symbol: '"ABC"'
+        Macro.macro: ":ABC"
+        Ops.up: '"ABC"'
+        String#forwarded: '"ABC"'
+        String#growing: (::String | "ABC")
+        String#inner: '"ABC"'
+        String#outer: '"ABC"'
+        String#shout: ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        String#tagged: ":x"
+      selves:
+        String#forwarded:
+        - '"abc"'
+        String#growing:
+        - '"abc"'
+        - "::String"
+        String#inner:
+        - '"abc"'
+        String#outer:
+        - '"abc"'
+        String#shout:
+        - '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'
+        - '"abc"'
+        String#tagged:
+        - '"abc"'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/literal_receiver.rb:31:2:
+        - def ABC; end
+      folded:
+      - 'app/literal_receiver.rb:class_eval("def #{name.to_s.shout}; end")'
+    found by specializations
+      evals ["app/literal_receiver.rb:31:2"]
+      tuples ["Caller#from_symbol(:abc)", "Macro.macro(:abc)", "Macro.macro(:abc) on singleton(::Macro)", "Ops.up(\"abc\", :en)", "String#forwarded() on \"abc\"", "String#growing() on \"abc\"", "String#growing() on \"abcx\"", "String#growing() on \"abcxx\"", "String#growing() on \"abcxxx\"", "String#inner() on \"abc\"", "String#outer() on \"abc\"", "String#shout() on \"abc\"", "String#tagged(:x)"]
+      unrecorded []
+    types
+      app/literal_receiver.rb
+        1:0-3:3 nil
+        1:0-32:3 nil
+        1:7-1:10 singleton(::Ops)
+        2:2-2:47 ::Symbol
+        2:6-2:10 self
+        2:14-2:18 ::String
+        2:20-2:32 :en
+        2:29-2:32 :en
+        2:36-2:40 ::String
+        2:36-2:47 "ABC"
+        5:0-15:3 nil
+        5:6-5:12 singleton(::String)
+        6:2-6:20 ::Symbol
+        6:2-14:5 ::Symbol
+        6:14-6:20 ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        7:2-7:52 ::Symbol
+        7:16-7:28 :en
+        7:25-7:28 :en
+        7:32-7:35 singleton(::Ops)
+        7:32-7:52 "ABC"
+        7:39-7:43 self
+        7:45-7:51 ::Symbol
+        8:2-8:23 ::Symbol
+        8:13-8:16 ::Symbol
+        8:20-8:23 :x
+        9:2-9:19 ::Symbol
+        9:14-9:19 "ABC"
+        10:2-10:20 ::Symbol
+        10:14-10:20 "ABC"
+        11:2-14:5 ::Symbol
+        12:4-12:16 ::String
+        12:4-12:24 ::String
+        12:4-13:10 (::String | "ABC")
+        12:5-12:9 self
+        12:5-12:15 ::String
+        12:12-12:15 "x"
+        13:4-13:10 ::String
+        17:0-27:3 nil
+        17:6-17:12 singleton(::Caller)
+        18:2-18:27 ::Symbol
+        18:2-26:87 ::Symbol
+        18:16-18:21 ::String
+        18:16-18:27 "ABC"
+        19:2-19:34 ::Symbol
+        19:19-19:24 ::String
+        19:19-19:34 "ABC"
+        20:2-20:41 ::Symbol
+        20:18-20:22 ::Symbol
+        20:26-20:30 ::Symbol
+        20:26-20:35 ::String
+        20:26-20:41 "ABC"
+        21:2-21:32 ::Symbol
+        21:15-21:32 "ABC"
+        21:27-21:31 :abc
+        22:2-22:35 ::Symbol
+        22:19-22:24 ::String
+        22:19-22:35 :x
+        22:32-22:34 :x
+        23:2-23:27 ::Symbol
+        23:14-23:19 ::String
+        23:14-23:27 "ABC"
+        24:2-24:32 ::Symbol
+        24:21-24:26 ::String
+        24:21-24:32 "ABC"
+        25:2-25:30 ::Symbol
+        25:12-25:16 ::String
+        25:20-25:24 ::String
+        25:20-25:30 ::String
+        26:2-26:87 ::Symbol
+        26:13-26:87 untyped
+        26:19-26:86 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        29:0-32:3 nil
+        29:6-29:11 singleton(::Macro)
+        30:2-30:66 ::Symbol
+        30:2-31:12 :ABC
+        30:6-30:10 self
+        30:17-30:21 ::Symbol
+        30:25-30:66 :ABC
+        30:36-30:65 ::String
+        30:37-30:41 ::String
+        30:41-30:59 ::String
+        30:43-30:47 ::Symbol
+        30:43-30:52 ::String
+        30:43-30:58 ::String
+        30:59-30:64 ::String
+        31:2-31:12 :ABC
+        31:8-31:12 :abc
+    checked: sig/literal_receiver.rbs app
+    checked: app/literal_receiver.rb
+      calls "[22, 0, 0]"
+      1:7-1:10 definition "::Ops"
+      2:11-2:13 definition "::Ops.up"
+      5:6-5:12 definition "::String"
+      6:6-6:11 definition "::String#shout"
+      7:6-7:15 definition "::String#forwarded"
+      8:6-8:12 definition "::String#tagged"
+      9:6-9:11 definition "::String#outer"
+      10:6-10:11 definition "::String#inner"
+      11:6-11:13 definition "::String#growing"
+      17:6-17:12 definition "::Caller"
+      18:6-18:13 definition "::Caller#written"
+      19:6-19:16 definition "::Caller#forwarding"
+      20:6-20:17 definition "::Caller#from_symbol"
+      21:6-21:12 definition "::Caller#symbol"
+      22:6-22:16 definition "::Caller#unobserved"
+      23:6-23:11 definition "::Caller#grows"
+      24:6-24:18 definition "::Caller#through_self"
+      25:6-25:11 definition "::Caller#relay"
+      26:6-26:10 definition "::Caller#long"
+      29:6-29:11 definition "::Macro"
+      30:11-30:16 definition "::Macro.macro"
+- test: runner_widens_a_literal_receiver_past_the_width
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/literal_receiver.rb: |
+      module Ops
+        def self.up(text, locale = :en) = text.upcase
+      end
+
+      class String
+        def shout = upcase
+        def forwarded(locale = :en) = Ops.up(self, locale)
+        def tagged(tag) = tag
+        def outer = inner
+        def inner = upcase
+        def growing
+          (self + "x").growing
+          upcase
+        end
+      end
+
+      class Caller
+        def written = "abc".shout
+        def forwarding = "abc".forwarded
+        def from_symbol(name) = name.to_s.shout
+        def symbol = from_symbol(:abc)
+        def unobserved = "abc".tagged(:x)
+        def grows = "abc".growing
+        def through_self = "abc".outer
+        def relay(text) = text.shout
+        def long = relay("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+      end
+
+      class Macro
+        def self.macro(name) = class_eval("def #{name.to_s.shout}; end")
+        macro :abc
+      end
+    sig/literal_receiver.rbs: |
+      class String
+        def shout: () -> String
+        def forwarded: (?Symbol locale) -> String
+        def tagged: (Symbol tag) -> Symbol
+        def growing: () -> String
+        def outer: () -> String
+        def inner: () -> String
+      end
+      module Ops
+        def self.up: (String text, ?Symbol locale) -> String
+      end
+      class Caller
+        def written: () -> untyped
+        def forwarding: () -> untyped
+        def from_symbol: (Symbol name) -> untyped
+        def symbol: () -> untyped
+        def unobserved: () -> untyped
+        def grows: () -> untyped
+        def through_self: () -> untyped
+        def relay: (String text) -> untyped
+        def long: () -> untyped
+      end
+      class Macro
+        def self.macro: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Caller#from_symbol:
+          "(:abc)": '"ABC"'
+        Macro.macro:
+          "(:abc)": ":ABC"
+          "(:abc) on singleton(::Macro)": ":ABC"
+        Ops.up:
+          ("abc", :en): '"ABC"'
+        String#forwarded:
+          () on "abc": '"ABC"'
+        String#growing:
+          () on "abc": '"ABC"'
+          () on "abcx": '"ABCX"'
+          () on "abcxx": '"ABCXX"'
+          () on "abcxxx": '"ABCXXX"'
+        String#inner:
+          () on "abc": '"ABC"'
+        String#outer:
+          () on "abc": '"ABC"'
+        String#shout:
+          () on "abc": '"ABC"'
+        String#tagged:
+          "(:x)": ":x"
+      declarations:
+        Caller#from_symbol: '"ABC"'
+        Macro.macro: ":ABC"
+        Ops.up: '"ABC"'
+        String#forwarded: '"ABC"'
+        String#growing: (::String | "ABC")
+        String#inner: '"ABC"'
+        String#outer: '"ABC"'
+        String#shout: ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        String#tagged: ":x"
+      selves:
+        String#forwarded:
+        - '"abc"'
+        String#growing:
+        - '"abc"'
+        - "::String"
+        String#inner:
+        - '"abc"'
+        String#outer:
+        - '"abc"'
+        String#shout:
+        - '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'
+        - '"abc"'
+        String#tagged:
+        - '"abc"'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/literal_receiver.rb:31:2:
+        - def ABC; end
+      folded:
+      - 'app/literal_receiver.rb:class_eval("def #{name.to_s.shout}; end")'
+    found by specializations
+      evals ["app/literal_receiver.rb:31:2"]
+      tuples ["Caller#from_symbol(:abc)", "Macro.macro(:abc)", "Macro.macro(:abc) on singleton(::Macro)", "Ops.up(\"abc\", :en)", "String#forwarded() on \"abc\"", "String#growing() on \"abc\"", "String#growing() on \"abcx\"", "String#growing() on \"abcxx\"", "String#growing() on \"abcxxx\"", "String#inner() on \"abc\"", "String#outer() on \"abc\"", "String#shout() on \"abc\"", "String#tagged(:x)"]
+      unrecorded []
+    types
+      app/literal_receiver.rb
+        1:0-3:3 nil
+        1:0-32:3 nil
+        1:7-1:10 singleton(::Ops)
+        2:2-2:47 ::Symbol
+        2:6-2:10 self
+        2:14-2:18 ::String
+        2:20-2:32 :en
+        2:29-2:32 :en
+        2:36-2:40 ::String
+        2:36-2:47 "ABC"
+        5:0-15:3 nil
+        5:6-5:12 singleton(::String)
+        6:2-6:20 ::Symbol
+        6:2-14:5 ::Symbol
+        6:14-6:20 ("ABC" | "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        7:2-7:52 ::Symbol
+        7:16-7:28 :en
+        7:25-7:28 :en
+        7:32-7:35 singleton(::Ops)
+        7:32-7:52 "ABC"
+        7:39-7:43 self
+        7:45-7:51 ::Symbol
+        8:2-8:23 ::Symbol
+        8:13-8:16 ::Symbol
+        8:20-8:23 :x
+        9:2-9:19 ::Symbol
+        9:14-9:19 "ABC"
+        10:2-10:20 ::Symbol
+        10:14-10:20 "ABC"
+        11:2-14:5 ::Symbol
+        12:4-12:16 ::String
+        12:4-12:24 ::String
+        12:4-13:10 (::String | "ABC")
+        12:5-12:9 self
+        12:5-12:15 ::String
+        12:12-12:15 "x"
+        13:4-13:10 ::String
+        17:0-27:3 nil
+        17:6-17:12 singleton(::Caller)
+        18:2-18:27 ::Symbol
+        18:2-26:87 ::Symbol
+        18:16-18:21 ::String
+        18:16-18:27 "ABC"
+        19:2-19:34 ::Symbol
+        19:19-19:24 ::String
+        19:19-19:34 "ABC"
+        20:2-20:41 ::Symbol
+        20:18-20:22 ::Symbol
+        20:26-20:30 ::Symbol
+        20:26-20:35 ::String
+        20:26-20:41 "ABC"
+        21:2-21:32 ::Symbol
+        21:15-21:32 "ABC"
+        21:27-21:31 :abc
+        22:2-22:35 ::Symbol
+        22:19-22:24 ::String
+        22:19-22:35 :x
+        22:32-22:34 :x
+        23:2-23:27 ::Symbol
+        23:14-23:19 ::String
+        23:14-23:27 "ABC"
+        24:2-24:32 ::Symbol
+        24:21-24:26 ::String
+        24:21-24:32 "ABC"
+        25:2-25:30 ::Symbol
+        25:12-25:16 ::String
+        25:20-25:24 ::String
+        25:20-25:30 ::String
+        26:2-26:87 ::Symbol
+        26:13-26:87 untyped
+        26:19-26:86 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        29:0-32:3 nil
+        29:6-29:11 singleton(::Macro)
+        30:2-30:66 ::Symbol
+        30:2-31:12 :ABC
+        30:6-30:10 self
+        30:17-30:21 ::Symbol
+        30:25-30:66 :ABC
+        30:36-30:65 ::String
+        30:37-30:41 ::String
+        30:41-30:59 ::String
+        30:43-30:47 ::Symbol
+        30:43-30:52 ::String
+        30:43-30:58 ::String
+        30:59-30:64 ::String
+        31:2-31:12 :ABC
+        31:8-31:12 :abc
+    checked: sig/literal_receiver.rbs app
+    checked: app/literal_receiver.rb
+      calls "[22, 0, 0]"
+      1:7-1:10 definition "::Ops"
+      2:11-2:13 definition "::Ops.up"
+      5:6-5:12 definition "::String"
+      6:6-6:11 definition "::String#shout"
+      7:6-7:15 definition "::String#forwarded"
+      8:6-8:12 definition "::String#tagged"
+      9:6-9:11 definition "::String#outer"
+      10:6-10:11 definition "::String#inner"
+      11:6-11:13 definition "::String#growing"
+      17:6-17:12 definition "::Caller"
+      18:6-18:13 definition "::Caller#written"
+      19:6-19:16 definition "::Caller#forwarding"
+      20:6-20:17 definition "::Caller#from_symbol"
+      21:6-21:12 definition "::Caller#symbol"
+      22:6-22:16 definition "::Caller#unobserved"
+      23:6-23:11 definition "::Caller#grows"
+      24:6-24:18 definition "::Caller#through_self"
+      25:6-25:11 definition "::Caller#relay"
+      26:6-26:10 definition "::Caller#long"
+      29:6-29:11 definition "::Macro"
+      30:11-30:16 definition "::Macro.macro"
+- test: runner_checks_an_inherited_instance_method_on_the_subclass_whose_override_it_calls
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/animals.rb: |
+      class Animal
+        def introduce
+          speak("hello")
+        end
+      end
+
+      class Dog < Animal
+        def speak(greeting)
+          "woof"
+        end
+      end
+
+      class Cat < Animal
+        def speak(greeting)
+          "meow"
+        end
+      end
+      class Caller
+        def dog = Dog.new.introduce
+        def cat = Cat.new.introduce
+      end
+    sig/animals.rbs: |
+      class Animal
+        def introduce: () -> untyped
+      end
+      class Dog < Animal
+        def speak: (String greeting) -> "woof"
+      end
+      class Cat < Animal
+        def speak: (String greeting) -> "meow"
+      end
+      class Caller
+        def dog: () -> untyped
+        def cat: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Animal#introduce:
+          "() on ::Cat": '"meow"'
+          "() on ::Dog": '"woof"'
+      declarations:
+        Animal#introduce: ("woof" | "meow")
+      selves:
+        Animal#introduce:
+        - "::Cat"
+        - "::Dog"
+    found by specializations
+      evals []
+      tuples ["Animal#introduce() on ::Cat", "Animal#introduce() on ::Dog"]
+      unrecorded []
+    types
+      app/animals.rb
+        1:0-5:3 nil
+        1:0-21:3 nil
+        1:6-1:12 singleton(::Animal)
+        2:2-4:5 ::Symbol
+        3:4-3:18 ("woof" | "meow")
+        3:10-3:17 ::String
+        7:0-11:3 nil
+        7:6-7:9 singleton(::Dog)
+        7:12-7:18 singleton(::Animal)
+        8:2-10:5 ::Symbol
+        8:12-8:20 ::String
+        9:4-9:10 "woof"
+        13:0-17:3 nil
+        13:6-13:9 singleton(::Cat)
+        13:12-13:18 singleton(::Animal)
+        14:2-16:5 ::Symbol
+        14:12-14:20 ::String
+        15:4-15:10 "meow"
+        18:0-21:3 nil
+        18:6-18:12 singleton(::Caller)
+        19:2-19:29 ::Symbol
+        19:2-20:29 ::Symbol
+        19:12-19:15 singleton(::Dog)
+        19:12-19:19 ::Dog
+        19:12-19:29 "woof"
+        20:2-20:29 ::Symbol
+        20:12-20:15 singleton(::Cat)
+        20:12-20:19 ::Cat
+        20:12-20:29 "meow"
+    checked: sig/animals.rbs app
+    checked: app/animals.rb
+      calls "[4, 0, 1]"
+      1:6-1:12 definition "::Animal"
+      2:6-2:15 definition "::Animal#introduce"
+      7:6-7:9 definition "::Dog"
+      8:6-8:11 definition "::Dog#speak"
+      13:6-13:9 definition "::Cat"
+      14:6-14:11 definition "::Cat#speak"
+      18:6-18:12 definition "::Caller"
+      19:6-19:9 definition "::Caller#dog"
+      20:6-20:9 definition "::Caller#cat"

@@ -1,0 +1,269 @@
+---
+- test: a_case_with_no_subject_takes_only_the_branches_its_tests_leave
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      module Engine
+        LEVEL: Integer
+      end
+      class Mri
+      end
+      class Java
+      end
+    app/test.rb: |
+      picked = case
+               when RUBY_ENGINE == "jruby" then Java
+               when RUBY_ENGINE == "ruby" then Mri
+               end
+      first = case
+              when RUBY_ENGINE == "ruby" then Mri
+              when RUBY_ENGINE == "jruby" then Java
+              else nil
+              end
+      ruled_out = case
+                  when RUBY_ENGINE == "ruby" then Mri
+                  when ENV["JAVA"] then Java
+                  end
+    app/other0.rb: |
+      # frozen_string_literal: true
+      RUBY_ENGINE = "ruby"
+  expected: |
+    types
+      app/other0.rb
+        2:0-2:20 "ruby"
+        2:14-2:20 "ruby"
+      app/test.rb
+        1:0-4:12 singleton(::Mri)
+        1:0-13:15 singleton(::Mri)
+        1:9-4:12 singleton(::Mri)
+        2:14-2:25 ::String
+        2:14-2:36 false
+        2:29-2:36 ::String
+        2:42-2:46 singleton(::Java)
+        3:14-3:25 ::String
+        3:14-3:35 true
+        3:29-3:35 ::String
+        3:41-3:44 singleton(::Mri)
+        5:0-9:11 singleton(::Mri)
+        5:8-9:11 singleton(::Mri)
+        6:13-6:24 ::String
+        6:13-6:34 true
+        6:28-6:34 ::String
+        6:40-6:43 singleton(::Mri)
+        7:13-7:24 ::String
+        7:13-7:35 false
+        7:28-7:35 ::String
+        7:41-7:45 singleton(::Java)
+        8:13-8:16 nil
+        10:0-13:15 singleton(::Mri)
+        10:12-13:15 singleton(::Mri)
+        11:17-11:28 ::String
+        11:17-11:38 true
+        11:32-11:38 ::String
+        11:44-11:47 singleton(::Mri)
+        12:17-12:20 ::RBS::Unnamed::ENVClass
+        12:17-12:28 (::String | nil)
+        12:21-12:27 "JAVA"
+        12:34-12:38 singleton(::Java)
+    checked: sig/app.rbs app
+    checked: app/other0.rb
+      calls "[0, 0, 0]"
+      2:0-2:11 definition "::RUBY_ENGINE"
+    checked: app/test.rb
+      calls "[6, 0, 0]"
+      2:9-2:13 Ruby::UnreachableValueBranch "The branch may evaluate to a value of `singleton(::Java)` but unreachable"
+- test: declines_a_constant_that_may_hold_another_value
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      module Engine
+        LEVEL: Integer
+      end
+      class Mri
+      end
+      class Java
+      end
+    app/test.rb: |
+      cruby = RUBY_ENGINE == "ruby"
+    app/other0.rb: |
+      RUBY_ENGINE = "ruby"
+  expected: |
+    types
+      app/other0.rb
+        1:0-1:20 "ruby"
+        1:14-1:20 "ruby"
+      app/test.rb
+        1:0-1:29 logic
+        1:8-1:19 ::String
+        1:8-1:29 logic
+        1:23-1:29 ::String
+    checked: sig/app.rbs app
+    checked: app/other0.rb
+      calls "[0, 0, 0]"
+      1:0-1:11 definition "::RUBY_ENGINE"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: declines_a_constant_that_may_hold_another_value (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      module Engine
+        LEVEL: Integer
+      end
+      class Mri
+      end
+      class Java
+      end
+    app/test.rb: |
+      cruby = RUBY_ENGINE == "ruby"
+    app/other0.rb: |
+      # frozen_string_literal: true
+      RUBY_ENGINE = "ruby"
+    app/other1.rb: |
+      # frozen_string_literal: true
+      RUBY_ENGINE = "ruby"
+  expected: |
+    types
+      app/other0.rb
+        2:0-2:20 "ruby"
+        2:14-2:20 "ruby"
+      app/other1.rb
+        2:0-2:20 "ruby"
+        2:14-2:20 "ruby"
+      app/test.rb
+        1:0-1:29 logic
+        1:8-1:19 ::String
+        1:8-1:29 logic
+        1:23-1:29 ::String
+    checked: sig/app.rbs app
+    checked: app/other0.rb
+      calls "[0, 0, 0]"
+      2:0-2:11 definition "::RUBY_ENGINE"
+    checked: app/other1.rb
+      calls "[0, 0, 0]"
+      2:0-2:11 definition "::RUBY_ENGINE"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: declines_a_constant_that_may_hold_another_value (3)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      module Engine
+        LEVEL: Integer
+      end
+      class Mri
+      end
+      class Java
+      end
+    app/test.rb: |
+      cruby = RUBY_ENGINE == "ruby"
+    app/other0.rb: |
+      # frozen_string_literal: true
+      RUBY_ENGINE = "ruby" if ENV["X"]
+  expected: |
+    types
+      app/other0.rb
+        2:0-2:20 "ruby"
+        2:0-2:32 ("ruby" | nil)
+        2:14-2:20 "ruby"
+        2:24-2:27 ::RBS::Unnamed::ENVClass
+        2:24-2:32 (::String | nil)
+        2:28-2:31 "X"
+      app/test.rb
+        1:0-1:29 logic
+        1:8-1:19 ::String
+        1:8-1:29 logic
+        1:23-1:29 ::String
+    checked: sig/app.rbs app
+    checked: app/other0.rb
+      calls "[1, 0, 0]"
+      2:0-2:11 definition "::RUBY_ENGINE"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_constant_another_file_writes_once_as_a_frozen_scalar_folds_where_it_is_read
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      module Engine
+        LEVEL: Integer
+      end
+      class Mri
+      end
+      class Java
+      end
+    app/test.rb: |
+      cruby = RUBY_ENGINE == "ruby"
+      jruby = RUBY_ENGINE == "jruby"
+      level = Engine::LEVEL + 1
+    app/other0.rb: |
+      # frozen_string_literal: true
+      RUBY_ENGINE = "ruby"
+    app/other1.rb: |
+      module Engine
+        LEVEL = 2
+      end
+  expected: |
+    types
+      app/other0.rb
+        2:0-2:20 "ruby"
+        2:14-2:20 "ruby"
+      app/other1.rb
+        1:0-3:3 nil
+        1:7-1:13 singleton(::Engine)
+        2:2-2:11 2
+        2:10-2:11 2
+      app/test.rb
+        1:0-1:29 true
+        1:0-3:25 3
+        1:8-1:19 ::String
+        1:8-1:29 true
+        1:23-1:29 ::String
+        2:0-2:30 false
+        2:8-2:19 ::String
+        2:8-2:30 false
+        2:23-2:30 ::String
+        3:0-3:25 3
+        3:8-3:14 singleton(::Engine)
+        3:8-3:21 ::Integer
+        3:8-3:25 3
+        3:24-3:25 1
+    checked: sig/app.rbs app
+    checked: app/other0.rb
+      calls "[0, 0, 0]"
+      2:0-2:11 definition "::RUBY_ENGINE"
+    checked: app/other1.rb
+      calls "[0, 0, 0]"
+      1:7-1:13 definition "::Engine"
+      2:2-2:7 definition "::Engine::LEVEL"
+    checked: app/test.rb
+      calls "[3, 0, 0]"

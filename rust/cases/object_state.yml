@@ -1,0 +1,3943 @@
+---
+- test: an_attr_writer_writes_the_ivar
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    app/test.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/test.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+- test: an_attr_writer_writes_the_ivar (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Pair
+        method: left
+        effects:
+          returns_ivar: "@left"
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Renamable
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Renamable
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Renamable.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:25 ::Renamable
+        1:4-1:13 singleton(::Renamable)
+        1:4-1:25 ::Renamable
+        1:18-1:24 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: an_attr_writer_writes_the_ivar (3)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Renamable
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Renamable.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:25 ::Renamable
+        1:4-1:13 singleton(::Renamable)
+        1:4-1:25 ::Renamable
+        1:18-1:24 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: one_of_several_fixed_values
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      # @type var flag: bool
+      flag = _ = true
+      r = Reflection.new(flag ? :posts : :comments)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        2:0-2:15 untyped
+        2:0-3:45 ::Reflection
+        2:7-2:15 untyped
+        2:11-2:15 bool
+        3:0-3:45 ::Reflection
+        3:4-3:14 singleton(::Reflection)
+        3:4-3:45 ::Reflection
+        3:19-3:23 bool
+        3:19-3:44 (:posts | :comments)
+        3:26-3:32 :posts
+        3:35-3:44 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_state_nests
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      n = Box.new(Reflection.new(:posts)).value.name
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:46 :posts
+        1:4-1:7 singleton(::Box)
+        1:4-1:35 ::Box
+        1:4-1:41 ::Reflection
+        1:4-1:46 :posts
+        1:12-1:22 singleton(::Reflection)
+        1:12-1:34 ::Reflection
+        1:27-1:33 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+- test: new_with_a_literal_holds_it
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Reflection.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:26 ::Reflection
+        1:4-1:14 singleton(::Reflection)
+        1:4-1:26 ::Reflection
+        1:19-1:25 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_value_that_can_change_does_not_make_a_state
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      a = Box.new("posts")
+      b = Box.new([:posts])
+      # @type var sym: Symbol
+      sym = _ = :x
+      c = Reflection.new(sym)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:20 ::Box
+        1:0-5:23 ::Reflection
+        1:4-1:7 singleton(::Box)
+        1:4-1:20 ::Box
+        1:12-1:19 ::String
+        2:0-2:21 ::Box
+        2:4-2:7 singleton(::Box)
+        2:4-2:21 ::Box
+        2:12-2:20 ::Array[::Symbol]
+        2:13-2:19 ::Symbol
+        4:0-4:12 untyped
+        4:6-4:12 untyped
+        4:10-4:12 ::Symbol
+        5:0-5:23 ::Reflection
+        5:4-5:14 singleton(::Reflection)
+        5:4-5:23 ::Reflection
+        5:19-5:22 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: an_undeclared_ivar_does_not_make_a_state
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Undeclared.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:26 ::Undeclared
+        1:4-1:14 singleton(::Undeclared)
+        1:4-1:26 ::Undeclared
+        1:19-1:25 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: no_postconditions_yet
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    app/test.rb: |
+      r = Reflection.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:26 ::Reflection
+        1:4-1:14 singleton(::Reflection)
+        1:4-1:26 ::Reflection
+        1:19-1:25 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_def_reader_answers_through_the_constructor_index
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      n = Pair.new(:a).left
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:21 :a
+        1:4-1:8 singleton(::Pair)
+        1:4-1:16 ::Pair
+        1:4-1:21 :a
+        1:13-1:15 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: the_object_is_still_its_class
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      # @type var r: Reflection
+      r = Reflection.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        2:0-2:26 ::Reflection
+        2:4-2:14 singleton(::Reflection)
+        2:4-2:26 ::Reflection
+        2:19-2:25 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_new_that_is_not_initialize_or_a_splat
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      made = Made.new(:posts)
+      # @type var names: Array[Symbol]
+      names = [:posts]
+      splat = Pair.new(*names)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:23 ::Made
+        1:0-4:24 ::Pair
+        1:7-1:11 singleton(::Made)
+        1:7-1:23 ::Made
+        1:16-1:22 :posts
+        3:0-3:16 ::Array[:posts]
+        3:8-3:16 ::Array[:posts]
+        3:9-3:15 :posts
+        4:0-4:24 ::Pair
+        4:8-4:12 singleton(::Pair)
+        4:8-4:24 ::Pair
+        4:17-4:23 ::Array[::Symbol]
+        4:18-4:23 ::Array[::Symbol]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: an_ancestor_that_writes_the_ivar
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Sub.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:19 ::Sub
+        1:4-1:7 singleton(::Sub)
+        1:4-1:19 ::Sub
+        1:12-1:18 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: an_ancestor_that_writes_the_ivar (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Base
+        method: reset
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Sub.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:19 ::Sub
+        1:4-1:7 singleton(::Sub)
+        1:4-1:19 ::Sub
+        1:12-1:18 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: an_ancestor_that_writes_the_ivar (3)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Base
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Sub.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:19 ::Sub
+        1:4-1:7 singleton(::Sub)
+        1:4-1:19 ::Sub
+        1:12-1:18 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_reader_answers_what_the_object_holds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Reflection.new(:posts)
+      n = r.name
+      other = r.label
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:26 ::Reflection
+        1:0-3:15 ::Symbol
+        1:4-1:14 singleton(::Reflection)
+        1:4-1:26 ::Reflection
+        1:19-1:25 :posts
+        2:0-2:10 :posts
+        2:4-2:5 ::Reflection
+        2:4-2:10 :posts
+        3:0-3:15 ::Symbol
+        3:8-3:9 ::Reflection
+        3:8-3:15 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: an_ivar_another_method_writes_does_not_make_a_state
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> Symbol
+      end
+      class Pair
+        @left: untyped
+        def left: () -> untyped
+        def initialize: (*untyped) -> void
+      end
+      class Box
+        @value: untyped
+        attr_reader value: untyped
+        def initialize: (untyped value) -> void
+      end
+      class Made
+        @name: Symbol
+        attr_reader name: Symbol
+        def self.new: (Symbol name) -> Made
+        def initialize: (Symbol name) -> void
+      end
+      class Base
+        @name: Symbol
+        attr_reader name: Symbol
+      end
+      class Sub < Base
+        def initialize: (Symbol name) -> void
+      end
+      class Undeclared
+        def name: () -> Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Renamable
+        @name: Symbol
+        attr_accessor name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@left"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@value"
+      - class: Made
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Sub
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Reflection
+        method: rename
+        effects:
+          may_write:
+          - "@name"
+    app/test.rb: |
+      r = Reflection.new(:posts)
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+        def initialize(name)
+          @name = name
+        end
+        def label = :label
+      end
+      class Pair
+        def initialize(left)
+          @left = left
+        end
+        def left = @left
+      end
+      class Box
+        attr_reader :value
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Made
+        attr_reader :name
+        def self.new(name) = super(:other)
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Sub < Base
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Undeclared
+        def name = @name
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Renamable
+        attr_accessor :name
+        def initialize(name)
+          @name = name
+        end
+      end
+      Renamable.new(:posts).name = :comments
+  expected: |
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-44:38 :comments
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:20 ::Symbol
+        2:14-2:19 :name
+        3:2-5:5 ::Symbol
+        3:17-3:21 ::Symbol
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:14-6:20 :label
+        8:0-13:3 nil
+        8:6-8:10 singleton(::Pair)
+        9:2-11:5 ::Symbol
+        9:2-12:18 ::Symbol
+        9:17-9:21 untyped
+        10:4-10:16 untyped
+        10:12-10:16 untyped
+        12:2-12:18 ::Symbol
+        12:13-12:18 untyped
+        14:0-19:3 nil
+        14:6-14:9 singleton(::Box)
+        15:2-15:20 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:14-15:20 :value
+        16:2-18:5 ::Symbol
+        16:17-16:22 untyped
+        17:4-17:18 untyped
+        17:13-17:18 untyped
+        20:0-26:3 nil
+        20:6-20:10 singleton(::Made)
+        21:2-21:19 ::Array[::Symbol]
+        21:2-25:5 ::Symbol
+        21:14-21:19 :name
+        22:2-22:36 ::Symbol
+        22:6-22:10 self
+        22:15-22:19 ::Symbol
+        22:23-22:36 nil
+        22:23-22:36 untyped
+        22:29-22:35 ::Symbol
+        23:2-25:5 ::Symbol
+        23:17-23:21 ::Symbol
+        24:4-24:16 ::Symbol
+        24:12-24:16 ::Symbol
+        27:0-31:3 nil
+        27:6-27:9 singleton(::Sub)
+        27:12-27:16 singleton(::Base)
+        28:2-30:5 ::Symbol
+        28:17-28:21 ::Symbol
+        29:4-29:16 ::Symbol
+        29:12-29:16 ::Symbol
+        32:0-37:3 nil
+        32:6-32:16 singleton(::Undeclared)
+        33:2-33:18 ::Symbol
+        33:2-36:5 ::Symbol
+        33:13-33:18 untyped
+        34:2-36:5 ::Symbol
+        34:17-34:21 ::Symbol
+        35:4-35:16 ::Symbol
+        35:12-35:16 ::Symbol
+        38:0-43:3 nil
+        38:6-38:15 singleton(::Renamable)
+        39:2-39:21 ::Array[::Symbol]
+        39:2-42:5 ::Symbol
+        39:16-39:21 :name
+        40:2-42:5 ::Symbol
+        40:17-40:21 ::Symbol
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        44:0-44:9 singleton(::Renamable)
+        44:0-44:21 ::Renamable
+        44:0-44:38 :comments
+        44:14-44:20 :posts
+        44:29-44:38 :comments
+      app/test.rb
+        1:0-1:26 ::Reflection
+        1:4-1:14 singleton(::Reflection)
+        1:4-1:26 ::Reflection
+        1:19-1:25 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      3:6-3:16 definition "::Reflection#initialize"
+      6:6-6:11 definition "::Reflection#label"
+      8:6-8:10 definition "::Pair"
+      9:6-9:16 definition "::Pair#initialize"
+      9:17-9:21 Ruby::MethodParameterMismatch "The method parameter is incompatible with the declaration `(*untyped) -> void`"
+      12:6-12:10 definition "::Pair#left"
+      14:6-14:9 definition "::Box"
+      16:6-16:16 definition "::Box#initialize"
+      20:6-20:10 definition "::Made"
+      22:11-22:14 definition "::Made.new"
+      23:6-23:16 definition "::Made#initialize"
+      27:6-27:9 definition "::Sub"
+      28:6-28:16 definition "::Sub#initialize"
+      32:6-32:16 definition "::Undeclared"
+      33:6-33:10 definition "::Undeclared#name"
+      33:13-33:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      34:6-34:16 definition "::Undeclared#initialize"
+      35:4-35:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@name`"
+      38:6-38:15 definition "::Renamable"
+      40:6-40:16 definition "::Renamable#initialize"
+    checked: app/test.rb
+      calls "[1, 0, 0]"

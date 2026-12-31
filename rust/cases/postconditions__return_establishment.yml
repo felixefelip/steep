@@ -1,0 +1,528 @@
+---
+- test: raw_new_then_use_thing_still_flags_precondition
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class REThing
+        def self.new: () -> REThing
+      end
+
+      class RERecord
+        attr_accessor thing: REThing?
+        def self.new: () -> RERecord
+        # `requires self.thing` (declared via the contract store below).
+        def use_thing: () -> Integer
+      end
+
+      class REProxy
+        def build: () -> RERecord
+        def run_ok: () -> Integer
+        def run_bad: () -> Integer
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_contracts.yml: |
+      ---
+      version: 1
+      methods:
+        RERecord#use_thing:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: thing
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: REProxy
+        method: build
+        unconditional:
+          returns:
+            establishes:
+            - thing
+    app/test.rb: |
+      # @type self: ::REProxy
+      def run_bad
+        record = RERecord.new
+        record.use_thing
+      end
+  expected: |
+    types
+      app/test.rb
+        2:0-5:3 ::Symbol
+        3:2-3:23 ::RERecord
+        3:2-4:18 ::Integer
+        3:11-3:19 singleton(::RERecord)
+        3:11-3:23 ::RERecord
+        4:2-4:8 ::RERecord
+        4:2-4:18 ::Integer
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      2:4-2:11 definition "::REProxy#run_bad"
+      4:2-4:18 Ruby::PreconditionUnsatisfied "`use_thing` requires `self.thing` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: build_then_use_thing_satisfies_precondition
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class REThing
+        def self.new: () -> REThing
+      end
+
+      class RERecord
+        attr_accessor thing: REThing?
+        def self.new: () -> RERecord
+        # `requires self.thing` (declared via the contract store below).
+        def use_thing: () -> Integer
+      end
+
+      class REProxy
+        def build: () -> RERecord
+        def run_ok: () -> Integer
+        def run_bad: () -> Integer
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_contracts.yml: |
+      ---
+      version: 1
+      methods:
+        RERecord#use_thing:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: thing
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: REProxy
+        method: build
+        unconditional:
+          returns:
+            establishes:
+            - thing
+    app/test.rb: |
+      # @type self: ::REProxy
+      def run_ok
+        record = build
+        record.use_thing
+      end
+  expected: |
+    types
+      app/test.rb
+        2:0-5:3 ::Symbol
+        3:2-3:16 ::RERecord
+        3:2-4:18 ::Integer
+        3:11-3:16 ::RERecord
+        4:2-4:8 ::RERecord
+        4:2-4:18 ::Integer
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      2:4-2:10 definition "::REProxy#run_ok"
+- test: no_postcondition_means_precondition_still_flagged
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class REThing
+        def self.new: () -> REThing
+      end
+
+      class RERecord
+        attr_accessor thing: REThing?
+        def self.new: () -> RERecord
+        # `requires self.thing` (declared via the contract store below).
+        def use_thing: () -> Integer
+      end
+
+      class REProxy
+        def build: () -> RERecord
+        def run_ok: () -> Integer
+        def run_bad: () -> Integer
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    sig/generated/.steep_contracts.yml: |
+      ---
+      version: 1
+      methods:
+        RERecord#use_thing:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: thing
+    app/test.rb: |
+      # @type self: ::REProxy
+      def run_ok
+        record = build
+        record.use_thing
+      end
+  expected: |
+    types
+      app/test.rb
+        2:0-5:3 ::Symbol
+        3:2-3:16 ::RERecord
+        3:2-4:18 ::Integer
+        3:11-3:16 ::RERecord
+        4:2-4:8 ::RERecord
+        4:2-4:18 ::Integer
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      2:4-2:10 definition "::REProxy#run_ok"
+      4:2-4:18 Ruby::PreconditionUnsatisfied "`use_thing` requires `self.thing` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"

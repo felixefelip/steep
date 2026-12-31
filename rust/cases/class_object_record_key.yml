@@ -1,0 +1,1070 @@
+---
+- test: a_delete_by_a_class_removes_its_entry
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Relation
+      end
+
+      class CollectionProxy < Relation
+      end
+
+      module Cache
+        def build_cache
+          @cache = {}
+      @cache[Relation] = :relation
+      @cache[CollectionProxy] = :proxy
+      @cache.delete(Relation)
+          nil
+        end
+
+        def proxy_name = @cache.key?(Relation)
+      end
+
+      class Base
+        extend Cache
+        @memo = nil
+
+        def self.memo = @memo ||= Object.new
+
+        def self.build
+          build_cache
+          name = proxy_name
+          memo
+          class_eval "def #{name}; end"
+        end
+      end
+
+      class Comment < Base
+        build
+      end
+    sig/app.rbs: |
+      class Relation
+      end
+      class CollectionProxy < Relation
+      end
+      module Cache : Class
+        @cache: Hash[untyped, untyped]?
+        def build_cache: () -> void
+        def proxy_name: () -> untyped
+      end
+      class Base
+        extend Cache
+        self.@memo: Object?
+        def self.memo: () -> Object
+        def self.build: () -> void
+      end
+      class Comment < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: build
+        effects:
+          may_write:
+          - "@cache"
+      - class: Base
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+      - class: Cache
+        method: build_cache
+        unconditional:
+          ivars:
+            "@cache": "::Hash[untyped, untyped]"
+          self: "::Cache & ::Cache::AfterBuildCache"
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}": ":false"
+          "() with {@memo: nil}": ":false"
+        Cache#proxy_name:
+          "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}": 'false'
+          "() with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}": 'false'
+      declarations:
+        Base.build: ":false"
+        Cache#proxy_name: 'false'
+      selves:
+        Base.build:
+        - singleton(::Comment)
+        Base.memo:
+        - singleton(::Comment)
+        Cache#build_cache:
+        - singleton(::Comment)
+        Cache#proxy_name:
+        - singleton(::Comment)
+      receivers:
+        app/app.rb:26:4:
+        - singleton(::Base)
+        app/app.rb:27:11:
+        - singleton(::Base)
+        app/app.rb:28:4:
+        - singleton(::Base)
+        app/app.rb:34:2:
+        - singleton(::Comment)
+      exits:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+        Base.memo:
+          "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+          "() with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+          "() with {@memo: nil}":
+            ivars: {}
+        Cache#build_cache:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+        Cache#proxy_name:
+          "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+          "() with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+      loaded:
+        "::Base":
+          "@memo": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:34:2:
+        - def false; end
+      folded:
+      - 'app/app.rb:class_eval "def #{name}; end"'
+    found by postconditions
+      Base.build []
+      Base.memo []
+      Cache#build_cache [["@cache", "::Hash[untyped, untyped]"]]
+    found by specializations
+      evals ["app/app.rb:34:2"]
+      tuples ["Base.build() on singleton(::Comment) with {@memo: nil}", "Base.build() with {@memo: nil}", "Cache#proxy_name() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}", "Cache#proxy_name() with {@cache: { singleton(::CollectionProxy) => :proxy }, @memo: nil}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-35:3 nil
+        1:6-1:14 singleton(::Relation)
+        4:0-5:3 nil
+        4:6-4:21 singleton(::CollectionProxy)
+        4:24-4:32 singleton(::Relation)
+        7:0-17:3 nil
+        7:7-7:12 singleton(::Cache)
+        8:2-14:5 ::Symbol
+        8:2-16:40 ::Symbol
+        9:4-9:15 ::Hash[untyped, untyped]
+        9:4-13:7 nil
+        9:13-9:15 ::Hash[untyped, untyped]
+        10:0-10:6 ::Hash[untyped, untyped]
+        10:0-10:28 :relation
+        10:7-10:15 singleton(::Relation)
+        10:19-10:28 ::Symbol
+        11:0-11:6 ::Hash[untyped, untyped]
+        11:0-11:32 :proxy
+        11:7-11:22 singleton(::CollectionProxy)
+        11:26-11:32 ::Symbol
+        12:0-12:6 ::Hash[untyped, untyped]
+        12:0-12:23 (untyped | nil)
+        12:14-12:22 singleton(::Relation)
+        13:4-13:7 nil
+        16:2-16:40 ::Symbol
+        16:19-16:25 (::Hash[untyped, untyped] | nil)
+        16:19-16:40 false
+        16:31-16:39 singleton(::Relation)
+        19:0-31:3 nil
+        19:6-19:10 singleton(::Base)
+        20:2-20:14 self
+        20:2-30:5 ::Symbol
+        20:9-20:14 singleton(::Cache)
+        21:2-21:13 nil
+        21:10-21:13 nil
+        23:2-23:38 ::Symbol
+        23:6-23:10 self
+        23:18-23:23 ::Object
+        23:18-23:38 ::Object
+        23:28-23:34 singleton(::Object)
+        23:28-23:38 ::Object
+        25:2-30:5 ::Symbol
+        25:6-25:10 self
+        26:4-26:15 void
+        26:4-29:33 untyped
+        27:4-27:21 untyped
+        27:11-27:21 untyped
+        28:4-28:8 ::Object
+        29:4-29:33 untyped
+        29:15-29:33 ::String
+        29:16-29:20 ::String
+        29:20-29:27 untyped
+        29:22-29:26 untyped
+        29:27-29:32 ::String
+        33:0-35:3 nil
+        33:6-33:13 singleton(::Comment)
+        33:16-33:20 singleton(::Base)
+        34:2-34:7 :false
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[10, 0, 1]"
+      1:6-1:14 definition "::Relation"
+      4:6-4:21 definition "::CollectionProxy"
+      7:7-7:12 definition "::Cache"
+      8:6-8:17 definition "::Cache#build_cache"
+      9:13-9:15 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      16:6-16:16 definition "::Cache#proxy_name"
+      16:26-16:30 Ruby::NoMethod "Type `(::Hash[untyped, untyped] | nil)` does not have method `key?`"
+      19:6-19:10 definition "::Base"
+      23:11-23:15 definition "::Base.memo"
+      25:11-25:16 definition "::Base.build"
+      33:6-33:13 definition "::Comment"
+- test: each_pass_over_classes_stores_under_the_class_it_runs_for
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Relation
+      end
+
+      class CollectionProxy < Relation
+      end
+
+      module Cache
+        def build_cache
+          @cache = {}
+      [Relation, CollectionProxy].each { |klass| @cache[klass] = :"#{klass.name.downcase}" }
+          nil
+        end
+
+        def proxy_name = @cache[CollectionProxy]
+      end
+
+      class Base
+        extend Cache
+        @memo = nil
+
+        def self.memo = @memo ||= Object.new
+
+        def self.build
+          build_cache
+          name = proxy_name
+          memo
+          class_eval "def #{name}; end"
+        end
+      end
+
+      class Comment < Base
+        build
+      end
+    sig/app.rbs: |
+      class Relation
+      end
+      class CollectionProxy < Relation
+      end
+      module Cache : Class
+        @cache: Hash[untyped, untyped]?
+        def build_cache: () -> void
+        def proxy_name: () -> untyped
+      end
+      class Base
+        extend Cache
+        self.@memo: Object?
+        def self.memo: () -> Object
+        def self.build: () -> void
+      end
+      class Comment < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: build
+        effects:
+          may_write:
+          - "@cache"
+      - class: Base
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+      - class: Cache
+        method: build_cache
+        unconditional:
+          ivars:
+            "@cache": "::Hash[untyped, untyped]"
+          self: "::Cache & ::Cache::AfterBuildCache"
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}": ":collectionproxy"
+          "() with {@memo: nil}": ":collectionproxy"
+        Cache#proxy_name:
+          ? "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) =>
+            :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}"
+          : ":collectionproxy"
+          "() with {@cache: { singleton(::CollectionProxy) => :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}": ":collectionproxy"
+      declarations:
+        Base.build: ":collectionproxy"
+        Cache#proxy_name: ":collectionproxy"
+      selves:
+        Base.build:
+        - singleton(::Comment)
+        Base.memo:
+        - singleton(::Comment)
+        Cache#build_cache:
+        - singleton(::Comment)
+        Cache#proxy_name:
+        - singleton(::Comment)
+      receivers:
+        app/app.rb:24:4:
+        - singleton(::Base)
+        app/app.rb:25:11:
+        - singleton(::Base)
+        app/app.rb:26:4:
+        - singleton(::Base)
+        app/app.rb:32:2:
+        - singleton(::Comment)
+      exits:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+        Base.memo:
+          ? "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) =>
+            :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}"
+          : ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+          "() with {@cache: { singleton(::CollectionProxy) => :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+          "() with {@memo: nil}":
+            ivars: {}
+        Cache#build_cache:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+              "@memo": nil
+            keeps_self: true
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+              "@memo": nil
+            keeps_self: true
+        Cache#proxy_name:
+          ? "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) =>
+            :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}"
+          : ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+              "@memo": nil
+          "() with {@cache: { singleton(::CollectionProxy) => :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":collectionproxy"
+              "@memo": nil
+      loaded:
+        "::Base":
+          "@memo": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:32:2:
+        - def collectionproxy; end
+      folded:
+      - 'app/app.rb:class_eval "def #{name}; end"'
+    found by postconditions
+      Base.build []
+      Base.memo []
+      Cache#build_cache [["@cache", "::Hash[untyped, untyped]"]]
+    found by specializations
+      evals ["app/app.rb:32:2"]
+      tuples ["Base.build() on singleton(::Comment) with {@memo: nil}", "Base.build() with {@memo: nil}", "Cache#proxy_name() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) => :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}", "Cache#proxy_name() with {@cache: { singleton(::CollectionProxy) => :collectionproxy, singleton(::Relation) => :relation }, @memo: nil}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-33:3 nil
+        1:6-1:14 singleton(::Relation)
+        4:0-5:3 nil
+        4:6-4:21 singleton(::CollectionProxy)
+        4:24-4:32 singleton(::Relation)
+        7:0-15:3 nil
+        7:7-7:12 singleton(::Cache)
+        8:2-12:5 ::Symbol
+        8:2-14:42 ::Symbol
+        9:4-9:15 ::Hash[untyped, untyped]
+        9:4-11:7 nil
+        9:13-9:15 ::Hash[untyped, untyped]
+        10:0-10:27 ::Array[(singleton(::Relation) | singleton(::CollectionProxy))]
+        10:0-10:86 ::Array[(singleton(::Relation) | singleton(::CollectionProxy))]
+        10:1-10:9 singleton(::Relation)
+        10:11-10:26 singleton(::CollectionProxy)
+        10:36-10:41 (singleton(::Relation) | singleton(::CollectionProxy))
+        10:43-10:49 ::Hash[untyped, untyped]
+        10:43-10:84 ::Symbol
+        10:50-10:55 (singleton(::Relation) | singleton(::CollectionProxy))
+        10:59-10:84 ::Symbol
+        10:61-10:83 ::String
+        10:63-10:68 (singleton(::Relation) | singleton(::CollectionProxy))
+        10:63-10:73 ::String
+        10:63-10:82 ::String
+        11:4-11:7 nil
+        14:2-14:42 ::Symbol
+        14:19-14:25 (::Hash[untyped, untyped] | nil)
+        14:19-14:42 :collectionproxy
+        14:26-14:41 singleton(::CollectionProxy)
+        17:0-29:3 nil
+        17:6-17:10 singleton(::Base)
+        18:2-18:14 self
+        18:2-28:5 ::Symbol
+        18:9-18:14 singleton(::Cache)
+        19:2-19:13 nil
+        19:10-19:13 nil
+        21:2-21:38 ::Symbol
+        21:6-21:10 self
+        21:18-21:23 ::Object
+        21:18-21:38 ::Object
+        21:28-21:34 singleton(::Object)
+        21:28-21:38 ::Object
+        23:2-28:5 ::Symbol
+        23:6-23:10 self
+        24:4-24:15 void
+        24:4-27:33 untyped
+        25:4-25:21 untyped
+        25:11-25:21 untyped
+        26:4-26:8 ::Object
+        27:4-27:33 untyped
+        27:15-27:33 ::String
+        27:16-27:20 ::String
+        27:20-27:27 untyped
+        27:22-27:26 untyped
+        27:27-27:32 ::String
+        31:0-33:3 nil
+        31:6-31:13 singleton(::Comment)
+        31:16-31:20 singleton(::Base)
+        32:2-32:7 :collectionproxy
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 1]"
+      1:6-1:14 definition "::Relation"
+      4:6-4:21 definition "::CollectionProxy"
+      7:7-7:12 definition "::Cache"
+      8:6-8:17 definition "::Cache#build_cache"
+      9:13-9:15 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      14:6-14:16 definition "::Cache#proxy_name"
+      14:25-14:42 Ruby::NoMethod "Type `(::Hash[untyped, untyped] | nil)` does not have method `[]`"
+      17:6-17:10 definition "::Base"
+      21:11-21:15 definition "::Base.memo"
+      23:11-23:16 definition "::Base.build"
+      31:6-31:13 definition "::Comment"
+- test: a_subclass_is_a_key_of_its_own
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Relation
+      end
+
+      class CollectionProxy < Relation
+      end
+
+      module Cache
+        def build_cache
+          @cache = {}
+      @cache[Relation] = :relation
+          nil
+        end
+
+        def proxy_name = @cache.key?(CollectionProxy)
+      end
+
+      class Base
+        extend Cache
+        @memo = nil
+
+        def self.memo = @memo ||= Object.new
+
+        def self.build
+          build_cache
+          name = proxy_name
+          memo
+          class_eval "def #{name}; end"
+        end
+      end
+
+      class Comment < Base
+        build
+      end
+    sig/app.rbs: |
+      class Relation
+      end
+      class CollectionProxy < Relation
+      end
+      module Cache : Class
+        @cache: Hash[untyped, untyped]?
+        def build_cache: () -> void
+        def proxy_name: () -> untyped
+      end
+      class Base
+        extend Cache
+        self.@memo: Object?
+        def self.memo: () -> Object
+        def self.build: () -> void
+      end
+      class Comment < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: build
+        effects:
+          may_write:
+          - "@cache"
+      - class: Base
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+      - class: Cache
+        method: build_cache
+        unconditional:
+          ivars:
+            "@cache": "::Hash[untyped, untyped]"
+          self: "::Cache & ::Cache::AfterBuildCache"
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}": ":false"
+          "() with {@memo: nil}": ":false"
+        Cache#proxy_name:
+          "() on singleton(::Comment) with {@cache: { singleton(::Relation) => :relation }, @memo: nil}": 'false'
+          "() with {@cache: { singleton(::Relation) => :relation }, @memo: nil}": 'false'
+      declarations:
+        Base.build: ":false"
+        Cache#proxy_name: 'false'
+      selves:
+        Base.build:
+        - singleton(::Comment)
+        Base.memo:
+        - singleton(::Comment)
+        Cache#build_cache:
+        - singleton(::Comment)
+        Cache#proxy_name:
+        - singleton(::Comment)
+      receivers:
+        app/app.rb:24:4:
+        - singleton(::Base)
+        app/app.rb:25:11:
+        - singleton(::Base)
+        app/app.rb:26:4:
+        - singleton(::Base)
+        app/app.rb:32:2:
+        - singleton(::Comment)
+      exits:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+        Base.memo:
+          "() on singleton(::Comment) with {@cache: { singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+          "() with {@cache: { singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+          "() with {@memo: nil}":
+            ivars: {}
+        Cache#build_cache:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+              "@memo": nil
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+              "@memo": nil
+        Cache#proxy_name:
+          "() on singleton(::Comment) with {@cache: { singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+              "@memo": nil
+          "() with {@cache: { singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+              "@memo": nil
+      loaded:
+        "::Base":
+          "@memo": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:32:2:
+        - def false; end
+      folded:
+      - 'app/app.rb:class_eval "def #{name}; end"'
+    found by postconditions
+      Base.build []
+      Base.memo []
+      Cache#build_cache [["@cache", "::Hash[untyped, untyped]"]]
+    found by specializations
+      evals ["app/app.rb:32:2"]
+      tuples ["Base.build() on singleton(::Comment) with {@memo: nil}", "Base.build() with {@memo: nil}", "Cache#proxy_name() on singleton(::Comment) with {@cache: { singleton(::Relation) => :relation }, @memo: nil}", "Cache#proxy_name() with {@cache: { singleton(::Relation) => :relation }, @memo: nil}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-33:3 nil
+        1:6-1:14 singleton(::Relation)
+        4:0-5:3 nil
+        4:6-4:21 singleton(::CollectionProxy)
+        4:24-4:32 singleton(::Relation)
+        7:0-15:3 nil
+        7:7-7:12 singleton(::Cache)
+        8:2-12:5 ::Symbol
+        8:2-14:47 ::Symbol
+        9:4-9:15 ::Hash[untyped, untyped]
+        9:4-11:7 nil
+        9:13-9:15 ::Hash[untyped, untyped]
+        10:0-10:6 ::Hash[untyped, untyped]
+        10:0-10:28 :relation
+        10:7-10:15 singleton(::Relation)
+        10:19-10:28 ::Symbol
+        11:4-11:7 nil
+        14:2-14:47 ::Symbol
+        14:19-14:25 (::Hash[untyped, untyped] | nil)
+        14:19-14:47 false
+        14:31-14:46 singleton(::CollectionProxy)
+        17:0-29:3 nil
+        17:6-17:10 singleton(::Base)
+        18:2-18:14 self
+        18:2-28:5 ::Symbol
+        18:9-18:14 singleton(::Cache)
+        19:2-19:13 nil
+        19:10-19:13 nil
+        21:2-21:38 ::Symbol
+        21:6-21:10 self
+        21:18-21:23 ::Object
+        21:18-21:38 ::Object
+        21:28-21:34 singleton(::Object)
+        21:28-21:38 ::Object
+        23:2-28:5 ::Symbol
+        23:6-23:10 self
+        24:4-24:15 void
+        24:4-27:33 untyped
+        25:4-25:21 untyped
+        25:11-25:21 untyped
+        26:4-26:8 ::Object
+        27:4-27:33 untyped
+        27:15-27:33 ::String
+        27:16-27:20 ::String
+        27:20-27:27 untyped
+        27:22-27:26 untyped
+        27:27-27:32 ::String
+        31:0-33:3 nil
+        31:6-31:13 singleton(::Comment)
+        31:16-31:20 singleton(::Base)
+        32:2-32:7 :false
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 1]"
+      1:6-1:14 definition "::Relation"
+      4:6-4:21 definition "::CollectionProxy"
+      7:7-7:12 definition "::Cache"
+      8:6-8:17 definition "::Cache#build_cache"
+      9:13-9:15 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      14:6-14:16 definition "::Cache#proxy_name"
+      14:26-14:30 Ruby::NoMethod "Type `(::Hash[untyped, untyped] | nil)` does not have method `key?`"
+      17:6-17:10 definition "::Base"
+      21:11-21:15 definition "::Base.memo"
+      23:11-23:16 definition "::Base.build"
+      31:6-31:13 definition "::Comment"
+- test: a_read_by_a_class_answers_what_was_stored_under_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Relation
+      end
+
+      class CollectionProxy < Relation
+      end
+
+      module Cache
+        def build_cache
+          @cache = {}
+      @cache[Relation] = :relation
+      @cache[CollectionProxy] = :proxy
+          nil
+        end
+
+        def proxy_name = @cache[CollectionProxy]
+      end
+
+      class Base
+        extend Cache
+        @memo = nil
+
+        def self.memo = @memo ||= Object.new
+
+        def self.build
+          build_cache
+          name = proxy_name
+          memo
+          class_eval "def #{name}; end"
+        end
+      end
+
+      class Comment < Base
+        build
+      end
+    sig/app.rbs: |
+      class Relation
+      end
+      class CollectionProxy < Relation
+      end
+      module Cache : Class
+        @cache: Hash[untyped, untyped]?
+        def build_cache: () -> void
+        def proxy_name: () -> untyped
+      end
+      class Base
+        extend Cache
+        self.@memo: Object?
+        def self.memo: () -> Object
+        def self.build: () -> void
+      end
+      class Comment < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: build
+        effects:
+          may_write:
+          - "@cache"
+      - class: Base
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+      - class: Cache
+        method: build_cache
+        unconditional:
+          ivars:
+            "@cache": "::Hash[untyped, untyped]"
+          self: "::Cache & ::Cache::AfterBuildCache"
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}": ":proxy"
+          "() with {@memo: nil}": ":proxy"
+        Cache#proxy_name:
+          ? "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) =>
+            :proxy, singleton(::Relation) => :relation }, @memo: nil}"
+          : ":proxy"
+          "() with {@cache: { singleton(::CollectionProxy) => :proxy, singleton(::Relation) => :relation }, @memo: nil}": ":proxy"
+      declarations:
+        Base.build: ":proxy"
+        Cache#proxy_name: ":proxy"
+      selves:
+        Base.build:
+        - singleton(::Comment)
+        Base.memo:
+        - singleton(::Comment)
+        Cache#build_cache:
+        - singleton(::Comment)
+        Cache#proxy_name:
+        - singleton(::Comment)
+      receivers:
+        app/app.rb:25:4:
+        - singleton(::Base)
+        app/app.rb:26:11:
+        - singleton(::Base)
+        app/app.rb:27:4:
+        - singleton(::Base)
+        app/app.rb:33:2:
+        - singleton(::Comment)
+      exits:
+        Base.build:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+        Base.memo:
+          ? "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) =>
+            :proxy, singleton(::Relation) => :relation }, @memo: nil}"
+          : ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+          "() with {@cache: { singleton(::CollectionProxy) => :proxy, singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+          "() with {@memo: nil}":
+            ivars: {}
+        Cache#build_cache:
+          "() on singleton(::Comment) with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+          "() with {@memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+        Cache#proxy_name:
+          ? "() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) =>
+            :proxy, singleton(::Relation) => :relation }, @memo: nil}"
+          : ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+          "() with {@cache: { singleton(::CollectionProxy) => :proxy, singleton(::Relation) => :relation }, @memo: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Relation): ":relation"
+                  singleton(::CollectionProxy): ":proxy"
+              "@memo": nil
+      loaded:
+        "::Base":
+          "@memo": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:33:2:
+        - def proxy; end
+      folded:
+      - 'app/app.rb:class_eval "def #{name}; end"'
+    found by postconditions
+      Base.build []
+      Base.memo []
+      Cache#build_cache [["@cache", "::Hash[untyped, untyped]"]]
+    found by specializations
+      evals ["app/app.rb:33:2"]
+      tuples ["Base.build() on singleton(::Comment) with {@memo: nil}", "Base.build() with {@memo: nil}", "Cache#proxy_name() on singleton(::Comment) with {@cache: { singleton(::CollectionProxy) => :proxy, singleton(::Relation) => :relation }, @memo: nil}", "Cache#proxy_name() with {@cache: { singleton(::CollectionProxy) => :proxy, singleton(::Relation) => :relation }, @memo: nil}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-34:3 nil
+        1:6-1:14 singleton(::Relation)
+        4:0-5:3 nil
+        4:6-4:21 singleton(::CollectionProxy)
+        4:24-4:32 singleton(::Relation)
+        7:0-16:3 nil
+        7:7-7:12 singleton(::Cache)
+        8:2-13:5 ::Symbol
+        8:2-15:42 ::Symbol
+        9:4-9:15 ::Hash[untyped, untyped]
+        9:4-12:7 nil
+        9:13-9:15 ::Hash[untyped, untyped]
+        10:0-10:6 ::Hash[untyped, untyped]
+        10:0-10:28 :relation
+        10:7-10:15 singleton(::Relation)
+        10:19-10:28 ::Symbol
+        11:0-11:6 ::Hash[untyped, untyped]
+        11:0-11:32 :proxy
+        11:7-11:22 singleton(::CollectionProxy)
+        11:26-11:32 ::Symbol
+        12:4-12:7 nil
+        15:2-15:42 ::Symbol
+        15:19-15:25 (::Hash[untyped, untyped] | nil)
+        15:19-15:42 :proxy
+        15:26-15:41 singleton(::CollectionProxy)
+        18:0-30:3 nil
+        18:6-18:10 singleton(::Base)
+        19:2-19:14 self
+        19:2-29:5 ::Symbol
+        19:9-19:14 singleton(::Cache)
+        20:2-20:13 nil
+        20:10-20:13 nil
+        22:2-22:38 ::Symbol
+        22:6-22:10 self
+        22:18-22:23 ::Object
+        22:18-22:38 ::Object
+        22:28-22:34 singleton(::Object)
+        22:28-22:38 ::Object
+        24:2-29:5 ::Symbol
+        24:6-24:10 self
+        25:4-25:15 void
+        25:4-28:33 untyped
+        26:4-26:21 untyped
+        26:11-26:21 untyped
+        27:4-27:8 ::Object
+        28:4-28:33 untyped
+        28:15-28:33 ::String
+        28:16-28:20 ::String
+        28:20-28:27 untyped
+        28:22-28:26 untyped
+        28:27-28:32 ::String
+        32:0-34:3 nil
+        32:6-32:13 singleton(::Comment)
+        32:16-32:20 singleton(::Base)
+        33:2-33:7 :proxy
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 1]"
+      1:6-1:14 definition "::Relation"
+      4:6-4:21 definition "::CollectionProxy"
+      7:7-7:12 definition "::Cache"
+      8:6-8:17 definition "::Cache#build_cache"
+      9:13-9:15 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      15:6-15:16 definition "::Cache#proxy_name"
+      15:25-15:42 Ruby::NoMethod "Type `(::Hash[untyped, untyped] | nil)` does not have method `[]`"
+      18:6-18:10 definition "::Base"
+      22:11-22:15 definition "::Base.memo"
+      24:11-24:16 definition "::Base.build"
+      32:6-32:13 definition "::Comment"

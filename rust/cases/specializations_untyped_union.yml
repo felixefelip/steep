@@ -1,0 +1,125 @@
+---
+- test: an_answer_keeps_the_known_members_of_a_union_with_untyped
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Box
+        MISSING = Object.new
+
+        def fetch(key, default_value = MISSING)
+          if MISSING != (value = lookup(key, MISSING))
+            value
+          elsif block_given?
+            yield key
+          elsif MISSING != default_value
+            default_value
+          end
+        end
+
+        def lookup(key, missing) = missing
+      end
+
+      class Caller
+        def read = box.fetch(:a) { |key| key }
+        def read_with_default = box.fetch(:b, 1)
+      end
+    sig/box.rbs: |
+      class Box[V]
+        def fetch: (untyped key) -> V
+                 | [D] (untyped key, D default_value) -> (V | D)
+                 | [T, D] (T key) { (T key) -> D } -> (V | D)
+        def lookup: (untyped key, untyped missing) -> untyped
+      end
+      class Caller
+        def box: () -> Box[untyped]
+        def read: () -> untyped
+        def read_with_default: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Box#fetch:
+          "(:a) &{3fcdb7c7562bfddd}": "(untyped | :a)"
+          "(:b, 1)": "(untyped | 1 | nil)"
+      declarations:
+        Box#fetch: "(untyped | :a | 1 | nil)"
+      selves:
+        Box#fetch:
+        - "::Box[untyped]"
+        Box#lookup:
+        - "::Box[V]"
+    found by specializations
+      evals []
+      tuples ["Box#fetch(:a) &{3fcdb7c7562bfddd}", "Box#fetch(:b, 1)"]
+      unrecorded []
+    types
+      app/box.rb
+        1:0-15:3 nil
+        1:0-20:3 nil
+        1:6-1:9 singleton(::Box)
+        2:2-2:22 ::Object
+        2:2-14:36 ::Symbol
+        2:12-2:18 singleton(::Object)
+        2:12-2:22 ::Object
+        4:2-12:5 ::Symbol
+        4:12-4:15 untyped
+        4:17-4:40 untyped
+        4:33-4:40 untyped
+        5:4-11:7 (untyped | :a | 1 | nil)
+        5:7-5:14 untyped
+        5:7-5:48 untyped
+        5:18-5:48 untyped
+        5:19-5:47 untyped
+        5:27-5:47 untyped
+        5:34-5:37 untyped
+        5:39-5:46 untyped
+        6:6-6:11 untyped
+        7:4-10:19 (untyped | nil)
+        7:10-7:22 bool
+        8:6-8:15 untyped
+        8:12-8:15 untyped
+        9:4-10:19 (untyped | nil)
+        9:10-9:17 untyped
+        9:10-9:34 untyped
+        9:21-9:34 (untyped | nil)
+        10:6-10:19 (untyped | nil)
+        14:2-14:36 ::Symbol
+        14:13-14:16 untyped
+        14:18-14:25 untyped
+        14:29-14:36 untyped
+        17:0-20:3 nil
+        17:6-17:12 singleton(::Caller)
+        18:2-18:40 ::Symbol
+        18:2-19:42 ::Symbol
+        18:13-18:16 ::Box[untyped]
+        18:13-18:40 (untyped | ::Symbol)
+        18:23-18:25 ::Symbol
+        18:30-18:33 untyped
+        18:35-18:38 ::Symbol
+        19:2-19:42 ::Symbol
+        19:26-19:29 ::Box[untyped]
+        19:26-19:42 (untyped | ::Integer)
+        19:36-19:38 ::Symbol
+        19:40-19:41 ::Integer
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[7, 2, 0]"
+      1:6-1:9 definition "::Box"
+      2:2-2:9 Ruby::UnknownConstant "Cannot find the declaration of constant: `MISSING`"
+      4:6-4:11 definition "::Box#fetch"
+      4:33-4:40 Ruby::UnknownConstant "Cannot find the declaration of constant: `MISSING`"
+      5:7-5:14 Ruby::UnknownConstant "Cannot find the declaration of constant: `MISSING`"
+      5:39-5:46 Ruby::UnknownConstant "Cannot find the declaration of constant: `MISSING`"
+      9:10-9:17 Ruby::UnknownConstant "Cannot find the declaration of constant: `MISSING`"
+      14:6-14:12 definition "::Box#lookup"
+      17:6-17:12 definition "::Caller"
+      18:6-18:10 definition "::Caller#read"
+      19:6-19:23 definition "::Caller#read_with_default"

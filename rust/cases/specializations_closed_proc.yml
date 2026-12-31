@@ -1,0 +1,3791 @@
+---
+- test: a_proc_kept_in_an_ivar_is_called_as_the_block_from_another_method
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def boxed = Box.new { |key| key.to_s }.get(:missing)
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Box#get:
+          "(:missing) with {@proc: proc(&{647cc9d8c334e082})}": '"missing"'
+        Box#keep:
+          "(proc(&{647cc9d8c334e082})) with {@proc: nil}":
+            proc: "^(::Symbol) -> ::String"
+            block: "{ |key| key.to_s }"
+        Box.new:
+          "() &{647cc9d8c334e082}":
+            class: "::Box"
+            ivars:
+              "@proc":
+                proc: "^(::Symbol) -> ::String"
+                block: "{ |key| key.to_s }"
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+      declarations:
+        Box#get: '"missing"'
+        Keys.inner: "(::String | nil)"
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+        app/keys.rb:55:41:
+        - "::Box"
+      exits:
+        Box#get:
+          "(:missing) with {@proc: proc(&{647cc9d8c334e082})}":
+            ivars:
+              "@proc":
+                proc: "^(::Symbol) -> ::String"
+                block: "{ |key| key.to_s }"
+        Box#keep:
+          "(proc(&{647cc9d8c334e082})) with {@proc: nil}":
+            ivars:
+              "@proc":
+                proc: "^(::Symbol) -> ::String"
+                block: "{ |key| key.to_s }"
+    found by specializations
+      evals []
+      tuples ["Box#get(:missing) with {@proc: proc(&{647cc9d8c334e082})}", "Box#keep(proc(&{647cc9d8c334e082})) with {@proc: nil}", "Box.new() &{647cc9d8c334e082}", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 "missing"
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:54 ::Symbol
+        55:14-55:17 singleton(::Box)
+        55:14-55:40 ::Box
+        55:14-55:54 "missing"
+        55:25-55:28 ::Symbol
+        55:30-55:33 ::Symbol
+        55:30-55:38 ::String
+        55:45-55:53 :missing
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[19, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:11 definition "::Caller#boxed"
+- test: a_lambda_assigning_a_local_of_its_scope_answers_the_declaration
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def assigned = Keys.assigning(:missing) { |key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+          "(proc(&{ceeb4dec2ccc9d8f}), :missing)": nil
+      declarations:
+        Keys.inner: "(::String | nil)"
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), :missing)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:60 ::Symbol
+        55:17-55:21 singleton(::Keys)
+        55:17-55:60 ::String
+        55:32-55:40 :missing
+        55:45-55:48 ::Symbol
+        55:50-55:53 ::Symbol
+        55:50-55:58 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:14 definition "::Caller#assigned"
+- test: a_block_handed_on_as_an_argument_is_called_as_the_block
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def handed = Keys.outer(:missing) { |key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{647cc9d8c334e082}), :missing)": '"missing"'
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+        Keys.outer:
+          "(:missing) &{647cc9d8c334e082}": '"missing"'
+      declarations:
+        Keys.inner: ("missing" | ::String | nil)
+        Keys.outer: '"missing"'
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{647cc9d8c334e082}), :missing)", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)", "Keys.outer(:missing) &{647cc9d8c334e082}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 ("missing" | ::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 "missing"
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:54 ::Symbol
+        55:15-55:19 singleton(::Keys)
+        55:15-55:54 "missing"
+        55:26-55:34 :missing
+        55:39-55:42 ::Symbol
+        55:44-55:47 ::Symbol
+        55:44-55:52 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(\"missing\" | ::String | nil)` because declared as type `::String`\n  (\"missing\" | ::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:12 definition "::Caller#handed"
+- test: a_block_handing_self_on_is_called_as_its_body
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def handed_self = Handing.new.hand(:missing) { |_owner, key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Handing#hand:
+          "(:missing) &{dee4c0810bacb157}": '"missing"'
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+        Keys.yielding:
+          "(:missing) &{f46716776f958616}": '"missing"'
+      declarations:
+        Handing#hand: '"missing"'
+        Keys.inner: "(::String | nil)"
+        Keys.yielding: (::String | "missing")
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Handing#hand(:missing) &{dee4c0810bacb157}", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)", "Keys.yielding(:missing) &{f46716776f958616}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 (::String | "missing")
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 "missing"
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:73 ::Symbol
+        55:20-55:27 singleton(::Handing)
+        55:20-55:31 ::Handing
+        55:20-55:73 "missing"
+        55:37-55:45 :missing
+        55:50-55:56 ::Handing
+        55:58-55:61 ::Symbol
+        55:63-55:66 ::Symbol
+        55:63-55:71 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[19, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:17 definition "::Caller#handed_self"
+- test: a_block_forwarded_with_an_ampersand_is_yielded_as_the_block
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def forwarded = Keys.forwarding(:missing) { |key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.forwarding:
+          "(:missing) &{647cc9d8c334e082}": '"missing"'
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+        Keys.yielding:
+          "(:missing) &{647cc9d8c334e082}": '"missing"'
+      declarations:
+        Keys.forwarding: '"missing"'
+        Keys.inner: "(::String | nil)"
+        Keys.yielding: ("missing" | ::String)
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.forwarding(:missing) &{647cc9d8c334e082}", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)", "Keys.yielding(:missing) &{647cc9d8c334e082}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ("missing" | ::String)
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 "missing"
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:62 ::Symbol
+        55:18-55:22 singleton(::Keys)
+        55:18-55:62 "missing"
+        55:34-55:42 :missing
+        55:47-55:50 ::Symbol
+        55:52-55:55 ::Symbol
+        55:52-55:60 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:15 definition "::Caller#forwarded"
+- test: a_lambda_reading_a_local_of_its_scope_answers_the_declaration
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def reading_its_scope
+        suffix = "!"
+        Keys.inner(->(key) { key.to_s + suffix }, :missing)
+      end
+
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+      declarations:
+        Keys.inner: "(::String | nil)"
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-60:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-60:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-58:3 ::Symbol
+        56:2-56:14 ::String
+        56:2-57:53 ::String
+        56:11-56:14 ::String
+        57:2-57:6 singleton(::Keys)
+        57:2-57:53 ::String
+        57:13-57:42 ^(::Symbol) -> ::String
+        57:16-57:19 ::Symbol
+        57:23-57:26 ::Symbol
+        57:23-57:31 ::String
+        57:23-57:40 ::String
+        57:34-57:40 ::String
+        57:44-57:52 :missing
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[19, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:23 definition "::Caller#reading_its_scope"
+- test: a_closed_block_kept_by_a_generic_class_answers_what_it_returns
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def shelved = Shelf.new { |key| key.to_s }.get(:missing)
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+        Shelf#get:
+          "(:missing) with {@proc: proc(&{647cc9d8c334e082})}": '"missing"'
+        Shelf.new:
+          "() &{647cc9d8c334e082}":
+            class: "::Shelf"
+            ivars:
+              "@proc":
+                proc: "^(::Symbol) -> V"
+                block: "{ |key| key.to_s }"
+      declarations:
+        Keys.inner: "(::String | nil)"
+        Shelf#get: '"missing"'
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+        app/keys.rb:55:45:
+        - "::Shelf[::String]"
+      exits:
+        Shelf#get:
+          "(:missing) with {@proc: proc(&{647cc9d8c334e082})}":
+            ivars:
+              "@proc":
+                proc: "^(::Symbol) -> V"
+                block: "{ |key| key.to_s }"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)", "Shelf#get(:missing) with {@proc: proc(&{647cc9d8c334e082})}", "Shelf.new() &{647cc9d8c334e082}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 "missing"
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:58 ::Symbol
+        55:16-55:21 singleton(::Shelf)
+        55:16-55:44 ::Shelf[::String]
+        55:16-55:58 "missing"
+        55:29-55:32 ::Symbol
+        55:34-55:37 ::Symbol
+        55:34-55:42 ::String
+        55:49-55:57 :missing
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[19, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `\"missing\"` because declared as type `V`\n  \"missing\" <: V\n    ::String <: V"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:13 definition "::Caller#shelved"
+- test: a_lambda_reading_a_closed_proc_of_its_scope_is_called_as_its_body
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def captured = Keys.capturing(:missing) { |key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.capturing:
+          "(:missing) &{647cc9d8c334e082}": '"missing"'
+          "(:missing) on singleton(::Keys) &{647cc9d8c334e082}": '"missing"'
+        Keys.inner:
+          "(proc(&{26fa73455d3150b1}), :missing)": '"missing"'
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+      declarations:
+        Keys.capturing: '"missing"'
+        Keys.inner: (::String | "missing" | nil)
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.capturing(:missing) &{647cc9d8c334e082}", "Keys.capturing(:missing) on singleton(::Keys) &{647cc9d8c334e082}", "Keys.inner(proc(&{26fa73455d3150b1}), :missing)", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | "missing" | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 "missing"
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:60 ::Symbol
+        55:17-55:21 singleton(::Keys)
+        55:17-55:60 "missing"
+        55:32-55:40 :missing
+        55:45-55:48 ::Symbol
+        55:50-55:53 ::Symbol
+        55:50-55:58 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | \"missing\" | nil)` because declared as type `::String`\n  (::String | \"missing\" | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:14 definition "::Caller#captured"
+- test: a_closed_block_returning_untyped_is_kept_as_the_block
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def loose = Loose.new { |key| key.to_s }.get(:missing)
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+        Loose#get:
+          "(:missing) with {@proc: proc(&{647cc9d8c334e082})}": '"missing"'
+        Loose.new:
+          "() &{647cc9d8c334e082}":
+            class: "::Loose"
+            ivars:
+              "@proc":
+                proc: "^(untyped) -> untyped"
+                block: "{ |key| key.to_s }"
+      declarations:
+        Keys.inner: "(::String | nil)"
+        Loose#get: '"missing"'
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+        app/keys.rb:55:43:
+        - "::Loose"
+      exits:
+        Loose#get:
+          "(:missing) with {@proc: proc(&{647cc9d8c334e082})}":
+            ivars:
+              "@proc":
+                proc: "^(untyped) -> untyped"
+                block: "{ |key| key.to_s }"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)", "Loose#get(:missing) with {@proc: proc(&{647cc9d8c334e082})}", "Loose.new() &{647cc9d8c334e082}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 "missing"
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:56 ::Symbol
+        55:14-55:19 singleton(::Loose)
+        55:14-55:42 ::Loose
+        55:14-55:56 "missing"
+        55:27-55:30 untyped
+        55:32-55:35 untyped
+        55:32-55:40 untyped
+        55:47-55:55 :missing
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 3, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:11 definition "::Caller#loose"
+- test: a_closed_lambda_passed_as_an_argument_is_called_as_its_body
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def lambda_literal = Keys.inner(->(key) { key.to_s }, :missing)
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{23aa252a3626a725}), :missing)": '"missing"'
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+      declarations:
+        Keys.inner: (::String | nil | "missing")
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{23aa252a3626a725}), :missing)", "Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil | "missing")
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:65 ::Symbol
+        55:23-55:27 singleton(::Keys)
+        55:23-55:65 "missing"
+        55:34-55:54 ^(::Symbol) -> ::String
+        55:37-55:40 ::Symbol
+        55:44-55:47 ::Symbol
+        55:44-55:52 ::String
+        55:56-55:64 :missing
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil | \"missing\")` because declared as type `::String`\n  (::String | nil | \"missing\") <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:20 definition "::Caller#lambda_literal"
+- test: a_block_calling_a_method_on_self_answers_the_declaration
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def called_on_self = Handing.new.calling(:missing) { |_name, key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+      declarations:
+        Keys.inner: "(::String | nil)"
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 (::String | nil)
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:78 ::Symbol
+        55:23-55:30 singleton(::Handing)
+        55:23-55:34 ::Handing
+        55:23-55:78 ::String
+        55:43-55:51 :missing
+        55:56-55:61 ::String
+        55:63-55:66 ::Symbol
+        55:68-55:71 ::Symbol
+        55:68-55:76 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[19, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:20 definition "::Caller#called_on_self"
+- test: a_lambda_reading_a_local_assigned_after_it_answers_the_declaration
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.inner(proc, key) = proc.call(key)
+        def self.outer(key, &block) = inner(block, key)
+        def self.yielding(key) = yield(key)
+        def self.forwarding(key, &block) = yielding(key, &block)
+
+        def self.capturing(key, &block) = inner(->(k) { block.call(k) }, key)
+
+        def self.reassigning(key, &block)
+          wrapped = ->(k) { block.call(k) }
+          block = ->(k) { k.to_s.upcase }
+          inner(wrapped, key)
+        end
+
+        def self.assigning(key, &block) = inner(->(k) { block = nil }, key)
+      end
+
+      class Box
+        def initialize(&block)
+          keep(block)
+        end
+
+        def keep(proc)
+          @proc = proc
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Loose
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Shelf
+        def initialize(&block)
+          @proc = block
+        end
+
+        def get(key) = @proc.call(key)
+      end
+
+      class Handing
+        def hand(key, &block) = Keys.yielding(key) { |k| block.call(self, k) }
+
+        def calling(key, &block) = Keys.yielding(key) { |k| block.call(name, k) }
+
+        def name = "handing"
+      end
+
+      class Caller
+        def reassigned = Keys.reassigning(:missing) { |key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.inner: (^(Symbol) -> String proc, Symbol key) -> String
+        def self.outer: (Symbol key) { (Symbol) -> String } -> String
+        def self.yielding: (Symbol key) { (Symbol) -> String } -> String
+        def self.forwarding: (Symbol key) { (Symbol) -> String } -> String
+        def self.capturing: (Symbol key) { (Symbol) -> String } -> String
+        def self.reassigning: (Symbol key) { (Symbol) -> String } -> String
+        def self.assigning: (Symbol key) { (Symbol) -> String } -> String
+      end
+      class Box
+        @proc: ^(Symbol) -> String
+        def initialize: () { (Symbol) -> String } -> void
+        def keep: (^(Symbol) -> String proc) -> void
+        def get: (Symbol key) -> String
+      end
+      class Loose
+        @proc: ^(untyped) -> untyped
+        def initialize: () { (untyped) -> untyped } -> void
+        def get: (Symbol key) -> untyped
+      end
+      class Shelf[V]
+        @proc: ^(Symbol) -> V
+        def initialize: () { (Symbol) -> V } -> void
+        def get: (Symbol key) -> V
+      end
+      class Handing
+        def hand: (Symbol key) { (Handing, Symbol) -> String } -> String
+        def calling: (Symbol key) { (String, Symbol) -> String } -> String
+        def name: () -> String
+      end
+      class Caller
+        def handed_self: () -> String
+        def called_on_self: () -> String
+        def loose: () -> untyped
+        def shelved: () -> untyped
+        def boxed: () -> String
+        def handed: () -> String
+        def lambda_literal: () -> String
+        def forwarded: () -> String
+        def captured: () -> String
+        def reassigned: () -> String
+        def assigned: () -> String
+        def reading_its_scope: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.inner:
+          "(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)": nil
+      receivers:
+        app/keys.rb:20:4:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples ["Keys.inner(proc(&{ceeb4dec2ccc9d8f}), ::Symbol)"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-16:3 nil
+        1:0-56:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:44 ::Symbol
+        2:2-15:69 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ^(::Symbol) -> ::String
+        2:23-2:26 ::Symbol
+        2:30-2:34 ^(::Symbol) -> ::String
+        2:30-2:44 ::String
+        2:40-2:43 ::Symbol
+        3:2-3:49 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:49 ::String
+        3:38-3:43 ^(::Symbol) -> ::String
+        3:45-3:48 ::Symbol
+        4:2-4:37 ::Symbol
+        4:6-4:10 self
+        4:20-4:23 ::Symbol
+        4:27-4:37 ::String
+        4:33-4:36 ::Symbol
+        5:2-5:58 ::Symbol
+        5:6-5:10 self
+        5:22-5:25 ::Symbol
+        5:27-5:33 untyped
+        5:37-5:58 ::String
+        5:46-5:49 ::Symbol
+        5:51-5:57 ^(::Symbol) -> ::String
+        5:52-5:57 ^(::Symbol) -> ::String
+        7:2-7:71 ::Symbol
+        7:6-7:10 self
+        7:21-7:24 ::Symbol
+        7:26-7:32 untyped
+        7:36-7:71 ::String
+        7:42-7:65 ^(::Symbol) -> ::String
+        7:45-7:46 ::Symbol
+        7:50-7:55 ^(::Symbol) -> ::String
+        7:50-7:63 ::String
+        7:61-7:62 ::Symbol
+        7:67-7:70 ::Symbol
+        9:2-13:5 ::Symbol
+        9:6-9:10 self
+        9:23-9:26 ::Symbol
+        9:28-9:34 untyped
+        10:4-10:37 ^(untyped) -> ::String
+        10:4-12:23 ::String
+        10:14-10:37 ^(untyped) -> ::String
+        10:17-10:18 untyped
+        10:22-10:27 ^(::Symbol) -> ::String
+        10:22-10:35 ::String
+        10:33-10:34 untyped
+        11:4-11:35 ^(untyped) -> untyped
+        11:12-11:35 ^(untyped) -> untyped
+        11:15-11:16 untyped
+        11:20-11:21 untyped
+        11:20-11:26 untyped
+        11:20-11:33 untyped
+        12:4-12:23 ::String
+        12:10-12:17 ^(untyped) -> ::String
+        12:19-12:22 ::Symbol
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:21-15:24 ::Symbol
+        15:26-15:32 untyped
+        15:36-15:69 ::String
+        15:42-15:63 ^(::Symbol) -> nil
+        15:45-15:46 ::Symbol
+        15:50-15:61 nil
+        15:58-15:61 nil
+        15:65-15:68 ::Symbol
+        18:0-28:3 nil
+        18:6-18:9 singleton(::Box)
+        19:2-21:5 ::Symbol
+        19:2-27:32 ::Symbol
+        19:17-19:23 untyped
+        20:4-20:15 void
+        20:9-20:14 ^(::Symbol) -> ::String
+        23:2-25:5 ::Symbol
+        23:11-23:15 ^(::Symbol) -> ::String
+        24:4-24:16 ^(::Symbol) -> ::String
+        24:12-24:16 ^(::Symbol) -> ::String
+        27:2-27:32 ::Symbol
+        27:10-27:13 ::Symbol
+        27:17-27:22 ^(::Symbol) -> ::String
+        27:17-27:32 ::String
+        27:28-27:31 ::Symbol
+        30:0-36:3 nil
+        30:6-30:11 singleton(::Loose)
+        31:2-33:5 ::Symbol
+        31:2-35:32 ::Symbol
+        31:17-31:23 untyped
+        32:4-32:17 ^(untyped) -> untyped
+        32:12-32:17 ^(untyped) -> untyped
+        35:2-35:32 ::Symbol
+        35:10-35:13 ::Symbol
+        35:17-35:22 ^(untyped) -> untyped
+        35:17-35:32 untyped
+        35:28-35:31 ::Symbol
+        38:0-44:3 nil
+        38:6-38:11 singleton(::Shelf)
+        39:2-41:5 ::Symbol
+        39:2-43:32 ::Symbol
+        39:17-39:23 untyped
+        40:4-40:17 ^(::Symbol) -> untyped
+        40:12-40:17 ^(::Symbol) -> untyped
+        43:2-43:32 ::Symbol
+        43:10-43:13 ::Symbol
+        43:17-43:22 ^(::Symbol) -> untyped
+        43:17-43:32 untyped
+        43:28-43:31 ::Symbol
+        46:0-52:3 nil
+        46:6-46:13 singleton(::Handing)
+        47:2-47:72 ::Symbol
+        47:2-51:22 ::Symbol
+        47:11-47:14 ::Symbol
+        47:16-47:22 untyped
+        47:26-47:30 singleton(::Keys)
+        47:26-47:72 ::String
+        47:40-47:43 ::Symbol
+        47:48-47:49 ::Symbol
+        47:51-47:56 ^(::Handing, ::Symbol) -> ::String
+        47:51-47:70 ::String
+        47:62-47:66 self
+        47:68-47:69 ::Symbol
+        49:2-49:75 ::Symbol
+        49:14-49:17 ::Symbol
+        49:19-49:25 untyped
+        49:29-49:33 singleton(::Keys)
+        49:29-49:75 ::String
+        49:43-49:46 ::Symbol
+        49:51-49:52 ::Symbol
+        49:54-49:59 ^(::String, ::Symbol) -> ::String
+        49:54-49:73 ::String
+        49:65-49:69 ::String
+        49:71-49:72 ::Symbol
+        51:2-51:22 ::Symbol
+        51:13-51:22 "handing"
+        54:0-56:3 nil
+        54:6-54:12 singleton(::Caller)
+        55:2-55:64 ::Symbol
+        55:19-55:23 singleton(::Keys)
+        55:19-55:64 ::String
+        55:36-55:44 :missing
+        55:49-55:52 ::Symbol
+        55:54-55:57 ::Symbol
+        55:54-55:62 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[18, 2, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 definition "::Keys.inner"
+      3:11-3:16 definition "::Keys.outer"
+      4:11-4:19 definition "::Keys.yielding"
+      5:11-5:21 definition "::Keys.forwarding"
+      7:11-7:20 definition "::Keys.capturing"
+      9:11-9:22 definition "::Keys.reassigning"
+      15:11-15:20 definition "::Keys.assigning"
+      15:42-15:63 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `^(::Symbol) -> nil` as an argument of type `^(::Symbol) -> ::String`\n  ^(::Symbol) -> nil <: ^(::Symbol) -> ::String\n    nil <: ::String"
+      15:50-15:61 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `^(::Symbol) -> ::String`\n  nil <: ^(::Symbol) -> ::String"
+      18:6-18:9 definition "::Box"
+      19:6-19:16 definition "::Box#initialize"
+      23:6-23:10 definition "::Box#keep"
+      27:6-27:9 definition "::Box#get"
+      30:6-30:11 definition "::Loose"
+      31:6-31:16 definition "::Loose#initialize"
+      35:6-35:9 definition "::Loose#get"
+      38:6-38:11 definition "::Shelf"
+      39:6-39:16 definition "::Shelf#initialize"
+      43:6-43:9 definition "::Shelf#get"
+      46:6-46:13 definition "::Handing"
+      47:6-47:10 definition "::Handing#hand"
+      49:6-49:13 definition "::Handing#calling"
+      51:6-51:10 definition "::Handing#name"
+      54:6-54:12 definition "::Caller"
+      55:6-55:16 definition "::Caller#reassigned"

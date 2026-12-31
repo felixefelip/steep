@@ -1,0 +1,91 @@
+---
+- test: a_statement_whose_call_the_store_now_answers_otherwise_is_typed_again
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/holder.rb: |
+      class Holder
+        def self.add(value) = value
+        add(1)
+      end
+      module Reader
+        Holder.add(1)
+      end
+    sig/app.rbs: |
+      class Holder
+        def self.add: (Integer) -> Integer
+      end
+      module Reader
+      end
+  expected: |
+    types
+      app/holder.rb
+        1:0-4:3 nil
+        1:0-7:3 nil
+        1:6-1:12 singleton(::Holder)
+        2:2-2:29 ::Symbol
+        2:2-3:8 ::Integer
+        2:6-2:10 self
+        2:15-2:20 ::Integer
+        2:24-2:29 ::Integer
+        3:2-3:8 ::Integer
+        3:6-3:7 1
+        5:0-7:3 nil
+        5:7-5:13 singleton(::Reader)
+        6:2-6:8 singleton(::Holder)
+        6:2-6:15 ::Integer
+        6:13-6:14 1
+    checked: sig/app.rbs app
+    checked: app/holder.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Holder"
+      2:11-2:14 definition "::Holder.add"
+      5:7-5:13 definition "::Reader"
+- test: a_statement_entered_and_answered_as_before_is_handed_back_as_typed
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/holder.rb: |
+      class Holder
+        def self.add(value) = value
+        add(1)
+      end
+      module Reader
+        Holder.add(1)
+      end
+    sig/app.rbs: |
+      class Holder
+        def self.add: (Integer) -> Integer
+      end
+      module Reader
+      end
+  expected: |
+    types
+      app/holder.rb
+        1:0-4:3 nil
+        1:0-7:3 nil
+        1:6-1:12 singleton(::Holder)
+        2:2-2:29 ::Symbol
+        2:2-3:8 ::Integer
+        2:6-2:10 self
+        2:15-2:20 ::Integer
+        2:24-2:29 ::Integer
+        3:2-3:8 ::Integer
+        3:6-3:7 1
+        5:0-7:3 nil
+        5:7-5:13 singleton(::Reader)
+        6:2-6:8 singleton(::Holder)
+        6:2-6:15 ::Integer
+        6:13-6:14 1
+    checked: sig/app.rbs app
+    checked: app/holder.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Holder"
+      2:11-2:14 definition "::Holder.add"
+      5:7-5:13 definition "::Reader"

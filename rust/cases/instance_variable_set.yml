@@ -1,0 +1,356 @@
+---
+- test: a_hash_an_inherited_hook_sets_on_the_subclass_is_what_the_subclass_holds
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Model\n  def self.inherited(subclass)\n    super\n    subclass.instance_variable_set(:@cache, {})\n  end\n\n  def self.cached(name) = @cache[name] || name\n  def self.store(name) = (@cache[name] = \"Stored\")\n  \nend\n\nclass Post < Model\n  \nend\n\nPost.cached(\"Comment\")\n"
+    sig/app.rbs: |
+      class Model
+        self.@cache: Hash[String, String]
+        def self.inherited: (untyped subclass) -> untyped
+        def self.cached: (String name) -> String
+        def self.store: (String name) -> String
+        def self.reset: () -> Hash[String, String]
+      end
+      class Post < Model
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Model.cached:
+          '("Comment") on singleton(::Post) with {@cache: {  }}': '"Comment"'
+          '("Comment") with {@cache: {  }}': '"Comment"'
+        Model.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}": "::Hash[untyped, untyped]"
+      declarations:
+        Model.cached: '"Comment"'
+        Model.inherited: "::Hash[untyped, untyped]"
+      selves:
+        Model.cached:
+        - singleton(::Post)
+      receivers:
+        app/app.rb:16:5:
+        - singleton(::Post)
+      exits:
+        Model.cached:
+          '("Comment") on singleton(::Post) with {@cache: {  }}':
+            ivars:
+              "@cache": "{  }"
+          '("Comment") with {@cache: {  }}':
+            ivars:
+              "@cache": "{  }"
+        Model.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache": "{  }"
+      loaded:
+        "::Post":
+          "@cache": "{  }"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Model.cached(\"Comment\") on singleton(::Post) with {@cache: {  }}", "Model.cached(\"Comment\") with {@cache: {  }}", "Model.inherited(singleton(::Post)) with {::Post{@cache: nil}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-10:3 nil
+        1:0-16:22 "Comment"
+        1:6-1:11 singleton(::Model)
+        2:2-5:5 ::Symbol
+        2:2-8:50 ::Symbol
+        2:6-2:10 self
+        2:21-2:29 untyped
+        3:4-3:9 nil
+        3:4-3:9 untyped
+        3:4-3:9 void
+        3:4-4:47 ::Hash[untyped, untyped]
+        4:4-4:12 untyped
+        4:4-4:47 untyped
+        4:35-4:42 ::Symbol
+        4:44-4:46 ::Hash[untyped, untyped]
+        7:2-7:46 ::Symbol
+        7:6-7:10 self
+        7:18-7:22 ::String
+        7:26-7:32 ::Hash[::String, ::String]
+        7:26-7:38 ::String
+        7:26-7:46 "Comment"
+        7:33-7:37 ::String
+        7:42-7:46 ::String
+        8:2-8:50 ::Symbol
+        8:6-8:10 self
+        8:17-8:21 ::String
+        8:25-8:50 "Stored"
+        8:26-8:32 ::Hash[::String, ::String]
+        8:26-8:49 "Stored"
+        8:33-8:37 ::String
+        8:41-8:49 "Stored"
+        12:0-14:3 nil
+        12:6-12:10 singleton(::Post)
+        12:13-12:18 ::Hash[untyped, untyped]
+        12:13-12:18 ::Symbol
+        12:13-12:18 self
+        12:13-12:18 singleton(::Model)
+        16:0-16:4 singleton(::Post)
+        16:0-16:22 "Comment"
+        16:12-16:21 "Comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 1, 0]"
+      1:6-1:11 definition "::Model"
+      2:11-2:20 definition "::Model.inherited"
+      4:44-4:46 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      7:11-7:17 definition "::Model.cached"
+      8:11-8:16 definition "::Model.store"
+      12:6-12:10 definition "::Post"
+- test: a_method_that_may_rewrite_the_ivar_leaves_it_unknown
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Model\n  def self.inherited(subclass)\n    super\n    subclass.instance_variable_set(:@cache, {})\n  end\n\n  def self.cached(name) = @cache[name] || name\n  def self.store(name) = (@cache[name] = \"Stored\")\n  def self.reset = (@cache = { \"Comment\" => \"Reset\" })\nend\n\nclass Post < Model\n  \nend\n\nPost.cached(\"Comment\")\n"
+    sig/app.rbs: |
+      class Model
+        self.@cache: Hash[String, String]
+        def self.inherited: (untyped subclass) -> untyped
+        def self.cached: (String name) -> String
+        def self.store: (String name) -> String
+        def self.reset: () -> Hash[String, String]
+      end
+      class Post < Model
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Model
+        method: reset
+        unconditional:
+          ivars:
+            "@cache": '::Hash["Comment", "Reset"]'
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Model.inherited:
+          "(singleton(::Post)) with {::Post{}}": "::Hash[untyped, untyped]"
+      declarations:
+        Model.inherited: "::Hash[untyped, untyped]"
+      selves:
+        Model.cached:
+        - singleton(::Post)
+      receivers:
+        app/app.rb:16:5:
+        - singleton(::Post)
+      exits:
+        Model.inherited:
+          "(singleton(::Post)) with {::Post{}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache": "{  }"
+    found by postconditions
+      Model.reset [["@cache", "::Hash[\"Comment\", \"Reset\"]"]]
+    found by specializations
+      evals []
+      tuples ["Model.inherited(singleton(::Post)) with {::Post{}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-10:3 nil
+        1:0-16:22 ::String
+        1:6-1:11 singleton(::Model)
+        2:2-5:5 ::Symbol
+        2:2-9:54 ::Symbol
+        2:6-2:10 self
+        2:21-2:29 untyped
+        3:4-3:9 nil
+        3:4-3:9 untyped
+        3:4-3:9 void
+        3:4-4:47 ::Hash[untyped, untyped]
+        4:4-4:12 untyped
+        4:4-4:47 untyped
+        4:35-4:42 ::Symbol
+        4:44-4:46 ::Hash[untyped, untyped]
+        7:2-7:46 ::Symbol
+        7:6-7:10 self
+        7:18-7:22 ::String
+        7:26-7:32 ::Hash[::String, ::String]
+        7:26-7:38 ::String
+        7:26-7:46 ::String
+        7:33-7:37 ::String
+        7:42-7:46 ::String
+        8:2-8:50 ::Symbol
+        8:6-8:10 self
+        8:17-8:21 ::String
+        8:25-8:50 "Stored"
+        8:26-8:32 ::Hash[::String, ::String]
+        8:26-8:49 "Stored"
+        8:33-8:37 ::String
+        8:41-8:49 "Stored"
+        9:2-9:54 ::Symbol
+        9:6-9:10 self
+        9:19-9:54 ::Hash["Comment", "Reset"]
+        9:20-9:53 ::Hash["Comment", "Reset"]
+        9:29-9:53 ::Hash["Comment", "Reset"]
+        9:31-9:40 "Comment"
+        9:44-9:51 "Reset"
+        12:0-14:3 nil
+        12:6-12:10 singleton(::Post)
+        12:13-12:18 ::Hash[untyped, untyped]
+        12:13-12:18 ::Symbol
+        12:13-12:18 self
+        12:13-12:18 singleton(::Model)
+        16:0-16:4 singleton(::Post)
+        16:0-16:22 ::String
+        16:12-16:21 "Comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 1, 0]"
+      1:6-1:11 definition "::Model"
+      2:11-2:20 definition "::Model.inherited"
+      4:44-4:46 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      7:11-7:17 definition "::Model.cached"
+      8:11-8:16 definition "::Model.store"
+      9:11-9:16 definition "::Model.reset"
+      12:6-12:10 definition "::Post"
+- test: a_store_into_that_hash_leaves_it_unknown
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Model\n  def self.inherited(subclass)\n    super\n    subclass.instance_variable_set(:@cache, {})\n  end\n\n  def self.cached(name) = @cache[name] || name\n  def self.store(name) = (@cache[name] = \"Stored\")\n  \nend\n\nclass Post < Model\n  store(\"Comment\")\nend\n\nPost.cached(\"Comment\")\n"
+    sig/app.rbs: |
+      class Model
+        self.@cache: Hash[String, String]
+        def self.inherited: (untyped subclass) -> untyped
+        def self.cached: (String name) -> String
+        def self.store: (String name) -> String
+        def self.reset: () -> Hash[String, String]
+      end
+      class Post < Model
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Model.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}": "::Hash[untyped, untyped]"
+      declarations:
+        Model.inherited: "::Hash[untyped, untyped]"
+      selves:
+        Model.cached:
+        - singleton(::Post)
+        Model.store:
+        - singleton(::Post)
+      receivers:
+        app/app.rb:13:2:
+        - singleton(::Post)
+        app/app.rb:16:5:
+        - singleton(::Post)
+      exits:
+        Model.cached:
+          '("Comment") on singleton(::Post) with {@cache: { "Comment" => ::String }}':
+            ivars:
+              "@cache": '{ "Comment" => ::String }'
+          '("Comment") with {@cache: { "Comment" => ::String }}':
+            ivars:
+              "@cache": '{ "Comment" => ::String }'
+        Model.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache": "{  }"
+        Model.store:
+          '("Comment") on singleton(::Post) with {@cache: {  }}':
+            ivars:
+              "@cache": '{ "Comment" => ::String }'
+          '("Comment") with {@cache: {  }}':
+            ivars:
+              "@cache": '{ "Comment" => ::String }'
+      loaded:
+        "::Post":
+          "@cache": '{ "Comment" => ::String }'
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Model.inherited(singleton(::Post)) with {::Post{@cache: nil}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-10:3 nil
+        1:0-16:22 ::String
+        1:6-1:11 singleton(::Model)
+        2:2-5:5 ::Symbol
+        2:2-8:50 ::Symbol
+        2:6-2:10 self
+        2:21-2:29 untyped
+        3:4-3:9 nil
+        3:4-3:9 untyped
+        3:4-3:9 void
+        3:4-4:47 ::Hash[untyped, untyped]
+        4:4-4:12 untyped
+        4:4-4:47 untyped
+        4:35-4:42 ::Symbol
+        4:44-4:46 ::Hash[untyped, untyped]
+        7:2-7:46 ::Symbol
+        7:6-7:10 self
+        7:18-7:22 ::String
+        7:26-7:32 ::Hash[::String, ::String]
+        7:26-7:38 ::String
+        7:26-7:46 ::String
+        7:33-7:37 ::String
+        7:42-7:46 ::String
+        8:2-8:50 ::Symbol
+        8:6-8:10 self
+        8:17-8:21 ::String
+        8:25-8:50 "Stored"
+        8:26-8:32 ::Hash[::String, ::String]
+        8:26-8:49 "Stored"
+        8:33-8:37 ::String
+        8:41-8:49 "Stored"
+        12:0-14:3 nil
+        12:6-12:10 singleton(::Post)
+        12:13-12:18 ::Hash[untyped, untyped]
+        12:13-12:18 ::Symbol
+        12:13-12:18 self
+        12:13-12:18 singleton(::Model)
+        13:2-13:18 ::String
+        13:8-13:17 "Comment"
+        16:0-16:4 singleton(::Post)
+        16:0-16:22 ::String
+        16:12-16:21 "Comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 1, 0]"
+      1:6-1:11 definition "::Model"
+      2:11-2:20 definition "::Model.inherited"
+      4:44-4:46 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      7:11-7:17 definition "::Model.cached"
+      8:11-8:16 definition "::Model.store"
+      12:6-12:10 definition "::Post"

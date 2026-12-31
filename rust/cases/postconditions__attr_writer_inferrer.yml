@@ -1,0 +1,501 @@
+---
+- test: a_write_through_an_attr_writer_is_a_self_call_to_it
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class AWAttrs
+        @name: Symbol
+        @count: Integer
+        @label: String
+        @computed: String
+        self.@level: Integer
+        attr_writer name: Symbol
+        attr_accessor count: Integer
+        attr_reader label: String
+        attr_accessor computed (): String
+        attr_accessor self.level: Integer
+        def rename: (Symbol) -> void
+      end
+
+      class AWAttrsSub < AWAttrs
+        @tag: String
+        attr_writer tag: String
+        def reset: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class AWAttrs
+        attr_writer :name
+        def rename(name)
+          self.name = name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:13 singleton(::AWAttrs)
+        2:2-2:19 untyped
+        2:2-5:5 ::Symbol
+        2:14-2:19 ::Symbol
+        3:2-5:5 ::Symbol
+        3:13-3:17 ::Symbol
+        4:4-4:8 self
+        4:4-4:20 ::Symbol
+        4:16-4:20 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:13 definition "::AWAttrs"
+      2:2-2:13 Ruby::NoMethod "Type `singleton(::AWAttrs)` does not have method `attr_writer`"
+      3:6-3:12 definition "::AWAttrs#rename"
+- test: an_inherited_attr_writer_is_not_recorded_on_the_subclass
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class AWAttrs
+        @name: Symbol
+        @count: Integer
+        @label: String
+        @computed: String
+        self.@level: Integer
+        attr_writer name: Symbol
+        attr_accessor count: Integer
+        attr_reader label: String
+        attr_accessor computed (): String
+        attr_accessor self.level: Integer
+        def rename: (Symbol) -> void
+      end
+
+      class AWAttrsSub < AWAttrs
+        @tag: String
+        attr_writer tag: String
+        def reset: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class AWAttrsSub < AWAttrs
+        attr_writer :tag
+        def reset = nil
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:6-1:16 singleton(::AWAttrsSub)
+        1:19-1:26 singleton(::AWAttrs)
+        2:2-2:18 untyped
+        2:2-3:17 ::Symbol
+        2:14-2:18 ::Symbol
+        3:2-3:17 ::Symbol
+        3:14-3:17 nil
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[0, 0, 1]"
+      1:6-1:16 definition "::AWAttrsSub"
+      2:2-2:13 Ruby::NoMethod "Type `singleton(::AWAttrsSub)` does not have method `attr_writer`"
+      3:6-3:11 definition "::AWAttrsSub#reset"
+- test: an_attr_writer_may_write_its_ivar
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class AWAttrs
+        @name: Symbol
+        @count: Integer
+        @label: String
+        @computed: String
+        self.@level: Integer
+        attr_writer name: Symbol
+        attr_accessor count: Integer
+        attr_reader label: String
+        attr_accessor computed (): String
+        attr_accessor self.level: Integer
+        def rename: (Symbol) -> void
+      end
+
+      class AWAttrsSub < AWAttrs
+        @tag: String
+        attr_writer tag: String
+        def reset: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class AWAttrs
+        attr_writer :name
+        attr_accessor :count
+        attr_reader :label
+        class << self
+          attr_accessor :level
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-8:3 nil
+        1:6-1:13 singleton(::AWAttrs)
+        2:2-2:19 untyped
+        2:2-7:5 nil
+        2:14-2:19 ::Symbol
+        3:2-3:22 untyped
+        3:16-3:22 ::Symbol
+        4:2-4:20 void
+        4:14-4:20 :label
+        5:2-7:5 nil
+        5:11-5:15 self
+        6:4-6:24 untyped
+        6:18-6:24 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 3]"
+      1:6-1:13 definition "::AWAttrs"
+      2:2-2:13 Ruby::NoMethod "Type `singleton(::AWAttrs)` does not have method `attr_writer`"
+      3:2-3:15 Ruby::NoMethod "Type `singleton(::AWAttrs)` does not have method `attr_accessor`"
+      6:4-6:17 Ruby::NoMethod "Type `singleton(::Class)` does not have method `attr_accessor`"

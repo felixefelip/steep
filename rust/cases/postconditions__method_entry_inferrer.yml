@@ -1,0 +1,2316 @@
+---
+- test: self_method_flow_does_not_swallow_nested_defs
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      # @type self_method: MView#__rbs_infer__body
+      render
+
+      class MRun
+        def run
+          MBar.new.foo_name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        2:0-2:6 void
+        2:0-8:3 nil
+        4:0-8:3 nil
+        4:6-4:10 singleton(::MRun)
+        5:2-7:5 ::Symbol
+        6:4-6:8 singleton(::MBar)
+        6:4-6:12 ::MBar
+        6:4-6:21 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      4:6-4:10 definition "::MRun"
+      5:6-5:9 definition "::MRun#run"
+- test: ivar_write_records_its_rhs_calls_before_the_write
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MRun
+        def run
+          MFoo.name = "x"
+          @bar = MBar.new.foo_name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:10 singleton(::MRun)
+        2:2-5:5 ::Symbol
+        3:4-3:8 singleton(::MFoo)
+        3:4-3:19 "x"
+        3:4-4:28 (::String | nil)
+        3:16-3:19 "x"
+        4:4-4:28 (::String | nil)
+        4:11-4:15 singleton(::MBar)
+        4:11-4:19 ::MBar
+        4:11-4:28 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::MRun"
+      2:6-2:9 definition "::MRun#run"
+      4:4-4:8 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@bar`"
+- test: halt_check_makes_a_flow_regardless_of_method_name
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MEIController
+        def gate_flow
+          authenticate_user
+          return if performed?
+          index
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-7:3 nil
+        1:6-1:19 singleton(::MEIController)
+        2:2-6:5 ::Symbol
+        3:4-3:21 void
+        3:4-5:9 void
+        4:4-4:10 bot
+        4:4-4:24 nil
+        4:14-4:24 bool
+        5:4-5:9 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      1:6-1:19 definition "::MEIController"
+      2:6-2:15 definition "::MEIController#gate_flow"
+- test: call_only_method_is_a_sequence_for_transitive_seeding
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MEIController
+        def helper
+          authenticate_user
+          index
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:19 singleton(::MEIController)
+        2:2-5:5 ::Symbol
+        3:4-3:21 void
+        3:4-4:9 void
+        4:4-4:9 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:19 definition "::MEIController"
+      2:6-2:12 definition "::MEIController#helper"
+- test: plain_flow_const_write_then_cross_object_call
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MRun
+        def run
+          MFoo.name = "x"
+          MBar.new.foo_name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:10 singleton(::MRun)
+        2:2-5:5 ::Symbol
+        3:4-3:8 singleton(::MFoo)
+        3:4-3:19 "x"
+        3:4-4:21 (::String | nil)
+        3:16-3:19 "x"
+        4:4-4:8 singleton(::MBar)
+        4:4-4:12 ::MBar
+        4:4-4:21 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::MRun"
+      2:6-2:9 definition "::MRun#run"
+- test: extracts_handler_and_action_calls_in_order
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MEIController
+        def __rbs_infer__run_index
+          authenticate_user
+          return if performed?
+          set_thing if current_user_present?
+          return if performed?
+          index
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-9:3 nil
+        1:6-1:19 singleton(::MEIController)
+        2:2-8:5 ::Symbol
+        3:4-3:21 void
+        3:4-7:9 void
+        4:4-4:10 bot
+        4:4-4:24 nil
+        4:14-4:24 bool
+        5:4-5:13 void
+        5:4-5:38 void
+        5:17-5:38 bool
+        6:4-6:10 bot
+        6:4-6:24 nil
+        6:14-6:24 bool
+        7:4-7:9 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[6, 0, 0]"
+      1:6-1:19 definition "::MEIController"
+      2:6-2:28 definition "::MEIController#__rbs_infer__run_index"
+- test: case_when_walks_every_branch
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MEIController
+        def helper
+          case current_user_present?
+          when true then authenticate_user
+          else index
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-8:3 nil
+        1:6-1:19 singleton(::MEIController)
+        2:2-7:5 ::Symbol
+        3:4-6:7 void
+        3:9-3:30 bool
+        4:9-4:13 bool
+        4:9-4:13 logic
+        4:19-4:36 void
+        5:9-5:14 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+      1:6-1:19 definition "::MEIController"
+      2:6-2:12 definition "::MEIController#helper"
+- test: full_if_else_walks_both_branches
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MEIController
+        def helper
+          if current_user_present?
+            authenticate_user
+          else
+            index
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-9:3 nil
+        1:6-1:19 singleton(::MEIController)
+        2:2-8:5 ::Symbol
+        3:4-7:7 void
+        3:7-3:28 bool
+        4:6-4:23 void
+        6:6-6:11 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      1:6-1:19 definition "::MEIController"
+      2:6-2:12 definition "::MEIController#helper"
+- test: self_method_body_is_a_flow_owned_by_the_annotated_method
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      # @type self_method: MView#__rbs_infer__body
+      render
+  expected: |
+    types
+      app/test.rb
+        2:0-2:6 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: truly_empty_body_is_not_a_sequence
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MEIController
+        def helper
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:6-1:19 singleton(::MEIController)
+        2:2-3:5 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[0, 0, 0]"
+      1:6-1:19 definition "::MEIController"
+      2:6-2:12 definition "::MEIController#helper"
+- test: top_level_body_without_the_annotation_is_not_a_flow
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      MRun.new.run
+  expected: |
+    types
+      app/test.rb
+        1:0-1:4 singleton(::MRun)
+        1:0-1:8 ::MRun
+        1:0-1:12 void
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: nilable_const_write_is_not_nonnil
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MRun
+        def run
+          # @type var maybe: ::String?
+          maybe = nil
+          MFoo.name = maybe
+          MBar.new.foo_name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-8:3 nil
+        1:6-1:10 singleton(::MRun)
+        2:2-7:5 ::Symbol
+        4:4-4:15 nil
+        4:4-6:21 (::String | nil)
+        4:12-4:15 nil
+        5:4-5:8 singleton(::MFoo)
+        5:4-5:21 (::String | nil)
+        5:16-5:21 (::String | nil)
+        6:4-6:8 singleton(::MBar)
+        6:4-6:12 ::MBar
+        6:4-6:21 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::MRun"
+      2:6-2:9 definition "::MRun#run"
+- test: const_write_records_its_rhs_calls_before_the_write
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class MEIController
+        @performed: bool
+        def authenticate_user: () -> void
+        def set_thing: () -> void
+        def performed?: () -> bool
+        def current_user_present?: () -> bool
+        def index: () -> void
+        def __rbs_infer__run_index: () -> void
+        def gate_flow: () -> void
+        def helper: () -> void
+      end
+
+      class MFoo
+        def self.name: () -> String?
+        def self.name=: (String? value) -> void
+      end
+
+      class MBar
+        def foo_name: () -> String?
+      end
+
+      class MSink
+        def self.last: () -> String?
+        def self.last=: (String? value) -> void
+      end
+
+      class MRun
+        def run: () -> void
+      end
+
+      class MView
+        def __rbs_infer__body: () -> void
+        def render: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class MRun
+        def run
+          MFoo.name = "x"
+          MSink.last = MBar.new.foo_name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:10 singleton(::MRun)
+        2:2-5:5 ::Symbol
+        3:4-3:8 singleton(::MFoo)
+        3:4-3:19 "x"
+        3:4-4:34 (::String | nil)
+        3:16-3:19 "x"
+        4:4-4:9 singleton(::MSink)
+        4:4-4:34 (::String | nil)
+        4:17-4:21 singleton(::MBar)
+        4:17-4:25 ::MBar
+        4:17-4:34 (::String | nil)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+      1:6-1:10 definition "::MRun"
+      2:6-2:9 definition "::MRun#run"

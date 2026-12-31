@@ -1,0 +1,262 @@
+---
+- test: a_call_inside_a_body_one_call_of_which_is_not_known_is_read_under_the_declarations_too
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def self.pick(owner, name) = owner.label(name)
+        def self.label(name) = kind
+        def self.kind = :base
+      end
+
+      class Sub < Labels
+        def self.kind = :sub
+      end
+      Labels.pick(Sub, :x)
+      Labels.pick(Sub, [:y].sample || :y)
+    sig/app.rbs: |
+      class Labels
+        def self.pick: (singleton(Sub) owner, Symbol name) -> Symbol
+        def self.label: (Symbol name) -> Symbol
+        def self.kind: () -> :base
+      end
+      class Sub < Labels
+        def self.kind: () -> :sub
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Labels.label:
+          "(::Symbol) on singleton(::Sub)": ":sub"
+          "(:x) on singleton(::Sub)": ":sub"
+        Labels.pick:
+          "(singleton(::Sub), :x)": ":sub"
+      declarations:
+        Labels.label: ":sub"
+        Labels.pick: ":sub"
+      selves:
+        Labels.label:
+        - singleton(::Sub)
+    found by specializations
+      evals []
+      tuples ["Labels.label(::Symbol) on singleton(::Sub)", "Labels.label(:x) on singleton(::Sub)", "Labels.pick(singleton(::Sub), :x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-11:35 ::Symbol
+        1:6-1:12 singleton(::Labels)
+        2:2-2:48 ::Symbol
+        2:2-4:23 ::Symbol
+        2:6-2:10 self
+        2:16-2:21 singleton(::Sub)
+        2:23-2:27 ::Symbol
+        2:31-2:36 singleton(::Sub)
+        2:31-2:48 :sub
+        2:43-2:47 ::Symbol
+        3:2-3:29 ::Symbol
+        3:6-3:10 self
+        3:17-3:21 ::Symbol
+        3:25-3:29 :sub
+        4:2-4:23 ::Symbol
+        4:6-4:10 self
+        4:18-4:23 :base
+        7:0-9:3 nil
+        7:6-7:9 singleton(::Sub)
+        7:12-7:18 singleton(::Labels)
+        8:2-8:22 ::Symbol
+        8:6-8:10 self
+        8:18-8:22 :sub
+        10:0-10:6 singleton(::Labels)
+        10:0-10:20 :sub
+        10:12-10:15 singleton(::Sub)
+        10:17-10:19 :x
+        11:0-11:6 singleton(::Labels)
+        11:0-11:35 ::Symbol
+        11:12-11:15 singleton(::Sub)
+        11:17-11:21 ::Array[::Symbol]
+        11:17-11:28 ::Symbol
+        11:17-11:34 ::Symbol
+        11:18-11:20 ::Symbol
+        11:32-11:34 :y
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:6-1:12 definition "::Labels"
+      2:11-2:15 definition "::Labels.pick"
+      3:11-3:16 definition "::Labels.label"
+      4:11-4:15 definition "::Labels.kind"
+      7:6-7:9 definition "::Sub"
+      8:11-8:15 definition "::Sub.kind"
+- test: a_call_inside_a_body_whose_own_call_is_made_in_a_body_no_tuple_rechecks_is_read_under_the_declarations
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Host
+        def record(message) = message
+        def refuse = Responder.deny(self, "denied")
+      end
+
+      module Responder
+        def self.deny(host, message) = host.record(message)
+      end
+      Host.new.refuse
+    sig/app.rbs: |
+      class Host
+        def record: (String message) -> String
+        def refuse: () -> String
+      end
+      module Responder
+        def self.deny: (Host host, "denied" message) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Host#record:
+          ("denied"): '"denied"'
+      declarations:
+        Host#record: '"denied"'
+      selves:
+        Host#record:
+        - singleton(::Responder)
+    found by specializations
+      evals []
+      tuples ["Host#record(\"denied\")"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-4:3 nil
+        1:0-9:15 ::String
+        1:6-1:10 singleton(::Host)
+        2:2-2:31 ::Symbol
+        2:2-3:45 ::Symbol
+        2:13-2:20 ::String
+        2:24-2:31 "denied"
+        3:2-3:45 ::Symbol
+        3:15-3:24 singleton(::Responder)
+        3:15-3:45 ::String
+        3:30-3:34 self
+        3:36-3:44 "denied"
+        6:0-8:3 nil
+        6:7-6:16 singleton(::Responder)
+        7:2-7:53 ::Symbol
+        7:6-7:10 self
+        7:16-7:20 ::Host
+        7:22-7:29 "denied"
+        7:33-7:37 ::Host
+        7:33-7:53 "denied"
+        7:45-7:52 "denied"
+        9:0-9:4 singleton(::Host)
+        9:0-9:8 ::Host
+        9:0-9:15 ::String
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[4, 0, 0]"
+      1:6-1:10 definition "::Host"
+      2:6-2:12 definition "::Host#record"
+      3:6-3:12 definition "::Host#refuse"
+      6:7-6:16 definition "::Responder"
+      7:11-7:15 definition "::Responder.deny"
+- test: a_call_inside_a_body_every_call_of_which_is_read_is_read_only_under_those_calls
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def self.pick(owner, name) = owner.label(name)
+        def self.label(name) = kind
+        def self.kind = :base
+      end
+
+      class Sub < Labels
+        def self.kind = :sub
+      end
+      Labels.pick(Sub, :x)
+    sig/app.rbs: |
+      class Labels
+        def self.pick: (singleton(Sub) owner, Symbol name) -> Symbol
+        def self.label: (Symbol name) -> Symbol
+        def self.kind: () -> :base
+      end
+      class Sub < Labels
+        def self.kind: () -> :sub
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Labels.label:
+          "(:x) on singleton(::Sub)": ":sub"
+        Labels.pick:
+          "(singleton(::Sub), :x)": ":sub"
+      declarations:
+        Labels.label: ":sub"
+        Labels.pick: ":sub"
+      selves:
+        Labels.label:
+        - singleton(::Sub)
+    found by specializations
+      evals []
+      tuples ["Labels.label(:x) on singleton(::Sub)", "Labels.pick(singleton(::Sub), :x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-10:20 :sub
+        1:6-1:12 singleton(::Labels)
+        2:2-2:48 ::Symbol
+        2:2-4:23 ::Symbol
+        2:6-2:10 self
+        2:16-2:21 singleton(::Sub)
+        2:23-2:27 ::Symbol
+        2:31-2:36 singleton(::Sub)
+        2:31-2:48 :sub
+        2:43-2:47 ::Symbol
+        3:2-3:29 ::Symbol
+        3:6-3:10 self
+        3:17-3:21 ::Symbol
+        3:25-3:29 :sub
+        4:2-4:23 ::Symbol
+        4:6-4:10 self
+        4:18-4:23 :base
+        7:0-9:3 nil
+        7:6-7:9 singleton(::Sub)
+        7:12-7:18 singleton(::Labels)
+        8:2-8:22 ::Symbol
+        8:6-8:10 self
+        8:18-8:22 :sub
+        10:0-10:6 singleton(::Labels)
+        10:0-10:20 :sub
+        10:12-10:15 singleton(::Sub)
+        10:17-10:19 :x
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 0]"
+      1:6-1:12 definition "::Labels"
+      2:11-2:15 definition "::Labels.pick"
+      3:11-3:16 definition "::Labels.label"
+      4:11-4:15 definition "::Labels.kind"
+      7:6-7:9 definition "::Sub"
+      8:11-8:15 definition "::Sub.kind"

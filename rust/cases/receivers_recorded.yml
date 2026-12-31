@@ -1,0 +1,473 @@
+---
+- test: a_proc_whose_signature_names_instance_is_recorded_as_a_proc
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Job
+        def initialize
+          @count = 1
+        end
+
+        def call = @count
+      end
+
+      class Box
+        def initialize
+          @count = 3
+          @default = nil
+          @maker = ->(box) { 2 }
+        end
+
+        def peer = self
+        def call = @count
+
+        def run_default = @default&.call(self, :k)
+        def run_maker = @maker.call(self)
+        def run_peer = peer.call
+      end
+    sig/box.rbs: |
+      class Job
+        @count: Integer
+        def initialize: () -> void
+        def call: () -> Integer
+      end
+      class Box
+        @count: Integer
+        @default: (^(self, Symbol) -> Integer)?
+        @maker: ^(instance) -> Integer
+        def initialize: () -> void
+        def peer: () -> self
+        def call: () -> Integer
+        def run_default: () -> Integer?
+        def run_maker: () -> Integer
+        def run_peer: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      receivers:
+        app/box.rb:19:30:
+        - "(::Proc | nil)"
+        app/box.rb:20:25:
+        - "::Proc"
+        app/box.rb:21:22:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/box.rb
+        1:0-7:3 nil
+        1:0-22:3 nil
+        1:6-1:9 singleton(::Job)
+        2:2-4:5 ::Symbol
+        2:2-6:19 ::Symbol
+        3:4-3:14 1
+        3:13-3:14 1
+        6:2-6:19 ::Symbol
+        6:13-6:19 ::Integer
+        9:0-22:3 nil
+        9:6-9:9 singleton(::Box)
+        10:2-14:5 ::Symbol
+        10:2-21:26 ::Symbol
+        11:4-11:14 3
+        11:4-13:26 ^(instance) -> 2
+        11:13-11:14 3
+        12:4-12:18 nil
+        12:15-12:18 nil
+        13:4-13:26 ^(instance) -> 2
+        13:13-13:26 ^(instance) -> 2
+        13:16-13:19 instance
+        13:23-13:24 2
+        16:2-16:17 ::Symbol
+        16:13-16:17 self
+        17:2-17:19 ::Symbol
+        17:13-17:19 ::Integer
+        19:2-19:44 ::Symbol
+        19:20-19:28 (^(self, ::Symbol) -> ::Integer | nil)
+        19:20-19:44 (::Integer | nil)
+        19:35-19:39 self
+        19:41-19:43 :k
+        20:2-20:35 ::Symbol
+        20:18-20:24 ^(instance) -> ::Integer
+        20:18-20:35 ::Integer
+        20:30-20:34 self
+        21:2-21:26 ::Symbol
+        21:17-21:21 self
+        21:17-21:26 ::Integer
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[4, 0, 0]"
+      1:6-1:9 definition "::Job"
+      2:6-2:16 definition "::Job#initialize"
+      6:6-6:10 definition "::Job#call"
+      9:6-9:9 definition "::Box"
+      10:6-10:16 definition "::Box#initialize"
+      16:6-16:10 definition "::Box#peer"
+      17:6-17:10 definition "::Box#call"
+      19:6-19:17 definition "::Box#run_default"
+      20:6-20:15 definition "::Box#run_maker"
+      21:6-21:14 definition "::Box#run_peer"
+- test: a_receiver_typed_self_is_recorded_as_the_class_the_call_is_made_in
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Job
+        def initialize
+          @count = 1
+        end
+
+        def call = @count
+      end
+
+      class Box
+        def initialize
+          @count = 3
+          @default = nil
+          @maker = ->(box) { 2 }
+        end
+
+        def peer = self
+        def call = @count
+
+        def run_default = @default&.call(self, :k)
+        def run_maker = @maker.call(self)
+        def run_peer = peer.call
+      end
+    sig/box.rbs: |
+      class Job
+        @count: Integer
+        def initialize: () -> void
+        def call: () -> Integer
+      end
+      class Box
+        @count: Integer
+        @default: (^(self, Symbol) -> Integer)?
+        @maker: ^(instance) -> Integer
+        def initialize: () -> void
+        def peer: () -> self
+        def call: () -> Integer
+        def run_default: () -> Integer?
+        def run_maker: () -> Integer
+        def run_peer: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      receivers:
+        app/box.rb:19:30:
+        - "(::Proc | nil)"
+        app/box.rb:20:25:
+        - "::Proc"
+        app/box.rb:21:22:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/box.rb
+        1:0-7:3 nil
+        1:0-22:3 nil
+        1:6-1:9 singleton(::Job)
+        2:2-4:5 ::Symbol
+        2:2-6:19 ::Symbol
+        3:4-3:14 1
+        3:13-3:14 1
+        6:2-6:19 ::Symbol
+        6:13-6:19 ::Integer
+        9:0-22:3 nil
+        9:6-9:9 singleton(::Box)
+        10:2-14:5 ::Symbol
+        10:2-21:26 ::Symbol
+        11:4-11:14 3
+        11:4-13:26 ^(instance) -> 2
+        11:13-11:14 3
+        12:4-12:18 nil
+        12:15-12:18 nil
+        13:4-13:26 ^(instance) -> 2
+        13:13-13:26 ^(instance) -> 2
+        13:16-13:19 instance
+        13:23-13:24 2
+        16:2-16:17 ::Symbol
+        16:13-16:17 self
+        17:2-17:19 ::Symbol
+        17:13-17:19 ::Integer
+        19:2-19:44 ::Symbol
+        19:20-19:28 (^(self, ::Symbol) -> ::Integer | nil)
+        19:20-19:44 (::Integer | nil)
+        19:35-19:39 self
+        19:41-19:43 :k
+        20:2-20:35 ::Symbol
+        20:18-20:24 ^(instance) -> ::Integer
+        20:18-20:35 ::Integer
+        20:30-20:34 self
+        21:2-21:26 ::Symbol
+        21:17-21:21 self
+        21:17-21:26 ::Integer
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[4, 0, 0]"
+      1:6-1:9 definition "::Job"
+      2:6-2:16 definition "::Job#initialize"
+      6:6-6:10 definition "::Job#call"
+      9:6-9:9 definition "::Box"
+      10:6-10:16 definition "::Box#initialize"
+      16:6-16:10 definition "::Box#peer"
+      17:6-17:10 definition "::Box#call"
+      19:6-19:17 definition "::Box#run_default"
+      20:6-20:15 definition "::Box#run_maker"
+      21:6-21:14 definition "::Box#run_peer"
+- test: no_receiver_the_checker_typed_is_left_unrecorded
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Job
+        def initialize
+          @count = 1
+        end
+
+        def call = @count
+      end
+
+      class Box
+        def initialize
+          @count = 3
+          @default = nil
+          @maker = ->(box) { 2 }
+        end
+
+        def peer = self
+        def call = @count
+
+        def run_default = @default&.call(self, :k)
+        def run_maker = @maker.call(self)
+        def run_peer = peer.call
+      end
+    sig/box.rbs: |
+      class Job
+        @count: Integer
+        def initialize: () -> void
+        def call: () -> Integer
+      end
+      class Box
+        @count: Integer
+        @default: (^(self, Symbol) -> Integer)?
+        @maker: ^(instance) -> Integer
+        def initialize: () -> void
+        def peer: () -> self
+        def call: () -> Integer
+        def run_default: () -> Integer?
+        def run_maker: () -> Integer
+        def run_peer: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      receivers:
+        app/box.rb:19:30:
+        - "(::Proc | nil)"
+        app/box.rb:20:25:
+        - "::Proc"
+        app/box.rb:21:22:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/box.rb
+        1:0-7:3 nil
+        1:0-22:3 nil
+        1:6-1:9 singleton(::Job)
+        2:2-4:5 ::Symbol
+        2:2-6:19 ::Symbol
+        3:4-3:14 1
+        3:13-3:14 1
+        6:2-6:19 ::Symbol
+        6:13-6:19 ::Integer
+        9:0-22:3 nil
+        9:6-9:9 singleton(::Box)
+        10:2-14:5 ::Symbol
+        10:2-21:26 ::Symbol
+        11:4-11:14 3
+        11:4-13:26 ^(instance) -> 2
+        11:13-11:14 3
+        12:4-12:18 nil
+        12:15-12:18 nil
+        13:4-13:26 ^(instance) -> 2
+        13:13-13:26 ^(instance) -> 2
+        13:16-13:19 instance
+        13:23-13:24 2
+        16:2-16:17 ::Symbol
+        16:13-16:17 self
+        17:2-17:19 ::Symbol
+        17:13-17:19 ::Integer
+        19:2-19:44 ::Symbol
+        19:20-19:28 (^(self, ::Symbol) -> ::Integer | nil)
+        19:20-19:44 (::Integer | nil)
+        19:35-19:39 self
+        19:41-19:43 :k
+        20:2-20:35 ::Symbol
+        20:18-20:24 ^(instance) -> ::Integer
+        20:18-20:35 ::Integer
+        20:30-20:34 self
+        21:2-21:26 ::Symbol
+        21:17-21:21 self
+        21:17-21:26 ::Integer
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[4, 0, 0]"
+      1:6-1:9 definition "::Job"
+      2:6-2:16 definition "::Job#initialize"
+      6:6-6:10 definition "::Job#call"
+      9:6-9:9 definition "::Box"
+      10:6-10:16 definition "::Box#initialize"
+      16:6-16:10 definition "::Box#peer"
+      17:6-17:10 definition "::Box#call"
+      19:6-19:17 definition "::Box#run_default"
+      20:6-20:15 definition "::Box#run_maker"
+      21:6-21:14 definition "::Box#run_peer"
+- test: a_proc_whose_signature_names_self_is_recorded_as_a_proc
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Job
+        def initialize
+          @count = 1
+        end
+
+        def call = @count
+      end
+
+      class Box
+        def initialize
+          @count = 3
+          @default = nil
+          @maker = ->(box) { 2 }
+        end
+
+        def peer = self
+        def call = @count
+
+        def run_default = @default&.call(self, :k)
+        def run_maker = @maker.call(self)
+        def run_peer = peer.call
+      end
+    sig/box.rbs: |
+      class Job
+        @count: Integer
+        def initialize: () -> void
+        def call: () -> Integer
+      end
+      class Box
+        @count: Integer
+        @default: (^(self, Symbol) -> Integer)?
+        @maker: ^(instance) -> Integer
+        def initialize: () -> void
+        def peer: () -> self
+        def call: () -> Integer
+        def run_default: () -> Integer?
+        def run_maker: () -> Integer
+        def run_peer: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      receivers:
+        app/box.rb:19:30:
+        - "(::Proc | nil)"
+        app/box.rb:20:25:
+        - "::Proc"
+        app/box.rb:21:22:
+        - "::Box"
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/box.rb
+        1:0-7:3 nil
+        1:0-22:3 nil
+        1:6-1:9 singleton(::Job)
+        2:2-4:5 ::Symbol
+        2:2-6:19 ::Symbol
+        3:4-3:14 1
+        3:13-3:14 1
+        6:2-6:19 ::Symbol
+        6:13-6:19 ::Integer
+        9:0-22:3 nil
+        9:6-9:9 singleton(::Box)
+        10:2-14:5 ::Symbol
+        10:2-21:26 ::Symbol
+        11:4-11:14 3
+        11:4-13:26 ^(instance) -> 2
+        11:13-11:14 3
+        12:4-12:18 nil
+        12:15-12:18 nil
+        13:4-13:26 ^(instance) -> 2
+        13:13-13:26 ^(instance) -> 2
+        13:16-13:19 instance
+        13:23-13:24 2
+        16:2-16:17 ::Symbol
+        16:13-16:17 self
+        17:2-17:19 ::Symbol
+        17:13-17:19 ::Integer
+        19:2-19:44 ::Symbol
+        19:20-19:28 (^(self, ::Symbol) -> ::Integer | nil)
+        19:20-19:44 (::Integer | nil)
+        19:35-19:39 self
+        19:41-19:43 :k
+        20:2-20:35 ::Symbol
+        20:18-20:24 ^(instance) -> ::Integer
+        20:18-20:35 ::Integer
+        20:30-20:34 self
+        21:2-21:26 ::Symbol
+        21:17-21:21 self
+        21:17-21:26 ::Integer
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[4, 0, 0]"
+      1:6-1:9 definition "::Job"
+      2:6-2:16 definition "::Job#initialize"
+      6:6-6:10 definition "::Job#call"
+      9:6-9:9 definition "::Box"
+      10:6-10:16 definition "::Box#initialize"
+      16:6-16:10 definition "::Box#peer"
+      17:6-17:10 definition "::Box#call"
+      19:6-19:17 definition "::Box#run_default"
+      20:6-20:15 definition "::Box#run_maker"
+      21:6-21:14 definition "::Box#run_peer"

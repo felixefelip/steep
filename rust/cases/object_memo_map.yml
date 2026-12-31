@@ -1,0 +1,3490 @@
+---
+- test: an_initialize_the_class_body_never_defines_runs_the_inherited_one
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+        unless defined?(MLocked) and self < MLocked
+          def initialize
+            @backend = nil
+          end
+        end
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: MMap
+        method: initialize
+        effects:
+          may_write:
+          - "@backend"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+      unreached_definitions:
+      - MMap#initialize
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:57:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:58:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      MMap#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-59:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-54:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        49:2-53:5 nil
+        49:9-49:26 "constant"
+        49:9-49:45 logic
+        49:18-49:25 untyped
+        49:31-49:35 self
+        49:31-49:45 logic
+        49:38-49:45 singleton(::MLocked)
+        50:4-52:7 ::Symbol
+        51:6-51:20 nil
+        51:17-51:20 nil
+        55:0-59:3 nil
+        55:6-55:10 singleton(::MUse)
+        56:2-56:18 ::MMap[untyped, untyped]
+        56:2-58:6 :x
+        56:10-56:14 singleton(::MMap)
+        56:10-56:18 ::MMap[untyped, untyped]
+        57:2-57:36 ::Symbol
+        57:6-57:10 self
+        57:18-57:36 :x
+        57:19-57:24 ::MMap[untyped, untyped]
+        57:19-57:28 (untyped | nil)
+        57:19-57:35 (untyped | :x)
+        57:19-57:35 :x
+        57:25-57:27 ::Symbol
+        57:33-57:35 ::Symbol
+        58:2-58:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[18, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      49:2-49:8 Ruby::UnreachableBranch "The branch is unreachable"
+      50:8-50:18 Ruby::MethodArityMismatch "Method parameters are incompatible with declaration `(?untyped) ?{ (untyped, untyped) -> untyped } -> void`"
+      50:8-50:18 definition "::MLocked#initialize"
+      51:6-51:20 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `::Hash[untyped, untyped]`\n  nil <: ::Hash[untyped, untyped]"
+      55:6-55:10 definition "::MUse"
+      57:11-57:15 definition "::MUse.read"
+- test: an_alias_of_a_body_the_source_defines_writes_what_that_body_writes
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+        alias_method :get, :[]
+        alias_method :put, :[]=
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:54:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:55:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-56:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 ::Hash::_Key
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 ::Hash::_Key
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-51:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        49:2-49:24 ::Symbol
+        49:2-50:25 ::Symbol
+        49:15-49:19 :get
+        49:21-49:24 :[]
+        50:2-50:25 ::Symbol
+        50:15-50:19 :put
+        50:21-50:25 :[]=
+        52:0-56:3 nil
+        52:6-52:10 singleton(::MUse)
+        53:2-53:18 ::MMap[untyped, untyped]
+        53:2-55:6 :x
+        53:10-53:14 singleton(::MMap)
+        53:10-53:18 ::MMap[untyped, untyped]
+        54:2-54:36 ::Symbol
+        54:6-54:10 self
+        54:18-54:36 :x
+        54:19-54:24 ::MMap[untyped, untyped]
+        54:19-54:28 (untyped | nil)
+        54:19-54:35 (untyped | :x)
+        54:19-54:35 :x
+        54:25-54:27 ::Symbol
+        54:33-54:35 ::Symbol
+        55:2-55:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[19, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      52:6-52:10 definition "::MUse"
+      54:11-54:15 definition "::MUse.read"
+- test: a_memo_reads_back_what_a_store_made_through_a_synchronize_block_s_super_left
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:52:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:53:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-54:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-49:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        50:0-54:3 nil
+        50:6-50:10 singleton(::MUse)
+        51:2-51:18 ::MMap[untyped, untyped]
+        51:2-53:6 :x
+        51:10-51:14 singleton(::MMap)
+        51:10-51:18 ::MMap[untyped, untyped]
+        52:2-52:36 ::Symbol
+        52:6-52:10 self
+        52:18-52:36 :x
+        52:19-52:24 ::MMap[untyped, untyped]
+        52:19-52:28 (untyped | nil)
+        52:19-52:35 (untyped | :x)
+        52:19-52:35 :x
+        52:25-52:27 ::Symbol
+        52:33-52:35 ::Symbol
+        53:2-53:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[17, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      50:6-50:10 definition "::MUse"
+      52:11-52:15 definition "::MUse.read"
+- test: a_def_in_a_class_body_branch_writes_what_its_body_writes
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+        def fill(key, value)
+          self[key] = value
+        end unless method_defined?(:fill)
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+      conditional_definitions:
+      - MMap#fill
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:50:8:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:55:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:56:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-57:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-52:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        49:2-51:5 ::Symbol
+        49:2-51:35 (nil | ::Symbol)
+        49:11-49:14 untyped
+        49:16-49:21 untyped
+        50:4-50:8 self
+        50:4-50:21 untyped
+        50:9-50:12 untyped
+        50:16-50:21 untyped
+        51:13-51:35 bool
+        51:29-51:34 :fill
+        53:0-57:3 nil
+        53:6-53:10 singleton(::MUse)
+        54:2-54:18 ::MMap[untyped, untyped]
+        54:2-56:6 :x
+        54:10-54:14 singleton(::MMap)
+        54:10-54:18 ::MMap[untyped, untyped]
+        55:2-55:36 ::Symbol
+        55:6-55:10 self
+        55:18-55:36 :x
+        55:19-55:24 ::MMap[untyped, untyped]
+        55:19-55:28 (untyped | nil)
+        55:19-55:35 (untyped | :x)
+        55:19-55:35 :x
+        55:25-55:27 ::Symbol
+        55:33-55:35 ::Symbol
+        56:2-56:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[19, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      49:6-49:10 Ruby::UndeclaredMethodDefinition "Method `::MMap#fill` is not declared in RBS"
+      53:6-53:10 definition "::MUse"
+      55:11-55:15 definition "::MUse.read"
+- test: declines_a_store_in_a_block_a_method_that_names_its_block_runs
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize(&block)
+          @block = block
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}": ":x"
+          "(:a, :x) with {@default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+      declarations:
+        MBackend#initialize: nil
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:16:4:
+        - "::MBackend"
+        app/map.rb:21:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:25:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:46:16:
+        - "::Thread::Mutex"
+        app/map.rb:53:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:54:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+          "(:a, :x) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+          "(:a, :x) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}", "MBackend#[]=(:a, :x) with {@default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-13:3 nil
+        1:0-55:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-12:5 ::Symbol
+        2:18-2:24 untyped
+        3:4-3:18 ^() -> untyped
+        3:4-11:7 untyped
+        3:13-3:18 ^() -> untyped
+        4:4-4:52 bot
+        4:4-4:72 nil
+        4:10-4:21 singleton(::ThreadError)
+        4:23-4:52 "must be called with a block"
+        4:60-4:72 logic
+        6:4-6:8 self
+        7:4-11:7 untyped
+        8:6-8:11 untyped
+        8:6-10:12 untyped
+        10:6-10:12 self
+        14:0-37:3 nil
+        14:6-14:14 singleton(::MBackend)
+        15:2-18:5 ::Symbol
+        15:2-36:5 ::Symbol
+        15:17-15:30 nil
+        15:27-15:30 nil
+        15:32-15:45 untyped
+        16:4-16:29 untyped
+        16:4-17:32 (^(untyped, untyped) -> untyped | nil)
+        16:16-16:28 (^(untyped, untyped) -> untyped | nil)
+        17:4-17:32 (^(untyped, untyped) -> untyped | nil)
+        17:20-17:32 (^(untyped, untyped) -> untyped | nil)
+        20:2-22:5 ::Symbol
+        20:9-20:12 untyped
+        21:4-21:12 ::Hash[untyped, untyped]
+        21:4-21:17 untyped
+        21:13-21:16 untyped
+        24:2-26:5 ::Symbol
+        24:10-24:13 untyped
+        24:15-24:20 untyped
+        25:4-25:12 ::Hash[untyped, untyped]
+        25:4-25:25 untyped
+        25:13-25:16 untyped
+        25:20-25:25 untyped
+        28:2-28:9 nil
+        30:2-36:5 ::Symbol
+        30:18-30:30 untyped
+        31:4-35:7 ::Hash[untyped, untyped]
+        31:7-31:19 untyped
+        32:6-32:70 ::Hash[untyped, untyped]
+        32:17-32:19 nil
+        32:17-32:23 singleton(::Hash)
+        32:17-32:70 ::Hash[untyped, untyped]
+        32:31-32:33 ::Hash[untyped, untyped]
+        32:35-32:38 untyped
+        32:40-32:52 untyped
+        32:40-32:68 untyped
+        32:58-32:62 self
+        32:64-32:67 untyped
+        34:6-34:19 ::Hash[untyped, untyped]
+        34:17-34:19 ::Hash[untyped, untyped]
+        39:0-48:3 nil
+        39:6-39:13 singleton(::MLocked)
+        39:16-39:24 singleton(::MBackend)
+        40:2-43:5 ::Symbol
+        40:2-47:5 ::Symbol
+        40:17-40:30 nil
+        40:27-40:30 nil
+        40:32-40:45 untyped
+        41:4-41:33 void
+        41:4-42:27 ::Thread::Mutex
+        41:10-41:17 untyped
+        41:19-41:32 (^(untyped, untyped) -> untyped | nil)
+        41:20-41:32 (^(untyped, untyped) -> untyped | nil)
+        42:4-42:27 ::Thread::Mutex
+        42:18-42:23 singleton(::Mutex)
+        42:18-42:27 ::Thread::Mutex
+        45:2-47:5 ::Symbol
+        45:10-45:13 untyped
+        45:15-45:20 untyped
+        46:4-46:15 ::Thread::Mutex
+        46:4-46:37 untyped
+        46:30-46:35 nil
+        46:30-46:35 untyped
+        49:0-50:3 nil
+        49:6-49:10 singleton(::MMap)
+        49:13-49:20 singleton(::MLocked)
+        51:0-55:3 nil
+        51:6-51:10 singleton(::MUse)
+        52:2-52:18 ::MMap[untyped, untyped]
+        52:2-54:6 untyped
+        52:10-52:14 singleton(::MMap)
+        52:10-52:18 ::MMap[untyped, untyped]
+        53:2-53:36 ::Symbol
+        53:6-53:10 self
+        53:18-53:36 (untyped | :x)
+        53:19-53:24 ::MMap[untyped, untyped]
+        53:19-53:28 (untyped | nil)
+        53:19-53:35 (untyped | :x)
+        53:19-53:35 :x
+        53:25-53:27 ::Symbol
+        53:33-53:35 ::Symbol
+        54:2-54:6 untyped
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[17, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      3:4-3:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@block`"
+      14:6-14:14 definition "::MBackend"
+      15:6-15:16 definition "::MBackend#initialize"
+      20:6-20:8 definition "::MBackend#[]"
+      24:6-24:9 definition "::MBackend#[]="
+      30:6-30:17 definition "::MBackend#set_backend"
+      39:6-39:13 definition "::MLocked"
+      40:6-40:16 definition "::MLocked#initialize"
+      45:6-45:9 definition "::MLocked#[]="
+      49:6-49:10 definition "::MMap"
+      51:6-51:10 definition "::MUse"
+      53:11-53:15 definition "::MUse.read"
+- test: a_store_runs_the_body_the_source_inherits_where_the_rbs_declares_the_method_on_the_subclass
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:52:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:53:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-54:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-49:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        50:0-54:3 nil
+        50:6-50:10 singleton(::MUse)
+        51:2-51:18 ::MMap[untyped, untyped]
+        51:2-53:6 :x
+        51:10-51:14 singleton(::MMap)
+        51:10-51:18 ::MMap[untyped, untyped]
+        52:2-52:36 ::Symbol
+        52:6-52:10 self
+        52:18-52:36 :x
+        52:19-52:24 ::MMap[untyped, untyped]
+        52:19-52:28 (untyped | nil)
+        52:19-52:35 (untyped | :x)
+        52:19-52:35 :x
+        52:25-52:27 ::Symbol
+        52:33-52:35 ::Symbol
+        53:2-53:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[17, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      50:6-50:10 definition "::MUse"
+      52:11-52:15 definition "::MUse.read"
+- test: a_copy_hook_s_calls_on_self_initialize_the_copy
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:52:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:53:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-54:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-49:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        50:0-54:3 nil
+        50:6-50:10 singleton(::MUse)
+        51:2-51:18 ::MMap[untyped, untyped]
+        51:2-53:6 :x
+        51:10-51:14 singleton(::MMap)
+        51:10-51:18 ::MMap[untyped, untyped]
+        52:2-52:36 ::Symbol
+        52:6-52:10 self
+        52:18-52:36 :x
+        52:19-52:24 ::MMap[untyped, untyped]
+        52:19-52:28 (untyped | nil)
+        52:19-52:35 (untyped | :x)
+        52:19-52:35 :x
+        52:25-52:27 ::Symbol
+        52:33-52:35 ::Symbol
+        53:2-53:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[17, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      50:6-50:10 definition "::MUse"
+      52:11-52:15 definition "::MUse.read"
+- test: a_call_that_may_answer_self_ends_what_the_variable_follows_where_its_value_is_taken
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class CBox
+        def initialize
+          @items = {}
+        end
+
+        def [](key) = @items[key]
+
+        def []=(key, value)
+          @items[key] = value
+        end
+
+        def clear
+          @items.clear
+          self
+        end
+      end
+
+      class CUse
+        def plain
+          box = CBox.new
+          box[:a] = :x
+          box[:a]
+        end
+
+        def aliased
+          box = CBox.new
+          other = box.clear
+          other[:a] = :x
+          box[:a]
+        end
+      end
+    sig/box.rbs: |
+      class CBox
+        @items: Hash[Symbol, Symbol]
+        def initialize: () -> void
+        def []: (Symbol key) -> Symbol?
+        def []=: (Symbol key, Symbol value) -> Symbol
+        def clear: () -> self
+      end
+      class CUse
+        def plain: () -> untyped
+        def aliased: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: CBox
+        method: initialize
+        effects:
+          may_write:
+          - "@items"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        CBox#[]:
+          "(:a) with {@items: { :a => :x }}": ":x"
+        CBox#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) with {@items: {  }}": ":x"
+        CBox#clear:
+          "() with {@items: {  }}": self
+        CBox.new:
+          "()":
+            class: "::CBox"
+            ivars:
+              "@items": "{  }"
+      declarations:
+        CBox#[]: "(:x | ::Symbol)"
+        CBox#[]=: ":x"
+      receivers:
+        app/box.rb:13:11:
+        - "::Hash[::Symbol, ::Symbol]"
+        app/box.rb:21:7:
+        - "::CBox"
+        app/box.rb:22:7:
+        - "::CBox"
+        app/box.rb:27:16:
+        - "::CBox"
+        app/box.rb:28:9:
+        - "::CBox"
+        app/box.rb:29:7:
+        - "::CBox"
+        app/box.rb:6:22:
+        - "::Hash[::Symbol, ::Symbol]"
+        app/box.rb:9:10:
+        - "::Hash[::Symbol, ::Symbol]"
+      exits:
+        CBox#[]:
+          "(:a) with {@items: { :a => :x }}":
+            ivars:
+              "@items": "{ :a => :x }"
+        CBox#[]=:
+          "(:a, :x) with {@items: {  }}":
+            ivars:
+              "@items": "{ :a => :x }"
+        CBox#clear:
+          "() with {@items: {  }}":
+            ivars:
+              "@items": "{  }"
+    found by postconditions
+      CBox#initialize []
+    found by specializations
+      evals []
+      tuples ["CBox#[](:a) with {@items: { :a => :x }}", "CBox#[]=(:a, :x)", "CBox#[]=(:a, :x) with {@items: {  }}", "CBox#clear() with {@items: {  }}", "CBox.new()"]
+      unrecorded []
+    types
+      app/box.rb
+        1:0-16:3 nil
+        1:0-31:3 nil
+        1:6-1:10 singleton(::CBox)
+        2:2-4:5 ::Symbol
+        2:2-15:5 ::Symbol
+        3:4-3:15 ::Hash[::Symbol, ::Symbol]
+        3:13-3:15 ::Hash[::Symbol, ::Symbol]
+        6:2-6:27 ::Symbol
+        6:9-6:12 ::Symbol
+        6:16-6:22 ::Hash[::Symbol, ::Symbol]
+        6:16-6:27 (:x | ::Symbol)
+        6:23-6:26 ::Symbol
+        8:2-10:5 ::Symbol
+        8:10-8:13 ::Symbol
+        8:15-8:20 ::Symbol
+        9:4-9:10 ::Hash[::Symbol, ::Symbol]
+        9:4-9:23 :x
+        9:11-9:14 ::Symbol
+        9:18-9:23 ::Symbol
+        12:2-15:5 ::Symbol
+        13:4-13:10 ::Hash[::Symbol, ::Symbol]
+        13:4-13:16 ::Hash[::Symbol, ::Symbol]
+        13:4-14:8 self
+        14:4-14:8 self
+        18:0-31:3 nil
+        18:6-18:10 singleton(::CUse)
+        19:2-23:5 ::Symbol
+        19:2-30:5 ::Symbol
+        20:4-20:18 ::CBox
+        20:4-22:11 :x
+        20:10-20:14 singleton(::CBox)
+        20:10-20:18 ::CBox
+        21:4-21:7 ::CBox
+        21:4-21:16 :x
+        21:8-21:10 :a
+        21:14-21:16 :x
+        22:4-22:7 ::CBox
+        22:4-22:11 :x
+        22:8-22:10 :a
+        25:2-30:5 ::Symbol
+        26:4-26:18 ::CBox
+        26:4-29:11 (::Symbol | nil)
+        26:10-26:14 singleton(::CBox)
+        26:10-26:18 ::CBox
+        27:4-27:21 ::CBox
+        27:12-27:15 ::CBox
+        27:12-27:21 ::CBox
+        28:4-28:9 ::CBox
+        28:4-28:18 :x
+        28:10-28:12 :a
+        28:16-28:18 :x
+        29:4-29:7 ::CBox
+        29:4-29:11 (::Symbol | nil)
+        29:8-29:10 :a
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[10, 0, 0]"
+      1:6-1:10 definition "::CBox"
+      2:6-2:16 definition "::CBox#initialize"
+      6:6-6:8 definition "::CBox#[]"
+      8:6-8:9 definition "::CBox#[]="
+      12:6-12:11 definition "::CBox#clear"
+      18:6-18:10 definition "::CUse"
+      19:6-19:11 definition "::CUse#plain"
+      25:6-25:13 definition "::CUse#aliased"
+- test: declines_a_def_in_a_class_body_branch_that_replaces_the_hash
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+        def wipe
+          @backend = nil
+        end unless method_defined?(:wipe)
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: MMap
+        method: wipe
+        effects:
+          may_write:
+          - "@backend"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+      conditional_definitions:
+      - MMap#wipe
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}": ":x"
+          "(:a, :x) with {@default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+      declarations:
+        MBackend#initialize: nil
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:55:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:56:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+          "(:a, :x) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+          "(:a, :x) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      MMap#wipe []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}", "MBackend#[]=(:a, :x) with {@default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-57:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 untyped
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-52:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        49:2-51:5 ::Symbol
+        49:2-51:35 (nil | ::Symbol)
+        50:4-50:18 nil
+        50:15-50:18 nil
+        51:13-51:35 bool
+        51:29-51:34 :wipe
+        53:0-57:3 nil
+        53:6-53:10 singleton(::MUse)
+        54:2-54:18 ::MMap[untyped, untyped]
+        54:2-56:6 untyped
+        54:10-54:14 singleton(::MMap)
+        54:10-54:18 ::MMap[untyped, untyped]
+        55:2-55:36 ::Symbol
+        55:6-55:10 self
+        55:18-55:36 (untyped | :x)
+        55:19-55:24 ::MMap[untyped, untyped]
+        55:19-55:28 (untyped | nil)
+        55:19-55:35 (untyped | :x)
+        55:19-55:35 :x
+        55:25-55:27 ::Symbol
+        55:33-55:35 ::Symbol
+        56:2-56:6 untyped
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[18, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      49:6-49:10 Ruby::UndeclaredMethodDefinition "Method `::MMap#wipe` is not declared in RBS"
+      50:4-50:18 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to a variable of type `::Hash[untyped, untyped]`\n  nil <: ::Hash[untyped, untyped]"
+      53:6-53:10 definition "::MUse"
+      55:11-55:15 definition "::MUse.read"
+- test: a_clear_that_answers_self_is_a_write_the_hash_follows
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/map.rb: |
+      class Thread::Mutex
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+      end
+      class MBackend
+        def initialize(options = nil, &default_proc)
+          set_backend(default_proc)
+          @default_proc = default_proc
+        end
+
+        def [](key)
+          @backend[key]
+        end
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+
+        private
+
+        def set_backend(default_proc)
+          if default_proc
+            @backend = ::Hash.new { |_h, key| default_proc.call(self, key) }
+          else
+            @backend = {}
+          end
+        end
+      end
+
+      class MLocked < MBackend
+        def initialize(options = nil, &default_proc)
+          super(options, &default_proc)
+          @write_lock = Mutex.new
+        end
+
+        def []=(key, value)
+          @write_lock.synchronize { super }
+        end
+      end
+      class MMap < MLocked
+      end
+      class MUse
+        @memo = MMap.new
+        def self.read = (@memo[:a] ||= :x)
+        read
+      end
+    sig/map.rbs: |
+      class MBackend
+        @backend: Hash[untyped, untyped]
+        @default_proc: untyped
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+        private
+        def set_backend: (untyped default_proc) -> untyped
+      end
+      class MLocked < MBackend
+        @write_lock: Thread::Mutex
+        def initialize: (?untyped options) ?{ (untyped, untyped) -> untyped } -> void
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class MMap[K, V] < MLocked
+        def []: (K key) -> V?
+        def []=: (K key, V value) -> V
+      end
+      class MUse
+        self.@memo: MMap[untyped, untyped]
+        def self.read: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: MBackend
+        method: initialize
+        unconditional:
+          ivars:
+            "@default_proc": "(^(untyped, untyped) -> untyped | nil)"
+          self: "::MBackend & ::MBackend::AfterInitialize"
+        effects:
+          may_write:
+          - "@backend"
+          - "@default_proc"
+      - class: MBackend
+        method: set_backend
+        effects:
+          may_write:
+          - "@backend"
+      - class: MLocked
+        method: initialize
+        effects:
+          may_write:
+          - "@write_lock"
+      - class: Thread::Mutex
+        method: synchronize
+        effects:
+          runs_block: once
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}": nil
+        MBackend#[]=:
+          "(:a, :x)": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped]": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}": ":x"
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}": ":x"
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}": nil
+        MLocked.new:
+          "()":
+            class: "::MLocked"
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}": ":x"
+      declarations:
+        MBackend#[]: nil
+        MBackend#initialize: nil
+        MUse.read: ":x"
+      selves:
+        MBackend#[]=:
+        - "::MLocked"
+      receivers:
+        app/map.rb:15:4:
+        - "::MBackend"
+        app/map.rb:20:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:24:12:
+        - "::Hash[untyped, untyped]"
+        app/map.rb:52:24:
+        - "::MMap[untyped, untyped]"
+        app/map.rb:53:2:
+        - singleton(::MUse)
+      exits:
+        MBackend#[]:
+          "(:a) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+          "(:a) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MBackend#initialize:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MBackend#set_backend:
+          "(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+              "@write_lock": nil
+            keeps_self: true
+        MLocked#[]=:
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+          "(:a, :x) with {@backend: {  }, @default_proc: nil}":
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+        MLocked.new:
+          "()":
+            ivars:
+              "@backend": "{  }"
+              "@default_proc": nil
+            keeps_self: true
+        MUse.read:
+          "() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+          "() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}":
+            ivars:
+              "@memo":
+                class: "::MMap[untyped, untyped]"
+                ivars:
+                  "@backend": "{ :a => :x }"
+                  "@default_proc": nil
+      loaded:
+        "::MUse":
+          "@memo":
+            class: "::MMap[untyped, untyped]"
+            ivars:
+              "@backend": "{ :a => :x }"
+              "@default_proc": nil
+    found by postconditions
+      MBackend#initialize [["@default_proc", "(^(untyped, untyped) -> untyped | nil)"]]
+      MBackend#set_backend []
+      MLocked#initialize []
+      Thread::Mutex#synchronize []
+    found by specializations
+      evals []
+      tuples ["MBackend#[](:a) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x)", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped]", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) on ::MMap[untyped, untyped] with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: {  }, @default_proc: nil}", "MBackend#[]=(:a, :x) with {@backend: { :a => :x }, @default_proc: nil}", "MBackend#initialize(nil) with {@backend: nil, @default_proc: nil, @write_lock: nil}", "MLocked.new()", "MUse.read() on singleton(::MUse) with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}", "MUse.read() with {@memo: ::MMap[untyped, untyped]{@backend: {  }, @default_proc: nil}}"]
+      unrecorded []
+    types
+      app/map.rb
+        1:0-12:3 nil
+        1:0-54:3 nil
+        1:6-1:12 singleton(::Thread)
+        1:6-1:19 singleton(::Thread::Mutex)
+        2:2-11:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-10:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        5:4-5:8 self
+        6:4-10:7 untyped
+        7:6-7:11 untyped
+        7:6-9:12 untyped
+        9:6-9:12 self
+        13:0-36:3 nil
+        13:6-13:14 singleton(::MBackend)
+        14:2-17:5 ::Symbol
+        14:2-35:5 ::Symbol
+        14:17-14:30 nil
+        14:27-14:30 nil
+        14:32-14:45 untyped
+        15:4-15:29 untyped
+        15:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        15:16-15:28 (^(untyped, untyped) -> untyped | nil)
+        16:4-16:32 (^(untyped, untyped) -> untyped | nil)
+        16:20-16:32 (^(untyped, untyped) -> untyped | nil)
+        19:2-21:5 ::Symbol
+        19:9-19:12 untyped
+        20:4-20:12 ::Hash[untyped, untyped]
+        20:4-20:17 nil
+        20:13-20:16 untyped
+        23:2-25:5 ::Symbol
+        23:10-23:13 untyped
+        23:15-23:20 untyped
+        24:4-24:12 ::Hash[untyped, untyped]
+        24:4-24:25 untyped
+        24:13-24:16 untyped
+        24:20-24:25 untyped
+        27:2-27:9 nil
+        29:2-35:5 ::Symbol
+        29:18-29:30 untyped
+        30:4-34:7 ::Hash[untyped, untyped]
+        30:7-30:19 untyped
+        31:6-31:70 ::Hash[untyped, untyped]
+        31:17-31:19 nil
+        31:17-31:23 singleton(::Hash)
+        31:17-31:70 ::Hash[untyped, untyped]
+        31:31-31:33 ::Hash[untyped, untyped]
+        31:35-31:38 untyped
+        31:40-31:52 untyped
+        31:40-31:68 untyped
+        31:58-31:62 self
+        31:64-31:67 untyped
+        33:6-33:19 ::Hash[untyped, untyped]
+        33:17-33:19 ::Hash[untyped, untyped]
+        38:0-47:3 nil
+        38:6-38:13 singleton(::MLocked)
+        38:16-38:24 singleton(::MBackend)
+        39:2-42:5 ::Symbol
+        39:2-46:5 ::Symbol
+        39:17-39:30 nil
+        39:27-39:30 nil
+        39:32-39:45 untyped
+        40:4-40:33 void
+        40:4-41:27 ::Thread::Mutex
+        40:10-40:17 untyped
+        40:19-40:32 (^(untyped, untyped) -> untyped | nil)
+        40:20-40:32 (^(untyped, untyped) -> untyped | nil)
+        41:4-41:27 ::Thread::Mutex
+        41:18-41:23 singleton(::Mutex)
+        41:18-41:27 ::Thread::Mutex
+        44:2-46:5 ::Symbol
+        44:10-44:13 untyped
+        44:15-44:20 untyped
+        45:4-45:15 ::Thread::Mutex
+        45:4-45:37 untyped
+        45:30-45:35 nil
+        45:30-45:35 untyped
+        48:0-49:3 nil
+        48:6-48:10 singleton(::MMap)
+        48:13-48:20 singleton(::MLocked)
+        50:0-54:3 nil
+        50:6-50:10 singleton(::MUse)
+        51:2-51:18 ::MMap[untyped, untyped]
+        51:2-53:6 :x
+        51:10-51:14 singleton(::MMap)
+        51:10-51:18 ::MMap[untyped, untyped]
+        52:2-52:36 ::Symbol
+        52:6-52:10 self
+        52:18-52:36 :x
+        52:19-52:24 ::MMap[untyped, untyped]
+        52:19-52:28 (untyped | nil)
+        52:19-52:35 (untyped | :x)
+        52:19-52:35 :x
+        52:25-52:27 ::Symbol
+        52:33-52:35 ::Symbol
+        53:2-53:6 :x
+    checked: sig/map.rbs app
+    checked: app/map.rb
+      calls "[17, 1, 0]"
+      1:6-1:19 definition "::Thread::Mutex"
+      2:6-2:17 definition "::Thread::Mutex#synchronize"
+      13:6-13:14 definition "::MBackend"
+      14:6-14:16 definition "::MBackend#initialize"
+      19:6-19:8 definition "::MBackend#[]"
+      23:6-23:9 definition "::MBackend#[]="
+      29:6-29:17 definition "::MBackend#set_backend"
+      38:6-38:13 definition "::MLocked"
+      39:6-39:16 definition "::MLocked#initialize"
+      44:6-44:9 definition "::MLocked#[]="
+      48:6-48:10 definition "::MMap"
+      50:6-50:10 definition "::MUse"
+      52:11-52:15 definition "::MUse.read"

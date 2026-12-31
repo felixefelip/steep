@@ -1,0 +1,1111 @@
+---
+- test: a_call_to_a_method_defined_on_the_singleton_class_keeps_the_memo
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        singleton_class.define_method(:pluralize) { true }
+
+        def self.generated_methods
+          @generated_methods ||= begin
+            mod = const_set(:GeneratedMethods, Module.new)
+            include mod
+            mod
+          end
+        end
+
+        def self.define_reader(name)
+          pluralize
+          generated_methods.class_eval "def #{name}; 1; end"
+        end
+      end
+
+      class Widget < Base
+        define_reader :size
+      end
+    sig/base.rbs: |
+      class Base
+        self.@generated_methods: Module?
+        def self.generated_methods: () -> Module
+        def self.define_reader: (Symbol name) -> untyped
+        def self.pluralize: () -> bool
+      end
+      class Widget < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_reader:
+        - singleton(::Widget)
+        Base.generated_methods:
+        - singleton(::Widget)
+        Base.pluralize:
+        - singleton(::Widget)
+      receivers:
+        app/base.rb:14:4:
+        - singleton(::Base)
+        app/base.rb:19:2:
+        - singleton(::Widget)
+      exits:
+        Base.define_reader:
+          "(:size) on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "(:size) with {@generated_methods: nil}":
+            ivars: {}
+        Base.generated_methods:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "() with {@generated_methods: nil}":
+            ivars: {}
+        Base.pluralize:
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+      loaded:
+        "::Base":
+          "@generated_methods": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:19:2:
+        - |-
+          module GeneratedMethods
+          end
+        -
+      folded: []
+    found by specializations
+      evals ["app/base.rb:19:2"]
+      tuples []
+      unrecorded []
+    types
+      app/base.rb
+        1:0-16:3 nil
+        1:0-20:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:17 ::Class
+        2:2-2:43 ::Symbol
+        2:2-2:52 :pluralize
+        2:2-15:5 ::Symbol
+        2:32-2:42 ::Symbol
+        2:46-2:50 true
+        4:2-10:5 ::Symbol
+        4:6-4:10 self
+        5:4-5:22 ::Module
+        5:4-9:7 ::Module
+        5:27-9:7 ::Module
+        6:6-6:52 ::Module
+        6:12-6:52 ::Module
+        6:22-6:39 :GeneratedMethods
+        6:41-6:47 singleton(::Module)
+        6:41-6:51 ::Module
+        7:6-7:17 self
+        7:14-7:17 ::Module
+        8:6-8:9 ::Module
+        12:2-15:5 ::Symbol
+        12:6-12:10 self
+        12:25-12:29 ::Symbol
+        13:4-13:13 bool
+        13:4-14:54 untyped
+        14:4-14:21 ::Module
+        14:4-14:54 untyped
+        14:33-14:54 ::String
+        14:34-14:38 ::String
+        14:38-14:45 ::Symbol
+        14:40-14:44 ::Symbol
+        14:45-14:53 ::String
+        18:0-20:3 nil
+        18:6-18:12 singleton(::Widget)
+        18:15-18:19 singleton(::Base)
+        19:2-19:21 untyped
+        19:16-19:21 :size
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[8, 0, 0]"
+      1:6-1:10 definition "::Base"
+      4:11-4:28 definition "::Base.generated_methods"
+      12:11-12:24 definition "::Base.define_reader"
+      18:6-18:12 definition "::Widget"
+- test: a_define_method_block_returning_another_type_is_a_body_mismatch
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Module
+        def define_method: (Symbol name) { (?) -> untyped } -> Symbol
+      end
+
+      class Counter
+        @count: Integer
+        def size: () -> Integer
+        def named: (String name) -> String
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Counter
+        define_method(:size) { "many" }
+        def named(name) = name
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:6-1:13 singleton(::Counter)
+        2:2-2:22 ::Symbol
+        2:2-2:33 :size
+        2:2-3:24 ::Symbol
+        2:16-2:21 ::Symbol
+        2:25-2:31 ::String
+        3:2-3:24 ::Symbol
+        3:12-3:16 ::String
+        3:20-3:24 ::String
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[0, 0, 0]"
+      1:6-1:13 definition "::Counter"
+      2:2-2:15 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `::String` because declared as type `::Integer`\n  ::String <: ::Integer\n    ::Object <: ::Integer\n      ::BasicObject <: ::Integer"
+      3:6-3:11 definition "::Counter#named"
+- test: a_define_method_block_on_the_singleton_class_is_checked_as_a_class_method
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Module
+        def define_method: (Symbol name) { (?) -> untyped } -> Symbol
+      end
+
+      class Object
+        def singleton_class: () -> Class
+      end
+
+      class Factory
+        def self.build: () -> Factory
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Factory
+        singleton_class.define_method(:build) { new }
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-3:3 nil
+        1:6-1:13 singleton(::Factory)
+        2:2-2:17 ::Class
+        2:2-2:39 ::Symbol
+        2:2-2:47 :build
+        2:32-2:38 ::Symbol
+        2:42-2:45 ::Factory
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:13 definition "::Factory"
+- test: a_block_reading_a_local_of_the_class_body_stays_a_block
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Module
+        def define_method: (Symbol name) { (?) -> untyped } -> Symbol
+      end
+
+      class Counter
+        @count: Integer
+        def size: () -> Integer
+        def named: (String name) -> String
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Counter
+        many = "many"
+        define_method(:size) { many }
+        def named(name) = name
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:6-1:13 singleton(::Counter)
+        2:2-2:15 ::String
+        2:2-4:24 ::Symbol
+        2:9-2:15 ::String
+        3:2-3:31 ::Symbol
+        3:16-3:21 :size
+        3:25-3:29 ::String
+        4:2-4:24 ::Symbol
+        4:12-4:16 ::String
+        4:20-4:24 ::String
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+      1:6-1:13 definition "::Counter"
+      4:6-4:11 definition "::Counter#named"
+- test: a_define_method_on_the_singleton_class_inside_class_self_stays_a_block
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Module
+        def define_method: (Symbol name) { (?) -> untyped } -> Symbol
+      end
+
+      class Object
+        def singleton_class: () -> Class
+      end
+
+      class Factory
+        def self.build: () -> Factory
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Factory
+        class << self
+          singleton_class.define_method(:build) { "many" }
+        end
+        def self.build = new
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:13 singleton(::Factory)
+        2:2-4:5 nil
+        2:2-5:22 ::Symbol
+        2:11-2:15 self
+        3:4-3:19 ::Class
+        3:4-3:52 ::Symbol
+        3:34-3:40 :build
+        3:44-3:50 ::String
+        5:2-5:22 ::Symbol
+        5:6-5:10 self
+        5:19-5:22 ::Factory
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      1:6-1:13 definition "::Factory"
+      5:11-5:16 definition "::Factory.build"
+- test: a_call_to_a_defined_method_keeps_the_memo_it_does_not_build
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        class << self
+          define_method(:pluralize) { true }
+        end
+
+        def self.generated_methods
+          @generated_methods ||= begin
+            mod = const_set(:GeneratedMethods, Module.new)
+            include mod
+            mod
+          end
+        end
+
+        def self.define_reader(name)
+          pluralize
+          generated_methods.class_eval "def #{name}; 1; end"
+        end
+      end
+
+      class Widget < Base
+        define_reader :size
+      end
+    sig/base.rbs: |
+      class Base
+        self.@generated_methods: Module?
+        def self.generated_methods: () -> Module
+        def self.define_reader: (Symbol name) -> untyped
+        def self.pluralize: () -> bool
+      end
+      class Widget < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_reader:
+        - singleton(::Widget)
+        Base.generated_methods:
+        - singleton(::Widget)
+        Base.pluralize:
+        - singleton(::Widget)
+      receivers:
+        app/base.rb:16:4:
+        - singleton(::Base)
+        app/base.rb:21:2:
+        - singleton(::Widget)
+      exits:
+        Base.define_reader:
+          "(:size) on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "(:size) with {@generated_methods: nil}":
+            ivars: {}
+        Base.generated_methods:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "() with {@generated_methods: nil}":
+            ivars: {}
+        Base.pluralize:
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+      loaded:
+        "::Base":
+          "@generated_methods": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:21:2:
+        - |-
+          module GeneratedMethods
+          end
+        -
+      folded: []
+    found by specializations
+      evals ["app/base.rb:21:2"]
+      tuples []
+      unrecorded []
+    types
+      app/base.rb
+        1:0-18:3 nil
+        1:0-22:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 nil
+        2:2-17:5 ::Symbol
+        2:11-2:15 self
+        3:4-3:29 ::Symbol
+        3:4-3:38 :pluralize
+        3:18-3:28 ::Symbol
+        3:32-3:36 true
+        6:2-12:5 ::Symbol
+        6:6-6:10 self
+        7:4-7:22 ::Module
+        7:4-11:7 ::Module
+        7:27-11:7 ::Module
+        8:6-8:52 ::Module
+        8:12-8:52 ::Module
+        8:22-8:39 :GeneratedMethods
+        8:41-8:47 singleton(::Module)
+        8:41-8:51 ::Module
+        9:6-9:17 self
+        9:14-9:17 ::Module
+        10:6-10:9 ::Module
+        14:2-17:5 ::Symbol
+        14:6-14:10 self
+        14:25-14:29 ::Symbol
+        15:4-15:13 bool
+        15:4-16:54 untyped
+        16:4-16:21 ::Module
+        16:4-16:54 untyped
+        16:33-16:54 ::String
+        16:34-16:38 ::String
+        16:38-16:45 ::Symbol
+        16:40-16:44 ::Symbol
+        16:45-16:53 ::String
+        20:0-22:3 nil
+        20:6-20:12 singleton(::Widget)
+        20:15-20:19 singleton(::Base)
+        21:2-21:21 untyped
+        21:16-21:21 :size
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[7, 0, 0]"
+      1:6-1:10 definition "::Base"
+      6:11-6:28 definition "::Base.generated_methods"
+      14:11-14:24 definition "::Base.define_reader"
+      20:6-20:12 definition "::Widget"
+- test: a_define_method_block_is_checked_as_the_method
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Module
+        def define_method: (Symbol name) { (?) -> untyped } -> Symbol
+      end
+
+      class Counter
+        @count: Integer
+        def size: () -> Integer
+        def named: (String name) -> String
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Counter
+        define_method(:size) { @count }
+        define_method(:named) { |name| name }
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:6-1:13 singleton(::Counter)
+        2:2-2:22 ::Symbol
+        2:2-2:33 :size
+        2:2-3:39 :named
+        2:16-2:21 ::Symbol
+        2:25-2:31 ::Integer
+        3:2-3:23 ::Symbol
+        3:2-3:39 :named
+        3:16-3:22 ::Symbol
+        3:27-3:31 ::String
+        3:33-3:37 ::String
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[0, 0, 0]"
+      1:6-1:13 definition "::Counter"
+- test: a_defined_method_is_specialized_by_its_call_sites
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/tagger.rb: |
+      class Tagger
+        define_method(:tag) { |name| "#{name}!" }
+      end
+
+      class Caller
+        def label = Tagger.new.tag(:a)
+      end
+    sig/tagger.rbs: |
+      class Tagger
+        def tag: (Symbol name) -> String
+      end
+      class Caller
+        def label: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tagger#tag:
+          "(:a)": '"a!"'
+      declarations:
+        Tagger#tag: '"a!"'
+    found by specializations
+      evals []
+      tuples ["Tagger#tag(:a)"]
+      unrecorded []
+    types
+      app/tagger.rb
+        1:0-3:3 nil
+        1:0-7:3 nil
+        1:6-1:12 singleton(::Tagger)
+        2:2-2:21 ::Symbol
+        2:2-2:43 :tag
+        2:16-2:20 ::Symbol
+        2:25-2:29 ::Symbol
+        2:31-2:41 "a!"
+        2:32-2:39 ::Symbol
+        2:34-2:38 ::Symbol
+        2:39-2:40 ::String
+        5:0-7:3 nil
+        5:6-5:12 singleton(::Caller)
+        6:2-6:32 ::Symbol
+        6:14-6:20 singleton(::Tagger)
+        6:14-6:24 ::Tagger
+        6:14-6:32 "a!"
+        6:29-6:31 :a
+    checked: sig/tagger.rbs app
+    checked: app/tagger.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Tagger"
+      5:6-5:12 definition "::Caller"
+      6:6-6:11 definition "::Caller#label"

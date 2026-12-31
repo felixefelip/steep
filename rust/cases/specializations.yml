@@ -1,0 +1,4119 @@
+---
+- test: runner_records_one_return_per_argument_tuple
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      module Example
+        class Foo
+          def name
+            "name"
+          end
+
+          def action
+            "delete"
+          end
+
+          def call_name_action
+            call(flag_name: true)
+          end
+
+          def call_action
+            call(flag_name: false)
+          end
+
+          def call_unknown(flag_name:)
+            call(flag_name: flag_name)
+          end
+
+          private
+
+          def call(flag_name: false)
+            if flag_name
+              "#{name}_#{action}"
+            else
+              action
+            end
+          end
+        end
+      end
+    sig/foo.rbs: |
+      module Example
+        class Foo
+          def name: () -> "name"
+          def action: () -> "delete"
+          def call_name_action: () -> String
+          def call_action: () -> String
+          def call_unknown: (flag_name: untyped) -> String
+
+          private
+
+          def call: (?flag_name: bool) -> String
+        end
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Example::Foo#call:
+          "(flag_name: false)": '"delete"'
+          "(flag_name: true)": '"name_delete"'
+    found by specializations
+      evals []
+      tuples ["Example::Foo#call(flag_name: false)", "Example::Foo#call(flag_name: true)"]
+      unrecorded []
+    types
+      app/foo.rb
+        1:0-33:3 nil
+        1:7-1:14 singleton(::Example)
+        2:2-32:5 nil
+        2:8-2:11 singleton(::Example::Foo)
+        3:4-5:7 ::Symbol
+        3:4-31:7 ::Symbol
+        4:6-4:12 "name"
+        7:4-9:7 ::Symbol
+        8:6-8:14 "delete"
+        11:4-13:7 ::Symbol
+        12:6-12:27 "name_delete"
+        12:11-12:20 :flag_name
+        12:22-12:26 true
+        15:4-17:7 ::Symbol
+        16:6-16:28 "delete"
+        16:11-16:20 :flag_name
+        16:22-16:27 false
+        19:4-21:7 ::Symbol
+        19:21-19:31 untyped
+        20:6-20:32 ::String
+        20:11-20:20 :flag_name
+        20:22-20:31 untyped
+        23:4-23:11 nil
+        25:4-31:7 ::Symbol
+        25:13-25:29 false
+        25:24-25:29 false
+        26:6-30:9 ("name_delete" | "delete")
+        26:9-26:18 bool
+        27:8-27:27 "name_delete"
+        27:9-27:16 "name"
+        27:11-27:15 "name"
+        27:16-27:17 ::String
+        27:17-27:26 "delete"
+        27:19-27:25 "delete"
+        29:8-29:14 "delete"
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[7, 0, 0]"
+      1:7-1:14 definition "::Example"
+      2:8-2:11 definition "::Example::Foo"
+      3:8-3:12 definition "::Example::Foo#name"
+      7:8-7:14 definition "::Example::Foo#action"
+      11:8-11:24 definition "::Example::Foo#call_name_action"
+      15:8-15:19 definition "::Example::Foo#call_action"
+      19:8-19:20 definition "::Example::Foo#call_unknown"
+      25:8-25:12 definition "::Example::Foo#call"
+- test: a_call_site_passing_a_hash_literal_reads_back_its_branch
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/pick.rb: |
+      class P6Pick
+        def self.association_class(options)
+          options[:through] ? P6Through : P6Plain
+        end
+      end
+
+      class P6Use
+        def through = P6Pick.association_class({ through: :posts })
+        def plain = P6Pick.association_class({})
+        def other = P6Pick.association_class({ dependent: :destroy })
+      end
+    sig/pick.rbs: |
+      class P6Plain
+      end
+      class P6Through
+      end
+      class P6Pick
+        def self.association_class: (untyped options) -> untyped
+      end
+      class P6Use
+        def through: () -> untyped
+        def plain: () -> untyped
+        def other: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        P6Pick.association_class:
+          "({  })": singleton(::P6Plain)
+          "({ :dependent => :destroy })": singleton(::P6Plain)
+          "({ :through => :posts })": singleton(::P6Through)
+      exits:
+        P6Pick.association_class:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+          "({ :dependent => :destroy })":
+            ivars: {}
+            params:
+              '0': "{ :dependent => :destroy }"
+          "({ :through => :posts })":
+            ivars: {}
+            params:
+              '0': "{ :through => :posts }"
+    found by specializations
+      evals []
+      tuples ["P6Pick.association_class({  })", "P6Pick.association_class({ :dependent => :destroy })", "P6Pick.association_class({ :through => :posts })"]
+      unrecorded []
+    types
+      app/pick.rb
+        1:0-5:3 nil
+        1:0-11:3 nil
+        1:6-1:12 singleton(::P6Pick)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:29-2:36 untyped
+        3:4-3:11 untyped
+        3:4-3:21 untyped
+        3:4-3:43 (singleton(::P6Through) | singleton(::P6Plain))
+        3:12-3:20 ::Symbol
+        3:24-3:33 singleton(::P6Through)
+        3:36-3:43 singleton(::P6Plain)
+        7:0-11:3 nil
+        7:6-7:11 singleton(::P6Use)
+        8:2-8:61 ::Symbol
+        8:2-10:63 ::Symbol
+        8:16-8:22 singleton(::P6Pick)
+        8:16-8:61 singleton(::P6Through)
+        8:41-8:60 ::Hash[::Symbol, ::Symbol]
+        8:43-8:50 ::Symbol
+        8:52-8:58 ::Symbol
+        9:2-9:42 ::Symbol
+        9:14-9:20 singleton(::P6Pick)
+        9:14-9:42 singleton(::P6Plain)
+        9:39-9:41 ::Hash[untyped, untyped]
+        10:2-10:63 ::Symbol
+        10:14-10:20 singleton(::P6Pick)
+        10:14-10:63 singleton(::P6Plain)
+        10:39-10:62 ::Hash[::Symbol, ::Symbol]
+        10:41-10:50 ::Symbol
+        10:52-10:60 ::Symbol
+    checked: sig/pick.rbs app
+    checked: app/pick.rb
+      calls "[3, 1, 0]"
+      1:6-1:12 definition "::P6Pick"
+      2:11-2:28 definition "::P6Pick.association_class"
+      7:6-7:11 definition "::P6Use"
+      8:6-8:13 definition "::P6Use#through"
+      9:6-9:11 definition "::P6Use#plain"
+      10:6-10:11 definition "::P6Use#other"
+- test: runner_carries_a_literal_through_a_call_that_passes_its_block
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet
+          relay(true)
+        end
+
+        def relay(loud, &block)
+          label(loud, &block)
+        end
+
+        def label(loud, &block)
+          if block_given?
+            "block"
+          elsif loud
+            "LOUD"
+          else
+            "quiet"
+          end
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: () -> String
+        def relay: (bool) ?{ () -> void } -> String
+        def label: (bool) ?{ () -> void } -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#label:
+          "(true)": '"LOUD"'
+        Bar#relay:
+          "(true)": '"LOUD"'
+      declarations:
+        Bar#label: '"LOUD"'
+        Bar#relay: '"LOUD"'
+    found by specializations
+      evals []
+      tuples ["Bar#label(true)", "Bar#relay(true)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-19:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-18:5 ::Symbol
+        3:4-3:15 "LOUD"
+        3:10-3:14 true
+        6:2-8:5 ::Symbol
+        6:12-6:16 bool
+        6:18-6:24 untyped
+        7:4-7:23 "LOUD"
+        7:10-7:14 bool
+        7:16-7:22 (^() -> void | nil)
+        7:17-7:22 (^() -> void | nil)
+        10:2-18:5 ::Symbol
+        10:12-10:16 bool
+        10:18-10:24 untyped
+        11:4-17:7 "LOUD"
+        11:7-11:19 logic
+        12:6-12:13 "block"
+        13:4-16:13 ("LOUD" | "quiet")
+        13:10-13:14 bool
+        14:6-14:12 "LOUD"
+        16:6-16:13 "quiet"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[3, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      6:6-6:11 definition "::Bar#relay"
+      10:6-10:11 definition "::Bar#label"
+- test: runner_does_not_key_an_inherited_class_method_by_a_subclass_that_overrides_nothing_it_calls
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.build(name)
+          create(macro, name)
+        end
+
+        def self.macro
+          :base
+        end
+
+        def self.create(macro, name)
+          macro
+        end
+      end
+
+      class Plain < Base
+      end
+
+      Plain.build(:comments)
+    sig/base.rbs: |
+      class Base
+        def self.build: (untyped name) -> untyped
+        def self.macro: () -> :base
+        def self.create: (untyped macro, untyped name) -> untyped
+      end
+      class Plain < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "(:comments)": ":base"
+        Base.create:
+          "(:base, :comments)": ":base"
+      declarations:
+        Base.build: ":base"
+        Base.create: ":base"
+      selves:
+        Base.build:
+        - singleton(::Plain)
+    found by specializations
+      evals []
+      tuples ["Base.build(:comments)", "Base.create(:base, :comments)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-13:3 nil
+        1:0-18:22 :base
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:2-12:5 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 untyped
+        3:4-3:23 :base
+        3:11-3:16 :base
+        3:18-3:22 untyped
+        6:2-8:5 ::Symbol
+        6:6-6:10 self
+        7:4-7:9 :base
+        10:2-12:5 ::Symbol
+        10:6-10:10 self
+        10:18-10:23 untyped
+        10:25-10:29 untyped
+        11:4-11:9 :base
+        15:0-16:3 nil
+        15:6-15:11 singleton(::Plain)
+        15:14-15:18 singleton(::Base)
+        18:0-18:5 singleton(::Plain)
+        18:0-18:22 :base
+        18:12-18:21 ::Symbol
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 definition "::Base.build"
+      6:11-6:16 definition "::Base.macro"
+      10:11-10:17 definition "::Base.create"
+      15:6-15:11 definition "::Plain"
+- test: runner_widens_a_return_that_keeps_growing
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def start
+          f(true)
+        end
+
+        def f(flag)
+          if flag
+            "#{f(flag)}x"
+          else
+            "base"
+          end
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def start: () -> String
+        def f: (bool) -> "a"
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      declarations:
+        Bar#f: ("ax" | ::String)
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-13:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-12:5 ::Symbol
+        3:4-3:11 "a"
+        3:6-3:10 true
+        6:2-12:5 ::Symbol
+        6:8-6:12 bool
+        7:4-11:7 ("ax" | ::String)
+        7:7-7:11 bool
+        8:6-8:19 "ax"
+        8:7-8:17 "a"
+        8:9-8:16 "a"
+        8:11-8:15 bool
+        8:17-8:18 ::String
+        10:6-10:12 ::String
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[2, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#start"
+      6:6-6:7 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(\"ax\" | ::String)` because declared as type `\"a\"`\n  (\"ax\" | ::String) <: \"a\"\n    \"ax\" <: \"a\""
+      6:6-6:7 definition "::Bar#f"
+- test: runner_reads_a_rest_parameter_as_the_arguments_passed
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def two = names(:a, :b)
+        def one = names(:a)
+        def trailing = pair(:h, :m1, :m2, :t)
+        def after_optional = opt(:a, :b, :c)
+        def nothing_left = tail(:a)
+        def with_a_push = pushed(:a)
+        def through_join = joined("a", "b")
+        def reversed = mutated(:a, :b)
+        def aliased = leaked(:a)
+
+        def names(*ms)
+          parts = []
+          ms.each { |m| parts << "def #{m}" }
+          parts.join(";")
+        end
+
+        # The type of a method has no place for a positional after the rest,
+        # so the count comes from the definition: `:t` is not one of `ms`.
+        def pair(h, *ms, t)
+          parts = []
+          ms.each { |m| parts << "#{h}#{m}" }
+          parts.join(";")
+        end
+
+        def opt(a, b = :d, *ms)
+          parts = ["#{a}#{b}"]
+          ms.each { |m| parts << "#{m}" }
+          parts.join(";")
+        end
+
+        def tail(a, *ms)
+          parts = ["#{a}"]
+          ms.each { |m| parts << "#{m}" }
+          parts.join(";")
+        end
+
+        def pushed(*ms)
+          ms << :z
+          parts = []
+          ms.each { |m| parts << "#{m}" }
+          parts.join(";")
+        end
+
+        def joined(*ms)
+          ms.join(",")
+        end
+
+        def mutated(*ms)
+          ms.reverse!
+          parts = []
+          ms.each { |m| parts << "#{m}" }
+          parts.join(";")
+        end
+
+        def leaked(*ms)
+          other = ms
+          other << :q
+          parts = []
+          ms.each { |m| parts << "#{m}" }
+          parts.join(";")
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def two: () -> String
+        def one: () -> String
+        def trailing: () -> String
+        def after_optional: () -> String
+        def nothing_left: () -> String
+        def with_a_push: () -> String
+        def through_join: () -> String
+        def reversed: () -> String
+        def aliased: () -> String
+        def names: (*Symbol) -> String
+        def pair: (Symbol, *Symbol, Symbol) -> String
+        def opt: (Symbol, ?Symbol, *Symbol) -> String
+        def tail: (Symbol, *Symbol) -> String
+        def pushed: (*Symbol) -> String
+        def joined: (*String) -> String
+        def mutated: (*Symbol) -> String
+        def leaked: (*Symbol) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#joined:
+          ("a", "b"): '"a,b"'
+        Bar#names:
+          "(:a)": '"def a"'
+          "(:a, :b)": '"def a;def b"'
+        Bar#opt:
+          "(:a, :b, :c)": '"ab;c"'
+        Bar#pair:
+          "(:h, :m1, :m2, :t)": '"hm1;hm2"'
+        Bar#pushed:
+          "(:a)": '"a;z"'
+        Bar#tail:
+          "(:a)": '"a"'
+      declarations:
+        Bar#joined: '"a,b"'
+        Bar#names: ("def a;def b" | "def a")
+        Bar#opt: '"ab;c"'
+        Bar#pair: '"hm1;hm2"'
+        Bar#pushed: '"a;z"'
+        Bar#tail: '"a"'
+    found by specializations
+      evals []
+      tuples ["Bar#joined(\"a\", \"b\")", "Bar#names(:a)", "Bar#names(:a, :b)", "Bar#opt(:a, :b, :c)", "Bar#pair(:h, :m1, :m2, :t)", "Bar#pushed(:a)", "Bar#tail(:a)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-63:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-2:25 ::Symbol
+        2:2-62:5 ::Symbol
+        2:12-2:25 "def a;def b"
+        2:18-2:20 :a
+        2:22-2:24 :b
+        3:2-3:21 ::Symbol
+        3:12-3:21 "def a"
+        3:18-3:20 :a
+        4:2-4:39 ::Symbol
+        4:17-4:39 "hm1;hm2"
+        4:22-4:24 :h
+        4:26-4:29 :m1
+        4:31-4:34 :m2
+        4:36-4:38 :t
+        5:2-5:38 ::Symbol
+        5:23-5:38 "ab;c"
+        5:27-5:29 :a
+        5:31-5:33 :b
+        5:35-5:37 :c
+        6:2-6:29 ::Symbol
+        6:21-6:29 "a"
+        6:26-6:28 :a
+        7:2-7:30 ::Symbol
+        7:20-7:30 "a;z"
+        7:27-7:29 :a
+        8:2-8:37 ::Symbol
+        8:21-8:37 "a,b"
+        8:28-8:31 "a"
+        8:33-8:36 "b"
+        9:2-9:32 ::Symbol
+        9:17-9:32 ::String
+        9:25-9:27 :a
+        9:29-9:31 :b
+        10:2-10:26 ::Symbol
+        10:16-10:26 ::String
+        10:23-10:25 :a
+        12:2-16:5 ::Symbol
+        12:12-12:15 ::Array[::Symbol]
+        13:4-13:14 ::Array[untyped]
+        13:4-15:19 ("def a;def b" | "def a")
+        13:12-13:14 ::Array[untyped]
+        14:4-14:6 ::Array[::Symbol]
+        14:4-14:39 ::Array[::Symbol]
+        14:15-14:16 ::Symbol
+        14:18-14:23 ::Array[untyped]
+        14:18-14:37 ::Array[untyped]
+        14:27-14:37 ::String
+        14:28-14:32 ::String
+        14:32-14:36 ::Symbol
+        14:34-14:35 ::Symbol
+        15:4-15:9 ::Array[untyped]
+        15:4-15:19 ::String
+        15:15-15:18 ";"
+        20:2-24:5 ::Symbol
+        20:11-20:12 ::Symbol
+        20:14-20:17 ::Array[::Symbol]
+        20:19-20:20 untyped
+        21:4-21:14 ::Array[untyped]
+        21:4-23:19 "hm1;hm2"
+        21:12-21:14 ::Array[untyped]
+        22:4-22:6 ::Array[::Symbol]
+        22:4-22:39 ::Array[::Symbol]
+        22:15-22:16 ::Symbol
+        22:18-22:23 ::Array[untyped]
+        22:18-22:37 ::Array[untyped]
+        22:27-22:37 ::String
+        22:28-22:32 ::Symbol
+        22:30-22:31 ::Symbol
+        22:32-22:36 ::Symbol
+        22:34-22:35 ::Symbol
+        23:4-23:9 ::Array[untyped]
+        23:4-23:19 ::String
+        23:15-23:18 ";"
+        26:2-30:5 ::Symbol
+        26:10-26:11 ::Symbol
+        26:13-26:19 :d
+        26:17-26:19 :d
+        26:21-26:24 ::Array[::Symbol]
+        27:4-27:24 ::Array[::String]
+        27:4-29:19 "ab;c"
+        27:12-27:24 ::Array[::String]
+        27:13-27:23 ::String
+        27:14-27:18 ::Symbol
+        27:16-27:17 ::Symbol
+        27:18-27:22 ::Symbol
+        27:20-27:21 ::Symbol
+        28:4-28:6 ::Array[::Symbol]
+        28:4-28:35 ::Array[::Symbol]
+        28:15-28:16 ::Symbol
+        28:18-28:23 ::Array[::String]
+        28:18-28:33 ::Array[::String]
+        28:27-28:33 ::String
+        28:28-28:32 ::Symbol
+        28:30-28:31 ::Symbol
+        29:4-29:9 ::Array[::String]
+        29:4-29:19 ::String
+        29:15-29:18 ";"
+        32:2-36:5 ::Symbol
+        32:11-32:12 ::Symbol
+        32:14-32:17 ::Array[::Symbol]
+        33:4-33:20 ::Array[::String]
+        33:4-35:19 "a"
+        33:12-33:20 ::Array[::String]
+        33:13-33:19 ::String
+        33:14-33:18 ::Symbol
+        33:16-33:17 ::Symbol
+        34:4-34:6 ::Array[::Symbol]
+        34:4-34:35 ::Array[::Symbol]
+        34:15-34:16 ::Symbol
+        34:18-34:23 ::Array[::String]
+        34:18-34:33 ::Array[::String]
+        34:27-34:33 ::String
+        34:28-34:32 ::Symbol
+        34:30-34:31 ::Symbol
+        35:4-35:9 ::Array[::String]
+        35:4-35:19 ::String
+        35:15-35:18 ";"
+        38:2-43:5 ::Symbol
+        38:13-38:16 ::Array[::Symbol]
+        39:4-39:6 ::Array[::Symbol]
+        39:4-39:12 ::Array[::Symbol]
+        39:4-42:19 "a;z"
+        39:10-39:12 :z
+        40:4-40:14 ::Array[untyped]
+        40:12-40:14 ::Array[untyped]
+        41:4-41:6 ::Array[::Symbol]
+        41:4-41:35 ::Array[::Symbol]
+        41:15-41:16 ::Symbol
+        41:18-41:23 ::Array[untyped]
+        41:18-41:33 ::Array[untyped]
+        41:27-41:33 ::String
+        41:28-41:32 ::Symbol
+        41:30-41:31 ::Symbol
+        42:4-42:9 ::Array[untyped]
+        42:4-42:19 ::String
+        42:15-42:18 ";"
+        45:2-47:5 ::Symbol
+        45:13-45:16 ::Array[::String]
+        46:4-46:6 ::Array[::String]
+        46:4-46:16 "a,b"
+        46:12-46:15 ","
+        49:2-54:5 ::Symbol
+        49:14-49:17 ::Array[::Symbol]
+        50:4-50:6 ::Array[::Symbol]
+        50:4-50:15 ::Array[::Symbol]
+        50:4-53:19 ::String
+        51:4-51:14 ::Array[untyped]
+        51:12-51:14 ::Array[untyped]
+        52:4-52:6 ::Array[::Symbol]
+        52:4-52:35 ::Array[::Symbol]
+        52:15-52:16 ::Symbol
+        52:18-52:23 ::Array[untyped]
+        52:18-52:33 ::Array[untyped]
+        52:27-52:33 ::String
+        52:28-52:32 ::Symbol
+        52:30-52:31 ::Symbol
+        53:4-53:9 ::Array[untyped]
+        53:4-53:19 ::String
+        53:15-53:18 ";"
+        56:2-62:5 ::Symbol
+        56:13-56:16 ::Array[::Symbol]
+        57:4-57:14 ::Array[::Symbol]
+        57:4-61:19 ::String
+        57:12-57:14 ::Array[::Symbol]
+        58:4-58:9 ::Array[::Symbol]
+        58:4-58:15 ::Array[::Symbol]
+        58:13-58:15 :q
+        59:4-59:14 ::Array[untyped]
+        59:12-59:14 ::Array[untyped]
+        60:4-60:6 ::Array[::Symbol]
+        60:4-60:35 ::Array[::Symbol]
+        60:15-60:16 ::Symbol
+        60:18-60:23 ::Array[untyped]
+        60:18-60:33 ::Array[untyped]
+        60:27-60:33 ::String
+        60:28-60:32 ::Symbol
+        60:30-60:31 ::Symbol
+        61:4-61:9 ::Array[untyped]
+        61:4-61:19 ::String
+        61:15-61:18 ";"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[34, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:9 definition "::Bar#two"
+      3:6-3:9 definition "::Bar#one"
+      4:6-4:14 definition "::Bar#trailing"
+      5:6-5:20 definition "::Bar#after_optional"
+      6:6-6:18 definition "::Bar#nothing_left"
+      7:6-7:17 definition "::Bar#with_a_push"
+      8:6-8:18 definition "::Bar#through_join"
+      9:6-9:14 definition "::Bar#reversed"
+      10:6-10:13 definition "::Bar#aliased"
+      12:6-12:11 definition "::Bar#names"
+      13:12-13:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      20:6-20:10 definition "::Bar#pair"
+      21:12-21:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      26:6-26:9 definition "::Bar#opt"
+      32:6-32:10 definition "::Bar#tail"
+      38:6-38:12 definition "::Bar#pushed"
+      40:12-40:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      45:6-45:12 definition "::Bar#joined"
+      49:6-49:13 definition "::Bar#mutated"
+      51:12-51:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      56:6-56:12 definition "::Bar#leaked"
+      59:12-59:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+- test: runner_records_what_a_string_eval_returns_at_each_call_site
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.stamp_target(name)
+          Target.class_eval "def #{name}_on_target = 1"
+        end
+      end
+
+      class Article < Base
+        stamp_target :published
+      end
+    sig/base.rbs: |
+      class Base
+        def self.stamp_target: (Symbol name) -> untyped
+      end
+      class Target
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.stamp_target:
+          "(:published)": ":published_on_target"
+      declarations:
+        Base.stamp_target: ":published_on_target"
+      selves:
+        Base.stamp_target:
+        - singleton(::Article)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:8:2:
+        - source: def published_on_target = 1
+          target: "::Target"
+      folded:
+      - 'app/base.rb:Target.class_eval "def #{name}_on_target = 1"'
+    found by specializations
+      evals ["app/base.rb:8:2"]
+      tuples ["Base.stamp_target(:published)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-5:3 nil
+        1:0-9:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:24-2:28 ::Symbol
+        3:4-3:10 singleton(::Target)
+        3:4-3:49 :published_on_target
+        3:22-3:49 ::String
+        3:23-3:27 ::String
+        3:27-3:34 ::Symbol
+        3:29-3:33 ::Symbol
+        3:34-3:48 ::String
+        7:0-9:3 nil
+        7:6-7:13 singleton(::Article)
+        7:16-7:20 singleton(::Base)
+        8:2-8:25 :published_on_target
+        8:15-8:25 :published
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:23 definition "::Base.stamp_target"
+      7:6-7:13 definition "::Article"
+- test: runner_records_a_type_a_signature_can_say
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/probe.rb: |
+      class Probe
+        def self.human_name(index) = index
+
+        def reflect(wrap)
+          [Probe.singleton_class, wrap]
+        end
+
+        def call_reflect = reflect(true)
+      end
+    sig/probe.rbs: |
+      class Probe
+        def self.human_name: (String index) -> String
+        def reflect: (bool wrap) -> Array[untyped]
+        def call_reflect: () -> Array[untyped]
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe#reflect:
+          "(true)": "::Array[(::Class | true)]"
+      declarations:
+        Probe#reflect: "::Array[(::Class | true)]"
+    found by specializations
+      evals []
+      tuples ["Probe#reflect(true)"]
+      unrecorded []
+    types
+      app/probe.rb
+        1:0-9:3 nil
+        1:6-1:11 singleton(::Probe)
+        2:2-2:36 ::Symbol
+        2:2-8:34 ::Symbol
+        2:6-2:10 self
+        2:22-2:27 ::String
+        2:31-2:36 ::String
+        4:2-6:5 ::Symbol
+        4:14-4:18 bool
+        5:4-5:33 ::Array[(::Class | true)]
+        5:5-5:10 singleton(::Probe)
+        5:5-5:26 ::Class
+        5:28-5:32 bool
+        8:2-8:34 ::Symbol
+        8:21-8:34 ::Array[(::Class | true)]
+        8:29-8:33 true
+    checked: sig/probe.rbs app
+    checked: app/probe.rb
+      calls "[2, 0, 0]"
+      1:6-1:11 definition "::Probe"
+      2:11-2:21 definition "::Probe.human_name"
+      4:6-4:13 definition "::Probe#reflect"
+      8:6-8:18 definition "::Probe#call_reflect"
+- test: runner_keeps_a_literal_handed_down_a_chain_deeper_than_the_widening_bound
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/chain.rb: |
+      class Chain
+        def self.a(x) = b(x)
+        def self.b(x) = c(x)
+        def self.c(x) = d(x)
+        def self.d(x) = e(x)
+        def self.e(x) = x
+      end
+
+      Chain.a(:lit)
+    sig/chain.rbs: |
+      class Chain
+        def self.a: (untyped x) -> untyped
+        def self.b: (untyped x) -> untyped
+        def self.c: (untyped x) -> untyped
+        def self.d: (untyped x) -> untyped
+        def self.e: (untyped x) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Chain.a:
+          "(:lit)": ":lit"
+        Chain.b:
+          "(:lit)": ":lit"
+        Chain.c:
+          "(:lit)": ":lit"
+        Chain.d:
+          "(:lit)": ":lit"
+        Chain.e:
+          "(:lit)": ":lit"
+      declarations:
+        Chain.a: ":lit"
+        Chain.b: ":lit"
+        Chain.c: ":lit"
+        Chain.d: ":lit"
+        Chain.e: ":lit"
+    found by specializations
+      evals []
+      tuples ["Chain.a(:lit)", "Chain.b(:lit)", "Chain.c(:lit)", "Chain.d(:lit)", "Chain.e(:lit)"]
+      unrecorded []
+    types
+      app/chain.rb
+        1:0-7:3 nil
+        1:0-9:13 :lit
+        1:6-1:11 singleton(::Chain)
+        2:2-2:22 ::Symbol
+        2:2-6:19 ::Symbol
+        2:6-2:10 self
+        2:13-2:14 untyped
+        2:18-2:22 :lit
+        2:20-2:21 untyped
+        3:2-3:22 ::Symbol
+        3:6-3:10 self
+        3:13-3:14 untyped
+        3:18-3:22 :lit
+        3:20-3:21 untyped
+        4:2-4:22 ::Symbol
+        4:6-4:10 self
+        4:13-4:14 untyped
+        4:18-4:22 :lit
+        4:20-4:21 untyped
+        5:2-5:22 ::Symbol
+        5:6-5:10 self
+        5:13-5:14 untyped
+        5:18-5:22 :lit
+        5:20-5:21 untyped
+        6:2-6:19 ::Symbol
+        6:6-6:10 self
+        6:13-6:14 untyped
+        6:18-6:19 :lit
+        9:0-9:5 singleton(::Chain)
+        9:0-9:13 :lit
+        9:8-9:12 ::Symbol
+    checked: sig/chain.rbs app
+    checked: app/chain.rb
+      calls "[5, 0, 0]"
+      1:6-1:11 definition "::Chain"
+      2:11-2:12 definition "::Chain.a"
+      3:11-3:12 definition "::Chain.b"
+      4:11-4:12 definition "::Chain.c"
+      5:11-5:12 definition "::Chain.d"
+      6:11-6:12 definition "::Chain.e"
+- test: runner_records_nothing_for_a_call_that_fixes_no_literal
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      module Example
+        class Foo
+          def name
+            "name"
+          end
+
+          def action
+            "delete"
+          end
+
+          def call_name_action
+            call(flag_name: true)
+          end
+
+          def call_action
+            call(flag_name: false)
+          end
+
+          def call_unknown(flag_name:)
+            call(flag_name: flag_name)
+          end
+
+          private
+
+          def call(flag_name: false)
+            if flag_name
+              "#{name}_#{action}"
+            else
+              action
+            end
+          end
+        end
+      end
+    sig/foo.rbs: |
+      module Example
+        class Foo
+          def name: () -> "name"
+          def action: () -> "delete"
+          def call_name_action: () -> String
+          def call_action: () -> String
+          def call_unknown: (flag_name: untyped) -> String
+
+          private
+
+          def call: (?flag_name: bool) -> String
+        end
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Example::Foo#call:
+          "(flag_name: false)": '"delete"'
+          "(flag_name: true)": '"name_delete"'
+    found by specializations
+      evals []
+      tuples ["Example::Foo#call(flag_name: false)", "Example::Foo#call(flag_name: true)"]
+      unrecorded []
+    types
+      app/foo.rb
+        1:0-33:3 nil
+        1:7-1:14 singleton(::Example)
+        2:2-32:5 nil
+        2:8-2:11 singleton(::Example::Foo)
+        3:4-5:7 ::Symbol
+        3:4-31:7 ::Symbol
+        4:6-4:12 "name"
+        7:4-9:7 ::Symbol
+        8:6-8:14 "delete"
+        11:4-13:7 ::Symbol
+        12:6-12:27 "name_delete"
+        12:11-12:20 :flag_name
+        12:22-12:26 true
+        15:4-17:7 ::Symbol
+        16:6-16:28 "delete"
+        16:11-16:20 :flag_name
+        16:22-16:27 false
+        19:4-21:7 ::Symbol
+        19:21-19:31 untyped
+        20:6-20:32 ::String
+        20:11-20:20 :flag_name
+        20:22-20:31 untyped
+        23:4-23:11 nil
+        25:4-31:7 ::Symbol
+        25:13-25:29 false
+        25:24-25:29 false
+        26:6-30:9 ("name_delete" | "delete")
+        26:9-26:18 bool
+        27:8-27:27 "name_delete"
+        27:9-27:16 "name"
+        27:11-27:15 "name"
+        27:16-27:17 ::String
+        27:17-27:26 "delete"
+        27:19-27:25 "delete"
+        29:8-29:14 "delete"
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[7, 0, 0]"
+      1:7-1:14 definition "::Example"
+      2:8-2:11 definition "::Example::Foo"
+      3:8-3:12 definition "::Example::Foo#name"
+      7:8-7:14 definition "::Example::Foo#action"
+      11:8-11:24 definition "::Example::Foo#call_name_action"
+      15:8-15:19 definition "::Example::Foo#call_action"
+      19:8-19:20 definition "::Example::Foo#call_unknown"
+      25:8-25:12 definition "::Example::Foo#call"
+- test: runner_records_the_constant_a_const_get_of_a_literal_names
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/lookup.rb: |
+      class Lookup
+        def self.find(name) = Object.const_get(name)
+      end
+
+      module Finder
+        def methods_module = const_get(:Methods)
+      end
+
+      module Holder
+        extend Finder
+
+        methods_module
+      end
+
+      Lookup.find("Post")
+    sig/lookup.rbs: |
+      class Post
+      end
+      class Lookup
+        def self.find: (String name) -> untyped
+      end
+      module Finder
+        def methods_module: () -> untyped
+      end
+      module Holder
+        extend Finder
+        module Methods
+        end
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Finder#methods_module:
+          "() on singleton(::Holder)": singleton(::Holder::Methods)
+        Lookup.find:
+          ("Post"): singleton(::Post)
+      declarations:
+        Finder#methods_module: singleton(::Holder::Methods)
+        Lookup.find: singleton(::Post)
+      selves:
+        Finder#methods_module:
+        - singleton(::Holder)
+      exits:
+        Finder#methods_module:
+          "() on singleton(::Holder)":
+            ivars: {}
+            name_error: resolves
+        Lookup.find:
+          ("Post"):
+            ivars: {}
+            name_error: resolves
+    found by specializations
+      evals []
+      tuples ["Finder#methods_module() on singleton(::Holder)", "Lookup.find(\"Post\")"]
+      unrecorded []
+    types
+      app/lookup.rb
+        1:0-3:3 nil
+        1:0-15:19 singleton(::Post)
+        1:6-1:12 singleton(::Lookup)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:16-2:20 ::String
+        2:24-2:30 singleton(::Object)
+        2:24-2:46 singleton(::Post)
+        2:41-2:45 ::String
+        5:0-7:3 nil
+        5:7-5:13 singleton(::Finder)
+        6:2-6:42 ::Symbol
+        6:23-6:42 singleton(::Holder::Methods)
+        6:33-6:41 ::Symbol
+        9:0-13:3 nil
+        9:7-9:13 singleton(::Holder)
+        10:2-10:15 self
+        10:2-12:16 singleton(::Holder::Methods)
+        10:9-10:15 singleton(::Finder)
+        12:2-12:16 singleton(::Holder::Methods)
+        15:0-15:6 singleton(::Lookup)
+        15:0-15:19 singleton(::Post)
+        15:12-15:18 "Post"
+    checked: sig/lookup.rbs app
+    checked: app/lookup.rb
+      calls "[4, 0, 1]"
+      1:6-1:12 definition "::Lookup"
+      2:11-2:15 definition "::Lookup.find"
+      5:7-5:13 definition "::Finder"
+      6:6-6:20 definition "::Finder#methods_module"
+      9:7-9:13 definition "::Holder"
+- test: runner_keeps_a_tuple_whose_arguments_are_each_narrow
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/registry.rb: |
+      class Registry
+        def self.register(name)
+          store(:has_many, name, AVeryLongModelClassNameForTheOwner)
+        end
+
+        def self.store(kind, name, owner)
+          name
+        end
+      end
+
+      class AVeryLongModelClassNameForTheOwner
+      end
+
+      Registry.register(:comments)
+    sig/registry.rbs: |
+      class Registry
+        def self.register: (untyped name) -> untyped
+        def self.store: (untyped kind, untyped name, untyped owner) -> untyped
+      end
+      class AVeryLongModelClassNameForTheOwner
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Registry.register:
+          "(:comments)": ":comments"
+        Registry.store:
+          "(:has_many, :comments, singleton(::AVeryLongModelClassNameForTheOwner))": ":comments"
+      declarations:
+        Registry.register: ":comments"
+        Registry.store: ":comments"
+    found by specializations
+      evals []
+      tuples ["Registry.register(:comments)", "Registry.store(:has_many, :comments, singleton(::AVeryLongModelClassNameForTheOwner))"]
+      unrecorded []
+    types
+      app/registry.rb
+        1:0-9:3 nil
+        1:0-14:28 :comments
+        1:6-1:14 singleton(::Registry)
+        2:2-4:5 ::Symbol
+        2:2-8:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 untyped
+        3:4-3:62 :comments
+        3:10-3:19 ::Symbol
+        3:21-3:25 untyped
+        3:27-3:61 singleton(::AVeryLongModelClassNameForTheOwner)
+        6:2-8:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:21 untyped
+        6:23-6:27 untyped
+        6:29-6:34 untyped
+        7:4-7:8 :comments
+        11:0-12:3 nil
+        11:6-11:40 singleton(::AVeryLongModelClassNameForTheOwner)
+        14:0-14:8 singleton(::Registry)
+        14:0-14:28 :comments
+        14:18-14:27 ::Symbol
+    checked: sig/registry.rbs app
+    checked: app/registry.rb
+      calls "[2, 0, 0]"
+      1:6-1:14 definition "::Registry"
+      2:11-2:19 definition "::Registry.register"
+      6:11-6:16 definition "::Registry.store"
+      11:6-11:40 definition "::AVeryLongModelClassNameForTheOwner"
+- test: a_call_site_reads_back_the_specialized_return_type
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      module Example
+        class Foo
+          def name
+            "name"
+          end
+
+          def action
+            "delete"
+          end
+
+          def call_name_action
+            call(flag_name: true)
+          end
+
+          def call_action
+            call(flag_name: false)
+          end
+
+          def call_unknown(flag_name:)
+            call(flag_name: flag_name)
+          end
+
+          private
+
+          def call(flag_name: false)
+            if flag_name
+              "#{name}_#{action}"
+            else
+              action
+            end
+          end
+        end
+      end
+    sig/foo.rbs: |
+      module Example
+        class Foo
+          def name: () -> "name"
+          def action: () -> "delete"
+          def call_name_action: () -> String
+          def call_action: () -> String
+          def call_unknown: (flag_name: untyped) -> String
+
+          private
+
+          def call: (?flag_name: bool) -> String
+        end
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Example::Foo#call:
+          "(flag_name: false)": '"delete"'
+          "(flag_name: true)": '"name_delete"'
+    found by specializations
+      evals []
+      tuples ["Example::Foo#call(flag_name: false)", "Example::Foo#call(flag_name: true)"]
+      unrecorded []
+    types
+      app/foo.rb
+        1:0-33:3 nil
+        1:7-1:14 singleton(::Example)
+        2:2-32:5 nil
+        2:8-2:11 singleton(::Example::Foo)
+        3:4-5:7 ::Symbol
+        3:4-31:7 ::Symbol
+        4:6-4:12 "name"
+        7:4-9:7 ::Symbol
+        8:6-8:14 "delete"
+        11:4-13:7 ::Symbol
+        12:6-12:27 "name_delete"
+        12:11-12:20 :flag_name
+        12:22-12:26 true
+        15:4-17:7 ::Symbol
+        16:6-16:28 "delete"
+        16:11-16:20 :flag_name
+        16:22-16:27 false
+        19:4-21:7 ::Symbol
+        19:21-19:31 untyped
+        20:6-20:32 ::String
+        20:11-20:20 :flag_name
+        20:22-20:31 untyped
+        23:4-23:11 nil
+        25:4-31:7 ::Symbol
+        25:13-25:29 false
+        25:24-25:29 false
+        26:6-30:9 ("name_delete" | "delete")
+        26:9-26:18 bool
+        27:8-27:27 "name_delete"
+        27:9-27:16 "name"
+        27:11-27:15 "name"
+        27:16-27:17 ::String
+        27:17-27:26 "delete"
+        27:19-27:25 "delete"
+        29:8-29:14 "delete"
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[7, 0, 0]"
+      1:7-1:14 definition "::Example"
+      2:8-2:11 definition "::Example::Foo"
+      3:8-3:12 definition "::Example::Foo#name"
+      7:8-7:14 definition "::Example::Foo#action"
+      11:8-11:24 definition "::Example::Foo#call_name_action"
+      15:8-15:19 definition "::Example::Foo#call_action"
+      19:8-19:20 definition "::Example::Foo#call_unknown"
+      25:8-25:12 definition "::Example::Foo#call"
+- test: runner_does_not_record_a_passed_block_as_no_block
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet(callback)
+          relay(true, &callback)
+        end
+
+        def relay(loud, &block)
+          label(loud, &block)
+        end
+
+        def label(loud, &block)
+          if block_given?
+            "block"
+          elsif loud
+            "LOUD"
+          else
+            "quiet"
+          end
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: (^() -> void) -> String
+        def relay: (bool) ?{ () -> void } -> String
+        def label: (bool) ?{ () -> void } -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      declarations:
+        Bar#label: '"block"'
+        Bar#relay: '"block"'
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-19:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-18:5 ::Symbol
+        2:12-2:20 ^() -> void
+        3:4-3:26 ::String
+        3:10-3:14 true
+        3:16-3:25 ^() -> void
+        3:17-3:25 ^() -> void
+        6:2-8:5 ::Symbol
+        6:12-6:16 bool
+        6:18-6:24 untyped
+        7:4-7:23 "block"
+        7:10-7:14 bool
+        7:16-7:22 (^() -> void | nil)
+        7:17-7:22 (^() -> void | nil)
+        10:2-18:5 ::Symbol
+        10:12-10:16 bool
+        10:18-10:24 untyped
+        11:4-17:7 "block"
+        11:7-11:19 logic
+        12:6-12:13 "block"
+        13:4-16:13 ("LOUD" | "quiet")
+        13:10-13:14 bool
+        14:6-14:12 "LOUD"
+        16:6-16:13 "quiet"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[3, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      6:6-6:11 definition "::Bar#relay"
+      10:6-10:11 definition "::Bar#label"
+- test: runner_records_the_return_a_walk_over_a_known_list_takes
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/walked.rb: |
+      class Walked
+        def self.picked(word)
+          ["a", "b"].each { |candidate| return candidate.upcase if candidate == word }
+          "none"
+        end
+
+        def self.open(word)
+          ["a", "b"].each { |candidate| return candidate if [true, false].sample }
+          word
+        end
+
+        def self.nested(word)
+          ["a", "b"].each { |candidate| [1].each { return candidate } if candidate == word }
+          "none"
+        end
+      end
+
+      class WalkedUse
+        def self.a = Walked.picked("b")
+        def self.b = Walked.picked("z")
+        def self.c = Walked.open("z")
+        def self.d = Walked.nested("z")
+      end
+    sig/walked.rbs: |
+      class Walked
+        def self.picked: (String word) -> String
+        def self.open: (String word) -> String
+        def self.nested: (String word) -> String
+      end
+      class WalkedUse
+        def self.a: () -> String
+        def self.b: () -> String
+        def self.c: () -> String
+        def self.d: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Walked.open:
+          ("z"): ("z" | ::String)
+          ("z") on singleton(::Walked): ("z" | ::String)
+        Walked.picked:
+          ("b"): '"B"'
+          ("b") on singleton(::Walked): '"B"'
+          ("z"): '"none"'
+          ("z") on singleton(::Walked): '"none"'
+      declarations:
+        Walked.open: ("z" | ::String)
+        Walked.picked: ("B" | "none")
+    found by specializations
+      evals []
+      tuples ["Walked.open(\"z\")", "Walked.open(\"z\") on singleton(::Walked)", "Walked.picked(\"b\")", "Walked.picked(\"b\") on singleton(::Walked)", "Walked.picked(\"z\")", "Walked.picked(\"z\") on singleton(::Walked)"]
+      unrecorded []
+    types
+      app/walked.rb
+        1:0-16:3 nil
+        1:0-23:3 nil
+        1:6-1:12 singleton(::Walked)
+        2:2-5:5 ::Symbol
+        2:2-15:5 ::Symbol
+        2:6-2:10 self
+        2:18-2:22 ::String
+        3:4-3:14 ::Array[::String]
+        3:4-3:80 ::Array[::String]
+        3:4-4:10 ("B" | "none")
+        3:5-3:8 ::String
+        3:10-3:13 ::String
+        3:23-3:32 ::String
+        3:34-3:57 bot
+        3:34-3:78 nil
+        3:41-3:50 ::String
+        3:41-3:57 ::String
+        3:61-3:70 ::String
+        3:61-3:78 logic
+        3:74-3:78 ::String
+        4:4-4:10 "none"
+        7:2-10:5 ::Symbol
+        7:6-7:10 self
+        7:16-7:20 ::String
+        8:4-8:14 ::Array[::String]
+        8:4-8:76 ::Array[::String]
+        8:4-9:8 ("z" | ::String)
+        8:5-8:8 ::String
+        8:10-8:13 ::String
+        8:23-8:32 ::String
+        8:34-8:50 bot
+        8:34-8:74 nil
+        8:41-8:50 ::String
+        8:54-8:67 ::Array[bool]
+        8:54-8:74 bool
+        8:55-8:59 bool
+        8:61-8:66 bool
+        9:4-9:8 ::String
+        12:2-15:5 ::Symbol
+        12:6-12:10 self
+        12:18-12:22 ::String
+        13:4-13:14 ::Array[::String]
+        13:4-13:86 ::Array[::String]
+        13:4-14:10 "none"
+        13:5-13:8 ::String
+        13:10-13:13 ::String
+        13:23-13:32 ::String
+        13:34-13:37 ::Array[::Integer]
+        13:34-13:63 bot
+        13:34-13:84 nil
+        13:35-13:36 ::Integer
+        13:45-13:61 bot
+        13:52-13:61 ::String
+        13:67-13:76 ::String
+        13:67-13:84 logic
+        13:80-13:84 ::String
+        14:4-14:10 "none"
+        18:0-23:3 nil
+        18:6-18:15 singleton(::WalkedUse)
+        19:2-19:33 ::Symbol
+        19:2-22:33 ::Symbol
+        19:6-19:10 self
+        19:15-19:21 singleton(::Walked)
+        19:15-19:33 "B"
+        19:29-19:32 "b"
+        20:2-20:33 ::Symbol
+        20:6-20:10 self
+        20:15-20:21 singleton(::Walked)
+        20:15-20:33 "none"
+        20:29-20:32 "z"
+        21:2-21:31 ::Symbol
+        21:6-21:10 self
+        21:15-21:21 singleton(::Walked)
+        21:15-21:31 ("z" | ::String)
+        21:27-21:30 "z"
+        22:2-22:33 ::Symbol
+        22:6-22:10 self
+        22:15-22:21 singleton(::Walked)
+        22:15-22:33 ::String
+        22:29-22:32 "z"
+    checked: sig/walked.rbs app
+    checked: app/walked.rb
+      calls "[12, 0, 0]"
+      1:6-1:12 definition "::Walked"
+      2:11-2:17 definition "::Walked.picked"
+      7:11-7:15 definition "::Walked.open"
+      12:11-12:17 definition "::Walked.nested"
+      18:6-18:15 definition "::WalkedUse"
+      19:11-19:12 definition "::WalkedUse.a"
+      20:11-20:12 definition "::WalkedUse.b"
+      21:11-21:12 definition "::WalkedUse.c"
+      22:11-22:12 definition "::WalkedUse.d"
+- test: a_call_site_reads_the_declaration_without_a_sidecar
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      module Example
+        class Foo
+          def name
+            "name"
+          end
+
+          def action
+            "delete"
+          end
+
+          def call_name_action
+            call(flag_name: true)
+          end
+
+          def call_action
+            call(flag_name: false)
+          end
+
+          def call_unknown(flag_name:)
+            call(flag_name: flag_name)
+          end
+
+          private
+
+          def call(flag_name: false)
+            if flag_name
+              "#{name}_#{action}"
+            else
+              action
+            end
+          end
+        end
+      end
+    sig/foo.rbs: |
+      module Example
+        class Foo
+          def name: () -> "name"
+          def action: () -> "delete"
+          def call_name_action: () -> String
+          def call_action: () -> String
+          def call_unknown: (flag_name: untyped) -> String
+
+          private
+
+          def call: (?flag_name: bool) -> String
+        end
+      end
+  expected: |
+    types
+      app/foo.rb
+        1:0-33:3 nil
+        1:7-1:14 singleton(::Example)
+        2:2-32:5 nil
+        2:8-2:11 singleton(::Example::Foo)
+        3:4-5:7 ::Symbol
+        3:4-31:7 ::Symbol
+        4:6-4:12 "name"
+        7:4-9:7 ::Symbol
+        8:6-8:14 "delete"
+        11:4-13:7 ::Symbol
+        12:6-12:27 ::String
+        12:11-12:20 :flag_name
+        12:22-12:26 true
+        15:4-17:7 ::Symbol
+        16:6-16:28 ::String
+        16:11-16:20 :flag_name
+        16:22-16:27 false
+        19:4-21:7 ::Symbol
+        19:21-19:31 untyped
+        20:6-20:32 ::String
+        20:11-20:20 :flag_name
+        20:22-20:31 untyped
+        23:4-23:11 nil
+        25:4-31:7 ::Symbol
+        25:13-25:29 false
+        25:24-25:29 false
+        26:6-30:9 ("name_delete" | "delete")
+        26:9-26:18 bool
+        27:8-27:27 "name_delete"
+        27:9-27:16 "name"
+        27:11-27:15 "name"
+        27:16-27:17 ::String
+        27:17-27:26 "delete"
+        27:19-27:25 "delete"
+        29:8-29:14 "delete"
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[7, 0, 0]"
+      1:7-1:14 definition "::Example"
+      2:8-2:11 definition "::Example::Foo"
+      3:8-3:12 definition "::Example::Foo#name"
+      7:8-7:14 definition "::Example::Foo#action"
+      11:8-11:24 definition "::Example::Foo#call_name_action"
+      15:8-15:19 definition "::Example::Foo#call_action"
+      19:8-19:20 definition "::Example::Foo#call_unknown"
+      25:8-25:12 definition "::Example::Foo#call"
+- test: runner_threads_a_loop_pass_into_the_next
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet
+          label(true)
+        end
+
+        def shout
+          echo("a")
+        end
+
+        def label(first)
+          parts = []
+          ["x", "y"].each do |piece|
+            if first
+              parts << piece
+            else
+              parts << "rest"
+            end
+            first = false
+          end
+          parts.join(";")
+        end
+
+        def echo(cur)
+          parts = []
+          ["x", "y"].each do |piece|
+            parts << cur
+            cur = "b"
+          end
+          parts.join(";")
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: () -> String
+        def shout: () -> String
+        def label: (bool) -> String
+        def echo: (String) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#echo:
+          ("a"): '"a;b"'
+        Bar#label:
+          "(true)": '"x;rest"'
+      declarations:
+        Bar#echo: '"a;b"'
+        Bar#label: '"x;rest"'
+    found by specializations
+      evals []
+      tuples ["Bar#echo(\"a\")", "Bar#label(true)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-31:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-30:5 ::Symbol
+        3:4-3:15 "x;rest"
+        3:10-3:14 true
+        6:2-8:5 ::Symbol
+        7:4-7:13 "a;b"
+        7:9-7:12 "a"
+        10:2-21:5 ::Symbol
+        10:12-10:17 bool
+        11:4-11:14 ::Array[untyped]
+        11:4-20:19 "x;rest"
+        11:12-11:14 ::Array[untyped]
+        12:4-12:14 ::Array[::String]
+        12:4-19:7 ::Array[::String]
+        12:5-12:8 ::String
+        12:10-12:13 ::String
+        12:24-12:29 ::String
+        13:6-17:9 ::Array[untyped]
+        13:6-18:19 false
+        13:9-13:14 bool
+        14:8-14:13 ::Array[untyped]
+        14:8-14:22 ::Array[untyped]
+        14:17-14:22 ::String
+        16:8-16:13 ::Array[untyped]
+        16:8-16:23 ::Array[untyped]
+        16:17-16:23 ::String
+        18:6-18:19 false
+        18:14-18:19 false
+        20:4-20:9 ::Array[untyped]
+        20:4-20:19 ::String
+        20:15-20:18 ";"
+        23:2-30:5 ::Symbol
+        23:11-23:14 ::String
+        24:4-24:14 ::Array[untyped]
+        24:4-29:19 "a;b"
+        24:12-24:14 ::Array[untyped]
+        25:4-25:14 ::Array[::String]
+        25:4-28:7 ::Array[::String]
+        25:5-25:8 ::String
+        25:10-25:13 ::String
+        25:24-25:29 ::String
+        26:6-26:11 ::Array[untyped]
+        26:6-26:18 ::Array[untyped]
+        26:6-27:15 "b"
+        26:15-26:18 ::String
+        27:6-27:15 "b"
+        27:12-27:15 "b"
+        29:4-29:9 ::Array[untyped]
+        29:4-29:19 ::String
+        29:15-29:18 ";"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[9, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      6:6-6:11 definition "::Bar#shout"
+      10:6-10:11 definition "::Bar#label"
+      11:12-11:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      23:6-23:10 definition "::Bar#echo"
+      24:12-24:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+- test: runner_records_an_inherited_class_method_called_on_a_subclass
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.label(name)
+          name
+        end
+      end
+
+      class Widget < Base
+        label(:size)
+      end
+
+      Widget.label(:weight)
+    sig/base.rbs: |
+      class Base
+        def self.label: (Symbol name) -> Symbol
+      end
+      class Widget < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.label:
+          "(:size)": ":size"
+          "(:weight)": ":weight"
+      declarations:
+        Base.label: "(:size | :weight)"
+      selves:
+        Base.label:
+        - singleton(::Widget)
+    found by specializations
+      evals []
+      tuples ["Base.label(:size)", "Base.label(:weight)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-5:3 nil
+        1:0-11:21 :weight
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ::Symbol
+        3:4-3:8 (:size | :weight)
+        7:0-9:3 nil
+        7:6-7:12 singleton(::Widget)
+        7:15-7:19 singleton(::Base)
+        8:2-8:14 :size
+        8:8-8:13 :size
+        11:0-11:6 singleton(::Widget)
+        11:0-11:21 :weight
+        11:13-11:20 :weight
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 definition "::Base.label"
+      7:6-7:12 definition "::Widget"
+- test: runner_specializes_a_positional_argument
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet
+          label(true)
+        end
+
+        def label(loud)
+          if loud
+            "LOUD"
+          else
+            "quiet"
+          end
+        end
+      end
+    sig/foo.rbs: |
+      class Bar
+        def greet: () -> String
+        def label: (bool) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#label:
+          "(true)": '"LOUD"'
+      declarations:
+        Bar#label: '"LOUD"'
+    found by specializations
+      evals []
+      tuples ["Bar#label(true)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-13:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-12:5 ::Symbol
+        3:4-3:15 "LOUD"
+        3:10-3:14 true
+        6:2-12:5 ::Symbol
+        6:12-6:16 bool
+        7:4-11:7 "LOUD"
+        7:7-7:11 bool
+        8:6-8:12 "LOUD"
+        10:6-10:13 "quiet"
+    checked: sig/foo.rbs app
+    checked: app/bar.rb
+      calls "[1, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      6:6-6:11 definition "::Bar#label"
+- test: runner_keeps_an_inherited_call_beside_a_memo_it_does_not_read
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.registry
+          @registry ||= const_set(:Registry, Module.new)
+        end
+
+        def self.label(name)
+          name
+        end
+      end
+
+      class Widget < Base
+        label(:size)
+      end
+    sig/base.rbs: |
+      class Base
+        self.@registry: Module?
+        def self.registry: () -> Module
+        def self.label: (Symbol name) -> Symbol
+      end
+      class Widget < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.label:
+          "(:size)": ":size"
+      declarations:
+        Base.label: ":size"
+      selves:
+        Base.label:
+        - singleton(::Widget)
+      loaded:
+        "::Base":
+          "@registry": nil
+        "::Widget":
+          "@registry": nil
+    found by specializations
+      evals []
+      tuples ["Base.label(:size)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-9:3 nil
+        1:0-13:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:2-8:5 ::Symbol
+        2:6-2:10 self
+        3:4-3:13 ::Module
+        3:4-3:50 ::Module
+        3:18-3:50 ::Module
+        3:28-3:37 :Registry
+        3:39-3:45 singleton(::Module)
+        3:39-3:49 ::Module
+        6:2-8:5 ::Symbol
+        6:6-6:10 self
+        6:17-6:21 ::Symbol
+        7:4-7:8 :size
+        11:0-13:3 nil
+        11:6-11:12 singleton(::Widget)
+        11:15-11:19 singleton(::Base)
+        12:2-12:14 :size
+        12:8-12:13 :size
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.registry"
+      6:11-6:16 definition "::Base.label"
+      11:6-11:12 definition "::Widget"
+- test: runner_terminates_on_a_body_that_folds_a_longer_literal
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def start
+          g("a")
+        end
+
+        def g(s)
+          g("#{s}x")
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def start: () -> String
+        def g: (String) -> String
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-9:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-8:5 ::Symbol
+        3:4-3:10 ::String
+        3:6-3:9 "a"
+        6:2-8:5 ::Symbol
+        6:8-6:9 ::String
+        7:4-7:14 ::String
+        7:6-7:13 ::String
+        7:7-7:11 ::String
+        7:9-7:10 ::String
+        7:11-7:12 ::String
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[2, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#start"
+      6:6-6:7 definition "::Bar#g"
+- test: runner_records_nothing_for_a_literal_mutated_by_rules_it_does_not_know
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/mutation.rb: |
+      class Mutation
+        def self.rules = [[/s\z/, ""]]
+
+        def self.apply(word)
+          result = word.dup
+          rules.each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+          result
+        end
+      end
+
+      class MutationUse
+        def self.a = Mutation.apply("posts")
+        def self.b = Mutation.apply("comments")
+      end
+    sig/mutation.rbs: |
+      class Mutation
+        def self.rules: () -> Array[[Regexp, String]]
+        def self.apply: (String word) -> String
+      end
+      class MutationUse
+        def self.a: () -> String
+        def self.b: () -> String
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/mutation.rb
+        1:0-9:3 nil
+        1:0-14:3 nil
+        1:6-1:14 singleton(::Mutation)
+        2:2-2:32 ::Symbol
+        2:2-8:5 ::Symbol
+        2:6-2:10 self
+        2:19-2:32 [[::Regexp, ""]]
+        2:20-2:31 [::Regexp, ""]
+        2:21-2:26 ::Regexp
+        2:22-2:25 ::String
+        2:26-2:26 untyped
+        2:28-2:30 ""
+        4:2-8:5 ::Symbol
+        4:6-4:10 self
+        4:17-4:21 ::String
+        5:4-5:21 ::String
+        5:4-7:10 ::String
+        5:13-5:17 ::String
+        5:13-5:21 ::String
+        6:4-6:9 ::Array[[::Regexp, ::String]]
+        6:4-6:80 ::Array[[::Regexp, ::String]]
+        6:18-6:37 [::Regexp, ::String]
+        6:19-6:23 ::Regexp
+        6:25-6:36 ::String
+        6:39-6:44 bot
+        6:39-6:78 nil
+        6:48-6:54 ::String
+        6:48-6:78 (::String | nil)
+        6:60-6:64 ::Regexp
+        6:66-6:77 ::String
+        7:4-7:10 ::String
+        11:0-14:3 nil
+        11:6-11:17 singleton(::MutationUse)
+        12:2-12:38 ::Symbol
+        12:2-13:41 ::Symbol
+        12:6-12:10 self
+        12:15-12:23 singleton(::Mutation)
+        12:15-12:38 ::String
+        12:30-12:37 "posts"
+        13:2-13:41 ::Symbol
+        13:6-13:10 self
+        13:15-13:23 singleton(::Mutation)
+        13:15-13:41 ::String
+        13:30-13:40 "comments"
+    checked: sig/mutation.rbs app
+    checked: app/mutation.rb
+      calls "[6, 0, 0]"
+      1:6-1:14 definition "::Mutation"
+      2:11-2:16 definition "::Mutation.rules"
+      4:11-4:16 definition "::Mutation.apply"
+      6:39-6:44 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[[::Regexp, ::String]]` is expected\n  nil <: ::Array[[::Regexp, ::String]]"
+      11:6-11:17 definition "::MutationUse"
+      12:11-12:12 definition "::MutationUse.a"
+      13:11-13:12 definition "::MutationUse.b"
+- test: runner_records_the_value_a_literal_mutated_in_place_leaves
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/mutation.rb: |
+      class Mutation
+        def self.chop_bang(word)
+          result = word.dup
+          result.sub!(/s\z/, "")
+          result
+        end
+      end
+
+      class MutationUse
+        def self.a = Mutation.chop_bang("posts")
+        def self.b = Mutation.chop_bang("comments")
+      end
+    sig/mutation.rbs: |
+      class Mutation
+        def self.chop_bang: (String word) -> String
+      end
+      class MutationUse
+        def self.a: () -> String
+        def self.b: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Mutation.chop_bang:
+          ("comments"): '"comment"'
+          ("posts"): '"post"'
+      declarations:
+        Mutation.chop_bang: ("post" | "comment")
+    found by specializations
+      evals []
+      tuples ["Mutation.chop_bang(\"comments\")", "Mutation.chop_bang(\"posts\")"]
+      unrecorded []
+    types
+      app/mutation.rb
+        1:0-7:3 nil
+        1:0-12:3 nil
+        1:6-1:14 singleton(::Mutation)
+        2:2-6:5 ::Symbol
+        2:6-2:10 self
+        2:21-2:25 ::String
+        3:4-3:21 ::String
+        3:4-5:10 ("post" | "comment")
+        3:13-3:17 ::String
+        3:13-3:21 ::String
+        4:4-4:10 ::String
+        4:4-4:26 (::String | nil)
+        4:16-4:21 ::Regexp
+        4:17-4:20 ::String
+        4:21-4:21 untyped
+        4:23-4:25 ""
+        5:4-5:10 ::String
+        9:0-12:3 nil
+        9:6-9:17 singleton(::MutationUse)
+        10:2-10:42 ::Symbol
+        10:2-11:45 ::Symbol
+        10:6-10:10 self
+        10:15-10:23 singleton(::Mutation)
+        10:15-10:42 "post"
+        10:34-10:41 "posts"
+        11:2-11:45 ::Symbol
+        11:6-11:10 self
+        11:15-11:23 singleton(::Mutation)
+        11:15-11:45 "comment"
+        11:34-11:44 "comments"
+    checked: sig/mutation.rbs app
+    checked: app/mutation.rb
+      calls "[4, 0, 0]"
+      1:6-1:14 definition "::Mutation"
+      2:11-2:20 definition "::Mutation.chop_bang"
+      9:6-9:17 definition "::MutationUse"
+      10:11-10:12 definition "::MutationUse.a"
+      11:11-11:12 definition "::MutationUse.b"
+- test: runner_writes_and_deletes_the_sidecar
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      module Example
+        class Foo
+          def name
+            "name"
+          end
+
+          def action
+            "delete"
+          end
+
+          def call_name_action
+            call(flag_name: true)
+          end
+
+          def call_action
+            call(flag_name: false)
+          end
+
+          def call_unknown(flag_name:)
+            call(flag_name: flag_name)
+          end
+
+          private
+
+          def call(flag_name: false)
+            if flag_name
+              "#{name}_#{action}"
+            else
+              action
+            end
+          end
+        end
+      end
+    sig/foo.rbs: |
+      module Example
+        class Foo
+          def name: () -> "name"
+          def action: () -> "delete"
+          def call_name_action: () -> String
+          def call_action: () -> String
+          def call_unknown: (flag_name: untyped) -> String
+
+          private
+
+          def call: (?flag_name: bool) -> String
+        end
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Example::Foo#call:
+          "(flag_name: false)": '"delete"'
+          "(flag_name: true)": '"name_delete"'
+    found by specializations
+      evals []
+      tuples ["Example::Foo#call(flag_name: false)", "Example::Foo#call(flag_name: true)"]
+      unrecorded []
+    types
+      app/foo.rb
+        1:0-33:3 nil
+        1:7-1:14 singleton(::Example)
+        2:2-32:5 nil
+        2:8-2:11 singleton(::Example::Foo)
+        3:4-5:7 ::Symbol
+        3:4-31:7 ::Symbol
+        4:6-4:12 "name"
+        7:4-9:7 ::Symbol
+        8:6-8:14 "delete"
+        11:4-13:7 ::Symbol
+        12:6-12:27 "name_delete"
+        12:11-12:20 :flag_name
+        12:22-12:26 true
+        15:4-17:7 ::Symbol
+        16:6-16:28 "delete"
+        16:11-16:20 :flag_name
+        16:22-16:27 false
+        19:4-21:7 ::Symbol
+        19:21-19:31 untyped
+        20:6-20:32 ::String
+        20:11-20:20 :flag_name
+        20:22-20:31 untyped
+        23:4-23:11 nil
+        25:4-31:7 ::Symbol
+        25:13-25:29 false
+        25:24-25:29 false
+        26:6-30:9 ("name_delete" | "delete")
+        26:9-26:18 bool
+        27:8-27:27 "name_delete"
+        27:9-27:16 "name"
+        27:11-27:15 "name"
+        27:16-27:17 ::String
+        27:17-27:26 "delete"
+        27:19-27:25 "delete"
+        29:8-29:14 "delete"
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[7, 0, 0]"
+      1:7-1:14 definition "::Example"
+      2:8-2:11 definition "::Example::Foo"
+      3:8-3:12 definition "::Example::Foo#name"
+      7:8-7:14 definition "::Example::Foo#action"
+      11:8-11:24 definition "::Example::Foo#call_name_action"
+      15:8-15:19 definition "::Example::Foo#call_action"
+      19:8-19:20 definition "::Example::Foo#call_unknown"
+      25:8-25:12 definition "::Example::Foo#call"
+- test: runner_declines_a_hand_off_it_cannot_follow
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def looped = outer_loops(:a)
+
+        def outer_loops(*methods)
+          [1, 2].each { gen(methods) }
+          nil
+        end
+
+        def names = (@names ||= [:a])
+
+        def declared
+          names.push(:z)
+          gen(names)
+        end
+
+        def gen(methods)
+          methods << :b
+          parts = []
+          methods.each { |m| parts << "def #{m}" }
+          parts.join(";")
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        @names: [:a]
+        def looped: () -> void
+        def outer_loops: (*Symbol) -> void
+        def declared: () -> String
+        def names: () -> [:a]
+        def gen: (Array[Symbol] methods) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      receivers:
+        app/bar.rb:12:4:
+        - "::Bar"
+        app/bar.rb:13:8:
+        - "::Bar"
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-22:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-2:30 ::Symbol
+        2:2-21:5 ::Symbol
+        2:15-2:30 void
+        2:27-2:29 :a
+        4:2-7:5 ::Symbol
+        4:18-4:26 ::Array[::Symbol]
+        5:4-5:10 ::Array[::Integer]
+        5:4-5:32 ::Array[::Integer]
+        5:4-6:7 nil
+        5:5-5:6 ::Integer
+        5:8-5:9 ::Integer
+        5:18-5:30 ::String
+        5:22-5:29 ::Array[::Symbol]
+        6:4-6:7 nil
+        9:2-9:31 ::Symbol
+        9:14-9:31 [:a]
+        9:15-9:21 [:a]
+        9:15-9:30 [:a]
+        9:26-9:30 [:a]
+        9:27-9:29 :a
+        11:2-14:5 ::Symbol
+        12:4-12:9 [:a]
+        12:4-12:18 ::Array[(:a | ::Symbol)]
+        12:4-13:14 ::String
+        12:15-12:17 ::Symbol
+        13:4-13:14 ::String
+        13:8-13:13 [:a]
+        16:2-21:5 ::Symbol
+        16:10-16:17 ::Array[::Symbol]
+        17:4-17:11 ::Array[::Symbol]
+        17:4-17:17 ::Array[::Symbol]
+        17:4-20:19 ::String
+        17:15-17:17 :b
+        18:4-18:14 ::Array[untyped]
+        18:12-18:14 ::Array[untyped]
+        19:4-19:11 ::Array[::Symbol]
+        19:4-19:44 ::Array[::Symbol]
+        19:20-19:21 ::Symbol
+        19:23-19:28 ::Array[untyped]
+        19:23-19:42 ::Array[untyped]
+        19:32-19:42 ::String
+        19:33-19:37 ::String
+        19:37-19:41 ::Symbol
+        19:39-19:40 ::Symbol
+        20:4-20:9 ::Array[untyped]
+        20:4-20:19 ::String
+        20:15-20:18 ";"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[11, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:12 definition "::Bar#looped"
+      4:6-4:17 definition "::Bar#outer_loops"
+      9:6-9:11 definition "::Bar#names"
+      11:6-11:14 definition "::Bar#declared"
+      16:6-16:9 definition "::Bar#gen"
+      18:12-18:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+- test: runner_specializes_on_the_keywords_a_keyword_rest_collects
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/pick.rb: |
+      class P7Pick
+        def self.association_class(name, scope: :all, **options)
+          options[:through] ? P7Through : P7Plain
+        end
+      end
+
+      P7Pick.association_class(:posts, through: :taggings)
+      P7Pick.association_class(:tags, scope: :recent)
+    sig/pick.rbs: |
+      class P7Plain
+      end
+      class P7Through
+      end
+      class P7Pick
+        def self.association_class: (Symbol name, ?scope: Symbol, **untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        P7Pick.association_class:
+          "(:posts, **{ :through => :taggings })": singleton(::P7Through)
+          "(:tags, scope: :recent, **{  })": singleton(::P7Plain)
+    found by specializations
+      evals []
+      tuples ["P7Pick.association_class(:posts, **{ :through => :taggings })", "P7Pick.association_class(:tags, scope: :recent, **{  })"]
+      unrecorded []
+    types
+      app/pick.rb
+        1:0-5:3 nil
+        1:0-8:47 singleton(::P7Plain)
+        1:6-1:12 singleton(::P7Pick)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:29-2:33 ::Symbol
+        2:35-2:46 :all
+        2:42-2:46 :all
+        2:48-2:57 ::Hash[::Symbol, untyped]
+        3:4-3:11 ::Hash[::Symbol, untyped]
+        3:4-3:21 untyped
+        3:4-3:43 (singleton(::P7Through) | singleton(::P7Plain))
+        3:12-3:20 :through
+        3:24-3:33 singleton(::P7Through)
+        3:36-3:43 singleton(::P7Plain)
+        7:0-7:6 singleton(::P7Pick)
+        7:0-7:52 singleton(::P7Through)
+        7:25-7:31 :posts
+        7:33-7:40 :through
+        7:42-7:51 ::Symbol
+        8:0-8:6 singleton(::P7Pick)
+        8:0-8:47 singleton(::P7Plain)
+        8:25-8:30 :tags
+        8:32-8:37 :scope
+        8:39-8:46 :recent
+    checked: sig/pick.rbs app
+    checked: app/pick.rb
+      calls "[3, 0, 0]"
+      1:6-1:12 definition "::P7Pick"
+      2:11-2:28 definition "::P7Pick.association_class"
+- test: runner_binds_each_pass_to_its_own_element_across_a_join
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet
+          names(true)
+        end
+
+        def names(flag)
+          parts = []
+          [:x, :y].each do |name|
+            suffix = flag ? "!" : "?"
+            name = name.to_s
+            parts << "#{name}#{suffix}"
+          end
+          parts.join(";")
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: () -> String
+        def names: (bool) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#names:
+          "(true)": '"x!;y!"'
+      declarations:
+        Bar#names: '"x!;y!"'
+    found by specializations
+      evals []
+      tuples ["Bar#names(true)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-15:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-14:5 ::Symbol
+        3:4-3:15 "x!;y!"
+        3:10-3:14 true
+        6:2-14:5 ::Symbol
+        6:12-6:16 bool
+        7:4-7:14 ::Array[untyped]
+        7:4-13:19 "x!;y!"
+        7:12-7:14 ::Array[untyped]
+        8:4-8:12 ::Array[::Symbol]
+        8:4-12:7 ::Array[::Symbol]
+        8:5-8:7 ::Symbol
+        8:9-8:11 ::Symbol
+        8:22-8:26 ::Symbol
+        9:6-9:31 ::String
+        9:6-11:33 ::Array[untyped]
+        9:15-9:19 bool
+        9:15-9:31 ::String
+        9:22-9:25 ::String
+        9:28-9:31 ::String
+        10:6-10:22 ::String
+        10:13-10:17 ::Symbol
+        10:13-10:22 ::String
+        11:6-11:11 ::Array[untyped]
+        11:6-11:33 ::Array[untyped]
+        11:15-11:33 ::String
+        11:16-11:23 ::String
+        11:18-11:22 ::String
+        11:23-11:32 ::String
+        11:25-11:31 ::String
+        13:4-13:9 ::Array[untyped]
+        13:4-13:19 ::String
+        13:15-13:18 ";"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[5, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      6:6-6:11 definition "::Bar#names"
+      7:12-7:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+- test: runner_folds_rules_applied_in_order_until_one_matches
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/mutation.rb: |
+      class Mutation
+        def self.apply(word)
+          result = word.dup
+          [[/ies\z/, "y"], [/s\z/, ""]].each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+          result
+        end
+      end
+
+      class MutationUse
+        def self.a = Mutation.apply("posts")
+        def self.b = Mutation.apply("categories")
+      end
+    sig/mutation.rbs: |
+      class Mutation
+        def self.apply: (String word) -> String
+      end
+      class MutationUse
+        def self.a: () -> String
+        def self.b: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Mutation.apply:
+          ("categories"): '"category"'
+          ("categories") on singleton(::Mutation): '"category"'
+          ("posts"): '"post"'
+          ("posts") on singleton(::Mutation): '"post"'
+      declarations:
+        Mutation.apply: ("post" | "category")
+    found by specializations
+      evals []
+      tuples ["Mutation.apply(\"categories\")", "Mutation.apply(\"categories\") on singleton(::Mutation)", "Mutation.apply(\"posts\")", "Mutation.apply(\"posts\") on singleton(::Mutation)"]
+      unrecorded []
+    types
+      app/mutation.rb
+        1:0-7:3 nil
+        1:0-12:3 nil
+        1:6-1:14 singleton(::Mutation)
+        2:2-6:5 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ::String
+        3:4-3:21 ::String
+        3:4-5:10 ("post" | "category")
+        3:13-3:17 ::String
+        3:13-3:21 ::String
+        4:4-4:33 ::Array[::Array[(::Regexp | ::String)]]
+        4:4-4:104 ::Array[::Array[(::Regexp | ::String)]]
+        4:5-4:19 ::Array[(::Regexp | ::String)]
+        4:6-4:13 ::Regexp
+        4:7-4:12 ::String
+        4:13-4:13 untyped
+        4:15-4:18 ::String
+        4:21-4:32 ::Array[(::Regexp | ::String)]
+        4:22-4:27 ::Regexp
+        4:23-4:26 ::String
+        4:27-4:27 untyped
+        4:29-4:31 ::String
+        4:42-4:61 ::Array[(::Regexp | ::String)]
+        4:43-4:47 untyped
+        4:49-4:60 untyped
+        4:63-4:68 bot
+        4:63-4:102 nil
+        4:72-4:78 ::String
+        4:72-4:102 (::String | nil)
+        4:84-4:88 untyped
+        4:90-4:101 untyped
+        5:4-5:10 ::String
+        9:0-12:3 nil
+        9:6-9:17 singleton(::MutationUse)
+        10:2-10:38 ::Symbol
+        10:2-11:43 ::Symbol
+        10:6-10:10 self
+        10:15-10:23 singleton(::Mutation)
+        10:15-10:38 "post"
+        10:30-10:37 "posts"
+        11:2-11:43 ::Symbol
+        11:6-11:10 self
+        11:15-11:23 singleton(::Mutation)
+        11:15-11:43 "category"
+        11:30-11:42 "categories"
+    checked: sig/mutation.rbs app
+    checked: app/mutation.rb
+      calls "[5, 0, 0]"
+      1:6-1:14 definition "::Mutation"
+      2:11-2:16 definition "::Mutation.apply"
+      4:63-4:68 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[(::Array[(/ies\\z/ | ::String)] | ::Array[(/s\\z/ | ::String)])]` is expected\n  nil <: ::Array[(::Array[(/ies\\z/ | ::String)] | ::Array[(/s\\z/ | ::String)])]"
+      9:6-9:17 definition "::MutationUse"
+      10:11-10:12 definition "::MutationUse.a"
+      11:11-11:12 definition "::MutationUse.b"
+- test: runner_does_not_check_again_a_tuple_whose_reads_did_not_change
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet = relay(true)
+        def relay(loud) = label(loud)
+        def label(loud) = loud ? "LOUD" : "quiet"
+      end
+    app/price.rb: |
+      class Price
+        def show = format(true)
+        def format(paid) = paid ? "paid" : "free"
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: () -> String
+        def relay: (bool) -> String
+        def label: (bool) -> String
+      end
+
+      class Price
+        def show: () -> String
+        def format: (bool) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#label:
+          "(true)": '"LOUD"'
+        Bar#relay:
+          "(true)": '"LOUD"'
+        Price#format:
+          "(true)": '"paid"'
+      declarations:
+        Bar#label: '"LOUD"'
+        Bar#relay: '"LOUD"'
+        Price#format: '"paid"'
+    found by specializations
+      evals []
+      tuples ["Bar#label(true)", "Bar#relay(true)", "Price#format(true)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-2:25 ::Symbol
+        2:2-4:43 ::Symbol
+        2:14-2:25 "LOUD"
+        2:20-2:24 true
+        3:2-3:31 ::Symbol
+        3:12-3:16 bool
+        3:20-3:31 "LOUD"
+        3:26-3:30 bool
+        4:2-4:43 ::Symbol
+        4:12-4:16 bool
+        4:20-4:24 bool
+        4:20-4:43 "LOUD"
+        4:27-4:33 "LOUD"
+        4:36-4:43 "quiet"
+      app/price.rb
+        1:0-4:3 nil
+        1:6-1:11 singleton(::Price)
+        2:2-2:25 ::Symbol
+        2:2-3:43 ::Symbol
+        2:13-2:25 "paid"
+        2:20-2:24 true
+        3:2-3:43 ::Symbol
+        3:13-3:17 bool
+        3:21-3:25 bool
+        3:21-3:43 "paid"
+        3:28-3:34 "paid"
+        3:37-3:43 "free"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[2, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      3:6-3:11 definition "::Bar#relay"
+      4:6-4:11 definition "::Bar#label"
+    checked: app/price.rb
+      calls "[1, 0, 0]"
+      1:6-1:11 definition "::Price"
+      2:6-2:10 definition "::Price#show"
+      3:6-3:12 definition "::Price#format"
+- test: a_rescue_around_a_call_reads_whether_the_body_it_reaches_raises
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/lookup.rb: |
+      class Lookup
+        def self.constantize(name) = Object.const_get(name)
+
+        def self.safe_constantize(name)
+          constantize(name)
+        rescue NameError
+          nil
+        end
+
+        def self.computed(name)
+          constantize(name.to_s)
+        rescue NameError
+          nil
+        end
+      end
+
+      Lookup.safe_constantize("Comment")
+      Lookup.safe_constantize("Post::Comment")
+      Lookup.computed("Comment")
+    sig/lookup.rbs: |
+      class Comment
+      end
+      class Post
+      end
+      class Lookup
+        def self.constantize: (String name) -> untyped
+        def self.safe_constantize: (String name) -> untyped
+        def self.computed: (String name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Lookup.computed:
+          ("Comment"): "(singleton(::Comment) | nil)"
+        Lookup.constantize:
+          ("Comment"): singleton(::Comment)
+        Lookup.safe_constantize:
+          ("Comment"): singleton(::Comment)
+          ("Post::Comment"): nil
+      declarations:
+        Lookup.computed: "(singleton(::Comment) | nil)"
+        Lookup.safe_constantize: "(singleton(::Comment) | nil)"
+      exits:
+        Lookup.constantize:
+          ("Comment"):
+            ivars: {}
+            name_error: resolves
+          ("Post::Comment"):
+            ivars: {}
+            name_error: raises
+    found by specializations
+      evals []
+      tuples ["Lookup.computed(\"Comment\")", "Lookup.constantize(\"Comment\")", "Lookup.safe_constantize(\"Comment\")", "Lookup.safe_constantize(\"Post::Comment\")"]
+      unrecorded []
+    types
+      app/lookup.rb
+        1:0-15:3 nil
+        1:0-19:26 (singleton(::Comment) | nil)
+        1:6-1:12 singleton(::Lookup)
+        2:2-2:53 ::Symbol
+        2:2-14:5 ::Symbol
+        2:6-2:10 self
+        2:23-2:27 ::String
+        2:31-2:37 singleton(::Object)
+        2:31-2:53 untyped
+        2:48-2:52 ::String
+        4:2-8:5 ::Symbol
+        4:6-4:10 self
+        4:28-4:32 ::String
+        5:4-5:21 untyped
+        5:4-7:7 (singleton(::Comment) | nil)
+        5:16-5:20 ::String
+        6:9-6:18 singleton(::NameError)
+        7:4-7:7 nil
+        10:2-14:5 ::Symbol
+        10:6-10:10 self
+        10:20-10:24 ::String
+        11:4-11:26 untyped
+        11:4-13:7 (singleton(::Comment) | nil)
+        11:16-11:20 ::String
+        11:16-11:25 ::String
+        12:9-12:18 singleton(::NameError)
+        13:4-13:7 nil
+        17:0-17:6 singleton(::Lookup)
+        17:0-17:34 singleton(::Comment)
+        17:24-17:33 "Comment"
+        18:0-18:6 singleton(::Lookup)
+        18:0-18:40 nil
+        18:24-18:39 "Post::Comment"
+        19:0-19:6 singleton(::Lookup)
+        19:0-19:26 (singleton(::Comment) | nil)
+        19:16-19:25 "Comment"
+    checked: sig/lookup.rbs app
+    checked: app/lookup.rb
+      calls "[7, 0, 0]"
+      1:6-1:12 definition "::Lookup"
+      2:11-2:22 definition "::Lookup.constantize"
+      4:11-4:27 definition "::Lookup.safe_constantize"
+      10:11-10:19 definition "::Lookup.computed"
+- test: runner_specializes_on_a_hash_literal_argument
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/pick.rb: |
+      class P6Pick
+        def self.association_class(options)
+          options[:through] ? P6Through : P6Plain
+        end
+      end
+
+      P6Pick.association_class({ through: :posts })
+      P6Pick.association_class({})
+    sig/pick.rbs: |
+      class P6Plain
+      end
+      class P6Through
+      end
+      class P6Pick
+        def self.association_class: (untyped options) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        P6Pick.association_class:
+          "({  })": singleton(::P6Plain)
+          "({ :through => :posts })": singleton(::P6Through)
+      exits:
+        P6Pick.association_class:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+          "({ :through => :posts })":
+            ivars: {}
+            params:
+              '0': "{ :through => :posts }"
+    found by specializations
+      evals []
+      tuples ["P6Pick.association_class({  })", "P6Pick.association_class({ :through => :posts })"]
+      unrecorded []
+    types
+      app/pick.rb
+        1:0-5:3 nil
+        1:0-8:28 singleton(::P6Plain)
+        1:6-1:12 singleton(::P6Pick)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:29-2:36 untyped
+        3:4-3:11 untyped
+        3:4-3:21 untyped
+        3:4-3:43 (singleton(::P6Through) | singleton(::P6Plain))
+        3:12-3:20 ::Symbol
+        3:24-3:33 singleton(::P6Through)
+        3:36-3:43 singleton(::P6Plain)
+        7:0-7:6 singleton(::P6Pick)
+        7:0-7:45 singleton(::P6Through)
+        7:25-7:44 ::Hash[::Symbol, ::Symbol]
+        7:27-7:34 ::Symbol
+        7:36-7:42 ::Symbol
+        8:0-8:6 singleton(::P6Pick)
+        8:0-8:28 singleton(::P6Plain)
+        8:25-8:27 ::Hash[untyped, untyped]
+    checked: sig/pick.rbs app
+    checked: app/pick.rb
+      calls "[2, 1, 0]"
+      1:6-1:12 definition "::P6Pick"
+      2:11-2:28 definition "::P6Pick.association_class"
+- test: runner_carries_a_literal_across_two_calls
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def greet
+          relay(true)
+        end
+
+        def relay(loud)
+          label(loud)
+        end
+
+        def label(loud)
+          if loud
+            "LOUD"
+          else
+            "quiet"
+          end
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: () -> String
+        def relay: (bool) -> String
+        def label: (bool) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#label:
+          "(true)": '"LOUD"'
+        Bar#relay:
+          "(true)": '"LOUD"'
+      declarations:
+        Bar#label: '"LOUD"'
+        Bar#relay: '"LOUD"'
+    found by specializations
+      evals []
+      tuples ["Bar#label(true)", "Bar#relay(true)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-17:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-16:5 ::Symbol
+        3:4-3:15 "LOUD"
+        3:10-3:14 true
+        6:2-8:5 ::Symbol
+        6:12-6:16 bool
+        7:4-7:15 "LOUD"
+        7:10-7:14 bool
+        10:2-16:5 ::Symbol
+        10:12-10:16 bool
+        11:4-15:7 "LOUD"
+        11:7-11:11 bool
+        12:6-12:12 "LOUD"
+        14:6-14:13 "quiet"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[2, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#greet"
+      6:6-6:11 definition "::Bar#relay"
+      10:6-10:11 definition "::Bar#label"
+- test: runner_checks_an_inherited_class_method_on_the_subclass_whose_override_it_calls
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.build(name)
+          create(macro, name)
+        end
+
+        def self.macro
+          raise NotImplementedError
+        end
+
+        def self.create(macro, name)
+          macro
+        end
+      end
+
+      class HasMany < Base
+        def self.macro
+          :has_many
+        end
+      end
+
+      HasMany.build(:comments)
+    sig/base.rbs: |
+      class Base
+        def self.build: (untyped name) -> untyped
+        def self.macro: () -> untyped
+        def self.create: (untyped macro, untyped name) -> untyped
+      end
+      class HasMany < Base
+        def self.macro: () -> :has_many
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "(:comments) on singleton(::HasMany)": ":has_many"
+        Base.create:
+          "(:has_many, :comments)": ":has_many"
+      declarations:
+        Base.build: ":has_many"
+        Base.create: ":has_many"
+      selves:
+        Base.build:
+        - singleton(::HasMany)
+        Base.create:
+        - singleton(::HasMany)
+    found by specializations
+      evals []
+      tuples ["Base.build(:comments) on singleton(::HasMany)", "Base.create(:has_many, :comments)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-13:3 nil
+        1:0-21:24 :has_many
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:2-12:5 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 untyped
+        3:4-3:23 :has_many
+        3:11-3:16 untyped
+        3:18-3:22 untyped
+        6:2-8:5 ::Symbol
+        6:6-6:10 self
+        7:4-7:29 bot
+        7:10-7:29 singleton(::NotImplementedError)
+        10:2-12:5 ::Symbol
+        10:6-10:10 self
+        10:18-10:23 untyped
+        10:25-10:29 untyped
+        11:4-11:9 :has_many
+        15:0-19:3 nil
+        15:6-15:13 singleton(::HasMany)
+        15:16-15:20 singleton(::Base)
+        16:2-18:5 ::Symbol
+        16:6-16:10 self
+        17:4-17:13 :has_many
+        21:0-21:7 singleton(::HasMany)
+        21:0-21:24 :has_many
+        21:14-21:23 ::Symbol
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[4, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 definition "::Base.build"
+      6:11-6:16 definition "::Base.macro"
+      10:11-10:17 definition "::Base.create"
+      15:6-15:13 definition "::HasMany"
+      16:11-16:16 definition "::HasMany.macro"
+- test: runner_folds_the_core_calls_an_inflector_rule_is_applied_with
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/inflector.rb: |
+      module P3Inflector
+        def self.singularize_regexp(word) = word.sub(/s\z/, "")
+        def self.singularize_suffix(word) = word.delete_suffix("s")
+      end
+
+      class P3Use
+        def self.regexp_posts = P3Inflector.singularize_regexp("posts")
+        def self.suffix_posts = P3Inflector.singularize_suffix("posts")
+        def self.regexp_comments = P3Inflector.singularize_regexp("comments")
+        def self.suffix_comments = P3Inflector.singularize_suffix("comments")
+      end
+    sig/inflector.rbs: |
+      module P3Inflector
+        def self.singularize_regexp: (String word) -> String
+        def self.singularize_suffix: (String word) -> String
+      end
+      class P3Use
+        def self.regexp_posts: () -> String
+        def self.suffix_posts: () -> String
+        def self.regexp_comments: () -> String
+        def self.suffix_comments: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        P3Inflector.singularize_regexp:
+          ("comments"): '"comment"'
+          ("posts"): '"post"'
+        P3Inflector.singularize_suffix:
+          ("comments"): '"comment"'
+          ("posts"): '"post"'
+      declarations:
+        P3Inflector.singularize_regexp: ("post" | "comment")
+        P3Inflector.singularize_suffix: ("post" | "comment")
+    found by specializations
+      evals []
+      tuples ["P3Inflector.singularize_regexp(\"comments\")", "P3Inflector.singularize_regexp(\"posts\")", "P3Inflector.singularize_suffix(\"comments\")", "P3Inflector.singularize_suffix(\"posts\")"]
+      unrecorded []
+    types
+      app/inflector.rb
+        1:0-4:3 nil
+        1:0-11:3 nil
+        1:7-1:18 singleton(::P3Inflector)
+        2:2-2:57 ::Symbol
+        2:2-3:61 ::Symbol
+        2:6-2:10 self
+        2:30-2:34 ::String
+        2:38-2:42 ::String
+        2:38-2:57 ("post" | "comment")
+        2:47-2:52 ::Regexp
+        2:48-2:51 ::String
+        2:52-2:52 untyped
+        2:54-2:56 ""
+        3:2-3:61 ::Symbol
+        3:6-3:10 self
+        3:30-3:34 ::String
+        3:38-3:42 ::String
+        3:38-3:61 ("post" | "comment")
+        3:57-3:60 "s"
+        6:0-11:3 nil
+        6:6-6:11 singleton(::P3Use)
+        7:2-7:65 ::Symbol
+        7:2-10:71 ::Symbol
+        7:6-7:10 self
+        7:26-7:37 singleton(::P3Inflector)
+        7:26-7:65 "post"
+        7:57-7:64 "posts"
+        8:2-8:65 ::Symbol
+        8:6-8:10 self
+        8:26-8:37 singleton(::P3Inflector)
+        8:26-8:65 "post"
+        8:57-8:64 "posts"
+        9:2-9:71 ::Symbol
+        9:6-9:10 self
+        9:29-9:40 singleton(::P3Inflector)
+        9:29-9:71 "comment"
+        9:60-9:70 "comments"
+        10:2-10:71 ::Symbol
+        10:6-10:10 self
+        10:29-10:40 singleton(::P3Inflector)
+        10:29-10:71 "comment"
+        10:60-10:70 "comments"
+    checked: sig/inflector.rbs app
+    checked: app/inflector.rb
+      calls "[6, 0, 0]"
+      1:7-1:18 definition "::P3Inflector"
+      2:11-2:29 definition "::P3Inflector.singularize_regexp"
+      3:11-3:29 definition "::P3Inflector.singularize_suffix"
+      6:6-6:11 definition "::P3Use"
+      7:11-7:23 definition "::P3Use.regexp_posts"
+      8:11-8:23 definition "::P3Use.suffix_posts"
+      9:11-9:26 definition "::P3Use.regexp_comments"
+      10:11-10:26 definition "::P3Use.suffix_comments"
+- test: a_call_site_passing_keywords_to_a_keyword_rest_reads_back_its_branch
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/pick.rb: |
+      class P7Pick
+        def self.association_class(**options)
+          options[:through] ? P7Through : P7Plain
+        end
+      end
+
+      class P7Use
+        def through = P7Pick.association_class(through: :taggings)
+        def plain = P7Pick.association_class
+        def other = P7Pick.association_class(dependent: :destroy)
+      end
+    sig/pick.rbs: |
+      class P7Plain
+      end
+      class P7Through
+      end
+      class P7Pick
+        def self.association_class: (**untyped) -> untyped
+      end
+      class P7Use
+        def through: () -> untyped
+        def plain: () -> untyped
+        def other: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        P7Pick.association_class:
+          "(**{  })": singleton(::P7Plain)
+          "(**{ :dependent => :destroy })": singleton(::P7Plain)
+          "(**{ :through => :taggings })": singleton(::P7Through)
+    found by specializations
+      evals []
+      tuples ["P7Pick.association_class(**{  })", "P7Pick.association_class(**{ :dependent => :destroy })", "P7Pick.association_class(**{ :through => :taggings })"]
+      unrecorded []
+    types
+      app/pick.rb
+        1:0-5:3 nil
+        1:0-11:3 nil
+        1:6-1:12 singleton(::P7Pick)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:29-2:38 ::Hash[::Symbol, untyped]
+        3:4-3:11 ::Hash[::Symbol, untyped]
+        3:4-3:21 untyped
+        3:4-3:43 (singleton(::P7Through) | singleton(::P7Plain))
+        3:12-3:20 :through
+        3:24-3:33 singleton(::P7Through)
+        3:36-3:43 singleton(::P7Plain)
+        7:0-11:3 nil
+        7:6-7:11 singleton(::P7Use)
+        8:2-8:60 ::Symbol
+        8:2-10:59 ::Symbol
+        8:16-8:22 singleton(::P7Pick)
+        8:16-8:60 singleton(::P7Through)
+        8:41-8:48 :through
+        8:50-8:59 ::Symbol
+        9:2-9:38 ::Symbol
+        9:14-9:20 singleton(::P7Pick)
+        9:14-9:38 singleton(::P7Plain)
+        10:2-10:59 ::Symbol
+        10:14-10:20 singleton(::P7Pick)
+        10:14-10:59 singleton(::P7Plain)
+        10:39-10:48 :dependent
+        10:50-10:58 ::Symbol
+    checked: sig/pick.rbs app
+    checked: app/pick.rb
+      calls "[4, 0, 0]"
+      1:6-1:12 definition "::P7Pick"
+      2:11-2:28 definition "::P7Pick.association_class"
+      7:6-7:11 definition "::P7Use"
+      8:6-8:13 definition "::P7Use#through"
+      9:6-9:11 definition "::P7Use#plain"
+      10:6-10:11 definition "::P7Use#other"
+- test: runner_grows_a_tuple_from_a_specialized_argument
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def shout
+          wrap(label(true))
+        end
+
+        def wrap(text)
+          text
+        end
+
+        def label(loud)
+          if loud
+            "LOUD"
+          else
+            "quiet"
+          end
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def greet: () -> String
+        def shout: () -> String
+        def wrap: (String) -> String
+        def label: (bool) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#label:
+          "(true)": '"LOUD"'
+        Bar#wrap:
+          ("LOUD"): '"LOUD"'
+      declarations:
+        Bar#label: '"LOUD"'
+        Bar#wrap: '"LOUD"'
+    found by specializations
+      evals []
+      tuples ["Bar#label(true)", "Bar#wrap(\"LOUD\")"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-17:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-4:5 ::Symbol
+        2:2-16:5 ::Symbol
+        3:4-3:21 "LOUD"
+        3:9-3:20 "LOUD"
+        3:15-3:19 true
+        6:2-8:5 ::Symbol
+        6:11-6:15 ::String
+        7:4-7:8 "LOUD"
+        10:2-16:5 ::Symbol
+        10:12-10:16 bool
+        11:4-15:7 "LOUD"
+        11:7-11:11 bool
+        12:6-12:12 "LOUD"
+        14:6-14:13 "quiet"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[2, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:11 definition "::Bar#shout"
+      6:6-6:10 definition "::Bar#wrap"
+      10:6-10:11 definition "::Bar#label"
+- test: runner_records_what_an_early_return_hands_back
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/guarded.rb: |
+      class Guarded
+        def self.apply(word)
+          result = word.dup
+          return result if word.empty? || ["news"].include?(result)
+
+          [[/s\z/, ""]].each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+          result
+        end
+
+        def self.both(word)
+          return "both" if word == "posts" && word == "x"
+
+          word
+        end
+
+        def self.either(word)
+          return "either" if word == "x" || word == "y"
+
+          word
+        end
+
+        def self.cased(word)
+          case word
+          when "news" then return "N"
+          end
+          word
+        end
+
+        def self.nilable(word, name)
+          return "nilable" if name && word == "x"
+
+          word
+        end
+
+        def self.compared(word, other)
+          return "compared" if other == "a" && word == "x"
+
+          word
+        end
+
+        def self.name = ENV["NAME"]
+
+        def self.only(word)
+          return word
+        end
+
+        def self.lambdas(word)
+          check = -> { return "L" if it.empty? }
+          check.call(word)
+          word
+        end
+      end
+
+      class GuardedUse
+        def self.a = Guarded.apply("posts")
+        def self.b = Guarded.apply("news")
+        def self.c = Guarded.apply("")
+        def self.d = Guarded.both("posts")
+        def self.e = Guarded.either("posts")
+        def self.f = Guarded.cased("posts")
+        def self.g = Guarded.nilable("posts", Guarded.name)
+        def self.h = Guarded.compared("posts", Guarded.name.to_s)
+        def self.i = Guarded.only("posts")
+        def self.j = Guarded.lambdas("posts")
+      end
+    sig/guarded.rbs: |
+      class Guarded
+        def self.apply: (String word) -> String
+        def self.both: (String word) -> String
+        def self.either: (String word) -> String
+        def self.cased: (String word) -> String
+        def self.nilable: (String word, String? name) -> String
+        def self.compared: (String word, String other) -> String
+        def self.name: () -> String?
+        def self.only: (String word) -> String
+        def self.lambdas: (String word) -> String
+      end
+      class GuardedUse
+        def self.a: () -> String
+        def self.b: () -> String
+        def self.c: () -> String
+        def self.d: () -> String
+        def self.e: () -> String
+        def self.f: () -> String
+        def self.g: () -> String
+        def self.h: () -> String
+        def self.i: () -> String
+        def self.j: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Guarded.apply:
+          (""): '""'
+          ("") on singleton(::Guarded): '""'
+          ("news"): '"news"'
+          ("news") on singleton(::Guarded): '"news"'
+          ("posts"): '"post"'
+          ("posts") on singleton(::Guarded): '"post"'
+        Guarded.both:
+          ("posts"): '"posts"'
+        Guarded.cased:
+          ("posts"): '"posts"'
+        Guarded.compared:
+          ("posts", ::String): '"posts"'
+        Guarded.either:
+          ("posts"): '"posts"'
+        Guarded.lambdas:
+          ("posts"): '"posts"'
+          ("posts") on singleton(::Guarded): '"posts"'
+        Guarded.nilable:
+          ("posts", (::String | nil)): '"posts"'
+        Guarded.only:
+          ("posts"): '"posts"'
+      declarations:
+        Guarded.apply: ("post" | "news" | "")
+        Guarded.both: '"posts"'
+        Guarded.cased: '"posts"'
+        Guarded.compared: '"posts"'
+        Guarded.either: '"posts"'
+        Guarded.lambdas: '"posts"'
+        Guarded.nilable: '"posts"'
+        Guarded.only: '"posts"'
+    found by specializations
+      evals []
+      tuples ["Guarded.apply(\"\")", "Guarded.apply(\"\") on singleton(::Guarded)", "Guarded.apply(\"news\")", "Guarded.apply(\"news\") on singleton(::Guarded)", "Guarded.apply(\"posts\")", "Guarded.apply(\"posts\") on singleton(::Guarded)", "Guarded.both(\"posts\")", "Guarded.cased(\"posts\")", "Guarded.compared(\"posts\", ::String)", "Guarded.either(\"posts\")", "Guarded.lambdas(\"posts\")", "Guarded.lambdas(\"posts\") on singleton(::Guarded)", "Guarded.nilable(\"posts\", (::String | nil))", "Guarded.only(\"posts\")"]
+      unrecorded []
+    types
+      app/guarded.rb
+        1:0-52:3 nil
+        1:0-65:3 nil
+        1:6-1:13 singleton(::Guarded)
+        2:2-8:5 ::Symbol
+        2:2-51:5 ::Symbol
+        2:6-2:10 self
+        2:17-2:21 ::String
+        3:4-3:21 ::String
+        3:4-7:10 ("post" | "news" | "")
+        3:13-3:17 ::String
+        3:13-3:21 ::String
+        4:4-4:17 bot
+        4:4-4:61 nil
+        4:11-4:17 ::String
+        4:21-4:25 ::String
+        4:21-4:32 bool
+        4:21-4:61 logic
+        4:36-4:44 ::Array[::String]
+        4:36-4:61 bool
+        4:37-4:43 ::String
+        4:54-4:60 ::String
+        6:4-6:17 ::Array[::Array[(::Regexp | ::String)]]
+        6:4-6:88 ::Array[::Array[(::Regexp | ::String)]]
+        6:5-6:16 ::Array[(::Regexp | ::String)]
+        6:6-6:11 ::Regexp
+        6:7-6:10 ::String
+        6:11-6:11 untyped
+        6:13-6:15 ::String
+        6:26-6:45 ::Array[(::Regexp | ::String)]
+        6:27-6:31 (::Regexp | ::String | nil)
+        6:33-6:44 (::Regexp | ::String | nil)
+        6:47-6:52 bot
+        6:47-6:86 nil
+        6:56-6:62 ::String
+        6:56-6:86 (::String | nil)
+        6:68-6:72 (::Regexp | ::String | nil)
+        6:74-6:85 (::Regexp | ::String | nil)
+        7:4-7:10 ::String
+        10:2-14:5 ::Symbol
+        10:6-10:10 self
+        10:16-10:20 ::String
+        11:4-11:17 bot
+        11:4-11:51 nil
+        11:4-13:8 "posts"
+        11:11-11:17 "both"
+        11:21-11:25 ::String
+        11:21-11:36 logic
+        11:21-11:51 logic
+        11:29-11:36 ::String
+        11:40-11:44 "posts"
+        11:40-11:51 false
+        11:48-11:51 ::String
+        13:4-13:8 (::String | "posts")
+        16:2-20:5 ::Symbol
+        16:6-16:10 self
+        16:18-16:22 ::String
+        17:4-17:19 bot
+        17:4-17:49 nil
+        17:4-19:8 "posts"
+        17:11-17:19 "either"
+        17:23-17:27 ::String
+        17:23-17:34 logic
+        17:23-17:49 logic
+        17:31-17:34 ::String
+        17:38-17:42 ::String
+        17:38-17:49 logic
+        17:46-17:49 ::String
+        19:4-19:8 ::String
+        22:2-27:5 ::Symbol
+        22:6-22:10 self
+        22:17-22:21 ::String
+        23:4-25:7 nil
+        23:4-26:8 "posts"
+        23:9-23:13 ::String
+        24:9-24:15 ::String
+        24:9-24:15 logic
+        24:21-24:31 bot
+        24:28-24:31 "N"
+        26:4-26:8 ::String
+        29:2-33:5 ::Symbol
+        29:6-29:10 self
+        29:19-29:23 ::String
+        29:25-29:29 (::String | nil)
+        30:4-30:20 bot
+        30:4-30:43 nil
+        30:4-32:8 "posts"
+        30:11-30:20 "nilable"
+        30:24-30:28 (::String | nil)
+        30:24-30:43 logic
+        30:32-30:36 ::String
+        30:32-30:43 logic
+        30:40-30:43 ::String
+        32:4-32:8 ::String
+        35:2-39:5 ::Symbol
+        35:6-35:10 self
+        35:20-35:24 ::String
+        35:26-35:31 ::String
+        36:4-36:21 bot
+        36:4-36:52 nil
+        36:4-38:8 "posts"
+        36:11-36:21 "compared"
+        36:25-36:30 ::String
+        36:25-36:37 logic
+        36:25-36:52 logic
+        36:34-36:37 ::String
+        36:41-36:45 ::String
+        36:41-36:52 logic
+        36:49-36:52 ::String
+        38:4-38:8 ::String
+        41:2-41:29 ::Symbol
+        41:6-41:10 self
+        41:18-41:21 ::RBS::Unnamed::ENVClass
+        41:18-41:29 (::String | nil)
+        41:22-41:28 "NAME"
+        43:2-45:5 ::Symbol
+        43:6-43:10 self
+        43:16-43:20 ::String
+        44:4-44:15 "posts"
+        44:11-44:15 ::String
+        47:2-51:5 ::Symbol
+        47:6-47:10 self
+        47:19-47:23 ::String
+        48:4-48:42 ^(untyped) -> nil
+        48:4-50:8 "posts"
+        48:12-48:42 ^(untyped) -> nil
+        48:17-48:27 bot
+        48:17-48:40 nil
+        48:24-48:27 "L"
+        48:31-48:33 untyped
+        48:31-48:40 untyped
+        49:4-49:9 ^(untyped) -> nil
+        49:4-49:20 nil
+        49:15-49:19 ::String
+        50:4-50:8 ::String
+        54:0-65:3 nil
+        54:6-54:16 singleton(::GuardedUse)
+        55:2-55:37 ::Symbol
+        55:2-64:39 ::Symbol
+        55:6-55:10 self
+        55:15-55:22 singleton(::Guarded)
+        55:15-55:37 "post"
+        55:29-55:36 "posts"
+        56:2-56:36 ::Symbol
+        56:6-56:10 self
+        56:15-56:22 singleton(::Guarded)
+        56:15-56:36 "news"
+        56:29-56:35 "news"
+        57:2-57:32 ::Symbol
+        57:6-57:10 self
+        57:15-57:22 singleton(::Guarded)
+        57:15-57:32 ""
+        57:29-57:31 ""
+        58:2-58:36 ::Symbol
+        58:6-58:10 self
+        58:15-58:22 singleton(::Guarded)
+        58:15-58:36 "posts"
+        58:28-58:35 "posts"
+        59:2-59:38 ::Symbol
+        59:6-59:10 self
+        59:15-59:22 singleton(::Guarded)
+        59:15-59:38 "posts"
+        59:30-59:37 "posts"
+        60:2-60:37 ::Symbol
+        60:6-60:10 self
+        60:15-60:22 singleton(::Guarded)
+        60:15-60:37 "posts"
+        60:29-60:36 "posts"
+        61:2-61:53 ::Symbol
+        61:6-61:10 self
+        61:15-61:22 singleton(::Guarded)
+        61:15-61:53 "posts"
+        61:31-61:38 "posts"
+        61:40-61:47 singleton(::Guarded)
+        61:40-61:52 (::String | nil)
+        62:2-62:59 ::Symbol
+        62:6-62:10 self
+        62:15-62:22 singleton(::Guarded)
+        62:15-62:59 "posts"
+        62:32-62:39 "posts"
+        62:41-62:48 singleton(::Guarded)
+        62:41-62:53 (::String | nil)
+        62:41-62:58 ::String
+        63:2-63:36 ::Symbol
+        63:6-63:10 self
+        63:15-63:22 singleton(::Guarded)
+        63:15-63:36 "posts"
+        63:28-63:35 "posts"
+        64:2-64:39 ::Symbol
+        64:6-64:10 self
+        64:15-64:22 singleton(::Guarded)
+        64:15-64:39 "posts"
+        64:31-64:38 "posts"
+    checked: sig/guarded.rbs app
+    checked: app/guarded.rb
+      calls "[27, 1, 1]"
+      1:6-1:13 definition "::Guarded"
+      2:11-2:16 definition "::Guarded.apply"
+      6:47-6:52 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[::Array[(/s\\z/ | ::String)]]` is expected\n  nil <: ::Array[::Array[(/s\\z/ | ::String)]]"
+      6:68-6:72 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::Regexp | ::string)`\n  (/s\\z/ | ::String | nil) <: (::Regexp | ::string)\n    nil <: (::Regexp | ::string)\n      nil <: ::Regexp"
+      6:74-6:85 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  (/s\\z/ | ::String | nil) <: (::string | ::hash[::String, ::_ToS])\n    /s\\z/ <: (::string | ::hash[::String, ::_ToS])\n      /s\\z/ <: ::string\n        /s\\z/ <: (::String | ::_ToStr)\n          /s\\z/ <: ::String\n            ::Regexp <: ::String\n              ::Object <: ::String\n                ::BasicObject <: ::String"
+      10:11-10:15 definition "::Guarded.both"
+      11:18-11:20 Ruby::UnreachableBranch "The branch is unreachable"
+      16:11-16:17 definition "::Guarded.either"
+      22:11-22:16 definition "::Guarded.cased"
+      29:11-29:18 definition "::Guarded.nilable"
+      35:11-35:19 definition "::Guarded.compared"
+      41:11-41:15 definition "::Guarded.name"
+      43:11-43:15 definition "::Guarded.only"
+      47:11-47:18 definition "::Guarded.lambdas"
+      54:6-54:16 definition "::GuardedUse"
+      55:11-55:12 definition "::GuardedUse.a"
+      56:11-56:12 definition "::GuardedUse.b"
+      57:11-57:12 definition "::GuardedUse.c"
+      58:11-58:12 definition "::GuardedUse.d"
+      59:11-59:12 definition "::GuardedUse.e"
+      60:11-60:12 definition "::GuardedUse.f"
+      61:11-61:12 definition "::GuardedUse.g"
+      62:11-62:12 definition "::GuardedUse.h"
+      63:11-63:12 definition "::GuardedUse.i"
+      64:11-64:12 definition "::GuardedUse.j"
+- test: runner_follows_a_collection_handed_to_another_method
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bar.rb: |
+      class Bar
+        def positional = outer(:email)
+        def keyword = outer_kw(:a, :b)
+        def mutated_first = outer_mutates(:a, :b)
+        def handed_twice = outer_twice(:a)
+
+        def outer(*methods)
+          gen(self, methods)
+        end
+
+        def outer_kw(*methods)
+          gen_kw(methods: methods)
+        end
+
+        def outer_mutates(*methods)
+          methods.reverse!
+          gen(self, methods)
+        end
+
+        def outer_twice(*methods)
+          gen_pair(methods, methods)
+        end
+
+        def gen(owner, methods)
+          parts = []
+          methods.each { |m| parts << "def #{m}" }
+          parts.join(";")
+        end
+
+        def gen_kw(methods:)
+          parts = []
+          methods.each { |m| parts << "def #{m}" }
+          parts.join(";")
+        end
+
+        def gen_pair(a, b)
+          parts = []
+          a.each { |m| parts << "def #{m}" }
+          parts.join(";")
+        end
+      end
+    sig/bar.rbs: |
+      class Bar
+        def positional: () -> String
+        def keyword: () -> String
+        def mutated_first: () -> String
+        def handed_twice: () -> String
+        def outer: (*Symbol) -> String
+        def outer_kw: (*Symbol) -> String
+        def outer_mutates: (*Symbol) -> String
+        def outer_twice: (*Symbol) -> String
+        def gen: (untyped owner, Array[Symbol] methods) -> String
+        def gen_kw: (methods: Array[Symbol]) -> String
+        def gen_pair: (Array[Symbol] a, Array[Symbol] b) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bar#gen:
+          "(self, [:email])": '"def email"'
+        Bar#gen_kw:
+          "(methods: [:a, :b])": '"def a;def b"'
+        Bar#outer:
+          "(:email)": '"def email"'
+        Bar#outer_kw:
+          "(:a, :b)": '"def a;def b"'
+      declarations:
+        Bar#gen: ("def email" | ::String)
+        Bar#gen_kw: '"def a;def b"'
+        Bar#outer: '"def email"'
+        Bar#outer_kw: '"def a;def b"'
+    found by specializations
+      evals []
+      tuples ["Bar#gen(self, [:email])", "Bar#gen_kw(methods: [:a, :b])", "Bar#outer(:email)", "Bar#outer_kw(:a, :b)"]
+      unrecorded []
+    types
+      app/bar.rb
+        1:0-41:3 nil
+        1:6-1:9 singleton(::Bar)
+        2:2-2:32 ::Symbol
+        2:2-40:5 ::Symbol
+        2:19-2:32 "def email"
+        2:25-2:31 :email
+        3:2-3:32 ::Symbol
+        3:16-3:32 "def a;def b"
+        3:25-3:27 :a
+        3:29-3:31 :b
+        4:2-4:43 ::Symbol
+        4:22-4:43 ::String
+        4:36-4:38 :a
+        4:40-4:42 :b
+        5:2-5:36 ::Symbol
+        5:21-5:36 ::String
+        5:33-5:35 :a
+        7:2-9:5 ::Symbol
+        7:12-7:20 ::Array[::Symbol]
+        8:4-8:22 "def email"
+        8:8-8:12 self
+        8:14-8:21 ::Array[::Symbol]
+        11:2-13:5 ::Symbol
+        11:15-11:23 ::Array[::Symbol]
+        12:4-12:28 "def a;def b"
+        12:11-12:18 :methods
+        12:20-12:27 ::Array[::Symbol]
+        15:2-18:5 ::Symbol
+        15:20-15:28 ::Array[::Symbol]
+        16:4-16:11 ::Array[::Symbol]
+        16:4-16:20 ::Array[::Symbol]
+        16:4-17:22 ::String
+        17:4-17:22 ::String
+        17:8-17:12 self
+        17:14-17:21 ::Array[::Symbol]
+        20:2-22:5 ::Symbol
+        20:18-20:26 ::Array[::Symbol]
+        21:4-21:30 ::String
+        21:13-21:20 ::Array[::Symbol]
+        21:22-21:29 ::Array[::Symbol]
+        24:2-28:5 ::Symbol
+        24:10-24:15 untyped
+        24:17-24:24 ::Array[::Symbol]
+        25:4-25:14 ::Array[untyped]
+        25:4-27:19 ("def email" | ::String)
+        25:12-25:14 ::Array[untyped]
+        26:4-26:11 ::Array[::Symbol]
+        26:4-26:44 ::Array[::Symbol]
+        26:20-26:21 ::Symbol
+        26:23-26:28 ::Array[untyped]
+        26:23-26:42 ::Array[untyped]
+        26:32-26:42 ::String
+        26:33-26:37 ::String
+        26:37-26:41 ::Symbol
+        26:39-26:40 ::Symbol
+        27:4-27:9 ::Array[untyped]
+        27:4-27:19 ::String
+        27:15-27:18 ";"
+        30:2-34:5 ::Symbol
+        30:13-30:21 ::Array[::Symbol]
+        31:4-31:14 ::Array[untyped]
+        31:4-33:19 "def a;def b"
+        31:12-31:14 ::Array[untyped]
+        32:4-32:11 ::Array[::Symbol]
+        32:4-32:44 ::Array[::Symbol]
+        32:20-32:21 ::Symbol
+        32:23-32:28 ::Array[untyped]
+        32:23-32:42 ::Array[untyped]
+        32:32-32:42 ::String
+        32:33-32:37 ::String
+        32:37-32:41 ::Symbol
+        32:39-32:40 ::Symbol
+        33:4-33:9 ::Array[untyped]
+        33:4-33:19 ::String
+        33:15-33:18 ";"
+        36:2-40:5 ::Symbol
+        36:15-36:16 ::Array[::Symbol]
+        36:18-36:19 ::Array[::Symbol]
+        37:4-37:14 ::Array[untyped]
+        37:4-39:19 ::String
+        37:12-37:14 ::Array[untyped]
+        38:4-38:5 ::Array[::Symbol]
+        38:4-38:38 ::Array[::Symbol]
+        38:14-38:15 ::Symbol
+        38:17-38:22 ::Array[untyped]
+        38:17-38:36 ::Array[untyped]
+        38:26-38:36 ::String
+        38:27-38:31 ::String
+        38:31-38:35 ::Symbol
+        38:33-38:34 ::Symbol
+        39:4-39:9 ::Array[untyped]
+        39:4-39:19 ::String
+        39:15-39:18 ";"
+    checked: sig/bar.rbs app
+    checked: app/bar.rb
+      calls "[18, 0, 0]"
+      1:6-1:9 definition "::Bar"
+      2:6-2:16 definition "::Bar#positional"
+      3:6-3:13 definition "::Bar#keyword"
+      4:6-4:19 definition "::Bar#mutated_first"
+      5:6-5:18 definition "::Bar#handed_twice"
+      7:6-7:11 definition "::Bar#outer"
+      11:6-11:14 definition "::Bar#outer_kw"
+      15:6-15:19 definition "::Bar#outer_mutates"
+      20:6-20:17 definition "::Bar#outer_twice"
+      24:6-24:9 definition "::Bar#gen"
+      25:12-25:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      30:6-30:12 definition "::Bar#gen_kw"
+      31:12-31:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      36:6-36:14 definition "::Bar#gen_pair"
+      37:12-37:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"

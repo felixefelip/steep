@@ -1,0 +1,492 @@
+---
+- test: a_call_with_a_block_returns_what_the_body_makes_of_the_block_return
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bag.rb: |
+      class Bag
+        def twice = yield(1) + yield(2)
+      end
+
+      class Caller
+        def call
+          three = 3
+          Bag.new.twice { |n| three }
+        end
+      end
+    sig/bag.rbs: |
+      class Bag
+        def twice: () { (Integer) -> untyped } -> untyped
+      end
+      class Caller
+        def call: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bag#twice:
+          "() &-> ::Integer": "::Integer"
+    found by specializations
+      evals []
+      tuples ["Bag#twice() &-> ::Integer"]
+      unrecorded []
+    types
+      app/bag.rb
+        1:0-3:3 nil
+        1:0-10:3 nil
+        1:6-1:9 singleton(::Bag)
+        2:2-2:33 ::Symbol
+        2:14-2:22 untyped
+        2:14-2:33 untyped
+        2:20-2:21 1
+        2:25-2:33 untyped
+        2:31-2:32 2
+        5:0-10:3 nil
+        5:6-5:12 singleton(::Caller)
+        6:2-9:5 ::Symbol
+        7:4-7:13 ::Integer
+        7:4-8:31 ::Integer
+        7:12-7:13 ::Integer
+        8:4-8:7 singleton(::Bag)
+        8:4-8:11 ::Bag
+        8:4-8:31 ::Integer
+        8:21-8:22 ::Integer
+        8:24-8:29 ::Integer
+    checked: sig/bag.rbs app
+    checked: app/bag.rb
+      calls "[2, 1, 0]"
+      1:6-1:9 definition "::Bag"
+      2:6-2:11 definition "::Bag#twice"
+      5:6-5:12 definition "::Caller"
+      6:6-6:10 definition "::Caller#call"
+- test: a_body_that_only_hands_its_block_on_answers_for_any_block
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/attr.rb: |
+      module Attr
+        def self.redefine_method(owner, name, &block)
+          owner.define_method(name, &block)
+          name
+        end
+      end
+
+      class Widget
+        def first = Attr.redefine_method(Widget, :size) { one }
+        def second = Attr.redefine_method(Widget, :size) { label }
+        def one = 1
+        def label = "one"
+      end
+    sig/attr.rbs: |
+      module Attr
+        def self.redefine_method: (Module owner, Symbol name) { () -> untyped } -> Symbol
+      end
+      class Widget
+        def first: () -> untyped
+        def second: () -> untyped
+        def one: () -> untyped
+        def label: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Attr.redefine_method:
+          "(singleton(::Widget), :size) &-> untyped": ":size"
+      declarations:
+        Attr.redefine_method: ":size"
+    found by specializations
+      evals []
+      tuples ["Attr.redefine_method(singleton(::Widget), :size) &-> untyped"]
+      unrecorded []
+    types
+      app/attr.rb
+        1:0-6:3 nil
+        1:0-13:3 nil
+        1:7-1:11 singleton(::Attr)
+        2:2-5:5 ::Symbol
+        2:6-2:10 self
+        2:27-2:32 ::Module
+        2:34-2:38 ::Symbol
+        2:40-2:46 untyped
+        3:4-3:9 ::Module
+        3:4-3:37 ::Symbol
+        3:4-4:8 :size
+        3:24-3:28 ::Symbol
+        3:30-3:36 ^() -> untyped
+        3:31-3:36 ^() -> untyped
+        4:4-4:8 ::Symbol
+        8:0-13:3 nil
+        8:6-8:12 singleton(::Widget)
+        9:2-9:57 ::Symbol
+        9:2-12:19 ::Symbol
+        9:14-9:18 singleton(::Attr)
+        9:14-9:57 :size
+        9:35-9:41 singleton(::Widget)
+        9:43-9:48 :size
+        9:52-9:55 untyped
+        10:2-10:60 ::Symbol
+        10:15-10:19 singleton(::Attr)
+        10:15-10:60 :size
+        10:36-10:42 singleton(::Widget)
+        10:44-10:49 :size
+        10:53-10:58 untyped
+        11:2-11:13 ::Symbol
+        11:12-11:13 ::Integer
+        12:2-12:19 ::Symbol
+        12:14-12:19 ::String
+    checked: sig/attr.rbs app
+    checked: app/attr.rb
+      calls "[4, 0, 1]"
+      1:7-1:11 definition "::Attr"
+      2:11-2:26 definition "::Attr.redefine_method"
+      3:30-3:36 Ruby::BlockTypeMismatch "Cannot pass a value of type `^() -> untyped` as a block-pass-argument of type `^ [self: top] -> untyped`\n  ^() -> untyped <: ^ [self: top] -> untyped\n    ^() -> untyped <: ^ [self: top] -> untyped"
+      8:6-8:12 definition "::Widget"
+      9:6-9:11 definition "::Widget#first"
+      10:6-10:12 definition "::Widget#second"
+      11:6-11:9 definition "::Widget#one"
+      12:6-12:11 definition "::Widget#label"
+- test: a_body_handing_its_block_on_reads_it_where_the_body_it_reaches_does
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bag.rb: |
+      class Bag
+        def each_one = yield(1)
+        def stored(&block) = @block = block
+      end
+
+      class SubBag < Bag
+        def each_one
+          super
+        end
+
+        def named(name, &block) = self.class.define_method(name, &block)
+        def chained(name, &) = named(name, &)
+        def kept(&block) = stored(&block)
+      end
+    sig/bag.rbs: |
+      class Bag
+        def each_one: () { (Integer) -> untyped } -> untyped
+        def stored: () { () -> untyped } -> untyped
+      end
+      class SubBag < Bag
+        def each_one: () { (Integer) -> untyped } -> untyped
+        def named: (Symbol name) { () -> untyped } -> untyped
+        def chained: (Symbol name) { () -> untyped } -> untyped
+        def kept: () { () -> untyped } -> untyped
+      end
+  expected: |
+    types
+      app/bag.rb
+        1:0-4:3 nil
+        1:0-14:3 nil
+        1:6-1:9 singleton(::Bag)
+        2:2-2:25 ::Symbol
+        2:2-3:37 ::Symbol
+        2:17-2:25 untyped
+        2:23-2:24 1
+        3:2-3:37 ::Symbol
+        3:13-3:19 untyped
+        3:23-3:37 ^() -> untyped
+        3:32-3:37 ^() -> untyped
+        6:0-14:3 nil
+        6:6-6:12 singleton(::SubBag)
+        6:15-6:18 singleton(::Bag)
+        7:2-9:5 ::Symbol
+        7:2-13:35 ::Symbol
+        8:4-8:9 ^(::Integer) -> untyped
+        8:4-8:9 untyped
+        11:2-11:66 ::Symbol
+        11:12-11:16 ::Symbol
+        11:18-11:24 untyped
+        11:28-11:32 self
+        11:28-11:38 singleton(::SubBag)
+        11:28-11:66 ::Symbol
+        11:53-11:57 ::Symbol
+        11:59-11:65 ^() -> untyped
+        11:60-11:65 ^() -> untyped
+        12:2-12:39 ::Symbol
+        12:14-12:18 ::Symbol
+        12:20-12:21 untyped
+        12:25-12:39 untyped
+        12:31-12:35 ::Symbol
+        12:37-12:38 ^() -> untyped
+        13:2-13:35 ::Symbol
+        13:11-13:17 untyped
+        13:21-13:35 untyped
+        13:28-13:34 ^() -> untyped
+        13:29-13:34 ^() -> untyped
+    checked: sig/bag.rbs app
+    checked: app/bag.rb
+      calls "[4, 0, 1]"
+      1:6-1:9 definition "::Bag"
+      2:6-2:14 definition "::Bag#each_one"
+      3:6-3:12 definition "::Bag#stored"
+      3:23-3:29 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@block`"
+      6:6-6:12 definition "::SubBag"
+      7:6-7:14 definition "::SubBag#each_one"
+      11:6-11:11 definition "::SubBag#named"
+      11:59-11:65 Ruby::BlockTypeMismatch "Cannot pass a value of type `^() -> untyped` as a block-pass-argument of type `^ [self: top] -> untyped`\n  ^() -> untyped <: ^ [self: top] -> untyped\n    ^() -> untyped <: ^ [self: top] -> untyped"
+      12:6-12:13 definition "::SubBag#chained"
+      13:6-13:10 definition "::SubBag#kept"
+- test: a_body_that_hands_its_block_to_a_method_returning_its_value_keeps_the_block_return
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/bag.rb: |
+      class Bag
+        def mapped(&block) = [1].map(&block)
+      end
+
+      class Caller
+        def call = Bag.new.mapped { |n| label }
+        def label = "x"
+      end
+    sig/bag.rbs: |
+      class Bag
+        def mapped: () { (Integer) -> untyped } -> untyped
+      end
+      class Caller
+        def call: () -> untyped
+        def label: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Bag#mapped:
+          "() &-> ::String": "::Array[::String]"
+    found by specializations
+      evals []
+      tuples ["Bag#mapped() &-> ::String"]
+      unrecorded []
+    types
+      app/bag.rb
+        1:0-3:3 nil
+        1:0-8:3 nil
+        1:6-1:9 singleton(::Bag)
+        2:2-2:38 ::Symbol
+        2:13-2:19 untyped
+        2:23-2:26 ::Array[::Integer]
+        2:23-2:38 ::Array[untyped]
+        2:24-2:25 ::Integer
+        2:31-2:37 ^(::Integer) -> untyped
+        2:32-2:37 ^(::Integer) -> untyped
+        5:0-8:3 nil
+        5:6-5:12 singleton(::Caller)
+        6:2-6:41 ::Symbol
+        6:2-7:17 ::Symbol
+        6:13-6:16 singleton(::Bag)
+        6:13-6:20 ::Bag
+        6:13-6:41 ::Array[::String]
+        6:31-6:32 ::Integer
+        6:34-6:39 ::String
+        7:2-7:17 ::Symbol
+        7:14-7:17 "x"
+    checked: sig/bag.rbs app
+    checked: app/bag.rb
+      calls "[4, 0, 0]"
+      1:6-1:9 definition "::Bag"
+      2:6-2:12 definition "::Bag#mapped"
+      5:6-5:12 definition "::Caller"
+      6:6-6:10 definition "::Caller#call"
+      7:6-7:11 definition "::Caller#label"
+- test: a_core_method_written_in_ruby_answers_for_the_block_its_call_writes
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/array.rb: |
+      class Array
+        def sum(init = 0)
+          value = init
+          index = 0
+          while index < length
+            element = self[index]
+            element = yield(element) if block_given?
+            value += element
+            index += 1
+          end
+          value
+        end
+      end
+    app/shapes.rb: |
+      class Caller
+        def total
+          shapes = [Circle.new, Square.new]
+          shapes.sum { |shape| shape.area(2) }
+        end
+      end
+    sig/shapes.rbs: |
+      class Circle
+        def area: ((5 | 2) scale) -> (15 | 6)
+      end
+      class Square
+        def area: ((5 | 2) scale) -> (20 | 8)
+      end
+      class Caller
+        def total: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Array#sum:
+          "() &{d6bc6d4eb5b83879}": "::Integer"
+      declarations:
+        Array#sum: "::Integer"
+      selves:
+        Array#sum:
+        - "::Array[(::Circle | ::Square)]"
+    found by specializations
+      evals []
+      tuples ["Array#sum() &{d6bc6d4eb5b83879}"]
+      unrecorded []
+    types
+      app/array.rb
+        1:0-13:3 nil
+        1:6-1:11 singleton(::Array)
+        2:2-12:5 ::Symbol
+        2:10-2:18 ::Integer
+        2:17-2:18 ::Integer
+        3:4-3:16 untyped
+        3:4-11:9 ::Integer
+        3:12-3:16 untyped
+        4:4-4:13 ::Integer
+        4:12-4:13 ::Integer
+        5:4-10:7 nil
+        5:10-5:15 ::Integer
+        5:10-5:24 bool
+        5:18-5:24 ::Integer
+        6:6-6:27 untyped
+        6:6-9:16 ::Integer
+        6:16-6:20 self
+        6:16-6:27 untyped
+        6:21-6:26 ::Integer
+        7:6-7:30 untyped
+        7:6-7:46 (untyped | nil)
+        7:16-7:30 untyped
+        7:22-7:29 untyped
+        7:34-7:46 bool
+        8:6-8:11 untyped
+        8:6-8:22 untyped
+        8:15-8:22 untyped
+        9:6-9:11 ::Integer
+        9:6-9:16 ::Integer
+        9:15-9:16 1
+        9:15-9:16 ::Integer
+        11:4-11:9 untyped
+      app/shapes.rb
+        1:0-6:3 nil
+        1:6-1:12 singleton(::Caller)
+        2:2-5:5 ::Symbol
+        3:4-3:37 ::Array[(::Circle | ::Square)]
+        3:4-4:40 ::Integer
+        3:13-3:37 ::Array[(::Circle | ::Square)]
+        3:14-3:20 singleton(::Circle)
+        3:14-3:24 ::Circle
+        3:26-3:32 singleton(::Square)
+        3:26-3:36 ::Square
+        4:4-4:10 ::Array[(::Circle | ::Square)]
+        4:4-4:40 ::Integer
+        4:18-4:23 (::Circle | ::Square)
+        4:25-4:30 (::Circle | ::Square)
+        4:25-4:38 (15 | 6 | 20 | 8)
+        4:36-4:37 2
+    checked: sig/shapes.rbs app
+    checked: app/array.rb
+      calls "[5, 1, 0]"
+      1:6-1:11 definition "::Array"
+      2:6-2:9 definition "::Array#sum"
+    checked: app/shapes.rb
+      calls "[4, 0, 0]"
+      1:6-1:12 definition "::Caller"
+      2:6-2:11 definition "::Caller#total"
+- test: a_block_returning_a_type_variable_of_its_caller_keys_nothing
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/box.rb: |
+      class Box
+        def item = @item
+        def run = yield
+        def via = run { item }
+      end
+    sig/box.rbs: |
+      class Box[T]
+        def item: () -> T
+        def run: () { () -> untyped } -> untyped
+        def via: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Box#item:
+        - "::Box[T]"
+        Box#run:
+        - "::Box[T]"
+      receivers:
+        app/box.rb:4:12:
+        - "::Box[untyped]"
+        app/box.rb:4:18:
+        - "::Box[untyped]"
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/box.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Box)
+        2:2-2:18 ::Symbol
+        2:2-4:24 ::Symbol
+        2:13-2:18 untyped
+        3:2-3:17 ::Symbol
+        3:12-3:17 untyped
+        4:2-4:24 ::Symbol
+        4:12-4:24 untyped
+        4:18-4:22 untyped
+    checked: sig/box.rbs app
+    checked: app/box.rb
+      calls "[2, 0, 0]"
+      1:6-1:9 definition "::Box"
+      2:6-2:10 definition "::Box#item"
+      2:13-2:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      3:6-3:9 definition "::Box#run"
+      4:6-4:9 definition "::Box#via"

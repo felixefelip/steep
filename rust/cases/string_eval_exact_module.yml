@@ -1,0 +1,150 @@
+---
+- test: a_memo_keeps_its_module_when_a_subclass_of_module_defines_a_method
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.generated_methods
+          @generated_methods ||= begin
+            mod = const_set(:GeneratedMethods, Module.new)
+            include mod
+            mod
+          end
+        end
+
+        def self.has_reader(name)
+          generated_methods.class_eval "def #{name}; 1; end"
+        end
+      end
+
+      class Post < Base
+        has_reader :comments
+      end
+
+      class Class
+        def unrelated = nil
+      end
+    sig/base.rbs: |
+      class Base
+        @generated_methods: Module?
+        def self.generated_methods: () -> Module
+        def self.has_reader: (Symbol name) -> untyped
+      end
+
+      class Post < Base
+      end
+
+      module Post::GeneratedMethods
+      end
+
+      class Class
+        def unrelated: () -> nil
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.generated_methods:
+          "() on singleton(::Post) with {@generated_methods: nil}": singleton(::Post::GeneratedMethods)
+        Base.has_reader:
+          "(:comments) on singleton(::Post) with {@generated_methods: nil}": ":comments"
+      declarations:
+        Base.generated_methods: singleton(::Post::GeneratedMethods)
+        Base.has_reader: ":comments"
+      selves:
+        Base.generated_methods:
+        - singleton(::Post)
+        Base.has_reader:
+        - singleton(::Post)
+      receivers:
+        app/base.rb:11:4:
+        - singleton(::Base)
+        app/base.rb:16:2:
+        - singleton(::Post)
+      exits:
+        Base.generated_methods:
+          "() on singleton(::Post) with {@generated_methods: nil}":
+            ivars: {}
+          "() with {@generated_methods: nil}":
+            ivars: {}
+        Base.has_reader:
+          "(:comments) on singleton(::Post) with {@generated_methods: nil}":
+            ivars: {}
+          "(:comments) with {@generated_methods: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@generated_methods": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:16:2:
+        - |-
+          module GeneratedMethods
+          end
+        - include ::Post::GeneratedMethods
+        - source: def comments; 1; end
+          target: "::Post::GeneratedMethods"
+          kind: module
+      folded:
+      - 'app/base.rb:generated_methods.class_eval "def #{name}; 1; end"'
+    found by specializations
+      evals ["app/base.rb:16:2"]
+      tuples ["Base.generated_methods() on singleton(::Post) with {@generated_methods: nil}", "Base.has_reader(:comments) on singleton(::Post) with {@generated_methods: nil}"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-13:3 nil
+        1:0-21:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-8:5 ::Symbol
+        2:2-12:5 ::Symbol
+        2:6-2:10 self
+        3:4-3:22 ::Module
+        3:4-7:7 singleton(::Post::GeneratedMethods)
+        3:27-7:7 ::Module
+        4:6-4:52 ::Module
+        4:12-4:52 ::Module
+        4:22-4:39 :GeneratedMethods
+        4:41-4:47 singleton(::Module)
+        4:41-4:51 ::Module
+        5:6-5:17 self
+        5:14-5:17 ::Module
+        6:6-6:9 ::Module
+        10:2-12:5 ::Symbol
+        10:6-10:10 self
+        10:22-10:26 ::Symbol
+        11:4-11:21 ::Module
+        11:4-11:54 :comments
+        11:33-11:54 ::String
+        11:34-11:38 ::String
+        11:38-11:45 ::Symbol
+        11:40-11:44 ::Symbol
+        11:45-11:53 ::String
+        15:0-17:3 nil
+        15:6-15:10 singleton(::Post)
+        15:13-15:17 singleton(::Base)
+        16:2-16:22 :comments
+        16:13-16:22 :comments
+        19:0-21:3 nil
+        19:6-19:11 singleton(::Class)
+        20:2-20:21 ::Symbol
+        20:18-20:21 nil
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[6, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:28 definition "::Base.generated_methods"
+      3:4-3:22 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@generated_methods`"
+      10:11-10:21 definition "::Base.has_reader"
+      15:6-15:10 definition "::Post"
+      19:6-19:11 definition "::Class"
+      20:6-20:15 definition "::Class#unrelated"

@@ -1,0 +1,677 @@
+---
+- test: a_call_whose_answer_was_left_out_for_its_baseline_still_counts_in_the_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Catalog
+        @lookups = {}
+
+        def self.lookup(entry)
+          found = @lookups[entry]
+          return found if found
+
+          value = "Catalog::#{entry}"
+          @lookups[entry] = value
+          value
+        end
+
+        def self.reset(entry)
+          @lookups[entry] = :reset
+        end
+      end
+
+      class Admin
+        def self.clear = Catalog.reset("Item")
+      end
+
+      class Reader
+        def self.label = Catalog.lookup("Item")
+      end
+
+      class App
+        def self.run
+          before = Reader.label
+          Admin.clear
+          after = Reader.label
+          [before, after]
+        end
+      end
+
+      App.run
+    sig/app.rbs: |
+      class Catalog
+        self.@lookups: Hash[untyped, untyped]
+        def self.lookup: (String entry) -> :reset
+        def self.reset: (String entry) -> untyped
+      end
+      class Admin
+        def self.clear: () -> untyped
+      end
+      class Reader
+        def self.label: () -> untyped
+      end
+      class App
+        def self.run: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Admin.clear:
+          '() with {::Catalog{@lookups: { "Item" => ::String }}}': ":reset"
+        App.run:
+          "() with {::Catalog{@lookups: {  }}}": '["Catalog::Item", :reset]'
+        Catalog.lookup:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}': ":reset"
+          '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+          '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+        Reader.label:
+          "() with {::Catalog{@lookups: {  }}}": '"Catalog::Item"'
+      declarations:
+        Admin.clear: ":reset"
+        App.run: '["Catalog::Item", :reset]'
+        Catalog.lookup: ("Catalog::Item" | :reset)
+        Reader.label: ("Catalog::Item" | :reset)
+      receivers:
+        app/app.rb:19:27:
+        - singleton(::Catalog)
+        app/app.rb:23:27:
+        - singleton(::Catalog)
+        app/app.rb:28:20:
+        - singleton(::Reader)
+        app/app.rb:29:10:
+        - singleton(::Admin)
+        app/app.rb:30:19:
+        - singleton(::Reader)
+        app/app.rb:35:4:
+        - singleton(::App)
+      exits:
+        Admin.clear:
+          '() with {::Catalog{@lookups: { "Item" => ::String }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+          '() with {::Catalog{@lookups: { "Item" => :reset }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+        App.run:
+          "() with {::Catalog{@lookups: {  }}}":
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+        Catalog.lookup:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+          '("Item") with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+        Catalog.reset:
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => ::String }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: { "Item" => ::String }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+        Reader.label:
+          "() with {::Catalog{@lookups: {  }}}":
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => ::String }'
+          '() with {::Catalog{@lookups: { "Item" => :reset }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+      loaded:
+        "::Catalog":
+          "@lookups": '{ "Item" => :reset }'
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Admin.clear() with {::Catalog{@lookups: { \"Item\" => ::String }}}", "App.run() with {::Catalog{@lookups: {  }}}", "Catalog.lookup(\"Item\") on singleton(::Catalog) with {@lookups: {  }}", "Catalog.lookup(\"Item\") on singleton(::Catalog) with {@lookups: { \"Item\" => :reset }}", "Catalog.lookup(\"Item\") with {@lookups: {  }}", "Catalog.lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}", "Reader.label() with {::Catalog{@lookups: {  }}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-16:3 nil
+        1:0-35:7 ["Catalog::Item", :reset]
+        1:6-1:13 singleton(::Catalog)
+        2:2-2:15 ::Hash[untyped, untyped]
+        2:2-15:5 ::Symbol
+        2:13-2:15 ::Hash[untyped, untyped]
+        4:2-11:5 ::Symbol
+        4:6-4:10 self
+        4:18-4:23 ::String
+        5:4-5:27 untyped
+        5:4-10:9 ("Catalog::Item" | :reset)
+        5:12-5:20 { "Item" => :reset }
+        5:12-5:27 untyped
+        5:21-5:26 ::String
+        6:4-6:16 bot
+        6:4-6:25 nil
+        6:11-6:16 untyped
+        6:20-6:25 untyped
+        8:4-8:31 ::String
+        8:12-8:31 ::String
+        8:13-8:22 ::String
+        8:22-8:30 ::String
+        8:24-8:29 ::String
+        9:4-9:12 { "Item" => :reset }
+        9:4-9:27 ::String
+        9:13-9:18 ::String
+        9:22-9:27 ::String
+        10:4-10:9 ::String
+        13:2-15:5 ::Symbol
+        13:6-13:10 self
+        13:17-13:22 ::String
+        14:4-14:12 { "Item" => :reset }
+        14:4-14:28 :reset
+        14:13-14:18 ::String
+        14:22-14:28 ::Symbol
+        18:0-20:3 nil
+        18:6-18:11 singleton(::Admin)
+        19:2-19:40 ::Symbol
+        19:6-19:10 self
+        19:19-19:26 singleton(::Catalog)
+        19:19-19:40 :reset
+        19:33-19:39 "Item"
+        22:0-24:3 nil
+        22:6-22:12 singleton(::Reader)
+        23:2-23:41 ::Symbol
+        23:6-23:10 self
+        23:19-23:26 singleton(::Catalog)
+        23:19-23:41 ("Catalog::Item" | :reset)
+        23:34-23:40 "Item"
+        26:0-33:3 nil
+        26:6-26:9 singleton(::App)
+        27:2-32:5 ::Symbol
+        27:6-27:10 self
+        28:4-28:25 untyped
+        28:4-31:19 ["Catalog::Item", :reset]
+        28:13-28:19 singleton(::Reader)
+        28:13-28:25 untyped
+        29:4-29:9 singleton(::Admin)
+        29:4-29:15 untyped
+        30:4-30:24 untyped
+        30:12-30:18 singleton(::Reader)
+        30:12-30:24 untyped
+        31:4-31:19 ::Array[untyped]
+        31:5-31:11 untyped
+        31:13-31:18 untyped
+        35:0-35:3 singleton(::App)
+        35:0-35:7 ["Catalog::Item", :reset]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:13 definition "::Catalog"
+      4:11-4:17 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(\"Catalog::Item\" | :reset)` because declared as type `:reset`\n  (\"Catalog::Item\" | :reset) <: :reset\n    \"Catalog::Item\" <: :reset"
+      4:11-4:17 definition "::Catalog.lookup"
+      13:11-13:16 definition "::Catalog.reset"
+      18:6-18:11 definition "::Admin"
+      19:11-19:16 definition "::Admin.clear"
+      22:6-22:12 definition "::Reader"
+      23:11-23:16 definition "::Reader.label"
+      26:6-26:9 definition "::App"
+      27:11-27:14 definition "::App.run"
+- test: a_method_called_only_after_a_state_changed_declares_what_that_call_answers
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |+
+      class Catalog
+        @lookups = {}
+
+        def self.lookup(entry)
+          found = @lookups[entry]
+          return found if found
+
+          value = "Catalog::#{entry}"
+          @lookups[entry] = value
+          value
+        end
+
+        def self.reset(entry)
+          @lookups[entry] = :reset
+        end
+      end
+
+      class Admin
+        def self.clear = Catalog.reset("Item")
+      end
+
+      class Reader
+        def self.label = Catalog.lookup("Item")
+      end
+
+      class App
+        def self.run
+          Admin.clear
+          Reader.label
+        end
+      end
+
+    sig/app.rbs: |
+      class Catalog
+        self.@lookups: Hash[untyped, untyped]
+        def self.lookup: (String entry) -> :reset
+        def self.reset: (String entry) -> untyped
+      end
+      class Admin
+        def self.clear: () -> untyped
+      end
+      class Reader
+        def self.label: () -> untyped
+      end
+      class App
+        def self.run: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Admin.clear:
+          "() with {::Catalog{@lookups: {  }}}": ":reset"
+        Catalog.lookup:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}': ":reset"
+          '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+          '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+      declarations:
+        Admin.clear: ":reset"
+        Catalog.lookup: ":reset"
+        Reader.label: ":reset"
+      receivers:
+        app/app.rb:19:27:
+        - singleton(::Catalog)
+        app/app.rb:23:27:
+        - singleton(::Catalog)
+        app/app.rb:28:10:
+        - singleton(::Admin)
+        app/app.rb:29:11:
+        - singleton(::Reader)
+      exits:
+        Admin.clear:
+          "() with {::Catalog{@lookups: {  }}}":
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+        Catalog.lookup:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+          '("Item") with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+        Catalog.reset:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+        Reader.label:
+          '() with {::Catalog{@lookups: { "Item" => :reset }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+      loaded:
+        "::Catalog":
+          "@lookups": "{  }"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Admin.clear() with {::Catalog{@lookups: {  }}}", "Catalog.lookup(\"Item\") on singleton(::Catalog) with {@lookups: {  }}", "Catalog.lookup(\"Item\") on singleton(::Catalog) with {@lookups: { \"Item\" => :reset }}", "Catalog.lookup(\"Item\") with {@lookups: {  }}", "Catalog.lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-16:3 nil
+        1:0-31:3 nil
+        1:6-1:13 singleton(::Catalog)
+        2:2-2:15 ::Hash[untyped, untyped]
+        2:2-15:5 ::Symbol
+        2:13-2:15 ::Hash[untyped, untyped]
+        4:2-11:5 ::Symbol
+        4:6-4:10 self
+        4:18-4:23 ::String
+        5:4-5:27 untyped
+        5:4-10:9 :reset
+        5:12-5:20 {  }
+        5:12-5:27 untyped
+        5:21-5:26 ::String
+        6:4-6:16 bot
+        6:4-6:25 nil
+        6:11-6:16 untyped
+        6:20-6:25 untyped
+        8:4-8:31 ::String
+        8:12-8:31 ::String
+        8:13-8:22 ::String
+        8:22-8:30 ::String
+        8:24-8:29 ::String
+        9:4-9:12 {  }
+        9:4-9:27 ::String
+        9:13-9:18 ::String
+        9:22-9:27 ::String
+        10:4-10:9 ::String
+        13:2-15:5 ::Symbol
+        13:6-13:10 self
+        13:17-13:22 ::String
+        14:4-14:12 {  }
+        14:4-14:28 :reset
+        14:13-14:18 ::String
+        14:22-14:28 ::Symbol
+        18:0-20:3 nil
+        18:6-18:11 singleton(::Admin)
+        19:2-19:40 ::Symbol
+        19:6-19:10 self
+        19:19-19:26 singleton(::Catalog)
+        19:19-19:40 :reset
+        19:33-19:39 "Item"
+        22:0-24:3 nil
+        22:6-22:12 singleton(::Reader)
+        23:2-23:41 ::Symbol
+        23:6-23:10 self
+        23:19-23:26 singleton(::Catalog)
+        23:19-23:41 :reset
+        23:34-23:40 "Item"
+        26:0-31:3 nil
+        26:6-26:9 singleton(::App)
+        27:2-30:5 ::Symbol
+        27:6-27:10 self
+        28:4-28:9 singleton(::Admin)
+        28:4-28:15 :reset
+        28:4-29:16 untyped
+        29:4-29:10 singleton(::Reader)
+        29:4-29:16 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:13 definition "::Catalog"
+      4:11-4:17 definition "::Catalog.lookup"
+      13:11-13:16 definition "::Catalog.reset"
+      18:6-18:11 definition "::Admin"
+      19:11-19:16 definition "::Admin.clear"
+      22:6-22:12 definition "::Reader"
+      23:11-23:16 definition "::Reader.label"
+      26:6-26:9 definition "::App"
+      27:11-27:14 definition "::App.run"
+- test: a_call_made_again_after_a_class_state_changed_answers_anew
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Catalog
+        @lookups = {}
+
+        def self.lookup(entry)
+          found = @lookups[entry]
+          return found if found
+
+          value = "Catalog::#{entry}"
+          @lookups[entry] = value
+          value
+        end
+
+        def self.reset(entry)
+          @lookups[entry] = :reset
+        end
+      end
+
+      class Admin
+        def self.clear = Catalog.reset("Item")
+      end
+
+      class Reader
+        def self.label = Catalog.lookup("Item")
+      end
+
+      class App
+        def self.run
+          before = Reader.label
+          Admin.clear
+          after = Reader.label
+          [before, after]
+        end
+      end
+
+      App.run
+    sig/app.rbs: |
+      class Catalog
+        self.@lookups: Hash[untyped, untyped]
+        def self.lookup: (String entry) -> untyped
+        def self.reset: (String entry) -> untyped
+      end
+      class Admin
+        def self.clear: () -> untyped
+      end
+      class Reader
+        def self.label: () -> untyped
+      end
+      class App
+        def self.run: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Admin.clear:
+          '() with {::Catalog{@lookups: { "Item" => ::String }}}': ":reset"
+        App.run:
+          "() with {::Catalog{@lookups: {  }}}": '["Catalog::Item", :reset]'
+        Catalog.lookup:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}': '"Catalog::Item"'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}': ":reset"
+          '("Item") with {@lookups: {  }}': '"Catalog::Item"'
+          '("Item") with {@lookups: { "Item" => :reset }}': ":reset"
+        Reader.label:
+          "() with {::Catalog{@lookups: {  }}}": '"Catalog::Item"'
+          '() with {::Catalog{@lookups: { "Item" => :reset }}}': ":reset"
+      declarations:
+        Admin.clear: ":reset"
+        App.run: '["Catalog::Item", :reset]'
+        Catalog.lookup: ("Catalog::Item" | :reset)
+        Reader.label: ("Catalog::Item" | :reset)
+      receivers:
+        app/app.rb:19:27:
+        - singleton(::Catalog)
+        app/app.rb:23:27:
+        - singleton(::Catalog)
+        app/app.rb:28:20:
+        - singleton(::Reader)
+        app/app.rb:29:10:
+        - singleton(::Admin)
+        app/app.rb:30:19:
+        - singleton(::Reader)
+        app/app.rb:35:4:
+        - singleton(::App)
+      exits:
+        Admin.clear:
+          '() with {::Catalog{@lookups: { "Item" => ::String }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+          '() with {::Catalog{@lookups: { "Item" => :reset }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+        App.run:
+          "() with {::Catalog{@lookups: {  }}}":
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+        Catalog.lookup:
+          '("Item") on singleton(::Catalog) with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: {  }}':
+            ivars:
+              "@lookups": '{ "Item" => ::String }'
+          '("Item") with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+        Catalog.reset:
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => ::String }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") on singleton(::Catalog) with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: { "Item" => ::String }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+          '("Item") with {@lookups: { "Item" => :reset }}':
+            ivars:
+              "@lookups": '{ "Item" => :reset }'
+        Reader.label:
+          "() with {::Catalog{@lookups: {  }}}":
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => ::String }'
+          '() with {::Catalog{@lookups: { "Item" => :reset }}}':
+            ivars: {}
+            classes:
+              "::Catalog":
+                "@lookups": '{ "Item" => :reset }'
+      loaded:
+        "::Catalog":
+          "@lookups": '{ "Item" => :reset }'
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Admin.clear() with {::Catalog{@lookups: { \"Item\" => ::String }}}", "App.run() with {::Catalog{@lookups: {  }}}", "Catalog.lookup(\"Item\") on singleton(::Catalog) with {@lookups: {  }}", "Catalog.lookup(\"Item\") on singleton(::Catalog) with {@lookups: { \"Item\" => :reset }}", "Catalog.lookup(\"Item\") with {@lookups: {  }}", "Catalog.lookup(\"Item\") with {@lookups: { \"Item\" => :reset }}", "Reader.label() with {::Catalog{@lookups: {  }}}", "Reader.label() with {::Catalog{@lookups: { \"Item\" => :reset }}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-16:3 nil
+        1:0-35:7 ["Catalog::Item", :reset]
+        1:6-1:13 singleton(::Catalog)
+        2:2-2:15 ::Hash[untyped, untyped]
+        2:2-15:5 ::Symbol
+        2:13-2:15 ::Hash[untyped, untyped]
+        4:2-11:5 ::Symbol
+        4:6-4:10 self
+        4:18-4:23 ::String
+        5:4-5:27 untyped
+        5:4-10:9 ("Catalog::Item" | :reset)
+        5:12-5:20 { "Item" => :reset }
+        5:12-5:27 untyped
+        5:21-5:26 ::String
+        6:4-6:16 bot
+        6:4-6:25 nil
+        6:11-6:16 untyped
+        6:20-6:25 untyped
+        8:4-8:31 ::String
+        8:12-8:31 ::String
+        8:13-8:22 ::String
+        8:22-8:30 ::String
+        8:24-8:29 ::String
+        9:4-9:12 { "Item" => :reset }
+        9:4-9:27 ::String
+        9:13-9:18 ::String
+        9:22-9:27 ::String
+        10:4-10:9 ::String
+        13:2-15:5 ::Symbol
+        13:6-13:10 self
+        13:17-13:22 ::String
+        14:4-14:12 { "Item" => :reset }
+        14:4-14:28 :reset
+        14:13-14:18 ::String
+        14:22-14:28 ::Symbol
+        18:0-20:3 nil
+        18:6-18:11 singleton(::Admin)
+        19:2-19:40 ::Symbol
+        19:6-19:10 self
+        19:19-19:26 singleton(::Catalog)
+        19:19-19:40 :reset
+        19:33-19:39 "Item"
+        22:0-24:3 nil
+        22:6-22:12 singleton(::Reader)
+        23:2-23:41 ::Symbol
+        23:6-23:10 self
+        23:19-23:26 singleton(::Catalog)
+        23:19-23:41 ("Catalog::Item" | :reset)
+        23:34-23:40 "Item"
+        26:0-33:3 nil
+        26:6-26:9 singleton(::App)
+        27:2-32:5 ::Symbol
+        27:6-27:10 self
+        28:4-28:25 :reset
+        28:4-31:19 ["Catalog::Item", :reset]
+        28:13-28:19 singleton(::Reader)
+        28:13-28:25 :reset
+        29:4-29:9 singleton(::Admin)
+        29:4-29:15 untyped
+        30:4-30:24 :reset
+        30:12-30:18 singleton(::Reader)
+        30:12-30:24 :reset
+        31:4-31:19 [:reset, :reset]
+        31:5-31:11 :reset
+        31:13-31:18 :reset
+        35:0-35:3 singleton(::App)
+        35:0-35:7 ["Catalog::Item", :reset]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:13 definition "::Catalog"
+      4:11-4:17 definition "::Catalog.lookup"
+      13:11-13:16 definition "::Catalog.reset"
+      18:6-18:11 definition "::Admin"
+      19:11-19:16 definition "::Admin.clear"
+      22:6-22:12 definition "::Reader"
+      23:11-23:16 definition "::Reader.label"
+      26:6-26:9 definition "::App"
+      27:11-27:14 definition "::App.run"

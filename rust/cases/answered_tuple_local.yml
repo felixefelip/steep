@@ -1,0 +1,2002 @@
+---
+- test: follows_the_local_inside_a_begin_block
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wide:
+          "() with {@tag: :fr}": 'false'
+        Tag#wrapped:
+          "() with {@tag: :fr}": nil
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wide: 'false'
+        Tag#wrapped: nil
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:20:13:
+        - "::Tag"
+        app/p.rb:29:15:
+        - "::Tag"
+        app/p.rb:37:37:
+        - "::Tag"
+        app/p.rb:38:40:
+        - "::Tag"
+        app/p.rb:39:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wide() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-34:3 nil
+        1:0-40:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-33:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-16:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-15:19 false
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:8 ::Array[::String]
+        15:4-15:15 ::Integer
+        15:4-15:19 bool
+        15:18-15:19 1
+        18:2-24:5 ::Symbol
+        19:4-23:7 nil
+        20:6-20:17 ::Array[::String]
+        20:13-20:17 ::Array[::String]
+        21:6-21:10 ::Array[::String]
+        21:6-21:19 (::Array[::String] | nil)
+        22:6-22:10 ::Array[::String]
+        22:6-22:17 ::Integer
+        22:6-22:21 bool
+        22:6-22:34 (::Array[::String] | nil)
+        22:20-22:21 1
+        22:24-22:28 ::Array[::String]
+        22:31-22:34 nil
+        26:2-33:5 ::Symbol
+        27:4-27:9 (::Array[::String] | nil)
+        27:4-32:9 nil
+        28:6-32:9 (::Array[::String] | nil)
+        29:8-29:19 ::Array[::String]
+        29:15-29:19 ::Array[::String]
+        30:8-30:12 ::Array[::String]
+        30:8-30:21 (::Array[::String] | nil)
+        31:8-31:12 ::Array[::String]
+        31:8-31:19 ::Integer
+        31:8-31:23 bool
+        31:8-31:36 (::Array[::String] | nil)
+        31:22-31:23 1
+        31:26-31:30 ::Array[::String]
+        31:33-31:36 nil
+        36:0-40:3 nil
+        36:6-36:7 singleton(::P)
+        37:2-37:41 ::Symbol
+        37:2-39:41 ::Symbol
+        37:11-37:17 :fr
+        37:21-37:24 singleton(::Tag)
+        37:21-37:36 ::Tag
+        37:21-37:41 false
+        37:29-37:35 :fr
+        38:2-38:47 ::Symbol
+        38:14-38:20 :fr
+        38:24-38:27 singleton(::Tag)
+        38:24-38:39 ::Tag
+        38:24-38:47 nil
+        38:32-38:38 :fr
+        39:2-39:41 ::Symbol
+        39:11-39:17 :fr
+        39:21-39:24 singleton(::Tag)
+        39:21-39:36 ::Tag
+        39:21-39:41 nil
+        39:29-39:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[25, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      18:6-18:13 definition "::Tag#wrapped"
+      26:6-26:10 definition "::Tag#memo"
+      36:6-36:7 definition "::P"
+      37:6-37:10 definition "::P#wide"
+      38:6-38:13 definition "::P#wrapped"
+      39:6-39:10 definition "::P#memo"
+- test: declines_inside_a_begin_block_where_a_statement_between_may_reach_the_array
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            grow!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wide:
+          "() with {@tag: :fr}": 'false'
+        Tag#wrapped:
+          "() with {@tag: :fr}": (["fr"] | nil)
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wide: 'false'
+        Tag#wrapped: (["fr"] | nil)
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:20:13:
+        - "::Tag"
+        app/p.rb:22:6:
+        - "::Tag"
+        app/p.rb:30:15:
+        - "::Tag"
+        app/p.rb:38:37:
+        - "::Tag"
+        app/p.rb:39:40:
+        - "::Tag"
+        app/p.rb:40:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#grow!:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wide() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-35:3 nil
+        1:0-41:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-34:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-16:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-15:19 false
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:8 ::Array[::String]
+        15:4-15:15 ::Integer
+        15:4-15:19 bool
+        15:18-15:19 1
+        18:2-25:5 ::Symbol
+        19:4-24:7 (["fr"] | nil)
+        20:6-20:17 ::Array[::String]
+        20:13-20:17 ::Array[::String]
+        21:6-21:10 ::Array[::String]
+        21:6-21:19 (::Array[::String] | nil)
+        22:6-22:11 ::Array[::String]
+        23:6-23:10 ::Array[::String]
+        23:6-23:17 ::Integer
+        23:6-23:21 bool
+        23:6-23:34 (::Array[::String] | nil)
+        23:20-23:21 1
+        23:24-23:28 ::Array[::String]
+        23:31-23:34 nil
+        27:2-34:5 ::Symbol
+        28:4-28:9 (::Array[::String] | nil)
+        28:4-33:9 nil
+        29:6-33:9 (::Array[::String] | nil)
+        30:8-30:19 ::Array[::String]
+        30:15-30:19 ::Array[::String]
+        31:8-31:12 ::Array[::String]
+        31:8-31:21 (::Array[::String] | nil)
+        32:8-32:12 ::Array[::String]
+        32:8-32:19 ::Integer
+        32:8-32:23 bool
+        32:8-32:36 (::Array[::String] | nil)
+        32:22-32:23 1
+        32:26-32:30 ::Array[::String]
+        32:33-32:36 nil
+        37:0-41:3 nil
+        37:6-37:7 singleton(::P)
+        38:2-38:41 ::Symbol
+        38:2-40:41 ::Symbol
+        38:11-38:17 :fr
+        38:21-38:24 singleton(::Tag)
+        38:21-38:36 ::Tag
+        38:21-38:41 false
+        38:29-38:35 :fr
+        39:2-39:47 ::Symbol
+        39:14-39:20 :fr
+        39:24-39:27 singleton(::Tag)
+        39:24-39:39 ::Tag
+        39:24-39:47 (["fr"] | nil)
+        39:32-39:38 :fr
+        40:2-40:41 ::Symbol
+        40:11-40:17 :fr
+        40:21-40:24 singleton(::Tag)
+        40:21-40:36 ::Tag
+        40:21-40:41 nil
+        40:29-40:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      18:6-18:13 definition "::Tag#wrapped"
+      27:6-27:10 definition "::Tag#memo"
+      37:6-37:7 definition "::P"
+      38:6-38:10 definition "::P#wide"
+      39:6-39:13 definition "::P#wrapped"
+      40:6-40:10 definition "::P#memo"
+- test: declines_where_code_that_may_reach_the_array_runs_before_the_read
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          grow!
+          segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wrapped:
+          "() with {@tag: :fr}": nil
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wrapped: nil
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:15:4:
+        - "::Tag"
+        app/p.rb:21:13:
+        - "::Tag"
+        app/p.rb:30:15:
+        - "::Tag"
+        app/p.rb:38:37:
+        - "::Tag"
+        app/p.rb:39:40:
+        - "::Tag"
+        app/p.rb:40:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#grow!:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-35:3 nil
+        1:0-41:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-34:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-17:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-16:19 bool
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:9 ::Array[::String]
+        16:4-16:8 ::Array[::String]
+        16:4-16:15 ::Integer
+        16:4-16:19 bool
+        16:18-16:19 1
+        19:2-25:5 ::Symbol
+        20:4-24:7 nil
+        21:6-21:17 ::Array[::String]
+        21:13-21:17 ::Array[::String]
+        22:6-22:10 ::Array[::String]
+        22:6-22:19 (::Array[::String] | nil)
+        23:6-23:10 ::Array[::String]
+        23:6-23:17 ::Integer
+        23:6-23:21 bool
+        23:6-23:34 (::Array[::String] | nil)
+        23:20-23:21 1
+        23:24-23:28 ::Array[::String]
+        23:31-23:34 nil
+        27:2-34:5 ::Symbol
+        28:4-28:9 (::Array[::String] | nil)
+        28:4-33:9 nil
+        29:6-33:9 (::Array[::String] | nil)
+        30:8-30:19 ::Array[::String]
+        30:15-30:19 ::Array[::String]
+        31:8-31:12 ::Array[::String]
+        31:8-31:21 (::Array[::String] | nil)
+        32:8-32:12 ::Array[::String]
+        32:8-32:19 ::Integer
+        32:8-32:23 bool
+        32:8-32:36 (::Array[::String] | nil)
+        32:22-32:23 1
+        32:26-32:30 ::Array[::String]
+        32:33-32:36 nil
+        37:0-41:3 nil
+        37:6-37:7 singleton(::P)
+        38:2-38:41 ::Symbol
+        38:2-40:41 ::Symbol
+        38:11-38:17 :fr
+        38:21-38:24 singleton(::Tag)
+        38:21-38:36 ::Tag
+        38:21-38:41 untyped
+        38:29-38:35 :fr
+        39:2-39:47 ::Symbol
+        39:14-39:20 :fr
+        39:24-39:27 singleton(::Tag)
+        39:24-39:39 ::Tag
+        39:24-39:47 nil
+        39:32-39:38 :fr
+        40:2-40:41 ::Symbol
+        40:11-40:17 :fr
+        40:21-40:24 singleton(::Tag)
+        40:21-40:36 ::Tag
+        40:21-40:41 nil
+        40:29-40:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      19:6-19:13 definition "::Tag#wrapped"
+      27:6-27:10 definition "::Tag#memo"
+      37:6-37:7 definition "::P"
+      38:6-38:10 definition "::P#wide"
+      39:6-39:13 definition "::P#wrapped"
+      40:6-40:10 definition "::P#memo"
+- test: declines_where_code_that_may_reach_the_array_runs_before_the_read (2)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          grow! && segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wrapped:
+          "() with {@tag: :fr}": nil
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wrapped: nil
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:15:4:
+        - "::Tag"
+        app/p.rb:20:13:
+        - "::Tag"
+        app/p.rb:29:15:
+        - "::Tag"
+        app/p.rb:37:37:
+        - "::Tag"
+        app/p.rb:38:40:
+        - "::Tag"
+        app/p.rb:39:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#grow!:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-34:3 nil
+        1:0-40:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-33:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-16:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-15:28 bool
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:9 ::Array[::String]
+        15:4-15:28 bool
+        15:13-15:17 ::Array[::String]
+        15:13-15:24 ::Integer
+        15:13-15:28 bool
+        15:27-15:28 1
+        18:2-24:5 ::Symbol
+        19:4-23:7 nil
+        20:6-20:17 ::Array[::String]
+        20:13-20:17 ::Array[::String]
+        21:6-21:10 ::Array[::String]
+        21:6-21:19 (::Array[::String] | nil)
+        22:6-22:10 ::Array[::String]
+        22:6-22:17 ::Integer
+        22:6-22:21 bool
+        22:6-22:34 (::Array[::String] | nil)
+        22:20-22:21 1
+        22:24-22:28 ::Array[::String]
+        22:31-22:34 nil
+        26:2-33:5 ::Symbol
+        27:4-27:9 (::Array[::String] | nil)
+        27:4-32:9 nil
+        28:6-32:9 (::Array[::String] | nil)
+        29:8-29:19 ::Array[::String]
+        29:15-29:19 ::Array[::String]
+        30:8-30:12 ::Array[::String]
+        30:8-30:21 (::Array[::String] | nil)
+        31:8-31:12 ::Array[::String]
+        31:8-31:19 ::Integer
+        31:8-31:23 bool
+        31:8-31:36 (::Array[::String] | nil)
+        31:22-31:23 1
+        31:26-31:30 ::Array[::String]
+        31:33-31:36 nil
+        36:0-40:3 nil
+        36:6-36:7 singleton(::P)
+        37:2-37:41 ::Symbol
+        37:2-39:41 ::Symbol
+        37:11-37:17 :fr
+        37:21-37:24 singleton(::Tag)
+        37:21-37:36 ::Tag
+        37:21-37:41 untyped
+        37:29-37:35 :fr
+        38:2-38:47 ::Symbol
+        38:14-38:20 :fr
+        38:24-38:27 singleton(::Tag)
+        38:24-38:39 ::Tag
+        38:24-38:47 nil
+        38:32-38:38 :fr
+        39:2-39:41 ::Symbol
+        39:11-39:17 :fr
+        39:21-39:24 singleton(::Tag)
+        39:21-39:36 ::Tag
+        39:21-39:41 nil
+        39:29-39:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      18:6-18:13 definition "::Tag#wrapped"
+      26:6-26:10 definition "::Tag#memo"
+      36:6-36:7 definition "::P"
+      37:6-37:10 definition "::P#wide"
+      38:6-38:13 definition "::P#wrapped"
+      39:6-39:10 definition "::P#memo"
+- test: declines_where_code_that_may_reach_the_array_runs_before_the_read (3)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          other = self
+          other.grow!
+          segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wrapped:
+          "() with {@tag: :fr}": nil
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wrapped: nil
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:16:10:
+        - "::Tag"
+        app/p.rb:22:13:
+        - "::Tag"
+        app/p.rb:31:15:
+        - "::Tag"
+        app/p.rb:39:37:
+        - "::Tag"
+        app/p.rb:40:40:
+        - "::Tag"
+        app/p.rb:41:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#grow!:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-36:3 nil
+        1:0-42:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-35:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-18:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-17:19 bool
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:16 self
+        15:12-15:16 self
+        16:4-16:9 self
+        16:4-16:15 ::Array[::String]
+        17:4-17:8 ::Array[::String]
+        17:4-17:15 ::Integer
+        17:4-17:19 bool
+        17:18-17:19 1
+        20:2-26:5 ::Symbol
+        21:4-25:7 nil
+        22:6-22:17 ::Array[::String]
+        22:13-22:17 ::Array[::String]
+        23:6-23:10 ::Array[::String]
+        23:6-23:19 (::Array[::String] | nil)
+        24:6-24:10 ::Array[::String]
+        24:6-24:17 ::Integer
+        24:6-24:21 bool
+        24:6-24:34 (::Array[::String] | nil)
+        24:20-24:21 1
+        24:24-24:28 ::Array[::String]
+        24:31-24:34 nil
+        28:2-35:5 ::Symbol
+        29:4-29:9 (::Array[::String] | nil)
+        29:4-34:9 nil
+        30:6-34:9 (::Array[::String] | nil)
+        31:8-31:19 ::Array[::String]
+        31:15-31:19 ::Array[::String]
+        32:8-32:12 ::Array[::String]
+        32:8-32:21 (::Array[::String] | nil)
+        33:8-33:12 ::Array[::String]
+        33:8-33:19 ::Integer
+        33:8-33:23 bool
+        33:8-33:36 (::Array[::String] | nil)
+        33:22-33:23 1
+        33:26-33:30 ::Array[::String]
+        33:33-33:36 nil
+        38:0-42:3 nil
+        38:6-38:7 singleton(::P)
+        39:2-39:41 ::Symbol
+        39:2-41:41 ::Symbol
+        39:11-39:17 :fr
+        39:21-39:24 singleton(::Tag)
+        39:21-39:36 ::Tag
+        39:21-39:41 untyped
+        39:29-39:35 :fr
+        40:2-40:47 ::Symbol
+        40:14-40:20 :fr
+        40:24-40:27 singleton(::Tag)
+        40:24-40:39 ::Tag
+        40:24-40:47 nil
+        40:32-40:38 :fr
+        41:2-41:41 ::Symbol
+        41:11-41:17 :fr
+        41:21-41:24 singleton(::Tag)
+        41:21-41:36 ::Tag
+        41:21-41:41 nil
+        41:29-41:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      20:6-20:13 definition "::Tag#wrapped"
+      28:6-28:10 definition "::Tag#memo"
+      38:6-38:7 definition "::P"
+      39:6-39:10 definition "::P#wide"
+      40:6-40:13 definition "::P#wrapped"
+      41:6-41:10 definition "::P#memo"
+- test: declines_where_code_that_may_reach_the_array_runs_before_the_read (4)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          count = grow!.size
+          segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wrapped:
+          "() with {@tag: :fr}": nil
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wrapped: nil
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:15:12:
+        - "::Tag"
+        app/p.rb:21:13:
+        - "::Tag"
+        app/p.rb:30:15:
+        - "::Tag"
+        app/p.rb:38:37:
+        - "::Tag"
+        app/p.rb:39:40:
+        - "::Tag"
+        app/p.rb:40:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#grow!:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-35:3 nil
+        1:0-41:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-34:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-17:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-16:19 bool
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:22 ::Integer
+        15:12-15:17 ::Array[::String]
+        15:12-15:22 ::Integer
+        16:4-16:8 ::Array[::String]
+        16:4-16:15 ::Integer
+        16:4-16:19 bool
+        16:18-16:19 1
+        19:2-25:5 ::Symbol
+        20:4-24:7 nil
+        21:6-21:17 ::Array[::String]
+        21:13-21:17 ::Array[::String]
+        22:6-22:10 ::Array[::String]
+        22:6-22:19 (::Array[::String] | nil)
+        23:6-23:10 ::Array[::String]
+        23:6-23:17 ::Integer
+        23:6-23:21 bool
+        23:6-23:34 (::Array[::String] | nil)
+        23:20-23:21 1
+        23:24-23:28 ::Array[::String]
+        23:31-23:34 nil
+        27:2-34:5 ::Symbol
+        28:4-28:9 (::Array[::String] | nil)
+        28:4-33:9 nil
+        29:6-33:9 (::Array[::String] | nil)
+        30:8-30:19 ::Array[::String]
+        30:15-30:19 ::Array[::String]
+        31:8-31:12 ::Array[::String]
+        31:8-31:21 (::Array[::String] | nil)
+        32:8-32:12 ::Array[::String]
+        32:8-32:19 ::Integer
+        32:8-32:23 bool
+        32:8-32:36 (::Array[::String] | nil)
+        32:22-32:23 1
+        32:26-32:30 ::Array[::String]
+        32:33-32:36 nil
+        37:0-41:3 nil
+        37:6-37:7 singleton(::P)
+        38:2-38:41 ::Symbol
+        38:2-40:41 ::Symbol
+        38:11-38:17 :fr
+        38:21-38:24 singleton(::Tag)
+        38:21-38:36 ::Tag
+        38:21-38:41 untyped
+        38:29-38:35 :fr
+        39:2-39:47 ::Symbol
+        39:14-39:20 :fr
+        39:24-39:27 singleton(::Tag)
+        39:24-39:39 ::Tag
+        39:24-39:47 nil
+        39:32-39:38 :fr
+        40:2-40:41 ::Symbol
+        40:11-40:17 :fr
+        40:21-40:24 singleton(::Tag)
+        40:21-40:36 ::Tag
+        40:21-40:41 nil
+        40:29-40:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[27, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      19:6-19:13 definition "::Tag#wrapped"
+      27:6-27:10 definition "::Tag#memo"
+      37:6-37:7 definition "::P"
+      38:6-38:10 definition "::P#wide"
+      39:6-39:13 definition "::P#wrapped"
+      40:6-40:10 definition "::P#memo"
+- test: a_local_holding_what_a_method_answered_folds_where_only_calls_on_it_run_before_the_read
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def subtags = @subtags = tag.to_s.split('-').map!(&:to_s)
+        def to_a = subtags
+        def grow! = @subtags.push("x")
+
+        def wide
+          segs = to_a
+          segs.compact!
+          segs.length > 1
+        end
+
+        def wrapped
+          begin
+            segs = to_a
+            segs.compact!
+            segs.length > 1 ? segs : nil
+          end
+        end
+
+        def memo
+          @memo ||=
+            begin
+              segs = to_a
+              segs.compact!
+              segs.length > 1 ? segs : nil
+            end
+        end
+      end
+
+      class P
+        def wide(locale) = Tag.new(locale).wide
+        def wrapped(locale) = Tag.new(locale).wrapped
+        def memo(locale) = Tag.new(locale).memo
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @subtags: Array[String]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def subtags: () -> Array[String]
+        def to_a: () -> Array[String]
+        def grow!: () -> Array[String]
+        def wide: () -> untyped
+        def wrapped: () -> untyped
+        def memo: () -> untyped
+        @memo: untyped
+      end
+      class P
+        def wide: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+        def memo: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: memo
+        effects:
+          may_write:
+          - "@memo"
+          - "@subtags"
+      - class: Tag
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wide
+        effects:
+          may_write:
+          - "@subtags"
+      - class: Tag
+        method: wrapped
+        effects:
+          may_write:
+          - "@subtags"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#memo:
+          "() with {@tag: :fr}": nil
+        Tag#subtags:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Tag#wide:
+          "() with {@tag: :fr}": 'false'
+        Tag#wrapped:
+          "() with {@tag: :fr}": nil
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#memo: nil
+        Tag#subtags: '["fr"]'
+        Tag#to_a: '["fr"]'
+        Tag#wide: 'false'
+        Tag#wrapped: nil
+      receivers:
+        app/p.rb:13:11:
+        - "::Tag"
+        app/p.rb:20:13:
+        - "::Tag"
+        app/p.rb:29:15:
+        - "::Tag"
+        app/p.rb:37:37:
+        - "::Tag"
+        app/p.rb:38:40:
+        - "::Tag"
+        app/p.rb:39:37:
+        - "::Tag"
+        app/p.rb:8:27:
+        - "::Tag"
+        app/p.rb:9:13:
+        - "::Tag"
+      exits:
+        Tag#memo:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#subtags:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wide:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#initialize []
+      Tag#memo []
+      Tag#subtags []
+      Tag#to_a []
+      Tag#wide []
+      Tag#wrapped []
+    found by specializations
+      evals []
+      tuples ["Tag#memo() with {@tag: :fr}", "Tag#subtags() with {@tag: :fr}", "Tag#to_a() with {@tag: :fr}", "Tag#wide() with {@tag: :fr}", "Tag#wrapped() with {@tag: :fr}", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-34:3 nil
+        1:0-40:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-33:5 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:59 ::Symbol
+        8:16-8:59 ["fr"]
+        8:27-8:30 ::Symbol
+        8:27-8:35 ::String
+        8:27-8:46 ::Array[::String]
+        8:27-8:59 ::Array[::String]
+        8:42-8:45 "-"
+        8:52-8:58 ^(::String) -> ::String
+        8:53-8:58 ::Symbol
+        9:2-9:20 ::Symbol
+        9:13-9:20 ["fr"]
+        10:2-10:32 ::Symbol
+        10:14-10:22 ::Array[::String]
+        10:14-10:32 ::Array[::String]
+        10:28-10:31 "x"
+        12:2-16:5 ::Symbol
+        13:4-13:15 ::Array[::String]
+        13:4-15:19 false
+        13:11-13:15 ::Array[::String]
+        14:4-14:8 ::Array[::String]
+        14:4-14:17 (::Array[::String] | nil)
+        15:4-15:8 ::Array[::String]
+        15:4-15:15 ::Integer
+        15:4-15:19 bool
+        15:18-15:19 1
+        18:2-24:5 ::Symbol
+        19:4-23:7 nil
+        20:6-20:17 ::Array[::String]
+        20:13-20:17 ::Array[::String]
+        21:6-21:10 ::Array[::String]
+        21:6-21:19 (::Array[::String] | nil)
+        22:6-22:10 ::Array[::String]
+        22:6-22:17 ::Integer
+        22:6-22:21 bool
+        22:6-22:34 (::Array[::String] | nil)
+        22:20-22:21 1
+        22:24-22:28 ::Array[::String]
+        22:31-22:34 nil
+        26:2-33:5 ::Symbol
+        27:4-27:9 (::Array[::String] | nil)
+        27:4-32:9 nil
+        28:6-32:9 (::Array[::String] | nil)
+        29:8-29:19 ::Array[::String]
+        29:15-29:19 ::Array[::String]
+        30:8-30:12 ::Array[::String]
+        30:8-30:21 (::Array[::String] | nil)
+        31:8-31:12 ::Array[::String]
+        31:8-31:19 ::Integer
+        31:8-31:23 bool
+        31:8-31:36 (::Array[::String] | nil)
+        31:22-31:23 1
+        31:26-31:30 ::Array[::String]
+        31:33-31:36 nil
+        36:0-40:3 nil
+        36:6-36:7 singleton(::P)
+        37:2-37:41 ::Symbol
+        37:2-39:41 ::Symbol
+        37:11-37:17 :fr
+        37:21-37:24 singleton(::Tag)
+        37:21-37:36 ::Tag
+        37:21-37:41 false
+        37:29-37:35 :fr
+        38:2-38:47 ::Symbol
+        38:14-38:20 :fr
+        38:24-38:27 singleton(::Tag)
+        38:24-38:39 ::Tag
+        38:24-38:47 nil
+        38:32-38:38 :fr
+        39:2-39:41 ::Symbol
+        39:11-39:17 :fr
+        39:21-39:24 singleton(::Tag)
+        39:21-39:36 ::Tag
+        39:21-39:41 nil
+        39:29-39:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[25, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:13 definition "::Tag#subtags"
+      9:6-9:10 definition "::Tag#to_a"
+      10:6-10:11 definition "::Tag#grow!"
+      12:6-12:10 definition "::Tag#wide"
+      18:6-18:13 definition "::Tag#wrapped"
+      26:6-26:10 definition "::Tag#memo"
+      36:6-36:7 definition "::P"
+      37:6-37:10 definition "::P#wide"
+      38:6-38:13 definition "::P#wrapped"
+      39:6-39:10 definition "::P#memo"

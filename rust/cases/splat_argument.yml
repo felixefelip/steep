@@ -1,0 +1,90 @@
+---
+- test: a_value_with_no_to_a_spreads_as_itself_and_nil_as_nothing
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def value = K.one(*"fr")
+        def leading = K.two(*"fr", 1)
+        def into_rest = K.rest(*"fr")
+        def none = K.optional(*nil)
+        def wrong = K.one(*:x)
+        def tuple = K.one(*["a"])
+        def array(list) = K.rest(*list)
+      end
+    sig/p.rbs: |
+      class K
+        def self.one: (String s) -> Integer
+        def self.two: (String s, Integer i) -> Integer
+        def self.rest: (*String s) -> Integer
+        def self.optional: (?String s) -> Integer
+      end
+      class P
+        def value: () -> untyped
+        def leading: () -> untyped
+        def into_rest: () -> untyped
+        def none: () -> untyped
+        def wrong: () -> untyped
+        def tuple: () -> untyped
+        def array: (Array[String] list) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-9:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:26 ::Symbol
+        2:2-8:33 ::Symbol
+        2:14-2:15 singleton(::K)
+        2:14-2:26 ::Integer
+        2:20-2:25 "fr"
+        2:21-2:25 "fr"
+        3:2-3:31 ::Symbol
+        3:16-3:17 singleton(::K)
+        3:16-3:31 ::Integer
+        3:22-3:27 "fr"
+        3:23-3:27 "fr"
+        3:29-3:30 1
+        4:2-4:31 ::Symbol
+        4:18-4:19 singleton(::K)
+        4:18-4:31 ::Integer
+        4:25-4:30 "fr"
+        4:26-4:30 "fr"
+        5:2-5:29 ::Symbol
+        5:13-5:14 singleton(::K)
+        5:13-5:29 ::Integer
+        5:24-5:28 nil
+        5:25-5:28 nil
+        6:2-6:24 ::Symbol
+        6:14-6:15 singleton(::K)
+        6:14-6:24 ::Integer
+        6:20-6:23 ::String
+        6:21-6:23 ::Symbol
+        7:2-7:27 ::Symbol
+        7:14-7:15 singleton(::K)
+        7:14-7:27 ::Integer
+        7:20-7:26 ["a"]
+        7:21-7:26 ["a"]
+        7:22-7:25 "a"
+        8:2-8:33 ::Symbol
+        8:12-8:16 ::Array[::String]
+        8:20-8:21 singleton(::K)
+        8:20-8:33 ::Integer
+        8:27-8:32 ::Array[::String]
+        8:28-8:32 ::Array[::String]
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[6, 0, 1]"
+      1:6-1:7 definition "::P"
+      2:6-2:11 definition "::P#value"
+      3:6-3:13 definition "::P#leading"
+      4:6-4:15 definition "::P#into_rest"
+      5:6-5:10 definition "::P#none"
+      6:6-6:11 definition "::P#wrong"
+      6:20-6:23 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Symbol` as an argument of type `::String`\n  ::Symbol <: ::String\n    ::Object <: ::String\n      ::BasicObject <: ::String"
+      7:6-7:11 definition "::P#tuple"
+      8:6-8:11 definition "::P#array"

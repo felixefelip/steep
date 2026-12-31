@@ -1,0 +1,417 @@
+---
+- test: a_new_the_project_writes_on_class_declines
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def subclass = Class.new(Relation)
+        def built = Class.new(Relation).new(:m)
+        def with_block = Class.new(Relation) { include Mixin }.new(:m).model
+        def through_a_local = (klass = Relation; Class.new(klass).new(:m))
+        def of_object = Class.new
+        def of_a_module = Class.new(Mixin)
+        def its_name = Class.new(Relation).name
+        def same_as_its_superclass = Class.new(Relation).equal?(Relation)
+      end
+      class Class
+        def self.new(*) = super
+      end
+    sig/p.rbs: |
+      class Relation
+        def initialize: (Symbol model) -> void
+        def model: () -> Symbol
+      end
+      module Mixin
+      end
+      class P
+        def subclass: () -> untyped
+        def built: () -> untyped
+        def with_block: () -> untyped
+        def through_a_local: () -> untyped
+        def of_object: () -> untyped
+        def of_a_module: () -> untyped
+        def its_name: () -> untyped
+        def same_as_its_superclass: () -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-10:3 nil
+        1:0-13:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:36 ::Symbol
+        2:2-9:67 ::Symbol
+        2:17-2:22 singleton(::Class)
+        2:17-2:36 ::Class
+        2:27-2:35 singleton(::Relation)
+        3:2-3:41 ::Symbol
+        3:14-3:19 singleton(::Class)
+        3:14-3:33 ::Class
+        3:14-3:41 untyped
+        3:24-3:32 singleton(::Relation)
+        3:38-3:40 ::Symbol
+        4:2-4:70 ::Symbol
+        4:19-4:24 singleton(::Class)
+        4:19-4:56 ::Class
+        4:19-4:64 untyped
+        4:19-4:70 untyped
+        4:29-4:37 singleton(::Relation)
+        4:41-4:54 self
+        4:49-4:54 singleton(::Mixin)
+        4:61-4:63 ::Symbol
+        5:2-5:68 ::Symbol
+        5:24-5:68 untyped
+        5:25-5:41 singleton(::Relation)
+        5:33-5:41 singleton(::Relation)
+        5:43-5:48 singleton(::Class)
+        5:43-5:59 ::Class
+        5:43-5:67 untyped
+        5:53-5:58 singleton(::Relation)
+        5:64-5:66 ::Symbol
+        6:2-6:27 ::Symbol
+        6:18-6:23 singleton(::Class)
+        6:18-6:27 ::Class
+        7:2-7:36 ::Symbol
+        7:20-7:25 singleton(::Class)
+        7:20-7:36 ::Class
+        7:30-7:35 singleton(::Mixin)
+        8:2-8:41 ::Symbol
+        8:17-8:22 singleton(::Class)
+        8:17-8:36 ::Class
+        8:17-8:41 ::String
+        8:27-8:35 singleton(::Relation)
+        9:2-9:67 ::Symbol
+        9:31-9:36 singleton(::Class)
+        9:31-9:50 ::Class
+        9:31-9:67 bool
+        9:41-9:49 singleton(::Relation)
+        9:58-9:66 singleton(::Relation)
+        11:0-13:3 nil
+        11:6-11:11 singleton(::Class)
+        12:2-12:25 ::Symbol
+        12:6-12:10 self
+        12:15-12:16 untyped
+        12:20-12:25 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[13, 1, 1]"
+      1:6-1:7 definition "::P"
+      2:6-2:14 definition "::P#subclass"
+      3:6-3:11 definition "::P#built"
+      4:6-4:16 definition "::P#with_block"
+      5:6-5:21 definition "::P#through_a_local"
+      6:6-6:15 definition "::P#of_object"
+      7:6-7:17 definition "::P#of_a_module"
+      7:30-7:35 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `singleton(::Mixin)` as an argument of type `::Class`\n  singleton(::Mixin) <: ::Class\n    ::Module <: ::Class\n      ::Object <: ::Class\n        ::BasicObject <: ::Class"
+      8:6-8:14 definition "::P#its_name"
+      9:6-9:28 definition "::P#same_as_its_superclass"
+      11:6-11:11 definition "::Class"
+      12:11-12:14 definition "::Class.new"
+      12:15-12:16 Ruby::DifferentMethodParameterKind "The method parameter has different kind from the declaration `(?::Class) ?{ (::Class) [self: ::Class] -> void } -> ::Class`"
+- test: class_new_answers_a_class_object_of_its_superclass
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |+
+      class P
+        def subclass = Class.new(Relation)
+        def built = Class.new(Relation).new(:m)
+        def with_block = Class.new(Relation) { include Mixin }.new(:m).model
+        def through_a_local = (klass = Relation; Class.new(klass).new(:m))
+        def of_object = Class.new
+        def of_a_module = Class.new(Mixin)
+        def its_name = Class.new(Relation).name
+        def same_as_its_superclass = Class.new(Relation).equal?(Relation)
+      end
+
+    sig/p.rbs: |
+      class Relation
+        def initialize: (Symbol model) -> void
+        def model: () -> Symbol
+      end
+      module Mixin
+      end
+      class P
+        def subclass: () -> untyped
+        def built: () -> untyped
+        def with_block: () -> untyped
+        def through_a_local: () -> untyped
+        def of_object: () -> untyped
+        def of_a_module: () -> untyped
+        def its_name: () -> untyped
+        def same_as_its_superclass: () -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-10:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:36 ::Symbol
+        2:2-9:67 ::Symbol
+        2:17-2:22 singleton(::Class)
+        2:17-2:36 singleton(::Relation)
+        2:27-2:35 singleton(::Relation)
+        3:2-3:41 ::Symbol
+        3:14-3:19 singleton(::Class)
+        3:14-3:33 singleton(::Relation)
+        3:14-3:41 ::Relation
+        3:24-3:32 singleton(::Relation)
+        3:38-3:40 :m
+        4:2-4:70 ::Symbol
+        4:19-4:24 singleton(::Class)
+        4:19-4:56 singleton(::Relation)
+        4:19-4:64 ::Relation
+        4:19-4:70 ::Symbol
+        4:29-4:37 singleton(::Relation)
+        4:41-4:54 self
+        4:49-4:54 singleton(::Mixin)
+        4:61-4:63 :m
+        5:2-5:68 ::Symbol
+        5:24-5:68 ::Relation
+        5:25-5:41 singleton(::Relation)
+        5:33-5:41 singleton(::Relation)
+        5:43-5:48 singleton(::Class)
+        5:43-5:59 singleton(::Relation)
+        5:43-5:67 ::Relation
+        5:53-5:58 singleton(::Relation)
+        5:64-5:66 :m
+        6:2-6:27 ::Symbol
+        6:18-6:23 singleton(::Class)
+        6:18-6:27 singleton(::Object)
+        7:2-7:36 ::Symbol
+        7:20-7:25 singleton(::Class)
+        7:20-7:36 ::Class
+        7:30-7:35 singleton(::Mixin)
+        8:2-8:41 ::Symbol
+        8:17-8:22 singleton(::Class)
+        8:17-8:36 singleton(::Relation)
+        8:17-8:41 ::String
+        8:27-8:35 singleton(::Relation)
+        9:2-9:67 ::Symbol
+        9:31-9:36 singleton(::Class)
+        9:31-9:50 singleton(::Relation)
+        9:31-9:67 bool
+        9:41-9:49 singleton(::Relation)
+        9:58-9:66 singleton(::Relation)
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 0, 1]"
+      1:6-1:7 definition "::P"
+      2:6-2:14 definition "::P#subclass"
+      3:6-3:11 definition "::P#built"
+      4:6-4:16 definition "::P#with_block"
+      5:6-5:21 definition "::P#through_a_local"
+      6:6-6:15 definition "::P#of_object"
+      7:6-7:17 definition "::P#of_a_module"
+      7:30-7:35 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `singleton(::Mixin)` as an argument of type `::Class`\n  singleton(::Mixin) <: ::Class\n    ::Module <: ::Class\n      ::Object <: ::Class\n        ::BasicObject <: ::Class"
+      8:6-8:14 definition "::P#its_name"
+      9:6-9:28 definition "::P#same_as_its_superclass"
+- test: a_module_is_no_superclass
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |+
+      class P
+        def subclass = Class.new(Relation)
+        def built = Class.new(Relation).new(:m)
+        def with_block = Class.new(Relation) { include Mixin }.new(:m).model
+        def through_a_local = (klass = Relation; Class.new(klass).new(:m))
+        def of_object = Class.new
+        def of_a_module = Class.new(Mixin)
+        def its_name = Class.new(Relation).name
+        def same_as_its_superclass = Class.new(Relation).equal?(Relation)
+      end
+
+    sig/p.rbs: |
+      class Relation
+        def initialize: (Symbol model) -> void
+        def model: () -> Symbol
+      end
+      module Mixin
+      end
+      class P
+        def subclass: () -> untyped
+        def built: () -> untyped
+        def with_block: () -> untyped
+        def through_a_local: () -> untyped
+        def of_object: () -> untyped
+        def of_a_module: () -> untyped
+        def its_name: () -> untyped
+        def same_as_its_superclass: () -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-10:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:36 ::Symbol
+        2:2-9:67 ::Symbol
+        2:17-2:22 singleton(::Class)
+        2:17-2:36 singleton(::Relation)
+        2:27-2:35 singleton(::Relation)
+        3:2-3:41 ::Symbol
+        3:14-3:19 singleton(::Class)
+        3:14-3:33 singleton(::Relation)
+        3:14-3:41 ::Relation
+        3:24-3:32 singleton(::Relation)
+        3:38-3:40 :m
+        4:2-4:70 ::Symbol
+        4:19-4:24 singleton(::Class)
+        4:19-4:56 singleton(::Relation)
+        4:19-4:64 ::Relation
+        4:19-4:70 ::Symbol
+        4:29-4:37 singleton(::Relation)
+        4:41-4:54 self
+        4:49-4:54 singleton(::Mixin)
+        4:61-4:63 :m
+        5:2-5:68 ::Symbol
+        5:24-5:68 ::Relation
+        5:25-5:41 singleton(::Relation)
+        5:33-5:41 singleton(::Relation)
+        5:43-5:48 singleton(::Class)
+        5:43-5:59 singleton(::Relation)
+        5:43-5:67 ::Relation
+        5:53-5:58 singleton(::Relation)
+        5:64-5:66 :m
+        6:2-6:27 ::Symbol
+        6:18-6:23 singleton(::Class)
+        6:18-6:27 singleton(::Object)
+        7:2-7:36 ::Symbol
+        7:20-7:25 singleton(::Class)
+        7:20-7:36 ::Class
+        7:30-7:35 singleton(::Mixin)
+        8:2-8:41 ::Symbol
+        8:17-8:22 singleton(::Class)
+        8:17-8:36 singleton(::Relation)
+        8:17-8:41 ::String
+        8:27-8:35 singleton(::Relation)
+        9:2-9:67 ::Symbol
+        9:31-9:36 singleton(::Class)
+        9:31-9:50 singleton(::Relation)
+        9:31-9:67 bool
+        9:41-9:49 singleton(::Relation)
+        9:58-9:66 singleton(::Relation)
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 0, 1]"
+      1:6-1:7 definition "::P"
+      2:6-2:14 definition "::P#subclass"
+      3:6-3:11 definition "::P#built"
+      4:6-4:16 definition "::P#with_block"
+      5:6-5:21 definition "::P#through_a_local"
+      6:6-6:15 definition "::P#of_object"
+      7:6-7:17 definition "::P#of_a_module"
+      7:30-7:35 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `singleton(::Mixin)` as an argument of type `::Class`\n  singleton(::Mixin) <: ::Class\n    ::Module <: ::Class\n      ::Object <: ::Class\n        ::BasicObject <: ::Class"
+      8:6-8:14 definition "::P#its_name"
+      9:6-9:28 definition "::P#same_as_its_superclass"
+- test: reflections_do_not_take_it_for_its_superclass
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |+
+      class P
+        def subclass = Class.new(Relation)
+        def built = Class.new(Relation).new(:m)
+        def with_block = Class.new(Relation) { include Mixin }.new(:m).model
+        def through_a_local = (klass = Relation; Class.new(klass).new(:m))
+        def of_object = Class.new
+        def of_a_module = Class.new(Mixin)
+        def its_name = Class.new(Relation).name
+        def same_as_its_superclass = Class.new(Relation).equal?(Relation)
+      end
+
+    sig/p.rbs: |
+      class Relation
+        def initialize: (Symbol model) -> void
+        def model: () -> Symbol
+      end
+      module Mixin
+      end
+      class P
+        def subclass: () -> untyped
+        def built: () -> untyped
+        def with_block: () -> untyped
+        def through_a_local: () -> untyped
+        def of_object: () -> untyped
+        def of_a_module: () -> untyped
+        def its_name: () -> untyped
+        def same_as_its_superclass: () -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-10:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:36 ::Symbol
+        2:2-9:67 ::Symbol
+        2:17-2:22 singleton(::Class)
+        2:17-2:36 singleton(::Relation)
+        2:27-2:35 singleton(::Relation)
+        3:2-3:41 ::Symbol
+        3:14-3:19 singleton(::Class)
+        3:14-3:33 singleton(::Relation)
+        3:14-3:41 ::Relation
+        3:24-3:32 singleton(::Relation)
+        3:38-3:40 :m
+        4:2-4:70 ::Symbol
+        4:19-4:24 singleton(::Class)
+        4:19-4:56 singleton(::Relation)
+        4:19-4:64 ::Relation
+        4:19-4:70 ::Symbol
+        4:29-4:37 singleton(::Relation)
+        4:41-4:54 self
+        4:49-4:54 singleton(::Mixin)
+        4:61-4:63 :m
+        5:2-5:68 ::Symbol
+        5:24-5:68 ::Relation
+        5:25-5:41 singleton(::Relation)
+        5:33-5:41 singleton(::Relation)
+        5:43-5:48 singleton(::Class)
+        5:43-5:59 singleton(::Relation)
+        5:43-5:67 ::Relation
+        5:53-5:58 singleton(::Relation)
+        5:64-5:66 :m
+        6:2-6:27 ::Symbol
+        6:18-6:23 singleton(::Class)
+        6:18-6:27 singleton(::Object)
+        7:2-7:36 ::Symbol
+        7:20-7:25 singleton(::Class)
+        7:20-7:36 ::Class
+        7:30-7:35 singleton(::Mixin)
+        8:2-8:41 ::Symbol
+        8:17-8:22 singleton(::Class)
+        8:17-8:36 singleton(::Relation)
+        8:17-8:41 ::String
+        8:27-8:35 singleton(::Relation)
+        9:2-9:67 ::Symbol
+        9:31-9:36 singleton(::Class)
+        9:31-9:50 singleton(::Relation)
+        9:31-9:67 bool
+        9:41-9:49 singleton(::Relation)
+        9:58-9:66 singleton(::Relation)
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 0, 1]"
+      1:6-1:7 definition "::P"
+      2:6-2:14 definition "::P#subclass"
+      3:6-3:11 definition "::P#built"
+      4:6-4:16 definition "::P#with_block"
+      5:6-5:21 definition "::P#through_a_local"
+      6:6-6:15 definition "::P#of_object"
+      7:6-7:17 definition "::P#of_a_module"
+      7:30-7:35 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `singleton(::Mixin)` as an argument of type `::Class`\n  singleton(::Mixin) <: ::Class\n    ::Module <: ::Class\n      ::Object <: ::Class\n        ::BasicObject <: ::Class"
+      8:6-8:14 definition "::P#its_name"
+      9:6-9:28 definition "::P#same_as_its_superclass"

@@ -1,0 +1,614 @@
+---
+- test: a_bare_super_into_a_writer_passes_the_method_s_parameters
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Writer
+        def self.generate(owner, name)
+          owner.module_eval "def #{name}; end"
+        end
+      end
+
+      class IdsWriter < Writer
+        def self.generate(owner, name)
+          super
+          owner.module_eval "def #{name}_ids; end"
+        end
+      end
+
+      class Base
+        def self.has_many(name) = IdsWriter.generate(self, name)
+      end
+
+      class Post < Base
+        has_many :comments
+      end
+    sig/base.rbs: |
+      class Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class IdsWriter < Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class Base
+        def self.has_many: (Symbol name) -> untyped
+      end
+
+      class Post < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.has_many:
+          "(:comments)": ":comments_ids"
+          "(:comments) on singleton(::Post)": ":comments_ids"
+        IdsWriter.generate:
+          "(self, :comments)": ":comments_ids"
+          "(singleton(::Post), :comments)": ":comments_ids"
+        Writer.generate:
+          "(self, :comments)": ":comments"
+          "(singleton(::Post), :comments)": ":comments"
+      declarations:
+        Base.has_many: ":comments_ids"
+        IdsWriter.generate: ":comments_ids"
+        Writer.generate: ":comments"
+      selves:
+        Base.has_many:
+        - singleton(::Post)
+        Writer.generate:
+        - singleton(::IdsWriter)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:19:2:
+        - source: def comments; end
+          target: "::Post"
+        - source: def comments_ids; end
+          target: "::Post"
+      folded:
+      - 'app/base.rb:owner.module_eval "def #{name}; end"'
+      - 'app/base.rb:owner.module_eval "def #{name}_ids; end"'
+    found by specializations
+      evals ["app/base.rb:19:2"]
+      tuples ["Base.has_many(:comments)", "Base.has_many(:comments) on singleton(::Post)", "IdsWriter.generate(self, :comments)", "IdsWriter.generate(singleton(::Post), :comments)", "Writer.generate(self, :comments)", "Writer.generate(singleton(::Post), :comments)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-5:3 nil
+        1:0-20:3 nil
+        1:6-1:12 singleton(::Writer)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 untyped
+        2:27-2:31 ::Symbol
+        3:4-3:9 untyped
+        3:4-3:40 untyped
+        3:22-3:40 ::String
+        3:23-3:27 ::String
+        3:27-3:34 ::Symbol
+        3:29-3:33 ::Symbol
+        3:34-3:39 ::String
+        7:0-12:3 nil
+        7:6-7:15 singleton(::IdsWriter)
+        7:18-7:24 singleton(::Writer)
+        8:2-11:5 ::Symbol
+        8:6-8:10 self
+        8:20-8:25 untyped
+        8:27-8:31 ::Symbol
+        9:4-9:9 ::Symbol
+        9:4-9:9 nil
+        9:4-9:9 untyped
+        9:4-9:9 void
+        9:4-10:44 untyped
+        10:4-10:9 untyped
+        10:4-10:44 untyped
+        10:22-10:44 ::String
+        10:23-10:27 ::String
+        10:27-10:34 ::Symbol
+        10:29-10:33 ::Symbol
+        10:34-10:43 ::String
+        14:0-16:3 nil
+        14:6-14:10 singleton(::Base)
+        15:2-15:58 ::Symbol
+        15:6-15:10 self
+        15:20-15:24 ::Symbol
+        15:28-15:37 singleton(::IdsWriter)
+        15:28-15:58 :comments_ids
+        15:47-15:51 self
+        15:53-15:57 ::Symbol
+        18:0-20:3 nil
+        18:6-18:10 singleton(::Post)
+        18:13-18:17 singleton(::Base)
+        19:2-19:20 :comments_ids
+        19:11-19:20 :comments
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[3, 2, 0]"
+      1:6-1:12 definition "::Writer"
+      2:11-2:19 definition "::Writer.generate"
+      7:6-7:15 definition "::IdsWriter"
+      8:11-8:19 definition "::IdsWriter.generate"
+      14:6-14:10 definition "::Base"
+      15:11-15:19 definition "::Base.has_many"
+      18:6-18:10 definition "::Post"
+- test: a_super_into_a_writer_is_read
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Writer
+        def self.generate(owner, name)
+          owner.module_eval "def #{name}; end"
+        end
+      end
+
+      class IdsWriter < Writer
+        def self.generate(owner, name)
+          super(owner, name)
+          owner.module_eval "def #{name}_ids; end"
+        end
+      end
+
+      class Base
+        def self.has_many(name) = IdsWriter.generate(self, name)
+      end
+
+      class Post < Base
+        has_many :comments
+      end
+    sig/base.rbs: |
+      class Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class IdsWriter < Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class Base
+        def self.has_many: (Symbol name) -> untyped
+      end
+
+      class Post < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.has_many:
+          "(:comments)": ":comments_ids"
+          "(:comments) on singleton(::Post)": ":comments_ids"
+        IdsWriter.generate:
+          "(self, :comments)": ":comments_ids"
+          "(singleton(::Post), :comments)": ":comments_ids"
+        Writer.generate:
+          "(self, :comments)": ":comments"
+          "(singleton(::Post), :comments)": ":comments"
+      declarations:
+        Base.has_many: ":comments_ids"
+        IdsWriter.generate: ":comments_ids"
+        Writer.generate: ":comments"
+      selves:
+        Base.has_many:
+        - singleton(::Post)
+        Writer.generate:
+        - singleton(::IdsWriter)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:19:2:
+        - source: def comments; end
+          target: "::Post"
+        - source: def comments_ids; end
+          target: "::Post"
+      folded:
+      - 'app/base.rb:owner.module_eval "def #{name}; end"'
+      - 'app/base.rb:owner.module_eval "def #{name}_ids; end"'
+    found by specializations
+      evals ["app/base.rb:19:2"]
+      tuples ["Base.has_many(:comments)", "Base.has_many(:comments) on singleton(::Post)", "IdsWriter.generate(self, :comments)", "IdsWriter.generate(singleton(::Post), :comments)", "Writer.generate(self, :comments)", "Writer.generate(singleton(::Post), :comments)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-5:3 nil
+        1:0-20:3 nil
+        1:6-1:12 singleton(::Writer)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 untyped
+        2:27-2:31 ::Symbol
+        3:4-3:9 untyped
+        3:4-3:40 untyped
+        3:22-3:40 ::String
+        3:23-3:27 ::String
+        3:27-3:34 ::Symbol
+        3:29-3:33 ::Symbol
+        3:34-3:39 ::String
+        7:0-12:3 nil
+        7:6-7:15 singleton(::IdsWriter)
+        7:18-7:24 singleton(::Writer)
+        8:2-11:5 ::Symbol
+        8:6-8:10 self
+        8:20-8:25 untyped
+        8:27-8:31 ::Symbol
+        9:4-9:22 nil
+        9:4-9:22 void
+        9:4-10:44 untyped
+        9:10-9:15 untyped
+        9:17-9:21 ::Symbol
+        10:4-10:9 untyped
+        10:4-10:44 untyped
+        10:22-10:44 ::String
+        10:23-10:27 ::String
+        10:27-10:34 ::Symbol
+        10:29-10:33 ::Symbol
+        10:34-10:43 ::String
+        14:0-16:3 nil
+        14:6-14:10 singleton(::Base)
+        15:2-15:58 ::Symbol
+        15:6-15:10 self
+        15:20-15:24 ::Symbol
+        15:28-15:37 singleton(::IdsWriter)
+        15:28-15:58 :comments_ids
+        15:47-15:51 self
+        15:53-15:57 ::Symbol
+        18:0-20:3 nil
+        18:6-18:10 singleton(::Post)
+        18:13-18:17 singleton(::Base)
+        19:2-19:20 :comments_ids
+        19:11-19:20 :comments
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[3, 2, 0]"
+      1:6-1:12 definition "::Writer"
+      2:11-2:19 definition "::Writer.generate"
+      7:6-7:15 definition "::IdsWriter"
+      8:11-8:19 definition "::IdsWriter.generate"
+      14:6-14:10 definition "::Base"
+      15:11-15:19 definition "::Base.has_many"
+      18:6-18:10 definition "::Post"
+- test: a_class_handed_through_a_super_keeps_the_memo_it_has_not_built
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Base
+        def self.generated_methods
+          @generated_methods ||= begin
+            mod = const_set(:GeneratedMethods, Module.new)
+            include mod
+            mod
+          end
+        end
+
+        def self.define_reader(name)
+          Reflection.new(self)
+          generated_methods.class_eval "def #{name}; 1; end"
+        end
+      end
+
+      class Macro
+        def initialize(model)
+          @model = model
+        end
+      end
+
+      class Reflection < Macro
+        def initialize(model)
+          super
+        end
+      end
+
+      class Widget < Base
+        define_reader :size
+      end
+    sig/base.rbs: |
+      class Base
+        self.@generated_methods: Module?
+        def self.generated_methods: () -> Module
+        def self.define_reader: (Symbol name) -> untyped
+      end
+      class Widget < Base
+      end
+      class Macro
+        @model: untyped
+        def initialize: (untyped model) -> void
+      end
+      class Reflection < Macro
+        def initialize: (untyped model) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Macro#initialize:
+          "(self) with {@model: nil}": self
+          "(singleton(::Widget)) with {@model: nil, ::Widget{@generated_methods: nil}}": singleton(::Widget)
+        Reflection.new:
+          "(singleton(::Widget)) with {::Widget{@generated_methods: nil}}":
+            class: "::Reflection"
+            ivars:
+              "@model": singleton(::Widget)
+      declarations:
+        Macro#initialize: singleton(::Widget)
+      selves:
+        Base.define_reader:
+        - singleton(::Widget)
+        Base.generated_methods:
+        - singleton(::Widget)
+      receivers:
+        app/base.rb:12:4:
+        - singleton(::Base)
+        app/base.rb:29:2:
+        - singleton(::Widget)
+      exits:
+        Base.define_reader:
+          "(:size) on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "(:size) with {@generated_methods: nil}":
+            ivars: {}
+        Base.generated_methods:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "() with {@generated_methods: nil}":
+            ivars: {}
+        Macro#initialize:
+          "(self) with {@model: nil}":
+            ivars: {}
+          "(singleton(::Widget)) with {::Widget{@generated_methods: nil}}":
+            ivars:
+              "@model": singleton(::Widget)
+            classes:
+              "::Widget":
+                "@generated_methods": nil
+          "(singleton(::Widget)) with {@model: nil, ::Widget{@generated_methods: nil}}":
+            ivars:
+              "@model": singleton(::Widget)
+            classes:
+              "::Widget":
+                "@generated_methods": nil
+        Reflection.new:
+          "(self) with {::Base{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@generated_methods": nil
+          "(singleton(::Widget)) with {::Widget{@generated_methods: nil}}":
+            ivars:
+              "@model": singleton(::Widget)
+            classes:
+              "::Widget":
+                "@generated_methods": nil
+      loaded:
+        "::Base":
+          "@generated_methods": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:29:2:
+        - |-
+          module GeneratedMethods
+          end
+        -
+      folded: []
+    found by specializations
+      evals ["app/base.rb:29:2"]
+      tuples ["Macro#initialize(self) with {@model: nil}", "Macro#initialize(singleton(::Widget)) with {@model: nil, ::Widget{@generated_methods: nil}}", "Reflection.new(singleton(::Widget)) with {::Widget{@generated_methods: nil}}"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-14:3 nil
+        1:0-30:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-8:5 ::Symbol
+        2:2-13:5 ::Symbol
+        2:6-2:10 self
+        3:4-3:22 ::Module
+        3:4-7:7 ::Module
+        3:27-7:7 ::Module
+        4:6-4:52 ::Module
+        4:12-4:52 ::Module
+        4:22-4:39 :GeneratedMethods
+        4:41-4:47 singleton(::Module)
+        4:41-4:51 ::Module
+        5:6-5:17 self
+        5:14-5:17 ::Module
+        6:6-6:9 ::Module
+        10:2-13:5 ::Symbol
+        10:6-10:10 self
+        10:25-10:29 ::Symbol
+        11:4-11:14 singleton(::Reflection)
+        11:4-11:24 ::Reflection
+        11:4-12:54 untyped
+        11:19-11:23 self
+        12:4-12:21 ::Module
+        12:4-12:54 untyped
+        12:33-12:54 ::String
+        12:34-12:38 ::String
+        12:38-12:45 ::Symbol
+        12:40-12:44 ::Symbol
+        12:45-12:53 ::String
+        16:0-20:3 nil
+        16:6-16:11 singleton(::Macro)
+        17:2-19:5 ::Symbol
+        17:17-17:22 untyped
+        18:4-18:18 untyped
+        18:13-18:18 untyped
+        22:0-26:3 nil
+        22:6-22:16 singleton(::Reflection)
+        22:19-22:24 singleton(::Macro)
+        23:2-25:5 ::Symbol
+        23:17-23:22 untyped
+        24:4-24:9 nil
+        24:4-24:9 untyped
+        24:4-24:9 void
+        28:0-30:3 nil
+        28:6-28:12 singleton(::Widget)
+        28:15-28:19 singleton(::Base)
+        29:2-29:21 untyped
+        29:16-29:21 :size
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[8, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:28 definition "::Base.generated_methods"
+      10:11-10:24 definition "::Base.define_reader"
+      16:6-16:11 definition "::Macro"
+      17:6-17:16 definition "::Macro#initialize"
+      22:6-22:16 definition "::Reflection"
+      23:6-23:16 definition "::Reflection#initialize"
+      28:6-28:12 definition "::Widget"
+- test: a_bare_super_passes_a_reassigned_parameter_not_the_argument
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      class Writer
+        def self.generate(owner, name)
+          owner.module_eval "def #{name}; end"
+        end
+      end
+
+      class IdsWriter < Writer
+        def self.generate(owner, name)
+          name = :posts
+          super
+          owner.module_eval "def #{name}_ids; end"
+        end
+      end
+
+      class Base
+        def self.has_many(name) = IdsWriter.generate(self, name)
+      end
+
+      class Post < Base
+        has_many :comments
+      end
+    sig/base.rbs: |
+      class Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class IdsWriter < Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class Base
+        def self.has_many: (Symbol name) -> untyped
+      end
+
+      class Post < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.has_many:
+        - singleton(::Post)
+        Writer.generate:
+        - singleton(::IdsWriter)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:20:2:
+        -
+        -
+      folded: []
+    found by specializations
+      evals ["app/base.rb:20:2"]
+      tuples []
+      unrecorded []
+    types
+      app/base.rb
+        1:0-5:3 nil
+        1:0-21:3 nil
+        1:6-1:12 singleton(::Writer)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 untyped
+        2:27-2:31 ::Symbol
+        3:4-3:9 untyped
+        3:4-3:40 untyped
+        3:22-3:40 ::String
+        3:23-3:27 ::String
+        3:27-3:34 ::Symbol
+        3:29-3:33 ::Symbol
+        3:34-3:39 ::String
+        7:0-13:3 nil
+        7:6-7:15 singleton(::IdsWriter)
+        7:18-7:24 singleton(::Writer)
+        8:2-12:5 ::Symbol
+        8:6-8:10 self
+        8:20-8:25 untyped
+        8:27-8:31 ::Symbol
+        9:4-9:17 ::Symbol
+        9:4-11:44 untyped
+        9:11-9:17 ::Symbol
+        10:4-10:9 ::Symbol
+        10:4-10:9 nil
+        10:4-10:9 untyped
+        10:4-10:9 void
+        11:4-11:9 untyped
+        11:4-11:44 untyped
+        11:22-11:44 ::String
+        11:23-11:27 ::String
+        11:27-11:34 ::Symbol
+        11:29-11:33 ::Symbol
+        11:34-11:43 ::String
+        15:0-17:3 nil
+        15:6-15:10 singleton(::Base)
+        16:2-16:58 ::Symbol
+        16:6-16:10 self
+        16:20-16:24 ::Symbol
+        16:28-16:37 singleton(::IdsWriter)
+        16:28-16:58 void
+        16:47-16:51 self
+        16:53-16:57 ::Symbol
+        19:0-21:3 nil
+        19:6-19:10 singleton(::Post)
+        19:13-19:17 singleton(::Base)
+        20:2-20:20 untyped
+        20:11-20:20 :comments
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[3, 2, 0]"
+      1:6-1:12 definition "::Writer"
+      2:11-2:19 definition "::Writer.generate"
+      7:6-7:15 definition "::IdsWriter"
+      8:11-8:19 definition "::IdsWriter.generate"
+      15:6-15:10 definition "::Base"
+      16:11-16:19 definition "::Base.has_many"
+      19:6-19:10 definition "::Post"

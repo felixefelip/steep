@@ -1,0 +1,173 @@
+---
+- test: a_writer_answers_the_elements_it_adds_to_inferred_ones
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def pair = [1, 2]
+        def concatenated(numbers) = pair.concat(numbers)
+        def pushed(numbers) = pair.push(*numbers)
+        def appended(number) = pair << number
+        def narrower_class = [Sub.new].concat([Base.new])
+        def other_class = [1].concat(["x"])
+        def same_literal = pair << 1
+      end
+    sig/p.rbs: |
+      class Base end
+      class Sub < Base end
+      class P
+        def pair: () -> [1, 2]
+        def concatenated: (Array[Integer] numbers) -> untyped
+        def pushed: (Array[Integer] numbers) -> untyped
+        def appended: (Integer number) -> untyped
+        def narrower_class: () -> untyped
+        def other_class: () -> untyped
+        def same_literal: () -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-9:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:19 ::Symbol
+        2:2-8:30 ::Symbol
+        2:13-2:19 [1, 2]
+        2:14-2:15 1
+        2:17-2:18 2
+        3:2-3:50 ::Symbol
+        3:19-3:26 ::Array[::Integer]
+        3:30-3:34 [1, 2]
+        3:30-3:50 ::Array[(1 | 2 | ::Integer)]
+        3:42-3:49 ::Array[::Integer]
+        4:2-4:43 ::Symbol
+        4:13-4:20 ::Array[::Integer]
+        4:24-4:28 [1, 2]
+        4:24-4:43 ::Array[(1 | 2 | ::Integer)]
+        4:34-4:42 ::Array[::Integer]
+        4:35-4:42 ::Array[::Integer]
+        5:2-5:39 ::Symbol
+        5:15-5:21 ::Integer
+        5:25-5:29 [1, 2]
+        5:25-5:39 ::Array[(1 | 2 | ::Integer)]
+        5:33-5:39 ::Integer
+        6:2-6:51 ::Symbol
+        6:23-6:32 ::Array[::Sub]
+        6:23-6:51 ::Array[::Sub]
+        6:24-6:27 singleton(::Sub)
+        6:24-6:31 ::Sub
+        6:40-6:50 ::Array[::Base]
+        6:41-6:45 singleton(::Base)
+        6:41-6:49 ::Base
+        7:2-7:37 ::Symbol
+        7:20-7:23 ::Array[::Integer]
+        7:20-7:37 ::Array[::Integer]
+        7:21-7:22 ::Integer
+        7:31-7:36 ::Array[::String]
+        7:32-7:35 ::String
+        8:2-8:30 ::Symbol
+        8:21-8:25 [1, 2]
+        8:21-8:30 [1, 2]
+        8:29-8:30 1
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[10, 0, 2]"
+      1:6-1:7 definition "::P"
+      2:6-2:10 definition "::P#pair"
+      3:6-3:18 definition "::P#concatenated"
+      4:6-4:12 definition "::P#pushed"
+      5:6-5:14 definition "::P#appended"
+      6:6-6:20 definition "::P#narrower_class"
+      6:40-6:50 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Array[::Base]` as an argument of type `::array[::Sub]`\n  ::Array[::Base] <: ::array[::Sub]\n    ::Array[::Base] <: (::Array[::Sub] | ::_ToAry[::Sub])\n      ::Array[::Base] <: ::Array[::Sub]\n        ::Base <: ::Sub\n          ::Object <: ::Sub\n            ::BasicObject <: ::Sub"
+      7:6-7:17 definition "::P#other_class"
+      7:31-7:36 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Array[::String]` as an argument of type `::array[::Integer]`\n  ::Array[::String] <: ::array[::Integer]\n    ::Array[::String] <: (::Array[::Integer] | ::_ToAry[::Integer])\n      ::Array[::String] <: ::Array[::Integer]\n        ::String <: ::Integer\n          ::Object <: ::Integer\n            ::BasicObject <: ::Integer"
+      8:6-8:18 definition "::P#same_literal"
+- test: a_writer_handed_what_already_fits_answers_the_declared_type
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def pair = [1, 2]
+        def concatenated(numbers) = pair.concat(numbers)
+        def pushed(numbers) = pair.push(*numbers)
+        def appended(number) = pair << number
+        def narrower_class = [Sub.new].concat([Base.new])
+        def other_class = [1].concat(["x"])
+        def same_literal = pair << 1
+      end
+    sig/p.rbs: |
+      class Base end
+      class Sub < Base end
+      class P
+        def pair: () -> [1, 2]
+        def concatenated: (Array[Integer] numbers) -> untyped
+        def pushed: (Array[Integer] numbers) -> untyped
+        def appended: (Integer number) -> untyped
+        def narrower_class: () -> untyped
+        def other_class: () -> untyped
+        def same_literal: () -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-9:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-2:19 ::Symbol
+        2:2-8:30 ::Symbol
+        2:13-2:19 [1, 2]
+        2:14-2:15 1
+        2:17-2:18 2
+        3:2-3:50 ::Symbol
+        3:19-3:26 ::Array[::Integer]
+        3:30-3:34 [1, 2]
+        3:30-3:50 ::Array[(1 | 2 | ::Integer)]
+        3:42-3:49 ::Array[::Integer]
+        4:2-4:43 ::Symbol
+        4:13-4:20 ::Array[::Integer]
+        4:24-4:28 [1, 2]
+        4:24-4:43 ::Array[(1 | 2 | ::Integer)]
+        4:34-4:42 ::Array[::Integer]
+        4:35-4:42 ::Array[::Integer]
+        5:2-5:39 ::Symbol
+        5:15-5:21 ::Integer
+        5:25-5:29 [1, 2]
+        5:25-5:39 ::Array[(1 | 2 | ::Integer)]
+        5:33-5:39 ::Integer
+        6:2-6:51 ::Symbol
+        6:23-6:32 ::Array[::Sub]
+        6:23-6:51 ::Array[::Sub]
+        6:24-6:27 singleton(::Sub)
+        6:24-6:31 ::Sub
+        6:40-6:50 ::Array[::Base]
+        6:41-6:45 singleton(::Base)
+        6:41-6:49 ::Base
+        7:2-7:37 ::Symbol
+        7:20-7:23 ::Array[::Integer]
+        7:20-7:37 ::Array[::Integer]
+        7:21-7:22 ::Integer
+        7:31-7:36 ::Array[::String]
+        7:32-7:35 ::String
+        8:2-8:30 ::Symbol
+        8:21-8:25 [1, 2]
+        8:21-8:30 [1, 2]
+        8:29-8:30 1
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[10, 0, 2]"
+      1:6-1:7 definition "::P"
+      2:6-2:10 definition "::P#pair"
+      3:6-3:18 definition "::P#concatenated"
+      4:6-4:12 definition "::P#pushed"
+      5:6-5:14 definition "::P#appended"
+      6:6-6:20 definition "::P#narrower_class"
+      6:40-6:50 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Array[::Base]` as an argument of type `::array[::Sub]`\n  ::Array[::Base] <: ::array[::Sub]\n    ::Array[::Base] <: (::Array[::Sub] | ::_ToAry[::Sub])\n      ::Array[::Base] <: ::Array[::Sub]\n        ::Base <: ::Sub\n          ::Object <: ::Sub\n            ::BasicObject <: ::Sub"
+      7:6-7:17 definition "::P#other_class"
+      7:31-7:36 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Array[::String]` as an argument of type `::array[::Integer]`\n  ::Array[::String] <: ::array[::Integer]\n    ::Array[::String] <: (::Array[::Integer] | ::_ToAry[::Integer])\n      ::Array[::String] <: ::Array[::Integer]\n        ::String <: ::Integer\n          ::Object <: ::Integer\n            ::BasicObject <: ::Integer"
+      8:6-8:18 definition "::P#same_literal"

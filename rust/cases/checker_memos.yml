@@ -1,0 +1,41 @@
+---
+- test: a_checker_the_memos_kept_entries_for_is_collected_once_dropped
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/registry.rb: |
+      class Registry
+        def self.add(name) = (@names ||= []) << name
+      end
+      Registry.add(:a)
+    sig/app.rbs: |
+      class Registry
+        self.@names: Array[Symbol]?
+        def self.add: (Symbol) -> Array[Symbol]
+      end
+  expected: |
+    types
+      app/registry.rb
+        1:0-3:3 nil
+        1:0-4:16 ::Array[::Symbol]
+        1:6-1:14 singleton(::Registry)
+        2:2-2:46 ::Symbol
+        2:6-2:10 self
+        2:15-2:19 ::Symbol
+        2:23-2:38 ::Array[::Symbol]
+        2:23-2:46 ::Array[::Symbol]
+        2:24-2:30 ::Array[::Symbol]
+        2:24-2:37 ::Array[::Symbol]
+        2:35-2:37 ::Array[::Symbol]
+        2:42-2:46 ::Symbol
+        4:0-4:8 singleton(::Registry)
+        4:0-4:16 ::Array[::Symbol]
+        4:13-4:15 :a
+    checked: sig/app.rbs app
+    checked: app/registry.rb
+      calls "[2, 0, 0]"
+      1:6-1:14 definition "::Registry"
+      2:11-2:14 definition "::Registry.add"

@@ -1,0 +1,1955 @@
+---
+- test: infers_chain_obligation
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def chain_helper
+          inner.value.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:9 ::Bar
+        3:4-3:15 (::String | nil)
+        3:4-3:20 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:18 definition "::Foo#chain_helper"
+      3:16-3:20 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: handles_class_inside_class
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Outer
+        class Inner
+          attr_reader name: String?
+          def helper: () -> Integer
+        end
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Outer
+        class Inner
+          def helper
+            name.size
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-7:3 nil
+        1:6-1:11 singleton(::Outer)
+        2:2-6:5 nil
+        2:8-2:13 singleton(::Outer::Inner)
+        3:4-5:7 ::Symbol
+        4:6-4:10 (::String | nil)
+        4:6-4:15 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:11 definition "::Outer"
+      2:8-2:13 definition "::Outer::Inner"
+      3:8-3:14 definition "::Outer::Inner#helper"
+      4:11-4:15 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: handles_deeply_nested_modules_and_classes
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      module A
+        module B
+          class C
+            attr_reader name: String?
+            def helper: () -> Integer
+          end
+        end
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      module A
+        module B
+          class C
+            def helper
+              name.size
+            end
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-9:3 nil
+        1:7-1:8 singleton(::A)
+        2:2-8:5 nil
+        2:9-2:10 singleton(::A::B)
+        3:4-7:7 nil
+        3:10-3:11 singleton(::A::B::C)
+        4:6-6:9 ::Symbol
+        5:8-5:12 (::String | nil)
+        5:8-5:17 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:7-1:8 definition "::A"
+      2:9-2:10 definition "::A::B"
+      3:10-3:11 definition "::A::B::C"
+      4:10-4:16 definition "::A::B::C#helper"
+      5:13-5:17 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: does_not_infer_through_a_local_that_is_not_always_the_path
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def helper
+          n = name
+          n = nil if inner
+          n.size
+        end
+
+        def chain_helper
+          n = name
+          [1].each { |n| n.size }
+          n.size
+        end
+
+        def safe_helper
+          n = name
+          @name = nil
+          n.size
+        end
+
+        def explicit_self_helper
+          n = name
+          self.name = nil
+          n.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-25:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-6:5 ::Symbol
+        2:2-24:5 ::Symbol
+        3:4-3:12 (::String | nil)
+        3:4-5:10 untyped
+        3:8-3:12 (::String | nil)
+        4:4-4:11 nil
+        4:4-4:20 nil
+        4:8-4:11 nil
+        4:15-4:20 ::Bar
+        5:4-5:5 nil
+        5:4-5:10 untyped
+        8:2-12:5 ::Symbol
+        9:4-9:12 (::String | nil)
+        9:4-11:10 untyped
+        9:8-9:12 (::String | nil)
+        10:4-10:7 ::Array[::Integer]
+        10:4-10:27 ::Array[::Integer]
+        10:5-10:6 ::Integer
+        10:16-10:17 ::Integer
+        10:19-10:20 ::Integer
+        10:19-10:25 untyped
+        11:4-11:5 (::String | nil)
+        11:4-11:10 untyped
+        14:2-18:5 ::Symbol
+        15:4-15:12 (::String | nil)
+        15:4-17:10 untyped
+        15:8-15:12 (::String | nil)
+        16:4-16:15 nil
+        16:12-16:15 nil
+        17:4-17:5 (::String | nil)
+        17:4-17:10 untyped
+        20:2-24:5 ::Symbol
+        21:4-21:12 (::String | nil)
+        21:4-23:10 untyped
+        21:8-21:12 (::String | nil)
+        22:4-22:8 self
+        22:4-22:19 untyped
+        22:16-22:19 nil
+        23:4-23:5 (::String | nil)
+        23:4-23:10 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[6, 0, 6]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      5:6-5:10 Ruby::NoMethod "Type `nil` does not have method `size`"
+      8:6-8:18 definition "::Foo#chain_helper"
+      10:21-10:25 Ruby::NoMethod "Type `::Integer` does not have method `size`"
+      11:6-11:10 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      14:6-14:17 definition "::Foo#safe_helper"
+      17:6-17:10 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      20:6-20:26 definition "::Foo#explicit_self_helper"
+      22:14-22:15 Ruby::NoMethod "Type `::Foo` does not have method `name=`"
+      23:6-23:10 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: infers_through_a_local_that_is_a_self_path
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def helper
+          _ = name
+          _.size
+        end
+
+        def chain_helper
+          bar = maybe
+          bar.value.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-11:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-5:5 ::Symbol
+        2:2-10:5 ::Symbol
+        3:4-3:12 (::String | nil)
+        3:4-4:10 untyped
+        3:8-3:12 (::String | nil)
+        4:4-4:5 (::String | nil)
+        4:4-4:10 untyped
+        7:2-10:5 ::Symbol
+        8:4-8:15 (::Bar | nil)
+        8:4-9:18 untyped
+        8:10-8:15 (::Bar | nil)
+        9:4-9:7 (::Bar | nil)
+        9:4-9:13 untyped
+        9:4-9:18 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 1, 2]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      4:6-4:10 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      7:6-7:18 definition "::Foo#chain_helper"
+      9:8-9:13 Ruby::NoMethod "Type `(::Bar | nil)` does not have method `value`"
+- test: ignores_non_self_receivers
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def helper
+          arg = Bar.new.value
+          arg.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-5:5 ::Symbol
+        3:4-3:23 (::String | nil)
+        3:4-4:12 untyped
+        3:10-3:13 singleton(::Bar)
+        3:10-3:17 ::Bar
+        3:10-3:23 (::String | nil)
+        4:4-4:7 (::String | nil)
+        4:4-4:12 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      4:8-4:12 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: dedupes_same_obligation_across_uses
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def helper
+          name.size
+          name.upcase
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-5:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+        3:4-4:15 untyped
+        4:4-4:8 (::String | nil)
+        4:4-4:15 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 2]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      4:9-4:15 Ruby::NoMethod "Type `(::String | nil)` does not have method `upcase`"
+- test: infers_not_nil_for_self_method_in_class_body
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: handles_explicit_self_receiver
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def explicit_self_helper
+          self.name.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 self
+        3:4-3:13 (::String | nil)
+        3:4-3:18 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:26 definition "::Foo#explicit_self_helper"
+      3:14-3:18 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: emits_nothing_when_body_is_already_safe
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def safe_helper
+          1 + 2
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:5 ::Integer
+        3:4-3:9 3
+        3:8-3:9 2
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:17 definition "::Foo#safe_helper"
+- test: infers_every_nilable_hop_of_a_masked_chain
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Foo
+        attr_reader name: String?
+        attr_reader inner: Bar
+        attr_reader maybe: Bar?
+        def helper: () -> Integer
+        def chain_helper: () -> Integer
+        def safe_helper: () -> Integer
+        def explicit_self_helper: () -> Integer
+        def masked_chain_helper: () -> Integer
+      end
+
+      class Bar
+        attr_reader value: String?
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class Foo
+        def masked_chain_helper
+          maybe.value.size
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:9 (::Bar | nil)
+        3:4-3:15 untyped
+        3:4-3:20 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 1, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:25 definition "::Foo#masked_chain_helper"
+      3:10-3:15 Ruby::NoMethod "Type `(::Bar | nil)` does not have method `value`"
+- test: emits_fully_qualified_name_for_nested_class
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      module Outer
+        class Inner
+          attr_reader name: String?
+          def helper: () -> Integer
+        end
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      module Outer
+        class Inner
+          def helper
+            name.size
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-7:3 nil
+        1:7-1:12 singleton(::Outer)
+        2:2-6:5 nil
+        2:8-2:13 singleton(::Outer::Inner)
+        3:4-5:7 ::Symbol
+        4:6-4:10 (::String | nil)
+        4:6-4:15 untyped
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:7-1:12 definition "::Outer"
+      2:8-2:13 definition "::Outer::Inner"
+      3:8-3:14 definition "::Outer::Inner#helper"
+      4:11-4:15 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"

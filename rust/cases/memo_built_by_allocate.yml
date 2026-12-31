@@ -1,0 +1,613 @@
+---
+- test: a_class_memo_built_by_allocate_holds_an_object_with_no_ivar_set
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class Main
+        def self.current = @main ||= allocate
+
+        def initialize
+          @name = :main
+        end
+
+        def name = @name
+
+        def get(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+      end
+
+      class Written
+        def self.current = @main ||= allocate
+
+        def get(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class P
+        def current = Main.current
+        def name = Main.current.name
+        def unwritten = Main.current.get(:k)
+        def written = Written.current.get(:k)
+        def write = Written.current.put(:k, K.new)
+      end
+    sig/p.rbs: |
+      class K
+      end
+      class Main
+        self.@main: Main?
+        @name: Symbol?
+        @locals: Hash[Symbol, K]?
+        def self.current: () -> Main
+        def initialize: () -> void
+        def name: () -> Symbol?
+        def get: (Symbol key) -> K?
+      end
+      class Written
+        self.@main: Written?
+        @locals: Hash[Symbol, K]?
+        def self.current: () -> Written
+        def get: (Symbol key) -> K?
+        def put: (Symbol key, K value) -> K
+      end
+      class P
+        def current: () -> untyped
+        def name: () -> untyped
+        def unwritten: () -> untyped
+        def written: () -> untyped
+        def write: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Main
+        method: initialize
+        unconditional:
+          ivars:
+            "@name": "::Symbol"
+          self: "::Main & ::Main::AfterInitialize"
+        effects:
+          may_write:
+          - "@name"
+      - class: Main
+        method: name
+        effects:
+          returns_ivar: "@name"
+      - class: Main
+        method: current
+        effects:
+          may_write:
+          - "@main"
+      - class: Written
+        method: put
+        effects:
+          may_write:
+          - "@locals"
+      - class: Written
+        method: current
+        effects:
+          may_write:
+          - "@main"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Main#get:
+          "(:k) with {@locals: nil, @name: nil, ::Main{@main: nil}}": nil
+          "(:k) with {@locals: nil, @name: nil}": nil
+        Main#name:
+          "() with {@locals: nil, @name: nil, ::Main{@main: nil}}": nil
+          "() with {@locals: nil, @name: nil}": nil
+      declarations:
+        Main#get: nil
+        Main#name: nil
+      receivers:
+        app/p.rb:33:21:
+        - singleton(::Main)
+        app/p.rb:34:18:
+        - singleton(::Main)
+        app/p.rb:34:26:
+        - "::Main"
+        app/p.rb:35:23:
+        - singleton(::Main)
+        app/p.rb:35:31:
+        - "::Main"
+        app/p.rb:36:24:
+        - singleton(::Written)
+        app/p.rb:36:32:
+        - "::Written"
+        app/p.rb:37:22:
+        - singleton(::Written)
+        app/p.rb:37:30:
+        - "::Written"
+      exits:
+        Main#get:
+          "(:k) with {@locals: nil, @name: nil, ::Main{@main: nil}}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+            classes:
+              "::Main":
+                "@main": nil
+          "(:k) with {@locals: nil, @name: nil}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+        Main#name:
+          "() with {@locals: nil, @name: nil, ::Main{@main: nil}}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+            classes:
+              "::Main":
+                "@main": nil
+          "() with {@locals: nil, @name: nil}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+        Main.current:
+          "() on singleton(::Main) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+        Written#get:
+          "(:k) with {::Written{@main: nil}}":
+            ivars: {}
+            classes:
+              "::Written":
+                "@main": nil
+        Written#put:
+          "(:k, ::K) with {::Written{@main: nil}}":
+            ivars: {}
+            classes:
+              "::Written":
+                "@main": nil
+        Written.current:
+          "() on singleton(::Written) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+      loaded:
+        "::Main":
+          "@main": nil
+        "::Written":
+          "@main": nil
+    found by postconditions
+      Main#initialize [["@name", "::Symbol"]]
+      Main#name []
+      Main.current []
+      Written#put []
+      Written.current []
+    found by specializations
+      evals []
+      tuples ["Main#get(:k) with {@locals: nil, @name: nil, ::Main{@main: nil}}", "Main#get(:k) with {@locals: nil, @name: nil}", "Main#name() with {@locals: nil, @name: nil, ::Main{@main: nil}}", "Main#name() with {@locals: nil, @name: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-38:3 nil
+        1:6-1:7 singleton(::K)
+        4:0-17:3 nil
+        4:6-4:10 singleton(::Main)
+        5:2-5:39 ::Symbol
+        5:2-16:5 ::Symbol
+        5:6-5:10 self
+        5:21-5:26 ::Main
+        5:21-5:39 ::Main
+        5:31-5:39 ::Main
+        7:2-9:5 ::Symbol
+        8:4-8:17 :main
+        8:12-8:17 :main
+        11:2-11:18 ::Symbol
+        11:13-11:18 nil
+        13:2-16:5 ::Symbol
+        13:10-13:13 ::Symbol
+        14:4-14:20 (::Hash[::Symbol, ::K] | nil)
+        14:4-15:30 nil
+        14:13-14:20 (::Hash[::Symbol, ::K] | nil)
+        15:4-15:10 (::Hash[::Symbol, ::K] | nil)
+        15:4-15:30 (::K | nil)
+        15:13-15:19 ::Hash[::Symbol, ::K]
+        15:13-15:24 ::K
+        15:20-15:23 ::Symbol
+        15:27-15:30 nil
+        19:0-30:3 nil
+        19:6-19:13 singleton(::Written)
+        20:2-20:39 ::Symbol
+        20:2-29:5 ::Symbol
+        20:6-20:10 self
+        20:21-20:26 ::Written
+        20:21-20:39 ::Written
+        20:31-20:39 ::Written
+        22:2-25:5 ::Symbol
+        22:10-22:13 ::Symbol
+        23:4-23:20 (::Hash[::Symbol, ::K] | nil)
+        23:4-24:30 (::K | nil)
+        23:13-23:20 (::Hash[::Symbol, ::K] | nil)
+        24:4-24:10 (::Hash[::Symbol, ::K] | nil)
+        24:4-24:30 (::K | nil)
+        24:13-24:19 ::Hash[::Symbol, ::K]
+        24:13-24:24 ::K
+        24:20-24:23 ::Symbol
+        24:27-24:30 nil
+        27:2-29:5 ::Symbol
+        27:10-27:13 ::Symbol
+        27:15-27:20 ::K
+        28:4-28:20 ::Hash[::Symbol, ::K]
+        28:4-28:33 ::K
+        28:5-28:12 ::Hash[::Symbol, ::K]
+        28:5-28:19 ::Hash[::Symbol, ::K]
+        28:17-28:19 ::Hash[::Symbol, ::K]
+        28:21-28:24 ::Symbol
+        28:28-28:33 ::K
+        32:0-38:3 nil
+        32:6-32:7 singleton(::P)
+        33:2-33:28 ::Symbol
+        33:2-37:44 ::Symbol
+        33:16-33:20 singleton(::Main)
+        33:16-33:28 ::Main
+        34:2-34:30 ::Symbol
+        34:13-34:17 singleton(::Main)
+        34:13-34:25 ::Main
+        34:13-34:30 nil
+        35:2-35:38 ::Symbol
+        35:18-35:22 singleton(::Main)
+        35:18-35:30 ::Main
+        35:18-35:38 nil
+        35:35-35:37 :k
+        36:2-36:39 ::Symbol
+        36:16-36:23 singleton(::Written)
+        36:16-36:31 ::Written
+        36:16-36:39 (::K | nil)
+        36:36-36:38 :k
+        37:2-37:44 ::Symbol
+        37:14-37:21 singleton(::Written)
+        37:14-37:29 ::Written
+        37:14-37:44 ::K
+        37:34-37:36 :k
+        37:38-37:39 singleton(::K)
+        37:38-37:43 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[15, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:10 definition "::Main"
+      5:11-5:18 definition "::Main.current"
+      7:6-7:16 definition "::Main#initialize"
+      11:6-11:10 definition "::Main#name"
+      13:6-13:9 definition "::Main#get"
+      19:6-19:13 definition "::Written"
+      20:11-20:18 definition "::Written.current"
+      22:6-22:9 definition "::Written#get"
+      27:6-27:9 definition "::Written#put"
+      32:6-32:7 definition "::P"
+      33:6-33:13 definition "::P#current"
+      34:6-34:10 definition "::P#name"
+      35:6-35:15 definition "::P#unwritten"
+      36:6-36:13 definition "::P#written"
+      37:6-37:11 definition "::P#write"
+- test: an_ivar_of_the_allocated_object_a_called_method_writes_is_not_unset
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class Main
+        def self.current = @main ||= allocate
+
+        def initialize
+          @name = :main
+        end
+
+        def name = @name
+
+        def get(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+      end
+
+      class Written
+        def self.current = @main ||= allocate
+
+        def get(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class P
+        def current = Main.current
+        def name = Main.current.name
+        def unwritten = Main.current.get(:k)
+        def written = Written.current.get(:k)
+        def write = Written.current.put(:k, K.new)
+      end
+    sig/p.rbs: |
+      class K
+      end
+      class Main
+        self.@main: Main?
+        @name: Symbol?
+        @locals: Hash[Symbol, K]?
+        def self.current: () -> Main
+        def initialize: () -> void
+        def name: () -> Symbol?
+        def get: (Symbol key) -> K?
+      end
+      class Written
+        self.@main: Written?
+        @locals: Hash[Symbol, K]?
+        def self.current: () -> Written
+        def get: (Symbol key) -> K?
+        def put: (Symbol key, K value) -> K
+      end
+      class P
+        def current: () -> untyped
+        def name: () -> untyped
+        def unwritten: () -> untyped
+        def written: () -> untyped
+        def write: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Main
+        method: initialize
+        unconditional:
+          ivars:
+            "@name": "::Symbol"
+          self: "::Main & ::Main::AfterInitialize"
+        effects:
+          may_write:
+          - "@name"
+      - class: Main
+        method: name
+        effects:
+          returns_ivar: "@name"
+      - class: Main
+        method: current
+        effects:
+          may_write:
+          - "@main"
+      - class: Written
+        method: put
+        effects:
+          may_write:
+          - "@locals"
+      - class: Written
+        method: current
+        effects:
+          may_write:
+          - "@main"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Main#get:
+          "(:k) with {@locals: nil, @name: nil, ::Main{@main: nil}}": nil
+          "(:k) with {@locals: nil, @name: nil}": nil
+        Main#name:
+          "() with {@locals: nil, @name: nil, ::Main{@main: nil}}": nil
+          "() with {@locals: nil, @name: nil}": nil
+      declarations:
+        Main#get: nil
+        Main#name: nil
+      receivers:
+        app/p.rb:33:21:
+        - singleton(::Main)
+        app/p.rb:34:18:
+        - singleton(::Main)
+        app/p.rb:34:26:
+        - "::Main"
+        app/p.rb:35:23:
+        - singleton(::Main)
+        app/p.rb:35:31:
+        - "::Main"
+        app/p.rb:36:24:
+        - singleton(::Written)
+        app/p.rb:36:32:
+        - "::Written"
+        app/p.rb:37:22:
+        - singleton(::Written)
+        app/p.rb:37:30:
+        - "::Written"
+      exits:
+        Main#get:
+          "(:k) with {@locals: nil, @name: nil, ::Main{@main: nil}}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+            classes:
+              "::Main":
+                "@main": nil
+          "(:k) with {@locals: nil, @name: nil}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+        Main#name:
+          "() with {@locals: nil, @name: nil, ::Main{@main: nil}}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+            classes:
+              "::Main":
+                "@main": nil
+          "() with {@locals: nil, @name: nil}":
+            ivars:
+              "@locals": nil
+              "@name": nil
+        Main.current:
+          "() on singleton(::Main) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+        Written#get:
+          "(:k) with {::Written{@main: nil}}":
+            ivars: {}
+            classes:
+              "::Written":
+                "@main": nil
+        Written#put:
+          "(:k, ::K) with {::Written{@main: nil}}":
+            ivars: {}
+            classes:
+              "::Written":
+                "@main": nil
+        Written.current:
+          "() on singleton(::Written) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+      loaded:
+        "::Main":
+          "@main": nil
+        "::Written":
+          "@main": nil
+    found by postconditions
+      Main#initialize [["@name", "::Symbol"]]
+      Main#name []
+      Main.current []
+      Written#put []
+      Written.current []
+    found by specializations
+      evals []
+      tuples ["Main#get(:k) with {@locals: nil, @name: nil, ::Main{@main: nil}}", "Main#get(:k) with {@locals: nil, @name: nil}", "Main#name() with {@locals: nil, @name: nil, ::Main{@main: nil}}", "Main#name() with {@locals: nil, @name: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-38:3 nil
+        1:6-1:7 singleton(::K)
+        4:0-17:3 nil
+        4:6-4:10 singleton(::Main)
+        5:2-5:39 ::Symbol
+        5:2-16:5 ::Symbol
+        5:6-5:10 self
+        5:21-5:26 ::Main
+        5:21-5:39 ::Main
+        5:31-5:39 ::Main
+        7:2-9:5 ::Symbol
+        8:4-8:17 :main
+        8:12-8:17 :main
+        11:2-11:18 ::Symbol
+        11:13-11:18 nil
+        13:2-16:5 ::Symbol
+        13:10-13:13 ::Symbol
+        14:4-14:20 (::Hash[::Symbol, ::K] | nil)
+        14:4-15:30 nil
+        14:13-14:20 (::Hash[::Symbol, ::K] | nil)
+        15:4-15:10 (::Hash[::Symbol, ::K] | nil)
+        15:4-15:30 (::K | nil)
+        15:13-15:19 ::Hash[::Symbol, ::K]
+        15:13-15:24 ::K
+        15:20-15:23 ::Symbol
+        15:27-15:30 nil
+        19:0-30:3 nil
+        19:6-19:13 singleton(::Written)
+        20:2-20:39 ::Symbol
+        20:2-29:5 ::Symbol
+        20:6-20:10 self
+        20:21-20:26 ::Written
+        20:21-20:39 ::Written
+        20:31-20:39 ::Written
+        22:2-25:5 ::Symbol
+        22:10-22:13 ::Symbol
+        23:4-23:20 (::Hash[::Symbol, ::K] | nil)
+        23:4-24:30 (::K | nil)
+        23:13-23:20 (::Hash[::Symbol, ::K] | nil)
+        24:4-24:10 (::Hash[::Symbol, ::K] | nil)
+        24:4-24:30 (::K | nil)
+        24:13-24:19 ::Hash[::Symbol, ::K]
+        24:13-24:24 ::K
+        24:20-24:23 ::Symbol
+        24:27-24:30 nil
+        27:2-29:5 ::Symbol
+        27:10-27:13 ::Symbol
+        27:15-27:20 ::K
+        28:4-28:20 ::Hash[::Symbol, ::K]
+        28:4-28:33 ::K
+        28:5-28:12 ::Hash[::Symbol, ::K]
+        28:5-28:19 ::Hash[::Symbol, ::K]
+        28:17-28:19 ::Hash[::Symbol, ::K]
+        28:21-28:24 ::Symbol
+        28:28-28:33 ::K
+        32:0-38:3 nil
+        32:6-32:7 singleton(::P)
+        33:2-33:28 ::Symbol
+        33:2-37:44 ::Symbol
+        33:16-33:20 singleton(::Main)
+        33:16-33:28 ::Main
+        34:2-34:30 ::Symbol
+        34:13-34:17 singleton(::Main)
+        34:13-34:25 ::Main
+        34:13-34:30 nil
+        35:2-35:38 ::Symbol
+        35:18-35:22 singleton(::Main)
+        35:18-35:30 ::Main
+        35:18-35:38 nil
+        35:35-35:37 :k
+        36:2-36:39 ::Symbol
+        36:16-36:23 singleton(::Written)
+        36:16-36:31 ::Written
+        36:16-36:39 (::K | nil)
+        36:36-36:38 :k
+        37:2-37:44 ::Symbol
+        37:14-37:21 singleton(::Written)
+        37:14-37:29 ::Written
+        37:14-37:44 ::K
+        37:34-37:36 :k
+        37:38-37:39 singleton(::K)
+        37:38-37:43 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[15, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:10 definition "::Main"
+      5:11-5:18 definition "::Main.current"
+      7:6-7:16 definition "::Main#initialize"
+      11:6-11:10 definition "::Main#name"
+      13:6-13:9 definition "::Main#get"
+      19:6-19:13 definition "::Written"
+      20:11-20:18 definition "::Written.current"
+      22:6-22:9 definition "::Written#get"
+      27:6-27:9 definition "::Written#put"
+      32:6-32:7 definition "::P"
+      33:6-33:13 definition "::P#current"
+      34:6-34:10 definition "::P#name"
+      35:6-35:15 definition "::P#unwritten"
+      36:6-36:13 definition "::P#written"
+      37:6-37:11 definition "::P#write"

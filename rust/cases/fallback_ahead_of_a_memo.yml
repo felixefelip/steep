@@ -1,0 +1,617 @@
+---
+- test: a_value_read_ahead_of_a_memo_that_may_be_an_object_is_not_the_memo
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+        def initialize(v = :a)
+          @v = v
+        end
+        attr_reader :v
+      end
+
+      class Locals
+        def self.current = @main ||= allocate
+
+        def get(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+      end
+
+      class Unset
+        @@x = nil
+
+        def self.x
+          @@x ||= K.new
+          Locals.current.get(:k) || @@x
+        end
+      end
+
+      class MaySet
+        def self.x
+          @@x ||= K.new
+          MaySet.other || @@x
+        end
+
+        def self.other = [K.new(:b), nil].sample
+      end
+
+      class ReadsTheBody
+        def self.x
+          @@x ||= K.new
+          @y || @@x
+        end
+      end
+
+      class P
+        def unset = Unset.x.v
+        def may_set = MaySet.x.v
+        def reads_the_body = ReadsTheBody.x.v
+      end
+    sig/p.rbs: |
+      class K
+        @v: Symbol
+        def initialize: (?Symbol v) -> void
+        attr_reader v: Symbol
+      end
+      class Locals
+        self.@main: Locals?
+        @locals: Hash[Symbol, K]?
+        def self.current: () -> Locals
+        def get: (Symbol key) -> K?
+      end
+      class Unset
+        @@x: K?
+        def self.x: () -> K
+      end
+      class MaySet
+        @@x: K?
+        def self.x: () -> K
+        def self.other: () -> K?
+      end
+      class ReadsTheBody
+        @@x: K?
+        self.@y: K?
+        def self.x: () -> K
+      end
+      class P
+        def unset: () -> untyped
+        def may_set: () -> untyped
+        def reads_the_body: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: K
+        method: initialize
+        effects:
+          may_write:
+          - "@v"
+      - class: Locals
+        method: current
+        effects:
+          may_write:
+          - "@main"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        K.new:
+          "()":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+          "(:b)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+        Locals#get:
+          "(:k) with {@locals: nil, ::Locals{@main: nil}}": nil
+          "(:k) with {@locals: nil}": nil
+        MaySet.other:
+          "() with {@@x: ::K{@v: :a}}": "(::K | nil)"
+        ReadsTheBody.x:
+          "() on singleton(::ReadsTheBody)": "::K"
+        Unset.x:
+          "() with {::Locals{@main: nil}}":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+      declarations:
+        Locals#get: nil
+      receivers:
+        app/p.rb:22:11:
+        - singleton(::Locals)
+        app/p.rb:22:19:
+        - "::Locals"
+        app/p.rb:43:20:
+        - singleton(::Unset)
+        app/p.rb:43:22:
+        - "::K"
+        app/p.rb:44:23:
+        - singleton(::MaySet)
+        app/p.rb:44:25:
+        - "::K"
+        app/p.rb:45:36:
+        - singleton(::ReadsTheBody)
+        app/p.rb:45:38:
+        - "::K"
+      exits:
+        Locals#get:
+          "(:k) with {@locals: nil, ::Locals{@main: nil}}":
+            ivars:
+              "@locals": nil
+            classes:
+              "::Locals":
+                "@main": nil
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        Locals.current:
+          "() on singleton(::Locals) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+        MaySet.other:
+          "() with {@@x: ::K{@v: :a}}":
+            ivars:
+              "@@x":
+                class: "::K"
+                ivars:
+                  "@v": ":a"
+        Unset.x:
+          "() with {::Locals{@main: nil}}":
+            ivars:
+              "@@x":
+                class: "::K"
+                ivars:
+                  "@v": ":a"
+            classes:
+              "::Locals":
+                "@main": nil
+      loaded:
+        "::Locals":
+          "@main": nil
+    found by postconditions
+      K#initialize []
+      Locals.current []
+    found by specializations
+      evals []
+      tuples ["K.new()", "K.new(:b)", "Locals#get(:k) with {@locals: nil, ::Locals{@main: nil}}", "Locals#get(:k) with {@locals: nil}", "MaySet.other() with {@@x: ::K{@v: :a}}", "ReadsTheBody.x() on singleton(::ReadsTheBody)", "Unset.x() with {::Locals{@main: nil}}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-6:3 nil
+        1:0-46:3 nil
+        1:6-1:7 singleton(::K)
+        2:2-4:5 ::Symbol
+        2:2-5:16 ::Array[::Symbol]
+        2:17-2:23 :a
+        2:21-2:23 :a
+        3:4-3:10 ::Symbol
+        3:9-3:10 ::Symbol
+        5:2-5:16 ::Array[::Symbol]
+        5:14-5:16 :v
+        8:0-15:3 nil
+        8:6-8:12 singleton(::Locals)
+        9:2-9:39 ::Symbol
+        9:2-14:5 ::Symbol
+        9:6-9:10 self
+        9:21-9:26 ::Locals
+        9:21-9:39 ::Locals
+        9:31-9:39 ::Locals
+        11:2-14:5 ::Symbol
+        11:10-11:13 ::Symbol
+        12:4-12:20 (::Hash[::Symbol, ::K] | nil)
+        12:4-13:30 nil
+        12:13-12:20 (::Hash[::Symbol, ::K] | nil)
+        13:4-13:10 (::Hash[::Symbol, ::K] | nil)
+        13:4-13:30 (::K | nil)
+        13:13-13:19 ::Hash[::Symbol, ::K]
+        13:13-13:24 ::K
+        13:20-13:23 ::Symbol
+        13:27-13:30 nil
+        17:0-24:3 nil
+        17:6-17:11 singleton(::Unset)
+        18:2-18:11 nil
+        18:2-23:5 ::Symbol
+        18:8-18:11 nil
+        20:2-23:5 ::Symbol
+        20:6-20:10 self
+        21:4-21:7 ::K
+        21:4-21:17 ::K
+        21:4-22:33 ::K
+        21:12-21:13 singleton(::K)
+        21:12-21:17 ::K
+        22:4-22:10 singleton(::Locals)
+        22:4-22:18 ::Locals
+        22:4-22:26 nil
+        22:4-22:33 ::K
+        22:23-22:25 :k
+        22:30-22:33 ::K
+        26:0-33:3 nil
+        26:6-26:12 singleton(::MaySet)
+        27:2-30:5 ::Symbol
+        27:2-32:42 ::Symbol
+        27:6-27:10 self
+        28:4-28:7 ::K
+        28:4-28:17 ::K
+        28:4-29:23 ::K
+        28:12-28:13 singleton(::K)
+        28:12-28:17 ::K
+        29:4-29:10 singleton(::MaySet)
+        29:4-29:16 (::K | nil)
+        29:4-29:23 ::K
+        29:20-29:23 ::K
+        32:2-32:42 ::Symbol
+        32:6-32:10 self
+        32:19-32:35 ::Array[(::K | nil)]
+        32:19-32:42 (::K | nil)
+        32:20-32:21 singleton(::K)
+        32:20-32:29 ::K
+        32:26-32:28 :b
+        32:31-32:34 nil
+        35:0-40:3 nil
+        35:6-35:18 singleton(::ReadsTheBody)
+        36:2-39:5 ::Symbol
+        36:6-36:10 self
+        37:4-37:7 ::K
+        37:4-37:17 ::K
+        37:4-38:13 ::K
+        37:12-37:13 singleton(::K)
+        37:12-37:17 ::K
+        38:4-38:6 (::K | nil)
+        38:4-38:13 ::K
+        38:10-38:13 ::K
+        42:0-46:3 nil
+        42:6-42:7 singleton(::P)
+        43:2-43:23 ::Symbol
+        43:2-45:39 ::Symbol
+        43:14-43:19 singleton(::Unset)
+        43:14-43:21 ::K
+        43:14-43:23 :a
+        44:2-44:26 ::Symbol
+        44:16-44:22 singleton(::MaySet)
+        44:16-44:24 ::K
+        44:16-44:26 ::Symbol
+        45:2-45:39 ::Symbol
+        45:23-45:35 singleton(::ReadsTheBody)
+        45:23-45:37 ::K
+        45:23-45:39 ::Symbol
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[17, 0, 0]"
+      1:6-1:7 definition "::K"
+      2:6-2:16 definition "::K#initialize"
+      8:6-8:12 definition "::Locals"
+      9:11-9:18 definition "::Locals.current"
+      11:6-11:9 definition "::Locals#get"
+      17:6-17:11 definition "::Unset"
+      20:11-20:12 definition "::Unset.x"
+      26:6-26:12 definition "::MaySet"
+      27:11-27:12 definition "::MaySet.x"
+      32:11-32:16 definition "::MaySet.other"
+      35:6-35:18 definition "::ReadsTheBody"
+      36:11-36:12 definition "::ReadsTheBody.x"
+      42:6-42:7 definition "::P"
+      43:6-43:11 definition "::P#unset"
+      44:6-44:13 definition "::P#may_set"
+      45:6-45:20 definition "::P#reads_the_body"
+- test: a_value_read_ahead_of_a_memo_that_is_nil_hands_back_the_memo
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+        def initialize(v = :a)
+          @v = v
+        end
+        attr_reader :v
+      end
+
+      class Locals
+        def self.current = @main ||= allocate
+
+        def get(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+      end
+
+      class Unset
+        @@x = nil
+
+        def self.x
+          @@x ||= K.new
+          Locals.current.get(:k) || @@x
+        end
+      end
+
+      class MaySet
+        def self.x
+          @@x ||= K.new
+          MaySet.other || @@x
+        end
+
+        def self.other = [K.new(:b), nil].sample
+      end
+
+      class ReadsTheBody
+        def self.x
+          @@x ||= K.new
+          @y || @@x
+        end
+      end
+
+      class P
+        def unset = Unset.x.v
+        def may_set = MaySet.x.v
+        def reads_the_body = ReadsTheBody.x.v
+      end
+    sig/p.rbs: |
+      class K
+        @v: Symbol
+        def initialize: (?Symbol v) -> void
+        attr_reader v: Symbol
+      end
+      class Locals
+        self.@main: Locals?
+        @locals: Hash[Symbol, K]?
+        def self.current: () -> Locals
+        def get: (Symbol key) -> K?
+      end
+      class Unset
+        @@x: K?
+        def self.x: () -> K
+      end
+      class MaySet
+        @@x: K?
+        def self.x: () -> K
+        def self.other: () -> K?
+      end
+      class ReadsTheBody
+        @@x: K?
+        self.@y: K?
+        def self.x: () -> K
+      end
+      class P
+        def unset: () -> untyped
+        def may_set: () -> untyped
+        def reads_the_body: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: K
+        method: initialize
+        effects:
+          may_write:
+          - "@v"
+      - class: Locals
+        method: current
+        effects:
+          may_write:
+          - "@main"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        K.new:
+          "()":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+          "(:b)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+        Locals#get:
+          "(:k) with {@locals: nil, ::Locals{@main: nil}}": nil
+          "(:k) with {@locals: nil}": nil
+        MaySet.other:
+          "() with {@@x: ::K{@v: :a}}": "(::K | nil)"
+        ReadsTheBody.x:
+          "() on singleton(::ReadsTheBody)": "::K"
+        Unset.x:
+          "() with {::Locals{@main: nil}}":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+      declarations:
+        Locals#get: nil
+      receivers:
+        app/p.rb:22:11:
+        - singleton(::Locals)
+        app/p.rb:22:19:
+        - "::Locals"
+        app/p.rb:43:20:
+        - singleton(::Unset)
+        app/p.rb:43:22:
+        - "::K"
+        app/p.rb:44:23:
+        - singleton(::MaySet)
+        app/p.rb:44:25:
+        - "::K"
+        app/p.rb:45:36:
+        - singleton(::ReadsTheBody)
+        app/p.rb:45:38:
+        - "::K"
+      exits:
+        Locals#get:
+          "(:k) with {@locals: nil, ::Locals{@main: nil}}":
+            ivars:
+              "@locals": nil
+            classes:
+              "::Locals":
+                "@main": nil
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        Locals.current:
+          "() on singleton(::Locals) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+        MaySet.other:
+          "() with {@@x: ::K{@v: :a}}":
+            ivars:
+              "@@x":
+                class: "::K"
+                ivars:
+                  "@v": ":a"
+        Unset.x:
+          "() with {::Locals{@main: nil}}":
+            ivars:
+              "@@x":
+                class: "::K"
+                ivars:
+                  "@v": ":a"
+            classes:
+              "::Locals":
+                "@main": nil
+      loaded:
+        "::Locals":
+          "@main": nil
+    found by postconditions
+      K#initialize []
+      Locals.current []
+    found by specializations
+      evals []
+      tuples ["K.new()", "K.new(:b)", "Locals#get(:k) with {@locals: nil, ::Locals{@main: nil}}", "Locals#get(:k) with {@locals: nil}", "MaySet.other() with {@@x: ::K{@v: :a}}", "ReadsTheBody.x() on singleton(::ReadsTheBody)", "Unset.x() with {::Locals{@main: nil}}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-6:3 nil
+        1:0-46:3 nil
+        1:6-1:7 singleton(::K)
+        2:2-4:5 ::Symbol
+        2:2-5:16 ::Array[::Symbol]
+        2:17-2:23 :a
+        2:21-2:23 :a
+        3:4-3:10 ::Symbol
+        3:9-3:10 ::Symbol
+        5:2-5:16 ::Array[::Symbol]
+        5:14-5:16 :v
+        8:0-15:3 nil
+        8:6-8:12 singleton(::Locals)
+        9:2-9:39 ::Symbol
+        9:2-14:5 ::Symbol
+        9:6-9:10 self
+        9:21-9:26 ::Locals
+        9:21-9:39 ::Locals
+        9:31-9:39 ::Locals
+        11:2-14:5 ::Symbol
+        11:10-11:13 ::Symbol
+        12:4-12:20 (::Hash[::Symbol, ::K] | nil)
+        12:4-13:30 nil
+        12:13-12:20 (::Hash[::Symbol, ::K] | nil)
+        13:4-13:10 (::Hash[::Symbol, ::K] | nil)
+        13:4-13:30 (::K | nil)
+        13:13-13:19 ::Hash[::Symbol, ::K]
+        13:13-13:24 ::K
+        13:20-13:23 ::Symbol
+        13:27-13:30 nil
+        17:0-24:3 nil
+        17:6-17:11 singleton(::Unset)
+        18:2-18:11 nil
+        18:2-23:5 ::Symbol
+        18:8-18:11 nil
+        20:2-23:5 ::Symbol
+        20:6-20:10 self
+        21:4-21:7 ::K
+        21:4-21:17 ::K
+        21:4-22:33 ::K
+        21:12-21:13 singleton(::K)
+        21:12-21:17 ::K
+        22:4-22:10 singleton(::Locals)
+        22:4-22:18 ::Locals
+        22:4-22:26 nil
+        22:4-22:33 ::K
+        22:23-22:25 :k
+        22:30-22:33 ::K
+        26:0-33:3 nil
+        26:6-26:12 singleton(::MaySet)
+        27:2-30:5 ::Symbol
+        27:2-32:42 ::Symbol
+        27:6-27:10 self
+        28:4-28:7 ::K
+        28:4-28:17 ::K
+        28:4-29:23 ::K
+        28:12-28:13 singleton(::K)
+        28:12-28:17 ::K
+        29:4-29:10 singleton(::MaySet)
+        29:4-29:16 (::K | nil)
+        29:4-29:23 ::K
+        29:20-29:23 ::K
+        32:2-32:42 ::Symbol
+        32:6-32:10 self
+        32:19-32:35 ::Array[(::K | nil)]
+        32:19-32:42 (::K | nil)
+        32:20-32:21 singleton(::K)
+        32:20-32:29 ::K
+        32:26-32:28 :b
+        32:31-32:34 nil
+        35:0-40:3 nil
+        35:6-35:18 singleton(::ReadsTheBody)
+        36:2-39:5 ::Symbol
+        36:6-36:10 self
+        37:4-37:7 ::K
+        37:4-37:17 ::K
+        37:4-38:13 ::K
+        37:12-37:13 singleton(::K)
+        37:12-37:17 ::K
+        38:4-38:6 (::K | nil)
+        38:4-38:13 ::K
+        38:10-38:13 ::K
+        42:0-46:3 nil
+        42:6-42:7 singleton(::P)
+        43:2-43:23 ::Symbol
+        43:2-45:39 ::Symbol
+        43:14-43:19 singleton(::Unset)
+        43:14-43:21 ::K
+        43:14-43:23 :a
+        44:2-44:26 ::Symbol
+        44:16-44:22 singleton(::MaySet)
+        44:16-44:24 ::K
+        44:16-44:26 ::Symbol
+        45:2-45:39 ::Symbol
+        45:23-45:35 singleton(::ReadsTheBody)
+        45:23-45:37 ::K
+        45:23-45:39 ::Symbol
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[17, 0, 0]"
+      1:6-1:7 definition "::K"
+      2:6-2:16 definition "::K#initialize"
+      8:6-8:12 definition "::Locals"
+      9:11-9:18 definition "::Locals.current"
+      11:6-11:9 definition "::Locals#get"
+      17:6-17:11 definition "::Unset"
+      20:11-20:12 definition "::Unset.x"
+      26:6-26:12 definition "::MaySet"
+      27:11-27:12 definition "::MaySet.x"
+      32:11-32:16 definition "::MaySet.other"
+      35:6-35:18 definition "::ReadsTheBody"
+      36:11-36:12 definition "::ReadsTheBody.x"
+      42:6-42:7 definition "::P"
+      43:6-43:11 definition "::P#unset"
+      44:6-44:13 definition "::P#may_set"
+      45:6-45:20 definition "::P#reads_the_body"

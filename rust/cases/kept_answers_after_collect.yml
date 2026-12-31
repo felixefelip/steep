@@ -1,0 +1,325 @@
+---
+- test: a_check_after_collect_reads_the_state_a_receiver_recorded_there_leaves
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/settings.rb: |
+      class Table
+        def initialize
+          @rows = {}
+        end
+
+        def put(key, value)
+          @rows[key] ||= []
+          @rows[key] << value
+          nil
+        end
+      end
+
+      module Settings
+        @@table = nil
+
+        def self.table
+          @@table ||= Table.new
+          Thread.current[:settings] || @@table
+        end
+
+        def self.table=(table)
+          @@table = table
+          Thread.current[:settings] = @@table
+        end
+      end
+
+      Settings.table.put(:a, 1)
+    app/thread.rb: |
+      class Thread
+        def self.current
+          @__rbs_infer__main ||= allocate
+        end
+
+        def [](key)
+          locals = @__rbs_infer__locals
+          return nil unless locals
+
+          case key
+          when Symbol then locals[key]
+          else locals[key.to_str.to_sym]
+          end
+        end
+
+        def []=(key, value)
+          id = case key
+               when Symbol then key
+               else key.to_str.to_sym
+               end
+          if value.nil?
+            @__rbs_infer__locals&.delete(id)
+            return nil
+          end
+
+          (@__rbs_infer__locals ||= Hash.new)[id] = value
+        end
+      end
+    sig/app.rbs: |
+      class Thread
+        self.@__rbs_infer__main: Thread?
+        @__rbs_infer__locals: Hash[untyped, untyped]?
+
+        def []: (:settings key) -> untyped | ...
+        def []=: (:settings key, untyped value) -> untyped | ...
+      end
+
+      class Table
+        @rows: Hash[Symbol, Array[Integer]]
+        def initialize: () -> void
+        def put: (Symbol key, Integer value) -> nil
+      end
+
+      module Settings
+        def self.table: () -> Table
+        def self.table=: (Table table) -> Table
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      version: 1
+      postconditions:
+      - class: Thread
+        method: "[]="
+        effects:
+          may_write:
+          - "@__rbs_infer__locals"
+      - class: Thread
+        method: current
+        effects:
+          may_write:
+          - "@__rbs_infer__main"
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Thread
+        method: "[]="
+        effects:
+          may_write:
+          - "@__rbs_infer__locals"
+      - class: Thread
+        method: current
+        effects:
+          may_write:
+          - "@__rbs_infer__main"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Table.new:
+          "()":
+            class: "::Table"
+            ivars:
+              "@rows": "{  }"
+        Thread#[]:
+          "(:settings) with {@__rbs_infer__locals: nil, ::Thread{@__rbs_infer__main: nil}}": nil
+      declarations:
+        Thread#[]: nil
+      receivers:
+        app/settings.rb:18:11:
+        - singleton(::Thread)
+        app/settings.rb:18:18:
+        - "::Thread"
+        app/settings.rb:23:11:
+        - singleton(::Thread)
+        app/settings.rb:23:18:
+        - "::Thread"
+        app/settings.rb:27:15:
+        - "::Table"
+        app/settings.rb:27:9:
+        - singleton(::Settings)
+        app/settings.rb:7:9:
+        - "::Hash[::Symbol, ::Array[::Integer]]"
+        app/settings.rb:8:9:
+        - "::Hash[::Symbol, ::Array[::Integer]]"
+        app/thread.rb:11:27:
+        - "::Hash[untyped, untyped]"
+        app/thread.rb:12:15:
+        - "::Hash[untyped, untyped]"
+        app/thread.rb:26:39:
+        - "::Hash[untyped, untyped]"
+      exits:
+        Settings.table:
+          "() with {::Thread{@__rbs_infer__main: nil}}":
+            ivars: {}
+            classes:
+              "::Thread":
+                "@__rbs_infer__main": nil
+        Thread#[]:
+          "(:settings) with {@__rbs_infer__locals: nil, ::Thread{@__rbs_infer__main: nil}}":
+            ivars:
+              "@__rbs_infer__locals": nil
+            classes:
+              "::Thread":
+                "@__rbs_infer__main": nil
+        Thread#[]=:
+          "(:settings, untyped) with {::Thread{@__rbs_infer__main: nil}}":
+            ivars: {}
+            classes:
+              "::Thread":
+                "@__rbs_infer__main": nil
+        Thread.current:
+          "() on singleton(::Thread) with {@__rbs_infer__main: nil}":
+            ivars: {}
+          "() with {@__rbs_infer__main: nil}":
+            ivars: {}
+      loaded:
+        "::Thread":
+          "@__rbs_infer__main": nil
+      entering:
+        "./app/settings.rb":
+          "::Thread":
+            "@__rbs_infer__main": nil
+    found by specializations
+      evals []
+      tuples ["Table.new()", "Thread#[](:settings) with {@__rbs_infer__locals: nil, ::Thread{@__rbs_infer__main: nil}}"]
+      unrecorded []
+    types
+      app/settings.rb
+        1:0-11:3 nil
+        1:0-27:25 nil
+        1:6-1:11 singleton(::Table)
+        2:2-4:5 ::Symbol
+        2:2-10:5 ::Symbol
+        3:4-3:14 ::Hash[::Symbol, ::Array[::Integer]]
+        3:12-3:14 ::Hash[::Symbol, ::Array[::Integer]]
+        6:2-10:5 ::Symbol
+        6:10-6:13 ::Symbol
+        6:15-6:20 ::Integer
+        7:4-7:9 ::Hash[::Symbol, ::Array[::Integer]]
+        7:4-7:14 ::Array[::Integer]
+        7:4-7:21 ::Array[::Integer]
+        7:4-9:7 nil
+        7:10-7:13 ::Symbol
+        7:19-7:21 ::Array[::Integer]
+        8:4-8:9 ::Hash[::Symbol, ::Array[::Integer]]
+        8:4-8:14 ::Array[::Integer]
+        8:4-8:23 ::Array[::Integer]
+        8:10-8:13 ::Symbol
+        8:18-8:23 ::Integer
+        9:4-9:7 nil
+        13:0-25:3 nil
+        13:7-13:15 singleton(::Settings)
+        14:2-14:15 nil
+        14:2-24:5 ::Symbol
+        14:12-14:15 nil
+        16:2-19:5 ::Symbol
+        16:6-16:10 self
+        17:4-17:11 ::Table
+        17:4-17:25 ::Table
+        17:4-18:40 untyped
+        17:16-17:21 singleton(::Table)
+        17:16-17:25 ::Table
+        18:4-18:10 singleton(::Thread)
+        18:4-18:18 ::Thread
+        18:4-18:29 nil
+        18:4-18:40 untyped
+        18:19-18:28 :settings
+        18:33-18:40 untyped
+        21:2-24:5 ::Symbol
+        21:6-21:10 self
+        21:18-21:23 ::Table
+        22:4-22:19 ::Table
+        22:4-23:39 untyped
+        22:14-22:19 ::Table
+        23:4-23:10 singleton(::Thread)
+        23:4-23:18 ::Thread
+        23:4-23:39 untyped
+        23:19-23:28 :settings
+        23:32-23:39 untyped
+        27:0-27:8 singleton(::Settings)
+        27:0-27:14 ::Table
+        27:0-27:25 nil
+        27:19-27:21 :a
+        27:23-27:24 1
+      app/thread.rb
+        1:0-28:3 nil
+        1:6-1:12 singleton(::Thread)
+        2:2-4:5 ::Symbol
+        2:2-27:5 ::Symbol
+        2:6-2:10 self
+        3:4-3:22 ::Thread
+        3:4-3:35 ::Thread
+        3:27-3:35 ::Thread
+        6:2-14:5 ::Symbol
+        6:9-6:12 (:settings | ::interned)
+        7:4-7:33 (::Hash[untyped, untyped] | nil)
+        7:4-13:7 nil
+        7:13-7:33 (::Hash[untyped, untyped] | nil)
+        8:4-8:14 bot
+        8:4-8:28 nil
+        8:11-8:14 nil
+        8:22-8:28 (::Hash[untyped, untyped] | nil)
+        10:4-13:7 untyped
+        10:9-10:12 (:settings | ::interned)
+        11:9-11:15 logic
+        11:9-11:15 singleton(::Symbol)
+        11:21-11:27 ::Hash[untyped, untyped]
+        11:21-11:32 untyped
+        11:28-11:31 (:settings | ::Symbol)
+        12:9-12:15 ::Hash[untyped, untyped]
+        12:9-12:34 untyped
+        12:16-12:19 (::String | ::_ToStr)
+        12:16-12:26 ::String
+        12:16-12:33 ::Symbol
+        16:2-27:5 ::Symbol
+        16:10-16:13 (:settings | ::interned)
+        16:15-16:20 untyped
+        17:4-20:12 ::Symbol
+        17:4-26:51 untyped
+        17:9-20:12 ::Symbol
+        17:14-17:17 (:settings | ::interned)
+        18:14-18:20 logic
+        18:14-18:20 singleton(::Symbol)
+        18:26-18:29 (:settings | ::Symbol)
+        19:14-19:17 (::String | ::_ToStr)
+        19:14-19:24 ::String
+        19:14-19:31 ::Symbol
+        21:4-24:7 nil
+        21:7-21:12 untyped
+        21:7-21:17 untyped
+        22:6-22:26 (::Hash[untyped, untyped] | nil)
+        22:6-22:38 (untyped | nil)
+        22:6-23:16 bot
+        22:35-22:37 ::Symbol
+        23:6-23:16 bot
+        23:13-23:16 nil
+        26:4-26:39 ::Hash[untyped, untyped]
+        26:4-26:51 untyped
+        26:5-26:25 ::Hash[untyped, untyped]
+        26:5-26:38 ::Hash[untyped, untyped]
+        26:30-26:34 singleton(::Hash)
+        26:30-26:38 ::Hash[untyped, untyped]
+        26:40-26:42 ::Symbol
+        26:46-26:51 untyped
+    checked: sig/app.rbs app
+    checked: app/settings.rb
+      calls "[11, 0, 0]"
+      1:6-1:11 definition "::Table"
+      2:6-2:16 definition "::Table#initialize"
+      6:6-6:9 definition "::Table#put"
+      13:7-13:15 definition "::Settings"
+      14:2-14:15 Ruby::FallbackAny "Cannot detect the type of the expression"
+      16:11-16:16 definition "::Settings.table"
+      17:4-17:11 Ruby::FallbackAny "Cannot detect the type of the expression"
+      18:33-18:40 Ruby::FallbackAny "Cannot detect the type of the expression"
+      21:11-21:17 definition "::Settings.table="
+      22:4-22:19 Ruby::FallbackAny "Cannot detect the type of the expression"
+      23:32-23:39 Ruby::FallbackAny "Cannot detect the type of the expression"
+    checked: app/thread.rb
+      calls "[12, 1, 0]"
+      1:6-1:12 definition "::Thread"
+      2:11-2:18 definition "::Thread.current"
+      6:6-6:8 definition "::Thread#[]"
+      16:6-16:9 definition "::Thread#[]="

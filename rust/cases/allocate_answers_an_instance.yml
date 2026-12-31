@@ -1,0 +1,199 @@
+---
+- test: allocate_answers_an_object_of_the_class_that_receives_it
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Main
+        class << self
+          def on_self = allocate
+        end
+      end
+
+      class Sub < Main
+      end
+
+      class Own
+        def self.allocate = :own
+
+        class << self
+          def own_on_self = allocate
+        end
+      end
+
+      class P
+        def named = Main.allocate
+        def on_sub = Sub.allocate
+        def own = Own.allocate
+      end
+    sig/p.rbs: |
+      class Main
+        def self.on_self: () -> untyped
+      end
+      class Sub < Main
+      end
+      class Own
+        def self.allocate: () -> Symbol
+        def self.own_on_self: () -> untyped
+      end
+      class P
+        def named: () -> untyped
+        def on_sub: () -> untyped
+        def own: () -> untyped
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/p.rb
+        1:0-5:3 nil
+        1:0-22:3 nil
+        1:6-1:10 singleton(::Main)
+        2:2-4:5 nil
+        2:11-2:15 self
+        3:4-3:26 ::Symbol
+        3:18-3:26 ::Main
+        7:0-8:3 nil
+        7:6-7:9 singleton(::Sub)
+        7:12-7:16 singleton(::Main)
+        10:0-16:3 nil
+        10:6-10:9 singleton(::Own)
+        11:2-11:26 ::Symbol
+        11:2-15:5 nil
+        11:6-11:10 self
+        11:22-11:26 :own
+        13:2-15:5 nil
+        13:11-13:15 self
+        14:4-14:30 ::Symbol
+        14:22-14:30 ::Symbol
+        18:0-22:3 nil
+        18:6-18:7 singleton(::P)
+        19:2-19:27 ::Symbol
+        19:2-21:24 ::Symbol
+        19:14-19:18 singleton(::Main)
+        19:14-19:27 ::Main
+        20:2-20:27 ::Symbol
+        20:15-20:18 singleton(::Sub)
+        20:15-20:27 ::Sub
+        21:2-21:24 ::Symbol
+        21:12-21:15 singleton(::Own)
+        21:12-21:24 ::Symbol
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[5, 0, 0]"
+      1:6-1:10 definition "::Main"
+      3:8-3:15 definition "::Main#on_self"
+      7:6-7:9 definition "::Sub"
+      10:6-10:9 definition "::Own"
+      11:11-11:19 definition "::Own.allocate"
+      14:8-14:19 definition "::Own#own_on_self"
+      18:6-18:7 definition "::P"
+      19:6-19:11 definition "::P#named"
+      20:6-20:12 definition "::P#on_sub"
+      21:6-21:9 definition "::P#own"
+- test: an_allocate_the_class_defines_answers_what_it_says
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Main
+        class << self
+          def on_self = allocate
+        end
+      end
+
+      class Sub < Main
+      end
+
+      class Own
+        def self.allocate = :own
+
+        class << self
+          def own_on_self = allocate
+        end
+      end
+
+      class P
+        def named = Main.allocate
+        def on_sub = Sub.allocate
+        def own = Own.allocate
+      end
+    sig/p.rbs: |
+      class Main
+        def self.on_self: () -> untyped
+      end
+      class Sub < Main
+      end
+      class Own
+        def self.allocate: () -> Symbol
+        def self.own_on_self: () -> untyped
+      end
+      class P
+        def named: () -> untyped
+        def on_sub: () -> untyped
+        def own: () -> untyped
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/p.rb
+        1:0-5:3 nil
+        1:0-22:3 nil
+        1:6-1:10 singleton(::Main)
+        2:2-4:5 nil
+        2:11-2:15 self
+        3:4-3:26 ::Symbol
+        3:18-3:26 ::Main
+        7:0-8:3 nil
+        7:6-7:9 singleton(::Sub)
+        7:12-7:16 singleton(::Main)
+        10:0-16:3 nil
+        10:6-10:9 singleton(::Own)
+        11:2-11:26 ::Symbol
+        11:2-15:5 nil
+        11:6-11:10 self
+        11:22-11:26 :own
+        13:2-15:5 nil
+        13:11-13:15 self
+        14:4-14:30 ::Symbol
+        14:22-14:30 ::Symbol
+        18:0-22:3 nil
+        18:6-18:7 singleton(::P)
+        19:2-19:27 ::Symbol
+        19:2-21:24 ::Symbol
+        19:14-19:18 singleton(::Main)
+        19:14-19:27 ::Main
+        20:2-20:27 ::Symbol
+        20:15-20:18 singleton(::Sub)
+        20:15-20:27 ::Sub
+        21:2-21:24 ::Symbol
+        21:12-21:15 singleton(::Own)
+        21:12-21:24 ::Symbol
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[5, 0, 0]"
+      1:6-1:10 definition "::Main"
+      3:8-3:15 definition "::Main#on_self"
+      7:6-7:9 definition "::Sub"
+      10:6-10:9 definition "::Own"
+      11:11-11:19 definition "::Own.allocate"
+      14:8-14:19 definition "::Own#own_on_self"
+      18:6-18:7 definition "::P"
+      19:6-19:11 definition "::P#named"
+      20:6-20:12 definition "::P#on_sub"
+      21:6-21:9 definition "::P#own"

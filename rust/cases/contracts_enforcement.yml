@@ -1,0 +1,2146 @@
+---
+- test: mixed_callers_flag_only_the_failing_one
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+
+        def good_caller
+          if name
+            helper
+          end
+        end
+
+        def bad_caller
+          helper
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+        def good_caller: () -> void
+        def bad_caller: () -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#bad_caller:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#bad_caller ["not_nil(self.name)"]
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-15:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        2:2-14:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+        6:2-10:5 ::Symbol
+        7:4-9:7 (::Integer | nil)
+        7:7-7:11 (::String | nil)
+        8:6-8:12 ::Integer
+        12:2-14:5 ::Symbol
+        13:4-13:10 ::Integer
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[4, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      6:6-6:17 definition "::Foo#good_caller"
+      12:6-12:16 definition "::Foo#bad_caller"
+      13:4-13:10 Ruby::PreconditionUnsatisfied "`helper` requires `self.name` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: does_not_close_a_local_self_path_for_an_unvalidated_caller
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/notification.rb: |
+      class Notification
+        def user_full_name
+          _ = user
+          _.full_name
+        end
+      end
+      class Client
+        def run(notification)
+          notification.user_full_name
+        end
+      end
+    sig/notification.rbs: |
+      class User
+        def full_name: () -> String
+      end
+
+      class Notification
+        def user: () -> User?
+        def user_full_name: () -> String
+        def self.last!: () -> (Notification & Notification::Validated)
+        def self.call_user_full_name: () -> String
+      end
+
+      class Notification::Validated
+        def user: () -> User
+      end
+      class Client
+        def run: (Notification) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Notification#user_full_name:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          enforced: false
+    found by contracts
+      Notification#user_full_name ["not_nil(self.user)"]
+    types
+      app/notification.rb
+        1:0-6:3 nil
+        1:0-11:3 nil
+        1:6-1:18 singleton(::Notification)
+        2:2-5:5 ::Symbol
+        3:4-3:12 (::User | nil)
+        3:4-4:15 untyped
+        3:8-3:12 (::User | nil)
+        4:4-4:5 (::User | nil)
+        4:4-4:15 untyped
+        7:0-11:3 nil
+        7:6-7:12 singleton(::Client)
+        8:2-10:5 ::Symbol
+        8:10-8:22 ::Notification
+        9:4-9:16 ::Notification
+        9:4-9:31 ::String
+    checked: sig/notification.rbs app
+    checked: app/notification.rb
+      calls "[2, 0, 1]"
+      1:6-1:18 definition "::Notification"
+      2:6-2:20 definition "::Notification#user_full_name"
+      4:6-4:15 Ruby::NoMethod "Type `(::User | nil)` does not have method `full_name`"
+      7:6-7:12 definition "::Client"
+      8:6-8:9 definition "::Client#run"
+      9:4-9:31 Ruby::PreconditionUnsatisfied "`user_full_name` requires `self.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: does_not_close_when_construction_site_lacks_the_marker
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/proxy.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+          probe
+        end
+
+        def owner
+          @owner
+        end
+
+        def probe
+          owner.user.name
+          "ok"
+        end
+      end
+
+      class Post
+        def assignments
+          Proxy.new(self)
+        end
+      end
+      class Client
+        def run(post)
+          post.assignments
+        end
+      end
+    sig/proxy.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      class Post
+        def user: () -> User?
+        def assignments: () -> Proxy
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+
+      class Proxy
+        def initialize: (Post owner) -> void
+        def owner: () -> Post
+        def probe: () -> String
+      end
+      class Client
+        def run: (Post) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Post#assignments:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          enforced: false
+        Proxy#initialize:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+          enforced: false
+        Proxy#probe:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+          enforced: false
+    found by contracts
+      Post#assignments ["not_nil(self.user)"]
+      Proxy#initialize ["not_nil(self.owner.user)"]
+      Proxy#probe ["not_nil(self.owner.user)"]
+    types
+      app/proxy.rb
+        1:0-15:3 nil
+        1:0-26:3 nil
+        1:6-1:11 singleton(::Proxy)
+        2:2-5:5 ::Symbol
+        2:2-14:5 ::Symbol
+        2:17-2:22 ::Post
+        3:4-3:18 ::Post
+        3:4-4:9 ::String
+        3:13-3:18 ::Post
+        4:4-4:9 ::String
+        7:2-9:5 ::Symbol
+        8:4-8:10 untyped
+        11:2-14:5 ::Symbol
+        12:4-12:9 ::Post
+        12:4-12:14 (::User | nil)
+        12:4-12:19 untyped
+        12:4-13:8 "ok"
+        13:4-13:8 "ok"
+        17:0-21:3 nil
+        17:6-17:10 singleton(::Post)
+        18:2-20:5 ::Symbol
+        19:4-19:9 singleton(::Proxy)
+        19:4-19:19 ::Proxy
+        19:14-19:18 self
+        22:0-26:3 nil
+        22:6-22:12 singleton(::Client)
+        23:2-25:5 ::Symbol
+        23:10-23:14 ::Post
+        24:4-24:8 ::Post
+        24:4-24:20 ::Proxy
+    checked: sig/proxy.rbs app
+    checked: app/proxy.rb
+      calls "[5, 0, 1]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      3:4-3:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@owner`"
+      4:4-4:9 Ruby::PreconditionUnsatisfied "`probe` requires `self.owner.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      7:6-7:11 definition "::Proxy#owner"
+      8:4-8:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      11:6-11:11 definition "::Proxy#probe"
+      12:15-12:19 Ruby::NoMethod "Type `(::User | nil)` does not have method `name`"
+      17:6-17:10 definition "::Post"
+      18:6-18:17 definition "::Post#assignments"
+      22:6-22:12 definition "::Client"
+      23:6-23:9 definition "::Client#run"
+      24:4-24:20 Ruby::PreconditionUnsatisfied "`assignments` requires `self.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: does_not_close_forwarded_site_without_marker
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/fwd.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def owner
+          @owner
+        end
+
+        def build
+          record = Record.new
+          record.post = owner
+          record
+        end
+
+        def create_record
+          record = build
+          record.post.user.name
+          record
+        end
+      end
+
+      class Post
+        def assignments
+          Proxy.new(self)
+        end
+      end
+      class Client
+        def run(post)
+          post.assignments.create_record
+        end
+      end
+    sig/fwd.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      class Post
+        def user: () -> User?
+        def assignments: () -> Proxy
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+
+      class Record
+        def post=: (Post) -> Post
+        def post: () -> Post
+      end
+
+      class Proxy
+        def initialize: (Post owner) -> void
+        def owner: () -> Post
+        def build: () -> Record
+        def create_record: () -> Record
+      end
+      class Client
+        def run: (Post) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Proxy#create_record:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+          enforced: false
+    found by contracts
+      Proxy#create_record ["not_nil(self.owner.user)"]
+    types
+      app/fwd.rb
+        1:0-21:3 nil
+        1:0-32:3 nil
+        1:6-1:11 singleton(::Proxy)
+        2:2-4:5 ::Symbol
+        2:2-20:5 ::Symbol
+        2:17-2:22 ::Post
+        3:4-3:18 ::Post
+        3:13-3:18 ::Post
+        6:2-8:5 ::Symbol
+        7:4-7:10 untyped
+        10:2-14:5 ::Symbol
+        11:4-11:23 ::Record
+        11:4-13:10 ::Record
+        11:13-11:19 singleton(::Record)
+        11:13-11:23 ::Record
+        12:4-12:10 ::Record
+        12:4-12:23 ::Post
+        12:18-12:23 ::Post
+        13:4-13:10 ::Record
+        16:2-20:5 ::Symbol
+        17:4-17:18 ::Record
+        17:4-19:10 ::Record
+        17:13-17:18 ::Record
+        18:4-18:10 ::Record
+        18:4-18:15 ::Post
+        18:4-18:20 (::User | nil)
+        18:4-18:25 untyped
+        19:4-19:10 ::Record
+        23:0-27:3 nil
+        23:6-23:10 singleton(::Post)
+        24:2-26:5 ::Symbol
+        25:4-25:9 singleton(::Proxy)
+        25:4-25:19 ::Proxy
+        25:14-25:18 self
+        28:0-32:3 nil
+        28:6-28:12 singleton(::Client)
+        29:2-31:5 ::Symbol
+        29:10-29:14 ::Post
+        30:4-30:8 ::Post
+        30:4-30:20 ::Proxy
+        30:4-30:34 ::Record
+    checked: sig/fwd.rbs app
+    checked: app/fwd.rb
+      calls "[9, 0, 1]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      3:4-3:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@owner`"
+      6:6-6:11 definition "::Proxy#owner"
+      7:4-7:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      10:6-10:11 definition "::Proxy#build"
+      16:6-16:19 definition "::Proxy#create_record"
+      18:21-18:25 Ruby::NoMethod "Type `(::User | nil)` does not have method `name`"
+      23:6-23:10 definition "::Post"
+      24:6-24:17 definition "::Post#assignments"
+      28:6-28:12 definition "::Client"
+      29:6-29:9 definition "::Client#run"
+      30:4-30:34 Ruby::PreconditionUnsatisfied "`create_record` requires `self.owner.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: rails_action_without_callers_surfaces_body_errors
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/companies_controller.rb: |
+      class CompaniesController
+        def edit
+          self.company.name.size
+
+          self.company = Company.new
+          self.company.name.size
+        end
+      end
+    sig/controller.rbs: |
+      class Company
+        def name: () -> String?
+      end
+
+      class Company::Validated < Company
+        def name: () -> String
+      end
+
+      class CompaniesController
+        def edit: () -> void
+        attr_accessor company: (Company & Company::Validated) | Company
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        CompaniesController#edit:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: company
+              chain:
+              - name
+          enforced: false
+    found by contracts
+      CompaniesController#edit ["not_nil(self.company.name)"]
+    types
+      app/companies_controller.rb
+        1:0-8:3 nil
+        1:6-1:25 singleton(::CompaniesController)
+        2:2-7:5 ::Symbol
+        3:4-3:8 self
+        3:4-3:16 ((::Company & ::Company::Validated) | ::Company)
+        3:4-3:21 (::String | nil)
+        3:4-3:26 untyped
+        3:4-6:26 untyped
+        5:4-5:8 self
+        5:4-5:30 ::Company
+        5:19-5:26 singleton(::Company)
+        5:19-5:30 ::Company
+        6:4-6:8 self
+        6:4-6:16 ::Company
+        6:4-6:21 (::String | nil)
+        6:4-6:26 untyped
+    checked: sig/controller.rbs app
+    checked: app/companies_controller.rb
+      calls "[6, 0, 2]"
+      1:6-1:25 definition "::CompaniesController"
+      2:6-2:10 definition "::CompaniesController#edit"
+      3:22-3:26 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      6:22-6:26 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: entry_facts_discharge_a_sole_self_caller_establishing_via_postcondition
+  infer:
+  - postconditions
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/marker_self.rb: |
+      class Widget
+        def set_xml
+          @xml = XmlDoc.new
+        end
+
+        def use_xml
+          xml.nodes
+        end
+
+        def run
+          set_xml
+          use_xml
+        end
+      end
+    sig/marker_self.rbs: |
+      class XmlDoc
+        def nodes: () -> Array[Integer]
+      end
+
+      class Widget
+        attr_reader xml: XmlDoc?
+        def set_xml: () -> void
+        def use_xml: () -> Array[Integer]
+        def run: () -> void
+      end
+
+      class Widget::AfterSetXml
+        def xml: () -> XmlDoc
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Widget
+        method: run
+        effects:
+          may_write:
+          - "@xml"
+      - class: Widget
+        method: set_xml
+        unconditional:
+          ivars:
+            "@xml": "::XmlDoc"
+          self: "::Widget & ::Widget::AfterSetXml"
+        effects:
+          may_write:
+          - "@xml"
+      method_entry_facts:
+      - class: Widget
+        method: use_xml
+        ivars:
+          "@xml": "::XmlDoc"
+    found by postconditions
+      Widget#run []
+      Widget#set_xml [["@xml", "::XmlDoc"]]
+    found by contracts
+    types
+      app/marker_self.rb
+        1:0-14:3 nil
+        1:6-1:12 singleton(::Widget)
+        2:2-4:5 ::Symbol
+        2:2-13:5 ::Symbol
+        3:4-3:21 ::XmlDoc
+        3:11-3:17 singleton(::XmlDoc)
+        3:11-3:21 ::XmlDoc
+        6:2-8:5 ::Symbol
+        7:4-7:7 ::XmlDoc
+        7:4-7:13 ::Array[::Integer]
+        10:2-13:5 ::Symbol
+        11:4-11:11 void
+        11:4-12:11 ::Array[::Integer]
+        12:4-12:11 ::Array[::Integer]
+    checked: sig/marker_self.rbs app
+    checked: app/marker_self.rb
+      calls "[5, 0, 0]"
+      1:6-1:12 definition "::Widget"
+      2:6-2:13 definition "::Widget#set_xml"
+      6:6-6:13 definition "::Widget#use_xml"
+      10:6-10:9 definition "::Widget#run"
+- test: not_enforced_when_the_module_method_caller_lacks_the_marker
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/module_marker.rb: |
+      module Post::Exportable
+        # @type self: singleton(Post) & singleton(Post::Exportable)
+        # @type instance: Post & Post::Exportable
+
+        def greet
+          user.name
+          "ok"
+        end
+      end
+
+      class Post
+        include Post::Exportable
+
+        def user
+          nil
+        end
+      end
+
+      class Client
+        def run(post)
+          post.greet
+        end
+      end
+    sig/module_marker.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      module Post::Exportable
+        def greet: () -> String
+      end
+
+      class Post
+        include Post::Exportable
+
+        def user: () -> User?
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+      class Client
+        def run: (Post) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Post::Exportable#greet:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          enforced: false
+    found by contracts
+      Post::Exportable#greet ["not_nil(self.user)"]
+    types
+      app/module_marker.rb
+        1:0-9:3 nil
+        1:0-23:3 nil
+        1:7-1:11 singleton(::Post)
+        1:7-1:23 (singleton(::Post) & singleton(::Post::Exportable))
+        5:2-8:5 ::Symbol
+        6:4-6:8 (::User | nil)
+        6:4-6:13 untyped
+        6:4-7:8 "ok"
+        7:4-7:8 "ok"
+        11:0-17:3 nil
+        11:6-11:10 singleton(::Post)
+        12:2-12:26 self
+        12:2-16:5 ::Symbol
+        12:10-12:14 singleton(::Post)
+        12:10-12:26 singleton(::Post::Exportable)
+        14:2-16:5 ::Symbol
+        15:4-15:7 nil
+        19:0-23:3 nil
+        19:6-19:12 singleton(::Client)
+        20:2-22:5 ::Symbol
+        20:10-20:14 ::Post
+        21:4-21:8 ::Post
+        21:4-21:14 ::String
+    checked: sig/module_marker.rbs app
+    checked: app/module_marker.rb
+      calls "[3, 0, 1]"
+      1:7-1:23 definition "::Post::Exportable"
+      5:6-5:11 definition "::Post::Exportable#greet"
+      6:9-6:13 Ruby::NoMethod "Type `(::User | nil)` does not have method `name`"
+      11:6-11:10 definition "::Post"
+      14:6-14:10 definition "::Post#user"
+      19:6-19:12 definition "::Client"
+      20:6-20:9 definition "::Client#run"
+      21:4-21:14 Ruby::PreconditionUnsatisfied "`greet` requires `self.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: enforced_when_sole_caller_checks_precondition
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+
+        def good_caller
+          if name
+            helper
+          end
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+        def good_caller: () -> void
+        def bad_caller: () -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+    found by contracts
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-11:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        2:2-10:5 ::Symbol
+        3:4-3:8 ::String
+        3:4-3:13 ::Integer
+        6:2-10:5 ::Symbol
+        7:4-9:7 (::Integer | nil)
+        7:7-7:11 (::String | nil)
+        8:6-8:12 ::Integer
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[4, 0, 0]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      6:6-6:17 definition "::Foo#good_caller"
+- test: not_enforced_when_caller_receiver_lacks_the_marker
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/marker.rb: |
+      class Post
+        def greet
+          user.name
+          "ok"
+        end
+      end
+
+      class Client
+        def run(post)
+          post.greet
+        end
+      end
+    sig/marker.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      class Post
+        def user: () -> User?
+        def greet: () -> String
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+      class Client
+        def run: (Post) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Post#greet:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          enforced: false
+    found by contracts
+      Post#greet ["not_nil(self.user)"]
+    types
+      app/marker.rb
+        1:0-6:3 nil
+        1:0-12:3 nil
+        1:6-1:10 singleton(::Post)
+        2:2-5:5 ::Symbol
+        3:4-3:8 (::User | nil)
+        3:4-3:13 untyped
+        3:4-4:8 "ok"
+        4:4-4:8 "ok"
+        8:0-12:3 nil
+        8:6-8:12 singleton(::Client)
+        9:2-11:5 ::Symbol
+        9:10-9:14 ::Post
+        10:4-10:8 ::Post
+        10:4-10:14 ::String
+    checked: sig/marker.rbs app
+    checked: app/marker.rb
+      calls "[2, 0, 1]"
+      1:6-1:10 definition "::Post"
+      2:6-2:11 definition "::Post#greet"
+      3:9-3:13 Ruby::NoMethod "Type `(::User | nil)` does not have method `name`"
+      8:6-8:12 definition "::Client"
+      9:6-9:9 definition "::Client#run"
+      10:4-10:14 Ruby::PreconditionUnsatisfied "`greet` requires `self.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: closes_deref_through_a_local_that_is_a_self_path
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/notification.rb: |
+      class Notification
+        def user_full_name
+          _ = user
+          _.full_name
+        end
+      end
+      class Notification
+        def self.call_user_full_name
+          notification = last!
+          notification.user_full_name
+        end
+      end
+    sig/notification.rbs: |
+      class User
+        def full_name: () -> String
+      end
+
+      class Notification
+        def user: () -> User?
+        def user_full_name: () -> String
+        def self.last!: () -> (Notification & Notification::Validated)
+        def self.call_user_full_name: () -> String
+      end
+
+      class Notification::Validated
+        def user: () -> User
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Notification#user_full_name:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          - kind: self_type
+            type: "(::Notification & ::Notification::Validated)"
+    found by contracts
+      Notification#user_full_name ["not_nil(self.user)", "self_type((::Notification & ::Notification::Validated))"]
+    types
+      app/notification.rb
+        1:0-6:3 nil
+        1:0-12:3 nil
+        1:6-1:18 singleton(::Notification)
+        2:2-5:5 ::Symbol
+        3:4-3:12 ::User
+        3:4-4:15 ::String
+        3:8-3:12 ::User
+        4:4-4:5 ::User
+        4:4-4:15 ::String
+        7:0-12:3 nil
+        7:6-7:18 singleton(::Notification)
+        8:2-11:5 ::Symbol
+        8:6-8:10 self
+        9:4-9:24 (::Notification & ::Notification::Validated)
+        9:4-10:31 ::String
+        9:19-9:24 (::Notification & ::Notification::Validated)
+        10:4-10:16 (::Notification & ::Notification::Validated)
+        10:4-10:31 ::String
+    checked: sig/notification.rbs app
+    checked: app/notification.rb
+      calls "[4, 0, 0]"
+      1:6-1:18 definition "::Notification"
+      2:6-2:20 definition "::Notification#user_full_name"
+      7:6-7:18 definition "::Notification"
+      8:11-8:30 definition "::Notification.call_user_full_name"
+- test: closes_deref_through_return_aliased_local_at_forwarded_site
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/fwd.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def owner
+          @owner
+        end
+
+        def build
+          record = Record.new
+          record.post = owner
+          record
+        end
+
+        def create_record
+          record = build
+          record.post.user.name
+          record
+        end
+      end
+
+      class Post
+        def assignments
+          Proxy.new(self)
+        end
+      end
+      class Client
+        def run(post)
+          post.assignments.create_record
+        end
+      end
+    sig/fwd.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      class Post
+        def user: () -> User?
+        def assignments: () -> Proxy
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+
+      class Record
+        def post=: (Post) -> Post
+        def post: () -> Post
+      end
+
+      class Proxy
+        def initialize: (Post owner) -> void
+        def owner: () -> Post
+        def build: () -> Record
+        def create_record: () -> Record
+      end
+      class Client
+        def run: (Post & Post::Validated) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Proxy#create_record:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+    found by contracts
+      Proxy#create_record ["not_nil(self.owner.user)"]
+    types
+      app/fwd.rb
+        1:0-21:3 nil
+        1:0-32:3 nil
+        1:6-1:11 singleton(::Proxy)
+        2:2-4:5 ::Symbol
+        2:2-20:5 ::Symbol
+        2:17-2:22 ::Post
+        3:4-3:18 ::Post
+        3:13-3:18 ::Post
+        6:2-8:5 ::Symbol
+        7:4-7:10 untyped
+        10:2-14:5 ::Symbol
+        11:4-11:23 ::Record
+        11:4-13:10 ::Record
+        11:13-11:19 singleton(::Record)
+        11:13-11:23 ::Record
+        12:4-12:10 ::Record
+        12:4-12:23 ::Post
+        12:18-12:23 ::Post
+        13:4-13:10 ::Record
+        16:2-20:5 ::Symbol
+        17:4-17:18 ::Record
+        17:4-19:10 ::Record
+        17:13-17:18 ::Record
+        18:4-18:10 ::Record
+        18:4-18:15 ::Post
+        18:4-18:20 ::User
+        18:4-18:25 ::String
+        19:4-19:10 ::Record
+        23:0-27:3 nil
+        23:6-23:10 singleton(::Post)
+        24:2-26:5 ::Symbol
+        25:4-25:9 singleton(::Proxy)
+        25:4-25:19 ::Proxy
+        25:14-25:18 self
+        28:0-32:3 nil
+        28:6-28:12 singleton(::Client)
+        29:2-31:5 ::Symbol
+        29:10-29:14 (::Post & ::Post::Validated)
+        30:4-30:8 (::Post & ::Post::Validated)
+        30:4-30:20 ::Proxy
+        30:4-30:34 ::Record
+    checked: sig/fwd.rbs app
+    checked: app/fwd.rb
+      calls "[10, 0, 0]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      3:4-3:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@owner`"
+      6:6-6:11 definition "::Proxy#owner"
+      7:4-7:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      10:6-10:11 definition "::Proxy#build"
+      16:6-16:19 definition "::Proxy#create_record"
+      23:6-23:10 definition "::Post"
+      24:6-24:17 definition "::Post#assignments"
+      28:6-28:12 definition "::Client"
+      29:6-29:9 definition "::Client#run"
+- test: not_enforced_when_no_static_call_sites
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+        def good_caller: () -> void
+        def bad_caller: () -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: does_not_close_multihop_without_marker
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/mh.rb: |
+      class MHAssignment
+        def save
+          run_cb
+          true
+        end
+
+        def run_cb
+          post.user.name
+        end
+      end
+
+      class MHProxy
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def owner
+          @owner
+        end
+
+        def build
+          record = MHAssignment.new
+          record.post = owner
+          record
+        end
+
+        def create
+          record = build
+          record.save
+          record
+        end
+      end
+
+      class MHPost
+        def assignments
+          MHProxy.new(self)
+        end
+      end
+      class MHClient
+        def run(post)
+          post.assignments.create
+        end
+      end
+    sig/mh.rbs: |
+      class MHUser
+        def name: () -> String
+      end
+
+      class MHPost
+        def user: () -> MHUser?
+        def assignments: () -> MHProxy
+      end
+
+      class MHPost::Validated
+        def user: () -> MHUser
+      end
+
+      class MHAssignment
+        def post=: (MHPost) -> MHPost
+        def post: () -> MHPost?
+        def save: () -> bool
+        def run_cb: () -> void
+      end
+
+      class MHProxy
+        def initialize: (MHPost owner) -> void
+        def owner: () -> MHPost
+        def build: () -> MHAssignment
+        def create: () -> MHAssignment
+      end
+      class MHClient
+        def run: (MHPost) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        MHAssignment#run_cb:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+              chain:
+              - user
+          enforced: false
+        MHAssignment#save:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+              chain:
+              - user
+          enforced: false
+        MHProxy#create:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+          enforced: false
+    found by contracts
+      MHAssignment#run_cb ["not_nil(self.post)", "not_nil(self.post.user)"]
+      MHAssignment#save ["not_nil(self.post)", "not_nil(self.post.user)"]
+      MHProxy#create ["not_nil(self.owner)", "not_nil(self.owner.user)"]
+    types
+      app/mh.rb
+        1:0-10:3 nil
+        1:0-43:3 nil
+        1:6-1:18 singleton(::MHAssignment)
+        2:2-5:5 ::Symbol
+        2:2-9:5 ::Symbol
+        3:4-3:10 void
+        3:4-4:8 true
+        4:4-4:8 true
+        7:2-9:5 ::Symbol
+        8:4-8:8 (::MHPost | nil)
+        8:4-8:13 untyped
+        8:4-8:18 untyped
+        12:0-32:3 nil
+        12:6-12:13 singleton(::MHProxy)
+        13:2-15:5 ::Symbol
+        13:2-31:5 ::Symbol
+        13:17-13:22 ::MHPost
+        14:4-14:18 ::MHPost
+        14:13-14:18 ::MHPost
+        17:2-19:5 ::Symbol
+        18:4-18:10 untyped
+        21:2-25:5 ::Symbol
+        22:4-22:29 ::MHAssignment
+        22:4-24:10 ::MHAssignment
+        22:13-22:25 singleton(::MHAssignment)
+        22:13-22:29 ::MHAssignment
+        23:4-23:10 ::MHAssignment
+        23:4-23:23 ::MHPost
+        23:18-23:23 ::MHPost
+        24:4-24:10 ::MHAssignment
+        27:2-31:5 ::Symbol
+        28:4-28:18 ::MHAssignment
+        28:4-30:10 ::MHAssignment
+        28:13-28:18 ::MHAssignment
+        29:4-29:10 ::MHAssignment
+        29:4-29:15 bool
+        30:4-30:10 ::MHAssignment
+        34:0-38:3 nil
+        34:6-34:12 singleton(::MHPost)
+        35:2-37:5 ::Symbol
+        36:4-36:11 singleton(::MHProxy)
+        36:4-36:21 ::MHProxy
+        36:16-36:20 self
+        39:0-43:3 nil
+        39:6-39:14 singleton(::MHClient)
+        40:2-42:5 ::Symbol
+        40:10-40:14 ::MHPost
+        41:4-41:8 ::MHPost
+        41:4-41:20 ::MHProxy
+        41:4-41:27 ::MHAssignment
+    checked: sig/mh.rbs app
+    checked: app/mh.rb
+      calls "[10, 1, 1]"
+      1:6-1:18 definition "::MHAssignment"
+      2:6-2:10 definition "::MHAssignment#save"
+      3:4-3:10 Ruby::PreconditionUnsatisfied "`run_cb` requires `self.post.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      3:4-3:10 Ruby::PreconditionUnsatisfied "`run_cb` requires `self.post` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      7:6-7:12 definition "::MHAssignment#run_cb"
+      8:9-8:13 Ruby::NoMethod "Type `(::MHPost | nil)` does not have method `user`"
+      12:6-12:13 definition "::MHProxy"
+      13:6-13:16 definition "::MHProxy#initialize"
+      14:4-14:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@owner`"
+      17:6-17:11 definition "::MHProxy#owner"
+      18:4-18:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      21:6-21:11 definition "::MHProxy#build"
+      27:6-27:12 definition "::MHProxy#create"
+      29:4-29:15 Ruby::PreconditionUnsatisfied "`save` requires `self.post.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      29:4-29:15 Ruby::PreconditionUnsatisfied "`save` requires `self.post` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      34:6-34:12 definition "::MHPost"
+      35:6-35:17 definition "::MHPost#assignments"
+      39:6-39:14 definition "::MHClient"
+      40:6-40:9 definition "::MHClient#run"
+      41:4-41:27 Ruby::PreconditionUnsatisfied "`create` requires `self.owner.user` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: disagreeing_receivers_leave_self_unrefined
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/marker.rb: |
+      module Card::Exportable
+        # @type instance: ::Card & ::Card::Exportable
+
+        def export
+          export_user(creator)
+        end
+
+        def export_user(user)
+          user.id
+        end
+      end
+      class Client
+        def run(card)
+          card.export
+        end
+      end
+
+      class Other
+        def run(card)
+          card.export
+        end
+      end
+    sig/marker.rbs: |
+      class User
+        def id: () -> ::Integer?
+      end
+      class User::Validated
+        def id: () -> ::Integer
+      end
+      class Card
+        include Card::Exportable
+        def creator: () -> User?
+      end
+      class Card::Validated
+        def creator: () -> (User & User::Validated)
+      end
+      module Card::Exportable
+        def export: () -> ::Integer
+        def export_user: ((User & User::Validated) user) -> ::Integer
+      end
+      class Client
+        def run: (Card & Card::Validated) -> void
+      end
+      class Other
+        def run: (Card) -> void
+      end
+  expected: |
+    found by contracts
+    types
+      app/marker.rb
+        1:0-11:3 nil
+        1:0-22:3 nil
+        1:7-1:11 singleton(::Card)
+        1:7-1:23 singleton(::Card::Exportable)
+        4:2-6:5 ::Symbol
+        4:2-10:5 ::Symbol
+        5:4-5:24 ::Integer
+        5:16-5:23 (::User | nil)
+        8:2-10:5 ::Symbol
+        8:18-8:22 (::User & ::User::Validated)
+        9:4-9:8 (::User & ::User::Validated)
+        9:4-9:11 ::Integer
+        12:0-16:3 nil
+        12:6-12:12 singleton(::Client)
+        13:2-15:5 ::Symbol
+        13:10-13:14 (::Card & ::Card::Validated)
+        14:4-14:8 (::Card & ::Card::Validated)
+        14:4-14:15 ::Integer
+        18:0-22:3 nil
+        18:6-18:11 singleton(::Other)
+        19:2-21:5 ::Symbol
+        19:10-19:14 ::Card
+        20:4-20:8 ::Card
+        20:4-20:15 ::Integer
+    checked: sig/marker.rbs app
+    checked: app/marker.rb
+      calls "[4, 0, 1]"
+      1:7-1:23 definition "::Card::Exportable"
+      4:6-4:12 definition "::Card::Exportable#export"
+      5:16-5:23 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::User | nil)` as an argument of type `(::User & ::User::Validated)`\n  (::User | nil) <: (::User & ::User::Validated)\n    (::User | nil) <: ::User\n      nil <: ::User"
+      8:6-8:17 definition "::Card::Exportable#export_user"
+      12:6-12:12 definition "::Client"
+      13:6-13:9 definition "::Client#run"
+      18:6-18:11 definition "::Other"
+      19:6-19:9 definition "::Other#run"
+- test: marker_receiver_at_call_site_refines_self_in_the_body
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/marker.rb: |
+      module Card::Exportable
+        # @type instance: ::Card & ::Card::Exportable
+
+        def export
+          export_user(creator)
+        end
+
+        def export_user(user)
+          user.id
+        end
+      end
+      class Client
+        def run(card)
+          card.export
+        end
+      end
+    sig/marker.rbs: |
+      class User
+        def id: () -> ::Integer?
+      end
+      class User::Validated
+        def id: () -> ::Integer
+      end
+      class Card
+        include Card::Exportable
+        def creator: () -> User?
+      end
+      class Card::Validated
+        def creator: () -> (User & User::Validated)
+      end
+      module Card::Exportable
+        def export: () -> ::Integer
+        def export_user: ((User & User::Validated) user) -> ::Integer
+      end
+      class Client
+        def run: (Card & Card::Validated) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Card::Exportable#export:
+          requires:
+          - kind: self_type
+            type: "(::Card & ::Card::Validated)"
+    found by contracts
+      Card::Exportable#export ["self_type((::Card & ::Card::Validated))"]
+    types
+      app/marker.rb
+        1:0-11:3 nil
+        1:0-16:3 nil
+        1:7-1:11 singleton(::Card)
+        1:7-1:23 singleton(::Card::Exportable)
+        4:2-6:5 ::Symbol
+        4:2-10:5 ::Symbol
+        5:4-5:24 ::Integer
+        5:16-5:23 (::User & ::User::Validated)
+        8:2-10:5 ::Symbol
+        8:18-8:22 (::User & ::User::Validated)
+        9:4-9:8 (::User & ::User::Validated)
+        9:4-9:11 ::Integer
+        12:0-16:3 nil
+        12:6-12:12 singleton(::Client)
+        13:2-15:5 ::Symbol
+        13:10-13:14 (::Card & ::Card::Validated)
+        14:4-14:8 (::Card & ::Card::Validated)
+        14:4-14:15 ::Integer
+    checked: sig/marker.rbs app
+    checked: app/marker.rb
+      calls "[4, 0, 0]"
+      1:7-1:23 definition "::Card::Exportable"
+      4:6-4:12 definition "::Card::Exportable#export"
+      8:6-8:17 definition "::Card::Exportable#export_user"
+      12:6-12:12 definition "::Client"
+      13:6-13:9 definition "::Client#run"
+- test: closes_multihop_callback_deref_through_aliased_record_save
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/mh.rb: |
+      class MHAssignment
+        def save
+          run_cb
+          true
+        end
+
+        def run_cb
+          post.user.name
+        end
+      end
+
+      class MHProxy
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def owner
+          @owner
+        end
+
+        def build
+          record = MHAssignment.new
+          record.post = owner
+          record
+        end
+
+        def create
+          record = build
+          record.save
+          record
+        end
+      end
+
+      class MHPost
+        def assignments
+          MHProxy.new(self)
+        end
+      end
+      class MHClient
+        def run(post)
+          post.assignments.create
+        end
+      end
+    sig/mh.rbs: |
+      class MHUser
+        def name: () -> String
+      end
+
+      class MHPost
+        def user: () -> MHUser?
+        def assignments: () -> MHProxy
+      end
+
+      class MHPost::Validated
+        def user: () -> MHUser
+      end
+
+      class MHAssignment
+        def post=: (MHPost) -> MHPost
+        def post: () -> MHPost?
+        def save: () -> bool
+        def run_cb: () -> void
+      end
+
+      class MHProxy
+        def initialize: (MHPost owner) -> void
+        def owner: () -> MHPost
+        def build: () -> MHAssignment
+        def create: () -> MHAssignment
+      end
+      class MHClient
+        def run: (MHPost & MHPost::Validated) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        MHAssignment#run_cb:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+              chain:
+              - user
+        MHAssignment#save:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: post
+              chain:
+              - user
+        MHProxy#create:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+    found by contracts
+      MHAssignment#run_cb ["not_nil(self.post)", "not_nil(self.post.user)"]
+      MHAssignment#save ["not_nil(self.post)", "not_nil(self.post.user)"]
+      MHProxy#create ["not_nil(self.owner)", "not_nil(self.owner.user)"]
+    types
+      app/mh.rb
+        1:0-10:3 nil
+        1:0-43:3 nil
+        1:6-1:18 singleton(::MHAssignment)
+        2:2-5:5 ::Symbol
+        2:2-9:5 ::Symbol
+        3:4-3:10 void
+        3:4-4:8 true
+        4:4-4:8 true
+        7:2-9:5 ::Symbol
+        8:4-8:8 ::MHPost
+        8:4-8:13 ::MHUser
+        8:4-8:18 ::String
+        12:0-32:3 nil
+        12:6-12:13 singleton(::MHProxy)
+        13:2-15:5 ::Symbol
+        13:2-31:5 ::Symbol
+        13:17-13:22 ::MHPost
+        14:4-14:18 ::MHPost
+        14:13-14:18 ::MHPost
+        17:2-19:5 ::Symbol
+        18:4-18:10 untyped
+        21:2-25:5 ::Symbol
+        22:4-22:29 ::MHAssignment
+        22:4-24:10 ::MHAssignment
+        22:13-22:25 singleton(::MHAssignment)
+        22:13-22:29 ::MHAssignment
+        23:4-23:10 ::MHAssignment
+        23:4-23:23 ::MHPost
+        23:18-23:23 ::MHPost
+        24:4-24:10 ::MHAssignment
+        27:2-31:5 ::Symbol
+        28:4-28:18 ::MHAssignment
+        28:4-30:10 ::MHAssignment
+        28:13-28:18 ::MHAssignment
+        29:4-29:10 ::MHAssignment
+        29:4-29:15 bool
+        30:4-30:10 ::MHAssignment
+        34:0-38:3 nil
+        34:6-34:12 singleton(::MHPost)
+        35:2-37:5 ::Symbol
+        36:4-36:11 singleton(::MHProxy)
+        36:4-36:21 ::MHProxy
+        36:16-36:20 self
+        39:0-43:3 nil
+        39:6-39:14 singleton(::MHClient)
+        40:2-42:5 ::Symbol
+        40:10-40:14 (::MHPost & ::MHPost::Validated)
+        41:4-41:8 (::MHPost & ::MHPost::Validated)
+        41:4-41:20 ::MHProxy
+        41:4-41:27 ::MHAssignment
+    checked: sig/mh.rbs app
+    checked: app/mh.rb
+      calls "[12, 0, 0]"
+      1:6-1:18 definition "::MHAssignment"
+      2:6-2:10 definition "::MHAssignment#save"
+      7:6-7:12 definition "::MHAssignment#run_cb"
+      12:6-12:13 definition "::MHProxy"
+      13:6-13:16 definition "::MHProxy#initialize"
+      14:4-14:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@owner`"
+      17:6-17:11 definition "::MHProxy#owner"
+      18:4-18:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      21:6-21:11 definition "::MHProxy#build"
+      27:6-27:12 definition "::MHProxy#create"
+      34:6-34:12 definition "::MHPost"
+      35:6-35:17 definition "::MHPost#assignments"
+      39:6-39:14 definition "::MHClient"
+      40:6-40:9 definition "::MHClient#run"
+- test: enforced_when_the_contracted_method_comes_from_an_included_module
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/module_marker.rb: |
+      module Post::Exportable
+        # @type self: singleton(Post) & singleton(Post::Exportable)
+        # @type instance: Post & Post::Exportable
+
+        def greet
+          user.name
+          "ok"
+        end
+      end
+
+      class Post
+        include Post::Exportable
+
+        def user
+          nil
+        end
+      end
+
+      class Client
+        def run(post)
+          post.greet
+        end
+      end
+    sig/module_marker.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      module Post::Exportable
+        def greet: () -> String
+      end
+
+      class Post
+        include Post::Exportable
+
+        def user: () -> User?
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+      class Client
+        def run: (Post & Post::Validated) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Post::Exportable#greet:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          - kind: self_type
+            type: "(::Post & ::Post::Validated)"
+    found by contracts
+      Post::Exportable#greet ["not_nil(self.user)", "self_type((::Post & ::Post::Validated))"]
+    types
+      app/module_marker.rb
+        1:0-9:3 nil
+        1:0-23:3 nil
+        1:7-1:11 singleton(::Post)
+        1:7-1:23 (singleton(::Post) & singleton(::Post::Exportable))
+        5:2-8:5 ::Symbol
+        6:4-6:8 ::User
+        6:4-6:13 ::String
+        6:4-7:8 "ok"
+        7:4-7:8 "ok"
+        11:0-17:3 nil
+        11:6-11:10 singleton(::Post)
+        12:2-12:26 self
+        12:2-16:5 ::Symbol
+        12:10-12:14 singleton(::Post)
+        12:10-12:26 singleton(::Post::Exportable)
+        14:2-16:5 ::Symbol
+        15:4-15:7 nil
+        19:0-23:3 nil
+        19:6-19:12 singleton(::Client)
+        20:2-22:5 ::Symbol
+        20:10-20:14 (::Post & ::Post::Validated)
+        21:4-21:8 (::Post & ::Post::Validated)
+        21:4-21:14 ::String
+    checked: sig/module_marker.rbs app
+    checked: app/module_marker.rb
+      calls "[4, 0, 0]"
+      1:7-1:23 definition "::Post::Exportable"
+      5:6-5:11 definition "::Post::Exportable#greet"
+      11:6-11:10 definition "::Post"
+      14:6-14:10 definition "::Post#user"
+      19:6-19:12 definition "::Client"
+      20:6-20:9 definition "::Client#run"
+- test: enforced_when_sole_caller_has_marker_refined_receiver
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/marker.rb: |
+      class Post
+        def greet
+          user.name
+          "ok"
+        end
+      end
+
+      class Client
+        def run(post)
+          post.greet
+        end
+      end
+    sig/marker.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      class Post
+        def user: () -> User?
+        def greet: () -> String
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+      class Client
+        def run: (Post & Post::Validated) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Post#greet:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          - kind: self_type
+            type: "(::Post & ::Post::Validated)"
+    found by contracts
+      Post#greet ["not_nil(self.user)", "self_type((::Post & ::Post::Validated))"]
+    types
+      app/marker.rb
+        1:0-6:3 nil
+        1:0-12:3 nil
+        1:6-1:10 singleton(::Post)
+        2:2-5:5 ::Symbol
+        3:4-3:8 ::User
+        3:4-3:13 ::String
+        3:4-4:8 "ok"
+        4:4-4:8 "ok"
+        8:0-12:3 nil
+        8:6-8:12 singleton(::Client)
+        9:2-11:5 ::Symbol
+        9:10-9:14 (::Post & ::Post::Validated)
+        10:4-10:8 (::Post & ::Post::Validated)
+        10:4-10:14 ::String
+    checked: sig/marker.rbs app
+    checked: app/marker.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Post"
+      2:6-2:11 definition "::Post#greet"
+      8:6-8:12 definition "::Client"
+      9:6-9:9 definition "::Client#run"
+- test: not_enforced_when_a_caller_skips_the_check
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+
+        def bad_caller
+          helper
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+        def good_caller: () -> void
+        def bad_caller: () -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#bad_caller:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#bad_caller ["not_nil(self.name)"]
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-9:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        2:2-8:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+        6:2-8:5 ::Symbol
+        7:4-7:10 ::Integer
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[2, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+      6:6-6:16 definition "::Foo#bad_caller"
+      7:4-7:10 Ruby::PreconditionUnsatisfied "`helper` requires `self.name` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: closes_precondition_through_constructor_and_new_site
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/proxy.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+          probe
+        end
+
+        def owner
+          @owner
+        end
+
+        def probe
+          owner.user.name
+          "ok"
+        end
+      end
+
+      class Post
+        def assignments
+          Proxy.new(self)
+        end
+      end
+      class Client
+        def run(post)
+          post.assignments
+        end
+      end
+    sig/proxy.rbs: |
+      class User
+        def name: () -> String
+      end
+
+      class Post
+        def user: () -> User?
+        def assignments: () -> Proxy
+      end
+
+      class Post::Validated
+        def user: () -> User
+      end
+
+      class Proxy
+        def initialize: (Post owner) -> void
+        def owner: () -> Post
+        def probe: () -> String
+      end
+      class Client
+        def run: (Post & Post::Validated) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Post#assignments:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: user
+          - kind: self_type
+            type: "(::Post & ::Post::Validated)"
+        Proxy#initialize:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+        Proxy#probe:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: owner
+              chain:
+              - user
+    found by contracts
+      Post#assignments ["not_nil(self.user)", "self_type((::Post & ::Post::Validated))"]
+      Proxy#initialize ["not_nil(self.owner.user)"]
+      Proxy#probe ["not_nil(self.owner.user)"]
+    types
+      app/proxy.rb
+        1:0-15:3 nil
+        1:0-26:3 nil
+        1:6-1:11 singleton(::Proxy)
+        2:2-5:5 ::Symbol
+        2:2-14:5 ::Symbol
+        2:17-2:22 ::Post
+        3:4-3:18 ::Post
+        3:4-4:9 ::String
+        3:13-3:18 ::Post
+        4:4-4:9 ::String
+        7:2-9:5 ::Symbol
+        8:4-8:10 untyped
+        11:2-14:5 ::Symbol
+        12:4-12:9 ::Post
+        12:4-12:14 ::User
+        12:4-12:19 ::String
+        12:4-13:8 "ok"
+        13:4-13:8 "ok"
+        17:0-21:3 nil
+        17:6-17:10 singleton(::Post)
+        18:2-20:5 ::Symbol
+        19:4-19:9 singleton(::Proxy)
+        19:4-19:19 ::Proxy
+        19:14-19:18 self
+        22:0-26:3 nil
+        22:6-22:12 singleton(::Client)
+        23:2-25:5 ::Symbol
+        23:10-23:14 (::Post & ::Post::Validated)
+        24:4-24:8 (::Post & ::Post::Validated)
+        24:4-24:20 ::Proxy
+    checked: sig/proxy.rbs app
+    checked: app/proxy.rb
+      calls "[6, 0, 0]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      3:4-3:10 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@owner`"
+      7:6-7:11 definition "::Proxy#owner"
+      8:4-8:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      11:6-11:11 definition "::Proxy#probe"
+      17:6-17:10 definition "::Post"
+      18:6-18:17 definition "::Post#assignments"
+      22:6-22:12 definition "::Client"
+      23:6-23:9 definition "::Client#run"

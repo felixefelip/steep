@@ -1,0 +1,165 @@
+---
+- test: a_while_loop_reassigning_a_literal_parameter_leaves_its_class
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/counter.rb: |
+      class Counter
+        def count(limit, start = 0)
+          value = start
+          index = 0
+          while index < limit
+            value += 1
+            index += 1
+          end
+          value
+        end
+      end
+
+      class Caller
+        def call = Counter.new.count(3)
+      end
+    sig/counter.rbs: |
+      class Counter
+        def count: (Integer limit, ?untyped start) -> untyped
+      end
+      class Caller
+        def call: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Counter#count:
+          "(3)": "::Integer"
+      declarations:
+        Counter#count: "::Integer"
+    found by specializations
+      evals []
+      tuples ["Counter#count(3)"]
+      unrecorded []
+    types
+      app/counter.rb
+        1:0-11:3 nil
+        1:0-15:3 nil
+        1:6-1:13 singleton(::Counter)
+        2:2-10:5 ::Symbol
+        2:12-2:17 ::Integer
+        2:19-2:28 ::Integer
+        2:27-2:28 ::Integer
+        3:4-3:17 untyped
+        3:4-9:9 ::Integer
+        3:12-3:17 untyped
+        4:4-4:13 ::Integer
+        4:12-4:13 ::Integer
+        5:4-8:7 nil
+        5:10-5:15 ::Integer
+        5:10-5:23 bool
+        5:18-5:23 ::Integer
+        6:6-6:11 untyped
+        6:6-6:16 untyped
+        6:6-7:16 ::Integer
+        6:15-6:16 ::Integer
+        6:15-6:16 untyped
+        7:6-7:11 ::Integer
+        7:6-7:16 ::Integer
+        7:15-7:16 1
+        7:15-7:16 ::Integer
+        9:4-9:9 untyped
+        13:0-15:3 nil
+        13:6-13:12 singleton(::Caller)
+        14:2-14:33 ::Symbol
+        14:13-14:20 singleton(::Counter)
+        14:13-14:24 ::Counter
+        14:13-14:33 ::Integer
+        14:31-14:32 3
+    checked: sig/counter.rbs app
+    checked: app/counter.rb
+      calls "[4, 1, 0]"
+      1:6-1:13 definition "::Counter"
+      2:6-2:11 definition "::Counter#count"
+      13:6-13:12 definition "::Caller"
+      14:6-14:10 definition "::Caller#call"
+- test: a_block_reassigning_a_literal_parameter_leaves_its_class
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/counter.rb: |
+      class Counter
+        def count(items, start = 0)
+          value = start
+          items.each { |item| value += item }
+          value
+        end
+      end
+
+      class Caller
+        def call(items) = Counter.new.count(items, 0)
+      end
+    sig/counter.rbs: |
+      class Counter
+        def count: (Array[Integer] items, ?untyped start) -> untyped
+      end
+      class Caller
+        def call: (Array[Integer] items) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Counter#count:
+          "(::Array[::Integer], 0)": "::Integer"
+      declarations:
+        Counter#count: "::Integer"
+    found by specializations
+      evals []
+      tuples ["Counter#count(::Array[::Integer], 0)"]
+      unrecorded []
+    types
+      app/counter.rb
+        1:0-7:3 nil
+        1:0-11:3 nil
+        1:6-1:13 singleton(::Counter)
+        2:2-6:5 ::Symbol
+        2:12-2:17 ::Array[::Integer]
+        2:19-2:28 ::Integer
+        2:27-2:28 ::Integer
+        3:4-3:17 untyped
+        3:4-5:9 ::Integer
+        3:12-3:17 untyped
+        4:4-4:9 ::Array[::Integer]
+        4:4-4:39 ::Array[::Integer]
+        4:18-4:22 ::Integer
+        4:24-4:29 untyped
+        4:24-4:37 untyped
+        4:33-4:37 ::Integer
+        4:33-4:37 untyped
+        5:4-5:9 untyped
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Caller)
+        10:2-10:47 ::Symbol
+        10:11-10:16 ::Array[::Integer]
+        10:20-10:27 singleton(::Counter)
+        10:20-10:31 ::Counter
+        10:20-10:47 ::Integer
+        10:38-10:43 ::Array[::Integer]
+        10:45-10:46 ::Integer
+    checked: sig/counter.rbs app
+    checked: app/counter.rb
+      calls "[3, 1, 0]"
+      1:6-1:13 definition "::Counter"
+      2:6-2:11 definition "::Counter#count"
+      9:6-9:12 definition "::Caller"
+      10:6-10:10 definition "::Caller#call"

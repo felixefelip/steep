@@ -1,0 +1,583 @@
+---
+- test: declines_ivars_assigned_from_a_splat
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :acronyms
+        attr_reader :plurals
+        def initialize
+          pair = [[], {}]
+          @plurals, @acronyms = *pair
+        end
+      end
+
+      module Probe
+        def self.go(w) = Rules.new.acronyms[w]
+      end
+
+      class Post
+        X = Probe.go("comment")
+      end
+    sig/app.rbs: |
+      class Rules
+        @plurals: Array[untyped]
+        @acronyms: Hash[String, String]
+        attr_reader acronyms: Hash[String, String]
+        attr_reader plurals: Array[untyped]
+        def initialize: () -> void
+      end
+      module Probe
+        def self.go: (String w) -> untyped
+      end
+      class Post
+        X: untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@acronyms"
+          - "@plurals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      receivers:
+        app/app.rb:11:29:
+        - "::Rules"
+        app/app.rb:15:12:
+        - singleton(::Probe)
+    found by postconditions
+      Rules#initialize []
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-8:3 nil
+        1:0-16:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:23 ::Array[::Symbol]
+        2:2-7:5 ::Symbol
+        2:14-2:23 :acronyms
+        3:2-3:22 ::Array[::Symbol]
+        3:14-3:22 :plurals
+        4:2-7:5 ::Symbol
+        5:4-5:19 ::Array[(::Array[untyped] | ::Hash[untyped, untyped])]
+        5:4-6:31 ::Array[(::Array[untyped] | ::Hash[untyped, untyped])]
+        5:11-5:19 ::Array[(::Array[untyped] | ::Hash[untyped, untyped])]
+        5:12-5:14 ::Array[untyped]
+        5:16-5:18 ::Hash[untyped, untyped]
+        6:4-6:12 (::Array[untyped] | ::Hash[untyped, untyped] | nil)
+        6:4-6:31 ::Array[(::Array[untyped] | ::Hash[untyped, untyped])]
+        6:14-6:23 (::Array[untyped] | ::Hash[untyped, untyped] | nil)
+        6:26-6:31 ::Array[(::Array[untyped] | ::Hash[untyped, untyped])]
+        6:26-6:31 untyped
+        6:27-6:31 ::Array[(::Array[untyped] | ::Hash[untyped, untyped])]
+        10:0-12:3 nil
+        10:7-10:12 singleton(::Probe)
+        11:2-11:40 ::Symbol
+        11:6-11:10 self
+        11:14-11:15 ::String
+        11:19-11:24 singleton(::Rules)
+        11:19-11:28 ::Rules
+        11:19-11:37 ::Hash[::String, ::String]
+        11:19-11:40 ::String
+        11:38-11:39 ::String
+        14:0-16:3 nil
+        14:6-14:10 singleton(::Post)
+        15:2-15:25 untyped
+        15:6-15:11 singleton(::Probe)
+        15:6-15:25 untyped
+        15:15-15:24 "comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      5:12-5:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      5:16-5:18 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      6:4-6:12 Ruby::IncompatibleAssignment "Cannot assign a value of type `(::Array[untyped] | ::Hash[untyped, untyped] | nil)` to a variable of type `::Array[untyped]`\n  (::Array[untyped] | ::Hash[untyped, untyped] | nil) <: ::Array[untyped]\n    ::Hash[untyped, untyped] <: ::Array[untyped]\n      ::Object <: ::Array[untyped]\n        ::BasicObject <: ::Array[untyped]"
+      6:14-6:23 Ruby::IncompatibleAssignment "Cannot assign a value of type `(::Array[untyped] | ::Hash[untyped, untyped] | nil)` to a variable of type `::Hash[::String, ::String]`\n  (::Array[untyped] | ::Hash[untyped, untyped] | nil) <: ::Hash[::String, ::String]\n    ::Array[untyped] <: ::Hash[::String, ::String]\n      ::Object <: ::Hash[::String, ::String]\n        ::BasicObject <: ::Hash[::String, ::String]"
+      10:7-10:12 definition "::Probe"
+      11:11-11:13 definition "::Probe.go"
+      14:6-14:10 definition "::Post"
+      15:2-15:3 definition "::Post::X"
+- test: an_ivar_assigned_alone_holds_what_it_is_assigned
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :acronyms
+        attr_reader :plurals
+        def initialize
+          @acronyms = {}
+        end
+      end
+
+      module Probe
+        def self.go(w) = Rules.new.acronyms[w]
+      end
+
+      class Post
+        X = Probe.go("comment")
+      end
+    sig/app.rbs: |
+      class Rules
+        @plurals: Array[untyped]
+        @acronyms: Hash[String, String]
+        attr_reader acronyms: Hash[String, String]
+        attr_reader plurals: Array[untyped]
+        def initialize: () -> void
+      end
+      module Probe
+        def self.go: (String w) -> untyped
+      end
+      class Post
+        X: untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@acronyms"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe.go:
+          ("comment"): nil
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@acronyms": "{  }"
+      declarations:
+        Probe.go: nil
+      receivers:
+        app/app.rb:10:29:
+        - "::Rules"
+        app/app.rb:14:12:
+        - singleton(::Probe)
+    found by postconditions
+      Rules#initialize []
+    found by specializations
+      evals []
+      tuples ["Probe.go(\"comment\")", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-15:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:23 ::Array[::Symbol]
+        2:2-6:5 ::Symbol
+        2:14-2:23 :acronyms
+        3:2-3:22 ::Array[::Symbol]
+        3:14-3:22 :plurals
+        4:2-6:5 ::Symbol
+        5:4-5:18 ::Hash[::String, ::String]
+        5:16-5:18 ::Hash[::String, ::String]
+        9:0-11:3 nil
+        9:7-9:12 singleton(::Probe)
+        10:2-10:40 ::Symbol
+        10:6-10:10 self
+        10:14-10:15 ::String
+        10:19-10:24 singleton(::Rules)
+        10:19-10:28 ::Rules
+        10:19-10:37 {  }
+        10:19-10:40 nil
+        10:38-10:39 ::String
+        13:0-15:3 nil
+        13:6-13:10 singleton(::Post)
+        14:2-14:25 nil
+        14:6-14:11 singleton(::Probe)
+        14:6-14:25 nil
+        14:15-14:24 "comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      9:7-9:12 definition "::Probe"
+      10:11-10:13 definition "::Probe.go"
+      13:6-13:10 definition "::Post"
+      14:2-14:3 definition "::Post::X"
+- test: ivars_assigned_together_hold_what_each_is_assigned
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :acronyms
+        attr_reader :plurals
+        def initialize
+          @plurals, @acronyms = [], {}
+        end
+      end
+
+      module Probe
+        def self.go(w) = Rules.new.acronyms[w]
+      end
+
+      class Post
+        X = Probe.go("comment")
+      end
+    sig/app.rbs: |
+      class Rules
+        @plurals: Array[untyped]
+        @acronyms: Hash[String, String]
+        attr_reader acronyms: Hash[String, String]
+        attr_reader plurals: Array[untyped]
+        def initialize: () -> void
+      end
+      module Probe
+        def self.go: (String w) -> untyped
+      end
+      class Post
+        X: untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@acronyms"
+          - "@plurals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe.go:
+          ("comment"): nil
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@acronyms": "{  }"
+              "@plurals": "[]"
+      declarations:
+        Probe.go: nil
+      receivers:
+        app/app.rb:10:29:
+        - "::Rules"
+        app/app.rb:14:12:
+        - singleton(::Probe)
+    found by postconditions
+      Rules#initialize []
+    found by specializations
+      evals []
+      tuples ["Probe.go(\"comment\")", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-15:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:23 ::Array[::Symbol]
+        2:2-6:5 ::Symbol
+        2:14-2:23 :acronyms
+        3:2-3:22 ::Array[::Symbol]
+        3:14-3:22 :plurals
+        4:2-6:5 ::Symbol
+        5:4-5:12 ::Array[untyped]
+        5:4-5:32 [::Array[untyped], ::Hash[::String, ::String]]
+        5:14-5:23 ::Hash[::String, ::String]
+        5:26-5:28 ::Array[untyped]
+        5:26-5:32 [::Array[untyped], ::Hash[::String, ::String]]
+        5:30-5:32 ::Hash[::String, ::String]
+        9:0-11:3 nil
+        9:7-9:12 singleton(::Probe)
+        10:2-10:40 ::Symbol
+        10:6-10:10 self
+        10:14-10:15 ::String
+        10:19-10:24 singleton(::Rules)
+        10:19-10:28 ::Rules
+        10:19-10:37 {  }
+        10:19-10:40 nil
+        10:38-10:39 ::String
+        13:0-15:3 nil
+        13:6-13:10 singleton(::Post)
+        14:2-14:25 nil
+        14:6-14:11 singleton(::Probe)
+        14:6-14:25 nil
+        14:15-14:24 "comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      9:7-9:12 definition "::Probe"
+      10:11-10:13 definition "::Probe.go"
+      13:6-13:10 definition "::Post"
+      14:2-14:3 definition "::Post::X"
+- test: ivars_assigned_together_hold_what_each_is_assigned (2)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :acronyms
+        attr_reader :plurals
+        def initialize
+          @plurals, @acronyms = [], {}
+        end
+      end
+
+      module Probe
+        def self.go(w) = Rules.new.acronyms
+      end
+
+      class Post
+        X = Probe.go("comment")
+      end
+    sig/app.rbs: |
+      class Rules
+        @plurals: Array[untyped]
+        @acronyms: Hash[String, String]
+        attr_reader acronyms: Hash[String, String]
+        attr_reader plurals: Array[untyped]
+        def initialize: () -> void
+      end
+      module Probe
+        def self.go: (String w) -> untyped
+      end
+      class Post
+        X: untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@acronyms"
+          - "@plurals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe.go:
+          ("comment"): "{  }"
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@acronyms": "{  }"
+              "@plurals": "[]"
+      declarations:
+        Probe.go: "{  }"
+      receivers:
+        app/app.rb:10:29:
+        - "::Rules"
+        app/app.rb:14:12:
+        - singleton(::Probe)
+    found by postconditions
+      Rules#initialize []
+    found by specializations
+      evals []
+      tuples ["Probe.go(\"comment\")", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-15:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:23 ::Array[::Symbol]
+        2:2-6:5 ::Symbol
+        2:14-2:23 :acronyms
+        3:2-3:22 ::Array[::Symbol]
+        3:14-3:22 :plurals
+        4:2-6:5 ::Symbol
+        5:4-5:12 ::Array[untyped]
+        5:4-5:32 [::Array[untyped], ::Hash[::String, ::String]]
+        5:14-5:23 ::Hash[::String, ::String]
+        5:26-5:28 ::Array[untyped]
+        5:26-5:32 [::Array[untyped], ::Hash[::String, ::String]]
+        5:30-5:32 ::Hash[::String, ::String]
+        9:0-11:3 nil
+        9:7-9:12 singleton(::Probe)
+        10:2-10:37 ::Symbol
+        10:6-10:10 self
+        10:14-10:15 ::String
+        10:19-10:24 singleton(::Rules)
+        10:19-10:28 ::Rules
+        10:19-10:37 {  }
+        13:0-15:3 nil
+        13:6-13:10 singleton(::Post)
+        14:2-14:25 {  }
+        14:6-14:11 singleton(::Probe)
+        14:6-14:25 {  }
+        14:15-14:24 "comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      9:7-9:12 definition "::Probe"
+      10:11-10:13 definition "::Probe.go"
+      13:6-13:10 definition "::Post"
+      14:2-14:3 definition "::Post::X"
+- test: ivars_assigned_together_hold_what_each_is_assigned (3)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :acronyms
+        attr_reader :plurals
+        def initialize
+          @acronyms, @plurals = {}, []
+        end
+      end
+
+      module Probe
+        def self.go(w) = Rules.new.acronyms[w]
+      end
+
+      class Post
+        X = Probe.go("comment")
+      end
+    sig/app.rbs: |
+      class Rules
+        @plurals: Array[untyped]
+        @acronyms: Hash[String, String]
+        attr_reader acronyms: Hash[String, String]
+        attr_reader plurals: Array[untyped]
+        def initialize: () -> void
+      end
+      module Probe
+        def self.go: (String w) -> untyped
+      end
+      class Post
+        X: untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@acronyms"
+          - "@plurals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Probe.go:
+          ("comment"): nil
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@acronyms": "{  }"
+              "@plurals": "[]"
+      declarations:
+        Probe.go: nil
+      receivers:
+        app/app.rb:10:29:
+        - "::Rules"
+        app/app.rb:14:12:
+        - singleton(::Probe)
+    found by postconditions
+      Rules#initialize []
+    found by specializations
+      evals []
+      tuples ["Probe.go(\"comment\")", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-15:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:23 ::Array[::Symbol]
+        2:2-6:5 ::Symbol
+        2:14-2:23 :acronyms
+        3:2-3:22 ::Array[::Symbol]
+        3:14-3:22 :plurals
+        4:2-6:5 ::Symbol
+        5:4-5:13 ::Hash[::String, ::String]
+        5:4-5:32 [::Hash[::String, ::String], ::Array[untyped]]
+        5:15-5:23 ::Array[untyped]
+        5:26-5:28 ::Hash[::String, ::String]
+        5:26-5:32 [::Hash[::String, ::String], ::Array[untyped]]
+        5:30-5:32 ::Array[untyped]
+        9:0-11:3 nil
+        9:7-9:12 singleton(::Probe)
+        10:2-10:40 ::Symbol
+        10:6-10:10 self
+        10:14-10:15 ::String
+        10:19-10:24 singleton(::Rules)
+        10:19-10:28 ::Rules
+        10:19-10:37 {  }
+        10:19-10:40 nil
+        10:38-10:39 ::String
+        13:0-15:3 nil
+        13:6-13:10 singleton(::Post)
+        14:2-14:25 nil
+        14:6-14:11 singleton(::Probe)
+        14:6-14:25 nil
+        14:15-14:24 "comment"
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      9:7-9:12 definition "::Probe"
+      10:11-10:13 definition "::Probe.go"
+      13:6-13:10 definition "::Post"
+      14:2-14:3 definition "::Post::X"

@@ -1,0 +1,417 @@
+---
+- test: declines_the_state_the_receiver_held_before_a_body_that_changes_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class D
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def itself_ = self
+        def selfs = [self]
+      end
+
+      class E
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def renamed
+          @tag = :en
+          self
+        end
+      end
+
+      class P
+        def itself_(locale) = D.new(locale).itself_.tag
+        def selfs(locale) = D.new(locale).selfs
+        def mapped(locale) = D.new(locale).selfs.map { |d| d.tag }
+        def renamed(locale) = E.new(locale).renamed.tag
+      end
+    sig/p.rbs: |
+      class D
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def itself_: () -> D
+        def selfs: () -> Array[D]
+      end
+      class E
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def renamed: () -> E
+      end
+      class P
+        def itself_: (:fr locale) -> untyped
+        def selfs: (:fr locale) -> untyped
+        def mapped: (:fr locale) -> untyped
+        def renamed: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: D
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: E
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: E
+        method: renamed
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        D#itself_:
+          "() with {@tag: :fr}": self
+        D#selfs:
+          "() with {@tag: :fr}": "[self]"
+        D.new:
+          "(:fr)":
+            class: "::D"
+            ivars:
+              "@tag": ":fr"
+        E.new:
+          "(:fr)":
+            class: "::E"
+            ivars:
+              "@tag": ":fr"
+      receivers:
+        app/p.rb:26:38:
+        - "::D"
+        app/p.rb:26:46:
+        - "::D"
+        app/p.rb:28:43:
+        - "::Array[::D]"
+        app/p.rb:28:55:
+        - "::D"
+        app/p.rb:29:38:
+        - "::E"
+        app/p.rb:29:46:
+        - "::E"
+      exits:
+        D#itself_:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#selfs:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      D#initialize []
+      E#initialize []
+      E#renamed []
+    found by specializations
+      evals []
+      tuples ["D#itself_() with {@tag: :fr}", "D#selfs() with {@tag: :fr}", "D.new(:fr)", "E.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-10:3 nil
+        1:0-30:3 nil
+        1:6-1:7 singleton(::D)
+        2:2-4:5 ::Symbol
+        2:2-9:20 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:20 ::Symbol
+        8:16-8:20 self
+        9:2-9:20 ::Symbol
+        9:14-9:20 [self]
+        9:15-9:19 self
+        12:0-23:3 nil
+        12:6-12:7 singleton(::E)
+        13:2-15:5 ::Symbol
+        13:2-22:5 ::Symbol
+        13:17-13:20 ::Symbol
+        14:4-14:14 ::Symbol
+        14:11-14:14 ::Symbol
+        17:2-17:18 ::Array[::Symbol]
+        17:14-17:18 :tag
+        19:2-22:5 ::Symbol
+        20:4-20:14 :en
+        20:4-21:8 self
+        20:11-20:14 :en
+        21:4-21:8 self
+        25:0-30:3 nil
+        25:6-25:7 singleton(::P)
+        26:2-26:49 ::Symbol
+        26:2-29:49 ::Symbol
+        26:14-26:20 :fr
+        26:24-26:25 singleton(::D)
+        26:24-26:37 ::D
+        26:24-26:45 ::D
+        26:24-26:49 :fr
+        26:30-26:36 :fr
+        27:2-27:41 ::Symbol
+        27:12-27:18 :fr
+        27:22-27:23 singleton(::D)
+        27:22-27:35 ::D
+        27:22-27:41 [::D]
+        27:28-27:34 :fr
+        28:2-28:60 ::Symbol
+        28:13-28:19 :fr
+        28:23-28:24 singleton(::D)
+        28:23-28:36 ::D
+        28:23-28:42 [::D]
+        28:23-28:60 [:fr]
+        28:29-28:35 :fr
+        28:50-28:51 ::D
+        28:53-28:54 ::D
+        28:53-28:58 :fr
+        29:2-29:49 ::Symbol
+        29:14-29:20 :fr
+        29:24-29:25 singleton(::E)
+        29:24-29:37 ::E
+        29:24-29:45 ::E
+        29:24-29:49 ::Symbol
+        29:30-29:36 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 0, 0]"
+      1:6-1:7 definition "::D"
+      2:6-2:16 definition "::D#initialize"
+      8:6-8:13 definition "::D#itself_"
+      9:6-9:11 definition "::D#selfs"
+      12:6-12:7 definition "::E"
+      13:6-13:16 definition "::E#initialize"
+      19:6-19:13 definition "::E#renamed"
+      25:6-25:7 definition "::P"
+      26:6-26:13 definition "::P#itself_"
+      27:6-27:11 definition "::P#selfs"
+      28:6-28:12 definition "::P#mapped"
+      29:6-29:13 definition "::P#renamed"
+- test: a_method_answering_self_or_an_array_of_it_keeps_the_receivers_state
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class D
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def itself_ = self
+        def selfs = [self]
+      end
+
+      class E
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def renamed
+          @tag = :en
+          self
+        end
+      end
+
+      class P
+        def itself_(locale) = D.new(locale).itself_.tag
+        def selfs(locale) = D.new(locale).selfs
+        def mapped(locale) = D.new(locale).selfs.map { |d| d.tag }
+        def renamed(locale) = E.new(locale).renamed.tag
+      end
+    sig/p.rbs: |
+      class D
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def itself_: () -> D
+        def selfs: () -> Array[D]
+      end
+      class E
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def renamed: () -> E
+      end
+      class P
+        def itself_: (:fr locale) -> untyped
+        def selfs: (:fr locale) -> untyped
+        def mapped: (:fr locale) -> untyped
+        def renamed: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: D
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: E
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: E
+        method: renamed
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        D#itself_:
+          "() with {@tag: :fr}": self
+        D#selfs:
+          "() with {@tag: :fr}": "[self]"
+        D.new:
+          "(:fr)":
+            class: "::D"
+            ivars:
+              "@tag": ":fr"
+        E.new:
+          "(:fr)":
+            class: "::E"
+            ivars:
+              "@tag": ":fr"
+      receivers:
+        app/p.rb:26:38:
+        - "::D"
+        app/p.rb:26:46:
+        - "::D"
+        app/p.rb:28:43:
+        - "::Array[::D]"
+        app/p.rb:28:55:
+        - "::D"
+        app/p.rb:29:38:
+        - "::E"
+        app/p.rb:29:46:
+        - "::E"
+      exits:
+        D#itself_:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#selfs:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      D#initialize []
+      E#initialize []
+      E#renamed []
+    found by specializations
+      evals []
+      tuples ["D#itself_() with {@tag: :fr}", "D#selfs() with {@tag: :fr}", "D.new(:fr)", "E.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-10:3 nil
+        1:0-30:3 nil
+        1:6-1:7 singleton(::D)
+        2:2-4:5 ::Symbol
+        2:2-9:20 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:20 ::Symbol
+        8:16-8:20 self
+        9:2-9:20 ::Symbol
+        9:14-9:20 [self]
+        9:15-9:19 self
+        12:0-23:3 nil
+        12:6-12:7 singleton(::E)
+        13:2-15:5 ::Symbol
+        13:2-22:5 ::Symbol
+        13:17-13:20 ::Symbol
+        14:4-14:14 ::Symbol
+        14:11-14:14 ::Symbol
+        17:2-17:18 ::Array[::Symbol]
+        17:14-17:18 :tag
+        19:2-22:5 ::Symbol
+        20:4-20:14 :en
+        20:4-21:8 self
+        20:11-20:14 :en
+        21:4-21:8 self
+        25:0-30:3 nil
+        25:6-25:7 singleton(::P)
+        26:2-26:49 ::Symbol
+        26:2-29:49 ::Symbol
+        26:14-26:20 :fr
+        26:24-26:25 singleton(::D)
+        26:24-26:37 ::D
+        26:24-26:45 ::D
+        26:24-26:49 :fr
+        26:30-26:36 :fr
+        27:2-27:41 ::Symbol
+        27:12-27:18 :fr
+        27:22-27:23 singleton(::D)
+        27:22-27:35 ::D
+        27:22-27:41 [::D]
+        27:28-27:34 :fr
+        28:2-28:60 ::Symbol
+        28:13-28:19 :fr
+        28:23-28:24 singleton(::D)
+        28:23-28:36 ::D
+        28:23-28:42 [::D]
+        28:23-28:60 [:fr]
+        28:29-28:35 :fr
+        28:50-28:51 ::D
+        28:53-28:54 ::D
+        28:53-28:58 :fr
+        29:2-29:49 ::Symbol
+        29:14-29:20 :fr
+        29:24-29:25 singleton(::E)
+        29:24-29:37 ::E
+        29:24-29:45 ::E
+        29:24-29:49 ::Symbol
+        29:30-29:36 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 0, 0]"
+      1:6-1:7 definition "::D"
+      2:6-2:16 definition "::D#initialize"
+      8:6-8:13 definition "::D#itself_"
+      9:6-9:11 definition "::D#selfs"
+      12:6-12:7 definition "::E"
+      13:6-13:16 definition "::E#initialize"
+      19:6-19:13 definition "::E#renamed"
+      25:6-25:7 definition "::P"
+      26:6-26:13 definition "::P#itself_"
+      27:6-27:11 definition "::P#selfs"
+      28:6-28:12 definition "::P#mapped"
+      29:6-29:13 definition "::P#renamed"

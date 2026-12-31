@@ -1,0 +1,1206 @@
+---
+- test: compute_folds_a_locale_and_its_parents_for_a_fallbacks_with_no_mappings
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module I18n
+        module Locale
+          module Tag
+            class << self
+              def implementation
+                @@implementation ||= Simple
+              end
+
+              def implementation=(implementation)
+                @@implementation = implementation
+              end
+
+              def tag(tag)
+                implementation.tag(tag)
+              end
+            end
+
+            module Parents
+              # @type instance: Simple & Parents
+
+              def parent
+                @parent ||=
+                  begin
+                    segs = to_a
+                    segs.compact!
+                    segs.length > 1 ? self.class.tag(*segs[0..(segs.length - 2)].join('-')) : nil
+                  end
+              end
+
+              def self_and_parents
+                @self_and_parents ||= [self].concat parents
+              end
+
+              def parents
+                @parents ||= parent ? [parent].concat(parent.parents) : []
+              end
+            end
+
+            class Simple
+              class << self
+                def tag(tag)
+                  new(tag)
+                end
+              end
+
+              include Parents
+
+              attr_reader :tag
+
+              def initialize(*tag)
+                @tag = tag.join('-').to_sym
+              end
+
+              def subtags
+                @subtags = tag.to_s.split('-').map!(&:to_s)
+              end
+
+              def to_sym
+                tag
+              end
+
+              def to_s
+                tag.to_s
+              end
+
+              def to_a
+                subtags
+              end
+            end
+          end
+        end
+      end
+
+      module I18n
+        module Locale
+          class Fallbacks < Hash
+            def initialize(*mappings)
+              @map = {}
+              map(mappings.pop) if mappings.last.is_a?(Hash)
+              self.defaults = mappings.empty? ? [] : mappings
+            end
+
+            def defaults=(defaults)
+              @defaults = defaults.flat_map { |default| compute(default, false) }
+            end
+            attr_reader :defaults
+
+            def map(*args, &block)
+              if args.count == 1 && !block_given?
+                mappings = args.first
+                mappings.each do |from, to|
+                  from, to = from.to_sym, Array(to)
+                  to.each do |_to|
+                    @map[from] ||= []
+                    @map[from] << _to.to_sym
+                  end
+                end
+              else
+                @map.map(*args, &block)
+              end
+            end
+
+            protected
+
+            def compute(tags, include_defaults = true, exclude = [])
+              result = []
+              Array(tags).each do |tag|
+                tags = I18n::Locale::Tag.tag(tag).self_and_parents.map! { |t| t.to_sym } - exclude
+                result += tags
+                tags.each { |_tag| result += compute(@map[_tag], false, exclude + result) if @map[_tag] }
+              end
+
+              result.push(*defaults) if include_defaults
+              result.uniq!
+              result.compact!
+              result
+            end
+
+            public
+
+            def en = compute(:en)
+            def fr = compute(:fr)
+            def fr_ca = compute(:"fr-CA")
+            def fr_ca_bare = compute(:"fr-CA", false)
+          end
+        end
+      end
+
+      class P
+        def en_fallbacks = I18n::Locale::Fallbacks.new.en
+        def fr_fallbacks = I18n::Locale::Fallbacks.new.fr
+        def fr_ca_fallbacks = I18n::Locale::Fallbacks.new.fr_ca
+        def fr_ca_fallbacks_without_defaults = I18n::Locale::Fallbacks.new.fr_ca_bare
+      end
+    sig/p.rbs: |
+      module I18n
+        module Locale
+          module Tag
+            @@implementation: singleton(Simple)
+            def self.implementation: () -> singleton(Simple)
+            def self.implementation=: (singleton(Simple) implementation) -> singleton(Simple)
+            def self.tag: (Symbol | String tag) -> Simple
+            interface _Tag
+              def to_a: () -> Array[String]
+            end
+            module Parents
+              @parent: Simple?
+              @parents: Array[Simple]
+              @self_and_parents: Array[Simple]
+              def parent: () -> Simple?
+              def self_and_parents: () -> Array[Simple]
+              def parents: () -> Array[Simple]
+            end
+            class Simple
+              include Parents
+              @tag: Symbol
+              @subtags: Array[String]
+              def self.tag: (Symbol | String tag) -> Simple
+              def initialize: (*(Symbol | String) tag) -> void
+              attr_reader tag: Symbol
+              def subtags: () -> Array[String]
+              def to_sym: () -> Symbol
+              def to_s: () -> String
+              def to_a: () -> Array[String]
+            end
+          end
+        end
+      end
+      module I18n
+        module Locale
+          class Fallbacks < Hash[Symbol, Array[Symbol]]
+            @map: Hash[Symbol, Array[Symbol]]
+            @defaults: Array[Symbol]
+            def initialize: (*untyped mappings) -> void
+            def defaults=: (Array[Symbol | String] defaults) -> Array[Symbol]
+            attr_reader defaults: Array[Symbol]
+            def map: (*untyped args) ?{ (*untyped) -> untyped } -> untyped
+            def compute: (Symbol | String | Array[Symbol | String] | nil tags, ?bool include_defaults, ?Array[Symbol] exclude) -> Array[Symbol]
+            def en: () -> untyped
+            def fr: () -> untyped
+            def fr_ca: () -> untyped
+            def fr_ca_bare: () -> untyped
+          end
+        end
+      end
+      class P
+        def en_fallbacks: () -> untyped
+        def fr_fallbacks: () -> untyped
+        def fr_ca_fallbacks: () -> untyped
+        def fr_ca_fallbacks_without_defaults: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: I18n::Locale::Fallbacks
+        method: defaults=
+        effects:
+          may_write:
+          - "@defaults"
+      - class: I18n::Locale::Fallbacks
+        method: initialize
+        effects:
+          may_write:
+          - "@defaults"
+          - "@map"
+      - class: I18n::Locale::Tag::Parents
+        method: parent
+        effects:
+          may_write:
+          - "@parent"
+          - "@subtags"
+      - class: I18n::Locale::Tag::Parents
+        method: parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@subtags"
+      - class: I18n::Locale::Tag::Parents
+        method: self_and_parents
+        effects:
+          may_write:
+          - "@parent"
+          - "@parents"
+          - "@self_and_parents"
+          - "@subtags"
+      - class: I18n::Locale::Tag::Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: I18n::Locale::Tag::Simple
+        method: subtags
+        effects:
+          may_write:
+          - "@subtags"
+      - class: I18n::Locale::Tag::Simple
+        method: to_a
+        effects:
+          may_write:
+          - "@subtags"
+      method_entry_facts:
+      - class: I18n::Locale::Fallbacks
+        method: map
+        ivars:
+          "@map": "::Hash[::Symbol, ::Array[::Symbol]]"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        I18n::Locale::Fallbacks#compute:
+          '(:"fr-CA") with {@defaults: [], @map: {  }}': '[:"fr-CA", :fr]'
+          '(:"fr-CA", false) with {@defaults: [], @map: {  }}': '[:"fr-CA", :fr]'
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+          "(:fr) with {@defaults: [], @map: {  }}": "[:fr]"
+          "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}": "[]"
+        I18n::Locale::Fallbacks#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}": "[]"
+        I18n::Locale::Fallbacks#en:
+          "() with {@defaults: [], @map: {  }}": "[:en]"
+        I18n::Locale::Fallbacks#fr:
+          "() with {@defaults: [], @map: {  }}": "[:fr]"
+        I18n::Locale::Fallbacks#fr_ca:
+          "() with {@defaults: [], @map: {  }}": '[:"fr-CA", :fr]'
+        I18n::Locale::Fallbacks#fr_ca_bare:
+          "() with {@defaults: [], @map: {  }}": '[:"fr-CA", :fr]'
+        I18n::Locale::Fallbacks.new:
+          "()":
+            class: "::I18n::Locale::Fallbacks"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        I18n::Locale::Tag.tag:
+          (:"fr-CA"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:en)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          "(:fr)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+        I18n::Locale::Tag::Parents#parent:
+          '() on ::I18n::Locale::Tag::Simple with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::I18n::Locale::Tag::Simple with {@parent: nil, @tag: :en}": nil
+          "() on ::I18n::Locale::Tag::Simple with {@parent: nil, @tag: :fr}": nil
+          '() on ::I18n::Locale::Tag::Simple with {@tag: :"fr-CA"}':
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :en}": nil
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :fr}": nil
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@parent: nil, @tag: :en}": nil
+          "() with {@parent: nil, @tag: :fr}": nil
+          '() with {@tag: :"fr-CA"}':
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :en}": nil
+          "() with {@tag: :fr}": nil
+        I18n::Locale::Tag::Parents#parents:
+          '() on ::I18n::Locale::Tag::Simple with {@tag: :"fr-CA"}':
+          - class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :en}": "[]"
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :fr}": "[]"
+          '() with {@tag: :"fr-CA"}':
+          - class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :en}": "::Array[::I18n::Locale::Tag::Simple]"
+          "() with {@tag: :fr}": "::Array[::I18n::Locale::Tag::Simple]"
+        I18n::Locale::Tag::Parents#self_and_parents:
+          '() on ::I18n::Locale::Tag::Simple with {@tag: :"fr-CA"}':
+          - self
+          - class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :en}": "[self]"
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :fr}": "[self]"
+          '() with {@tag: :"fr-CA"}':
+          - self
+          - class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :en}": "::Array[(self | ::I18n::Locale::Tag::Simple)]"
+          "() with {@tag: :fr}": "::Array[(self | ::I18n::Locale::Tag::Simple)]"
+        I18n::Locale::Tag::Simple#subtags:
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr",
+            "CA"]'
+          "() with {@parent: nil, @tag: :en}": '["en"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :en}": '["en"]'
+          "() with {@tag: :fr}": '["fr"]'
+        I18n::Locale::Tag::Simple#to_a:
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}': '["fr",
+            "CA"]'
+          "() with {@parent: nil, @tag: :en}": '["en"]'
+          "() with {@parent: nil, @tag: :fr}": '["fr"]'
+          '() with {@tag: :"fr-CA"}': '["fr", "CA"]'
+          "() with {@tag: :en}": '["en"]'
+          "() with {@tag: :fr}": '["fr"]'
+        I18n::Locale::Tag::Simple#to_sym:
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}': ':"fr-CA"'
+          "() with {@parent: nil, @tag: :en}": ":en"
+          "() with {@parent: nil, @tag: :fr}": ":fr"
+          "() with {@tag: :fr}": ":fr"
+        I18n::Locale::Tag::Simple.new:
+          ("en"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          ("fr"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          (:"fr-CA"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:en)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          "(:fr)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+        I18n::Locale::Tag::Simple.tag:
+          ("en"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          ("en") on singleton(::I18n::Locale::Tag::Simple):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          ("fr"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          ("fr") on singleton(::I18n::Locale::Tag::Simple):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          (:"fr-CA"):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          (:"fr-CA") on singleton(::I18n::Locale::Tag::Simple):
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ':"fr-CA"'
+          "(:en)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          "(:en) on singleton(::I18n::Locale::Tag::Simple)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":en"
+          "(:fr)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+          "(:fr) on singleton(::I18n::Locale::Tag::Simple)":
+            class: "::I18n::Locale::Tag::Simple"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        I18n::Locale::Fallbacks#compute: (::Array[untyped] | [:en] | [:fr] | [:"fr-CA",
+          :fr])
+        I18n::Locale::Fallbacks#defaults=: "[]"
+        I18n::Locale::Fallbacks#en: "[:en]"
+        I18n::Locale::Fallbacks#fr: "[:fr]"
+        I18n::Locale::Fallbacks#fr_ca: '[:"fr-CA", :fr]'
+        I18n::Locale::Fallbacks#fr_ca_bare: '[:"fr-CA", :fr]'
+        I18n::Locale::Tag::Simple#to_sym: "(::Symbol | :en | :fr)"
+      selves:
+        I18n::Locale::Tag::Parents#parent:
+        - "::I18n::Locale::Tag::Simple"
+        I18n::Locale::Tag::Parents#parents:
+        - "::I18n::Locale::Tag::Simple"
+        I18n::Locale::Tag::Parents#self_and_parents:
+        - "::I18n::Locale::Tag::Simple"
+      receivers:
+        app/p.rb:107:20:
+        - "[(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)]"
+        app/p.rb:107:8:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:108:35:
+        - singleton(::I18n::Locale::Tag)
+        app/p.rb:108:44:
+        - "::I18n::Locale::Tag::Simple"
+        app/p.rb:108:61:
+        - "::Array[::I18n::Locale::Tag::Simple]"
+        app/p.rb:108:74:
+        - "::I18n::Locale::Tag::Simple"
+        app/p.rb:110:15:
+        - "(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)"
+        app/p.rb:110:39:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:113:21:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:121:15:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:122:15:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:123:18:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:124:23:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:130:45:
+        - singleton(::I18n::Locale::Fallbacks)
+        app/p.rb:130:49:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:131:45:
+        - singleton(::I18n::Locale::Fallbacks)
+        app/p.rb:131:49:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:132:48:
+        - singleton(::I18n::Locale::Fallbacks)
+        app/p.rb:132:52:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:133:65:
+        - singleton(::I18n::Locale::Fallbacks)
+        app/p.rb:133:69:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:14:10:
+        - singleton(::I18n::Locale::Tag)
+        app/p.rb:14:25:
+        - singleton(::I18n::Locale::Tag::Simple)
+        app/p.rb:24:21:
+        - "(::I18n::Locale::Tag::Simple & ::I18n::Locale::Tag::Parents)"
+        app/p.rb:26:43:
+        - "(singleton(::I18n::Locale::Tag::Simple) & singleton(::I18n::Locale::Tag::Parents))"
+        app/p.rb:31:46:
+        - "(::I18n::Locale::Tag::Simple & ::I18n::Locale::Tag::Parents)"
+        app/p.rb:35:23:
+        - "(::I18n::Locale::Tag::Simple & ::I18n::Locale::Tag::Parents)"
+        app/p.rb:35:33:
+        - "(::I18n::Locale::Tag::Simple & ::I18n::Locale::Tag::Parents)"
+        app/p.rb:35:48:
+        - "(::I18n::Locale::Tag::Simple & ::I18n::Locale::Tag::Parents)"
+        app/p.rb:35:55:
+        - "(::I18n::Locale::Tag::Simple | nil)"
+        app/p.rb:42:12:
+        - singleton(::I18n::Locale::Tag::Simple)
+        app/p.rb:51:31:
+        - "::String"
+        app/p.rb:55:21:
+        - "::I18n::Locale::Tag::Simple"
+        app/p.rb:55:25:
+        - "::Symbol"
+        app/p.rb:59:10:
+        - "::I18n::Locale::Tag::Simple"
+        app/p.rb:63:10:
+        - "::I18n::Locale::Tag::Simple"
+        app/p.rb:63:14:
+        - "::Symbol"
+        app/p.rb:67:10:
+        - "::I18n::Locale::Tag::Simple"
+        app/p.rb:79:8:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:80:13:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:84:29:
+        - "::Array[(::Symbol | ::String)]"
+        app/p.rb:84:50:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:89:31:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:91:19:
+        - untyped
+        app/p.rb:92:28:
+        - untyped
+        app/p.rb:92:36:
+        - "::I18n::Locale::Fallbacks"
+        app/p.rb:93:15:
+        - "::Array[untyped]"
+        app/p.rb:95:32:
+        - untyped
+        app/p.rb:99:15:
+        - "::Hash[::Symbol, ::Array[::Symbol]]"
+      exits:
+        I18n::Locale::Fallbacks#compute:
+          '(:"fr-CA") with {@defaults: [], @map: {  }}':
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          '(:"fr-CA", false) with {@defaults: [], @map: {  }}':
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "(:fr) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "(bot, false) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@map": "{  }"
+              "@defaults": nil
+          "(bot, false) with {@map: {  }}":
+            ivars:
+              "@map": "{  }"
+          "(bot, false, ::Array[untyped]) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+          "(bot, false, ::Array[untyped]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@map": "{  }"
+              "@defaults": nil
+          "(bot, false, ::Array[untyped]) with {@map: {  }}":
+            ivars:
+              "@map": "{  }"
+          "(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        I18n::Locale::Fallbacks#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@map": "{  }"
+              "@defaults": "[]"
+            keeps_self: true
+          "([]) with {@map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        I18n::Locale::Fallbacks#en:
+          "() with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        I18n::Locale::Fallbacks#fr:
+          "() with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        I18n::Locale::Fallbacks#fr_ca:
+          "() with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        I18n::Locale::Fallbacks#fr_ca_bare:
+          "() with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        I18n::Locale::Fallbacks#map:
+          "((untyped | nil)) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@map": "{  }"
+              "@defaults": nil
+          "((untyped | nil)) with {@map: {  }}":
+            ivars:
+              "@map": "{  }"
+        I18n::Locale::Fallbacks.new:
+          "()":
+            ivars:
+              "@map": "{  }"
+              "@defaults": "[]"
+            keeps_self: true
+        I18n::Locale::Tag::Parents#parent:
+          '() on ::I18n::Locale::Tag::Simple with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::I18n::Locale::Tag::Simple with {@parent: nil, @tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+            keeps_self: true
+          "() on ::I18n::Locale::Tag::Simple with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() on ::I18n::Locale::Tag::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+            keeps_self: true
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        I18n::Locale::Tag::Parents#parents:
+          '() on ::I18n::Locale::Tag::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+            keeps_self: true
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+            keeps_self: true
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        I18n::Locale::Tag::Parents#self_and_parents:
+          '() on ::I18n::Locale::Tag::Simple with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() on ::I18n::Locale::Tag::Simple with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+        I18n::Locale::Tag::Simple#subtags:
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :en}":
+            ivars:
+              "@tag": ":en"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        I18n::Locale::Tag::Simple#to_a:
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          '() with {@tag: :"fr-CA"}':
+            ivars:
+              "@tag": ':"fr-CA"'
+          "() with {@tag: :en}":
+            ivars:
+              "@tag": ":en"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        I18n::Locale::Tag::Simple#to_sym:
+          '() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :"fr-CA"}':
+            ivars:
+              "@parent":
+                class: "::I18n::Locale::Tag::Simple"
+                ivars:
+                  "@tag": ":fr"
+              "@tag": ':"fr-CA"'
+          "() with {@parent: nil, @tag: :en}":
+            ivars:
+              "@parent": nil
+              "@tag": ":en"
+          "() with {@parent: nil, @tag: :fr}":
+            ivars:
+              "@parent": nil
+              "@tag": ":fr"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      I18n::Locale::Fallbacks#defaults= []
+      I18n::Locale::Fallbacks#initialize []
+      I18n::Locale::Tag::Parents#parent []
+      I18n::Locale::Tag::Parents#parents []
+      I18n::Locale::Tag::Parents#self_and_parents []
+      I18n::Locale::Tag::Simple#initialize []
+      I18n::Locale::Tag::Simple#subtags []
+      I18n::Locale::Tag::Simple#to_a []
+    found by specializations
+      evals []
+      tuples ["I18n::Locale::Fallbacks#compute(:\"fr-CA\") with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#compute(:\"fr-CA\", false) with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#compute(:en) with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#compute(:fr) with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#compute(nil, false, ::Array[untyped]) with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#defaults=([]) with {@defaults: nil, @map: {  }}", "I18n::Locale::Fallbacks#en() with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#fr() with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#fr_ca() with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks#fr_ca_bare() with {@defaults: [], @map: {  }}", "I18n::Locale::Fallbacks.new()", "I18n::Locale::Tag.tag(:\"fr-CA\")", "I18n::Locale::Tag.tag(:en)", "I18n::Locale::Tag.tag(:fr)", "I18n::Locale::Tag::Parents#parent() on ::I18n::Locale::Tag::Simple with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#parent() on ::I18n::Locale::Tag::Simple with {@parent: nil, @tag: :en}", "I18n::Locale::Tag::Parents#parent() on ::I18n::Locale::Tag::Simple with {@parent: nil, @tag: :fr}", "I18n::Locale::Tag::Parents#parent() on ::I18n::Locale::Tag::Simple with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#parent() on ::I18n::Locale::Tag::Simple with {@tag: :en}", "I18n::Locale::Tag::Parents#parent() on ::I18n::Locale::Tag::Simple with {@tag: :fr}", "I18n::Locale::Tag::Parents#parent() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#parent() with {@parent: nil, @tag: :en}", "I18n::Locale::Tag::Parents#parent() with {@parent: nil, @tag: :fr}", "I18n::Locale::Tag::Parents#parent() with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#parent() with {@tag: :en}", "I18n::Locale::Tag::Parents#parent() with {@tag: :fr}", "I18n::Locale::Tag::Parents#parents() on ::I18n::Locale::Tag::Simple with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#parents() on ::I18n::Locale::Tag::Simple with {@tag: :en}", "I18n::Locale::Tag::Parents#parents() on ::I18n::Locale::Tag::Simple with {@tag: :fr}", "I18n::Locale::Tag::Parents#parents() with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#parents() with {@tag: :en}", "I18n::Locale::Tag::Parents#parents() with {@tag: :fr}", "I18n::Locale::Tag::Parents#self_and_parents() on ::I18n::Locale::Tag::Simple with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#self_and_parents() on ::I18n::Locale::Tag::Simple with {@tag: :en}", "I18n::Locale::Tag::Parents#self_and_parents() on ::I18n::Locale::Tag::Simple with {@tag: :fr}", "I18n::Locale::Tag::Parents#self_and_parents() with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Parents#self_and_parents() with {@tag: :en}", "I18n::Locale::Tag::Parents#self_and_parents() with {@tag: :fr}", "I18n::Locale::Tag::Simple#subtags() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "I18n::Locale::Tag::Simple#subtags() with {@parent: nil, @tag: :en}", "I18n::Locale::Tag::Simple#subtags() with {@parent: nil, @tag: :fr}", "I18n::Locale::Tag::Simple#subtags() with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Simple#subtags() with {@tag: :en}", "I18n::Locale::Tag::Simple#subtags() with {@tag: :fr}", "I18n::Locale::Tag::Simple#to_a() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "I18n::Locale::Tag::Simple#to_a() with {@parent: nil, @tag: :en}", "I18n::Locale::Tag::Simple#to_a() with {@parent: nil, @tag: :fr}", "I18n::Locale::Tag::Simple#to_a() with {@tag: :\"fr-CA\"}", "I18n::Locale::Tag::Simple#to_a() with {@tag: :en}", "I18n::Locale::Tag::Simple#to_a() with {@tag: :fr}", "I18n::Locale::Tag::Simple#to_sym() with {@parent: ::I18n::Locale::Tag::Simple{@tag: :fr}, @tag: :\"fr-CA\"}", "I18n::Locale::Tag::Simple#to_sym() with {@parent: nil, @tag: :en}", "I18n::Locale::Tag::Simple#to_sym() with {@parent: nil, @tag: :fr}", "I18n::Locale::Tag::Simple#to_sym() with {@tag: :fr}", "I18n::Locale::Tag::Simple.new(\"en\")", "I18n::Locale::Tag::Simple.new(\"fr\")", "I18n::Locale::Tag::Simple.new(:\"fr-CA\")", "I18n::Locale::Tag::Simple.new(:en)", "I18n::Locale::Tag::Simple.new(:fr)", "I18n::Locale::Tag::Simple.tag(\"en\")", "I18n::Locale::Tag::Simple.tag(\"en\") on singleton(::I18n::Locale::Tag::Simple)", "I18n::Locale::Tag::Simple.tag(\"fr\")", "I18n::Locale::Tag::Simple.tag(\"fr\") on singleton(::I18n::Locale::Tag::Simple)", "I18n::Locale::Tag::Simple.tag(:\"fr-CA\")", "I18n::Locale::Tag::Simple.tag(:\"fr-CA\") on singleton(::I18n::Locale::Tag::Simple)", "I18n::Locale::Tag::Simple.tag(:en)", "I18n::Locale::Tag::Simple.tag(:en) on singleton(::I18n::Locale::Tag::Simple)", "I18n::Locale::Tag::Simple.tag(:fr)", "I18n::Locale::Tag::Simple.tag(:fr) on singleton(::I18n::Locale::Tag::Simple)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-72:3 nil
+        1:0-134:3 nil
+        1:7-1:11 singleton(::I18n)
+        2:2-71:5 nil
+        2:9-2:15 singleton(::I18n::Locale)
+        3:4-70:7 nil
+        3:11-3:14 singleton(::I18n::Locale::Tag)
+        4:6-16:9 nil
+        4:6-69:9 nil
+        4:15-4:19 self
+        5:8-7:11 ::Symbol
+        5:8-15:11 ::Symbol
+        6:10-6:26 singleton(::I18n::Locale::Tag::Simple)
+        6:10-6:37 singleton(::I18n::Locale::Tag::Simple)
+        6:31-6:37 singleton(::I18n::Locale::Tag::Simple)
+        9:8-11:11 ::Symbol
+        9:28-9:42 singleton(::I18n::Locale::Tag::Simple)
+        10:10-10:43 singleton(::I18n::Locale::Tag::Simple)
+        10:29-10:43 singleton(::I18n::Locale::Tag::Simple)
+        13:8-15:11 ::Symbol
+        13:16-13:19 (::Symbol | ::String)
+        14:10-14:24 singleton(::I18n::Locale::Tag::Simple)
+        14:10-14:33 ::I18n::Locale::Tag::Simple
+        14:29-14:32 (::Symbol | ::String)
+        18:6-37:9 nil
+        18:13-18:20 singleton(::I18n::Locale::Tag::Parents)
+        21:8-28:11 ::Symbol
+        21:8-36:11 ::Symbol
+        22:10-22:17 (::I18n::Locale::Tag::Simple | nil)
+        22:10-27:15 (::I18n::Locale::Tag::Simple | nil)
+        23:12-27:15 (::I18n::Locale::Tag::Simple | nil)
+        24:14-24:25 ::Array[::String]
+        24:21-24:25 ::Array[::String]
+        25:14-25:18 ::Array[::String]
+        25:14-25:27 (::Array[::String] | nil)
+        26:14-26:18 ::Array[::String]
+        26:14-26:25 ::Integer
+        26:14-26:29 bool
+        26:14-26:91 (::I18n::Locale::Tag::Simple | nil)
+        26:28-26:29 1
+        26:32-26:36 self
+        26:32-26:42 (singleton(::I18n::Locale::Tag::Simple) & singleton(::I18n::Locale::Tag::Parents))
+        26:32-26:85 ::I18n::Locale::Tag::Simple
+        26:47-26:84 untyped
+        26:48-26:52 ::Array[::String]
+        26:48-26:74 (::Array[::String] | nil)
+        26:48-26:84 untyped
+        26:53-26:54 ::Integer
+        26:53-26:73 ::Range[::Integer]
+        26:56-26:73 ::Integer
+        26:57-26:61 ::Array[::String]
+        26:57-26:68 ::Integer
+        26:57-26:72 ::Integer
+        26:71-26:72 2
+        26:80-26:83 ::String
+        26:88-26:91 nil
+        30:8-32:11 ::Symbol
+        31:10-31:27 ::Array[(self | ::I18n::Locale::Tag::Simple)]
+        31:10-31:53 ::Array[(self | ::I18n::Locale::Tag::Simple)]
+        31:32-31:38 ::Array[self]
+        31:32-31:53 ::Array[(self | ::I18n::Locale::Tag::Simple)]
+        31:33-31:37 self
+        31:46-31:53 ::Array[::I18n::Locale::Tag::Simple]
+        34:8-36:11 ::Symbol
+        35:10-35:18 ::Array[(::I18n::Locale::Tag::Simple | nil)]
+        35:10-35:68 ::Array[(::I18n::Locale::Tag::Simple | nil)]
+        35:23-35:29 (::I18n::Locale::Tag::Simple | nil)
+        35:23-35:68 ::Array[(::I18n::Locale::Tag::Simple | nil)]
+        35:32-35:40 ::Array[(::I18n::Locale::Tag::Simple | nil)]
+        35:32-35:63 ::Array[(::I18n::Locale::Tag::Simple | nil)]
+        35:33-35:39 (::I18n::Locale::Tag::Simple | nil)
+        35:48-35:54 (::I18n::Locale::Tag::Simple | nil)
+        35:48-35:62 untyped
+        35:66-35:68 ::Array[::I18n::Locale::Tag::Simple]
+        39:6-69:9 nil
+        39:12-39:18 singleton(::I18n::Locale::Tag::Simple)
+        40:8-44:11 nil
+        40:8-68:11 ::Symbol
+        40:17-40:21 self
+        41:10-43:13 ::Symbol
+        41:18-41:21 (::Symbol | ::String)
+        42:12-42:20 ::I18n::Locale::Tag::Simple
+        42:16-42:19 (::Symbol | ::String)
+        46:8-46:23 self
+        46:16-46:23 singleton(::I18n::Locale::Tag::Parents)
+        48:8-48:24 ::Array[::Symbol]
+        48:20-48:24 :tag
+        50:8-52:11 ::Symbol
+        50:23-50:27 ::Array[(::Symbol | ::String)]
+        51:10-51:37 ::Symbol
+        51:17-51:20 ::Array[(::Symbol | ::String)]
+        51:17-51:30 ::String
+        51:17-51:37 ::Symbol
+        51:26-51:29 "-"
+        54:8-56:11 ::Symbol
+        55:10-55:53 ::Array[::String]
+        55:21-55:24 ::Symbol
+        55:21-55:29 ::String
+        55:21-55:40 ::Array[::String]
+        55:21-55:53 ::Array[::String]
+        55:36-55:39 "-"
+        55:46-55:52 ^(::String) -> ::String
+        55:47-55:52 ::Symbol
+        58:8-60:11 ::Symbol
+        59:10-59:13 (::Symbol | :en | :fr)
+        62:8-64:11 ::Symbol
+        63:10-63:13 ::Symbol
+        63:10-63:18 ::String
+        66:8-68:11 ::Symbol
+        67:10-67:17 ::Array[::String]
+        74:0-127:3 nil
+        74:7-74:11 singleton(::I18n)
+        75:2-126:5 nil
+        75:9-75:15 singleton(::I18n::Locale)
+        76:4-125:7 nil
+        76:10-76:19 singleton(::I18n::Locale::Fallbacks)
+        76:22-76:26 singleton(::Hash)
+        77:6-81:9 ::Symbol
+        77:6-124:47 ::Symbol
+        77:21-77:30 ::Array[untyped]
+        78:8-78:17 ::Hash[::Symbol, ::Array[::Symbol]]
+        78:8-80:55 ::Array[untyped]
+        78:15-78:17 ::Hash[::Symbol, ::Array[::Symbol]]
+        79:8-79:25 untyped
+        79:8-79:54 (untyped | nil)
+        79:12-79:20 ::Array[untyped]
+        79:12-79:24 (untyped | nil)
+        79:29-79:37 ::Array[untyped]
+        79:29-79:42 untyped
+        79:29-79:54 untyped
+        79:49-79:53 singleton(::Hash)
+        80:8-80:12 self
+        80:8-80:55 ::Array[untyped]
+        80:24-80:32 ::Array[untyped]
+        80:24-80:39 bool
+        80:24-80:55 ::Array[untyped]
+        80:42-80:44 ::Array[(::Symbol | ::String)]
+        80:47-80:55 ::Array[untyped]
+        83:6-85:9 ::Symbol
+        83:20-83:28 ::Array[(::Symbol | ::String)]
+        84:8-84:75 []
+        84:20-84:28 ::Array[(::Symbol | ::String)]
+        84:20-84:75 ::Array[::Symbol]
+        84:41-84:48 (::Symbol | ::String)
+        84:50-84:73 ::Array[::Symbol]
+        84:58-84:65 (::Symbol | ::String)
+        84:67-84:72 false
+        86:6-86:27 ::Array[::Symbol]
+        86:18-86:27 :defaults
+        88:6-101:9 ::Symbol
+        88:14-88:19 ::Array[untyped]
+        88:21-88:27 untyped
+        89:8-100:11 untyped
+        89:11-89:15 ::Array[untyped]
+        89:11-89:21 ::Integer
+        89:11-89:26 logic
+        89:11-89:43 logic
+        89:25-89:26 ::Integer
+        89:30-89:43 logic
+        89:31-89:43 logic
+        90:10-90:31 untyped
+        90:10-97:13 untyped
+        90:21-90:25 ::Array[untyped]
+        90:21-90:31 untyped
+        91:10-91:18 untyped
+        91:10-97:13 untyped
+        91:28-91:32 untyped
+        91:34-91:36 untyped
+        92:12-92:16 untyped
+        92:12-92:45 [untyped, ::Array[untyped]]
+        92:12-96:15 ::Array[untyped]
+        92:18-92:20 ::Array[untyped]
+        92:23-92:27 untyped
+        92:23-92:34 untyped
+        92:23-92:45 [untyped, ::Array[untyped]]
+        92:36-92:45 ::Array[untyped]
+        92:42-92:44 untyped
+        93:12-93:14 ::Array[untyped]
+        93:12-96:15 ::Array[untyped]
+        93:24-93:27 untyped
+        94:14-94:18 ::Hash[::Symbol, ::Array[::Symbol]]
+        94:14-94:24 ::Array[::Symbol]
+        94:14-94:31 ::Array[::Symbol]
+        94:14-95:38 ::Array[::Symbol]
+        94:19-94:23 untyped
+        94:29-94:31 ::Array[::Symbol]
+        95:14-95:18 ::Hash[::Symbol, ::Array[::Symbol]]
+        95:14-95:24 ::Array[::Symbol]
+        95:14-95:38 ::Array[::Symbol]
+        95:19-95:23 untyped
+        95:28-95:31 untyped
+        95:28-95:38 untyped
+        99:10-99:14 ::Hash[::Symbol, ::Array[::Symbol]]
+        99:10-99:33 untyped
+        99:19-99:24 untyped
+        99:20-99:24 ::Array[untyped]
+        99:26-99:32 (^(*untyped) -> untyped | nil)
+        99:27-99:32 (^(*untyped) -> untyped | nil)
+        103:6-103:15 nil
+        105:6-117:9 ::Symbol
+        105:18-105:22 (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)
+        105:24-105:47 true
+        105:43-105:47 true
+        105:49-105:61 ::Array[::Symbol]
+        105:59-105:61 ::Array[::Symbol]
+        106:8-106:19 ::Array[untyped]
+        106:8-116:14 (::Array[untyped] | [:en] | [:fr] | [:"fr-CA", :fr])
+        106:17-106:19 ::Array[untyped]
+        107:8-107:19 [(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)]
+        107:8-111:11 [(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)]
+        107:14-107:18 (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)
+        107:29-107:32 (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)
+        108:10-108:92 ::Array[::I18n::Locale::Tag::Simple]
+        108:10-110:99 untyped
+        108:17-108:21 singleton(::I18n)
+        108:17-108:29 singleton(::I18n::Locale)
+        108:17-108:34 singleton(::I18n::Locale::Tag)
+        108:17-108:43 ::I18n::Locale::Tag::Simple
+        108:17-108:60 ::Array[::I18n::Locale::Tag::Simple]
+        108:17-108:82 ::Array[::I18n::Locale::Tag::Simple]
+        108:17-108:92 ::Array[::I18n::Locale::Tag::Simple]
+        108:39-108:42 (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)
+        108:69-108:70 ::I18n::Locale::Tag::Simple
+        108:72-108:73 ::I18n::Locale::Tag::Simple
+        108:72-108:80 ::Symbol
+        108:85-108:92 ::Array[::Symbol]
+        109:10-109:16 ::Array[untyped]
+        109:10-109:24 ::Array[untyped]
+        109:20-109:24 (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)
+        109:20-109:24 ::Array[untyped]
+        110:10-110:14 (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)
+        110:10-110:99 untyped
+        110:23-110:27 untyped
+        110:29-110:35 ::Array[untyped]
+        110:29-110:83 ::Array[(untyped | ::Symbol)]
+        110:29-110:97 ::Array[(untyped | ::Symbol)]
+        110:39-110:83 ::Array[(untyped | ::Symbol)]
+        110:39-110:83 ::Array[::Symbol]
+        110:47-110:51 ::Hash[::Symbol, ::Array[::Symbol]]
+        110:47-110:57 ::Array[::Symbol]
+        110:52-110:56 untyped
+        110:59-110:64 false
+        110:66-110:73 ::Array[::Symbol]
+        110:66-110:82 ::Array[(::Symbol | untyped)]
+        110:76-110:82 ::Array[untyped]
+        110:87-110:91 ::Hash[::Symbol, ::Array[::Symbol]]
+        110:87-110:97 ::Array[::Symbol]
+        110:92-110:96 untyped
+        113:8-113:14 ::Array[untyped]
+        113:8-113:30 ::Array[untyped]
+        113:8-113:50 (::Array[untyped] | nil)
+        113:20-113:29 ::Array[::Symbol]
+        113:21-113:29 ::Array[::Symbol]
+        113:34-113:50 bool
+        114:8-114:14 ::Array[untyped]
+        114:8-114:20 (::Array[untyped] | nil)
+        115:8-115:14 ::Array[untyped]
+        115:8-115:23 (::Array[untyped] | nil)
+        116:8-116:14 ::Array[untyped]
+        119:6-119:12 nil
+        121:6-121:27 ::Symbol
+        121:15-121:27 [:en]
+        121:23-121:26 :en
+        122:6-122:27 ::Symbol
+        122:15-122:27 [:fr]
+        122:23-122:26 :fr
+        123:6-123:35 ::Symbol
+        123:18-123:35 [:"fr-CA", :fr]
+        123:26-123:34 :"fr-CA"
+        124:6-124:47 ::Symbol
+        124:23-124:47 [:"fr-CA", :fr]
+        124:31-124:39 :"fr-CA"
+        124:41-124:46 false
+        129:0-134:3 nil
+        129:6-129:7 singleton(::P)
+        130:2-130:51 ::Symbol
+        130:2-133:79 ::Symbol
+        130:21-130:25 singleton(::I18n)
+        130:21-130:33 singleton(::I18n::Locale)
+        130:21-130:44 singleton(::I18n::Locale::Fallbacks)
+        130:21-130:48 ::I18n::Locale::Fallbacks
+        130:21-130:51 [:en]
+        131:2-131:51 ::Symbol
+        131:21-131:25 singleton(::I18n)
+        131:21-131:33 singleton(::I18n::Locale)
+        131:21-131:44 singleton(::I18n::Locale::Fallbacks)
+        131:21-131:48 ::I18n::Locale::Fallbacks
+        131:21-131:51 [:fr]
+        132:2-132:57 ::Symbol
+        132:24-132:28 singleton(::I18n)
+        132:24-132:36 singleton(::I18n::Locale)
+        132:24-132:47 singleton(::I18n::Locale::Fallbacks)
+        132:24-132:51 ::I18n::Locale::Fallbacks
+        132:24-132:57 [:"fr-CA", :fr]
+        133:2-133:79 ::Symbol
+        133:41-133:45 singleton(::I18n)
+        133:41-133:53 singleton(::I18n::Locale)
+        133:41-133:64 singleton(::I18n::Locale::Fallbacks)
+        133:41-133:68 ::I18n::Locale::Fallbacks
+        133:41-133:79 [:"fr-CA", :fr]
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[76, 4, 8]"
+      1:7-1:11 definition "::I18n"
+      2:9-2:15 definition "::I18n::Locale"
+      3:11-3:14 definition "::I18n::Locale::Tag"
+      5:12-5:26 definition "::I18n::Locale::Tag#implementation"
+      9:12-9:27 definition "::I18n::Locale::Tag#implementation="
+      13:12-13:15 definition "::I18n::Locale::Tag#tag"
+      18:13-18:20 definition "::I18n::Locale::Tag::Parents"
+      21:12-21:18 definition "::I18n::Locale::Tag::Parents#parent"
+      26:47-26:84 Ruby::UnexpectedPositionalArgument "Unexpected positional argument"
+      26:75-26:79 Ruby::NoMethod "Type `(::Array[::String] | nil)` does not have method `join`"
+      30:12-30:28 definition "::I18n::Locale::Tag::Parents#self_and_parents"
+      34:12-34:19 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `::Array[(::I18n::Locale::Tag::Simple | nil)]` because declared as type `::Array[::I18n::Locale::Tag::Simple]`\n  ::Array[(::I18n::Locale::Tag::Simple | nil)] <: ::Array[::I18n::Locale::Tag::Simple]\n    (::I18n::Locale::Tag::Simple | nil) <: ::I18n::Locale::Tag::Simple\n      nil <: ::I18n::Locale::Tag::Simple"
+      34:12-34:19 definition "::I18n::Locale::Tag::Parents#parents"
+      35:10-35:18 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[(::I18n::Locale::Tag::Simple | nil)]` to a variable of type `::Array[::I18n::Locale::Tag::Simple]`\n  ::Array[(::I18n::Locale::Tag::Simple | nil)] <: ::Array[::I18n::Locale::Tag::Simple]\n    (::I18n::Locale::Tag::Simple | nil) <: ::I18n::Locale::Tag::Simple\n      nil <: ::I18n::Locale::Tag::Simple"
+      35:55-35:62 Ruby::NoMethod "Type `(::I18n::Locale::Tag::Simple | nil)` does not have method `parents`"
+      39:12-39:18 definition "::I18n::Locale::Tag::Simple"
+      41:14-41:17 definition "::I18n::Locale::Tag::Simple#tag"
+      50:12-50:22 definition "::I18n::Locale::Tag::Simple#initialize"
+      54:12-54:19 definition "::I18n::Locale::Tag::Simple#subtags"
+      58:12-58:18 definition "::I18n::Locale::Tag::Simple#to_sym"
+      62:12-62:16 definition "::I18n::Locale::Tag::Simple#to_s"
+      66:12-66:16 definition "::I18n::Locale::Tag::Simple#to_a"
+      74:7-74:11 definition "::I18n"
+      75:9-75:15 definition "::I18n::Locale"
+      76:10-76:19 definition "::I18n::Locale::Fallbacks"
+      77:10-77:20 definition "::I18n::Locale::Fallbacks#initialize"
+      83:10-83:19 definition "::I18n::Locale::Fallbacks#defaults="
+      88:10-88:13 definition "::I18n::Locale::Fallbacks#map"
+      99:10-99:33 Ruby::UnresolvedOverloading "Cannot find compatible overloading of method `map` of type `::Hash[::Symbol, ::Array[::Symbol]]`\nMethod types:\n  def map: [U] () { ([::Symbol, ::Array[::Symbol]]) -> U } -> ::Array[U]\n         | () -> ::Enumerator[[::Symbol, ::Array[::Symbol]], ::Array[untyped]]"
+      99:19-99:24 Ruby::UnsupportedSyntax "Unsupported splat node occurrence"
+      105:10-105:17 definition "::I18n::Locale::Fallbacks#compute"
+      106:17-106:19 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      108:10-108:92 Ruby::IncompatibleAssignment "Cannot assign a value of type `::Array[::I18n::Locale::Tag::Simple]` to a variable of type `(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)`\n  ::Array[::I18n::Locale::Tag::Simple] <: (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)\n    ::Array[::I18n::Locale::Tag::Simple] <: ::Symbol\n      ::Object <: ::Symbol\n        ::BasicObject <: ::Symbol"
+      108:39-108:42 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)` as an argument of type `(::Symbol | ::String)`\n  (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil) <: (::Symbol | ::String)\n    ::Array[(::Symbol | ::String)] <: (::Symbol | ::String)\n      ::Array[(::Symbol | ::String)] <: ::Symbol\n        ::Object <: ::Symbol\n          ::BasicObject <: ::Symbol"
+      108:66-108:82 Ruby::BlockBodyTypeMismatch "Cannot allow block body have type `::Symbol` because declared as type `::I18n::Locale::Tag::Simple`\n  ::Symbol <: ::I18n::Locale::Tag::Simple\n    ::Object <: ::I18n::Locale::Tag::Simple\n      ::BasicObject <: ::I18n::Locale::Tag::Simple"
+      109:20-109:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)` as an argument of type `::array[U]`\n  (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil) <: ::array[U]\n    (::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil) <: (::Array[U] | ::_ToAry[U])\n      ::Symbol <: (::Array[U] | ::_ToAry[U])\n        ::Symbol <: ::Array[U]\n          ::Object <: ::Array[U]\n            ::BasicObject <: ::Array[U]"
+      110:15-110:19 Ruby::NoMethod "Type `(::Symbol | ::String | ::Array[(::Symbol | ::String)] | nil)` does not have method `each`"
+      121:10-121:12 definition "::I18n::Locale::Fallbacks#en"
+      122:10-122:12 definition "::I18n::Locale::Fallbacks#fr"
+      123:10-123:15 definition "::I18n::Locale::Fallbacks#fr_ca"
+      124:10-124:20 definition "::I18n::Locale::Fallbacks#fr_ca_bare"
+      129:6-129:7 definition "::P"
+      130:6-130:18 definition "::P#en_fallbacks"
+      131:6-131:18 definition "::P#fr_fallbacks"
+      132:6-132:21 definition "::P#fr_ca_fallbacks"
+      133:6-133:38 definition "::P#fr_ca_fallbacks_without_defaults"

@@ -1,0 +1,1125 @@
+---
+- test: records_only_when_asked
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Object
+        def present?: () -> bool
+        def blank?: () -> bool
+      end
+
+      class NilClass
+        def present?: () -> false
+        def blank?: () -> true
+      end
+
+      class GBAccount
+        def active?: () -> bool
+      end
+
+      class GBUser
+        def active?: () -> bool
+      end
+
+      class GBCurrent
+        def self.account: () -> GBAccount?
+        def self.user: () -> GBUser?
+      end
+
+      class GBController
+        def redirect_to: (untyped) -> void
+        def current_user: () -> GBUser?
+        def present_guard: () -> void
+        def blank_guard: () -> void
+        def bare_guard: () -> void
+        def negated_guard: () -> void
+        def inverted_guard: () -> void
+        def method_call_guard: () -> void
+        def safe_nav_guard: () -> void
+        def self_method_guard: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class GBController
+        def present_guard
+          unless GBCurrent.account.present?
+            redirect_to :login
+          end
+        end
+
+        def blank_guard
+          if GBCurrent.account.blank?
+            redirect_to :login
+          end
+        end
+
+        def bare_guard
+          unless GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def negated_guard
+          if !GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def inverted_guard
+          redirect_to :root if GBCurrent.account
+        end
+
+        def method_call_guard
+          unless GBCurrent.account.active?
+            redirect_to :login
+          end
+        end
+
+        def safe_nav_guard
+          unless GBCurrent.account.active? && GBCurrent.user&.active?
+            redirect_to :login
+          end
+        end
+
+        def self_method_guard
+          unless current_user.present?
+            redirect_to :login
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-47:3 nil
+        1:6-1:18 singleton(::GBController)
+        2:2-6:5 ::Symbol
+        2:2-46:5 ::Symbol
+        3:4-5:7 void
+        3:11-3:20 singleton(::GBCurrent)
+        3:11-3:28 (::GBAccount | nil)
+        3:11-3:37 bool
+        4:6-4:24 void
+        4:18-4:24 ::Symbol
+        8:2-12:5 ::Symbol
+        9:4-11:7 void
+        9:7-9:16 singleton(::GBCurrent)
+        9:7-9:24 (::GBAccount | nil)
+        9:7-9:31 bool
+        10:6-10:24 void
+        10:18-10:24 ::Symbol
+        14:2-18:5 ::Symbol
+        15:4-17:7 void
+        15:11-15:20 singleton(::GBCurrent)
+        15:11-15:28 (::GBAccount | nil)
+        16:6-16:24 void
+        16:18-16:24 ::Symbol
+        20:2-24:5 ::Symbol
+        21:4-23:7 void
+        21:7-21:25 logic
+        21:8-21:17 singleton(::GBCurrent)
+        21:8-21:25 (::GBAccount | nil)
+        22:6-22:24 void
+        22:18-22:24 ::Symbol
+        26:2-28:5 ::Symbol
+        27:4-27:21 void
+        27:4-27:42 void
+        27:16-27:21 ::Symbol
+        27:25-27:34 singleton(::GBCurrent)
+        27:25-27:42 (::GBAccount | nil)
+        30:2-34:5 ::Symbol
+        31:4-33:7 void
+        31:11-31:20 singleton(::GBCurrent)
+        31:11-31:28 (::GBAccount | nil)
+        31:11-31:36 untyped
+        32:6-32:24 void
+        32:18-32:24 ::Symbol
+        36:2-40:5 ::Symbol
+        37:4-39:7 void
+        37:11-37:20 singleton(::GBCurrent)
+        37:11-37:28 (::GBAccount | nil)
+        37:11-37:36 untyped
+        37:11-37:63 logic
+        37:40-37:49 singleton(::GBCurrent)
+        37:40-37:54 (::GBUser | nil)
+        37:40-37:63 (bool | nil)
+        38:6-38:24 void
+        38:18-38:24 ::Symbol
+        42:2-46:5 ::Symbol
+        43:4-45:7 void
+        43:11-43:23 (::GBUser | nil)
+        43:11-43:32 bool
+        44:6-44:24 void
+        44:18-44:24 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[22, 0, 2]"
+      1:6-1:18 definition "::GBController"
+      2:6-2:19 definition "::GBController#present_guard"
+      8:6-8:17 definition "::GBController#blank_guard"
+      14:6-14:16 definition "::GBController#bare_guard"
+      20:6-20:19 definition "::GBController#negated_guard"
+      26:6-26:20 definition "::GBController#inverted_guard"
+      30:6-30:23 definition "::GBController#method_call_guard"
+      31:29-31:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      36:6-36:20 definition "::GBController#safe_nav_guard"
+      37:29-37:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      42:6-42:23 definition "::GBController#self_method_guard"
+- test: syntactic_fallback
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Object
+        def present?: () -> bool
+        def blank?: () -> bool
+      end
+
+      class NilClass
+        def present?: () -> false
+        def blank?: () -> true
+      end
+
+      class GBAccount
+        def active?: () -> bool
+      end
+
+      class GBUser
+        def active?: () -> bool
+      end
+
+      class GBCurrent
+        def self.account: () -> GBAccount?
+        def self.user: () -> GBUser?
+      end
+
+      class GBController
+        def redirect_to: (untyped) -> void
+        def current_user: () -> GBUser?
+        def present_guard: () -> void
+        def blank_guard: () -> void
+        def bare_guard: () -> void
+        def negated_guard: () -> void
+        def inverted_guard: () -> void
+        def method_call_guard: () -> void
+        def safe_nav_guard: () -> void
+        def self_method_guard: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class GBController
+        def present_guard
+          unless GBCurrent.account.present?
+            redirect_to :login
+          end
+        end
+
+        def blank_guard
+          if GBCurrent.account.blank?
+            redirect_to :login
+          end
+        end
+
+        def bare_guard
+          unless GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def negated_guard
+          if !GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def inverted_guard
+          redirect_to :root if GBCurrent.account
+        end
+
+        def method_call_guard
+          unless GBCurrent.account.active?
+            redirect_to :login
+          end
+        end
+
+        def safe_nav_guard
+          unless GBCurrent.account.active? && GBCurrent.user&.active?
+            redirect_to :login
+          end
+        end
+
+        def self_method_guard
+          unless current_user.present?
+            redirect_to :login
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-47:3 nil
+        1:6-1:18 singleton(::GBController)
+        2:2-6:5 ::Symbol
+        2:2-46:5 ::Symbol
+        3:4-5:7 void
+        3:11-3:20 singleton(::GBCurrent)
+        3:11-3:28 (::GBAccount | nil)
+        3:11-3:37 bool
+        4:6-4:24 void
+        4:18-4:24 ::Symbol
+        8:2-12:5 ::Symbol
+        9:4-11:7 void
+        9:7-9:16 singleton(::GBCurrent)
+        9:7-9:24 (::GBAccount | nil)
+        9:7-9:31 bool
+        10:6-10:24 void
+        10:18-10:24 ::Symbol
+        14:2-18:5 ::Symbol
+        15:4-17:7 void
+        15:11-15:20 singleton(::GBCurrent)
+        15:11-15:28 (::GBAccount | nil)
+        16:6-16:24 void
+        16:18-16:24 ::Symbol
+        20:2-24:5 ::Symbol
+        21:4-23:7 void
+        21:7-21:25 logic
+        21:8-21:17 singleton(::GBCurrent)
+        21:8-21:25 (::GBAccount | nil)
+        22:6-22:24 void
+        22:18-22:24 ::Symbol
+        26:2-28:5 ::Symbol
+        27:4-27:21 void
+        27:4-27:42 void
+        27:16-27:21 ::Symbol
+        27:25-27:34 singleton(::GBCurrent)
+        27:25-27:42 (::GBAccount | nil)
+        30:2-34:5 ::Symbol
+        31:4-33:7 void
+        31:11-31:20 singleton(::GBCurrent)
+        31:11-31:28 (::GBAccount | nil)
+        31:11-31:36 untyped
+        32:6-32:24 void
+        32:18-32:24 ::Symbol
+        36:2-40:5 ::Symbol
+        37:4-39:7 void
+        37:11-37:20 singleton(::GBCurrent)
+        37:11-37:28 (::GBAccount | nil)
+        37:11-37:36 untyped
+        37:11-37:63 logic
+        37:40-37:49 singleton(::GBCurrent)
+        37:40-37:54 (::GBUser | nil)
+        37:40-37:63 (bool | nil)
+        38:6-38:24 void
+        38:18-38:24 ::Symbol
+        42:2-46:5 ::Symbol
+        43:4-45:7 void
+        43:11-43:23 (::GBUser | nil)
+        43:11-43:32 bool
+        44:6-44:24 void
+        44:18-44:24 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[22, 0, 2]"
+      1:6-1:18 definition "::GBController"
+      2:6-2:19 definition "::GBController#present_guard"
+      8:6-8:17 definition "::GBController#blank_guard"
+      14:6-14:16 definition "::GBController#bare_guard"
+      20:6-20:19 definition "::GBController#negated_guard"
+      26:6-26:20 definition "::GBController#inverted_guard"
+      30:6-30:23 definition "::GBController#method_call_guard"
+      31:29-31:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      36:6-36:20 definition "::GBController#safe_nav_guard"
+      37:29-37:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      42:6-42:23 definition "::GBController#self_method_guard"
+- test: reads_branch_envs_for_self_methods
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Object
+        def present?: () -> bool
+        def blank?: () -> bool
+      end
+
+      class NilClass
+        def present?: () -> false
+        def blank?: () -> true
+      end
+
+      class GBAccount
+        def active?: () -> bool
+      end
+
+      class GBUser
+        def active?: () -> bool
+      end
+
+      class GBCurrent
+        def self.account: () -> GBAccount?
+        def self.user: () -> GBUser?
+      end
+
+      class GBController
+        def redirect_to: (untyped) -> void
+        def current_user: () -> GBUser?
+        def present_guard: () -> void
+        def blank_guard: () -> void
+        def bare_guard: () -> void
+        def negated_guard: () -> void
+        def inverted_guard: () -> void
+        def method_call_guard: () -> void
+        def safe_nav_guard: () -> void
+        def self_method_guard: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class GBController
+        def present_guard
+          unless GBCurrent.account.present?
+            redirect_to :login
+          end
+        end
+
+        def blank_guard
+          if GBCurrent.account.blank?
+            redirect_to :login
+          end
+        end
+
+        def bare_guard
+          unless GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def negated_guard
+          if !GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def inverted_guard
+          redirect_to :root if GBCurrent.account
+        end
+
+        def method_call_guard
+          unless GBCurrent.account.active?
+            redirect_to :login
+          end
+        end
+
+        def safe_nav_guard
+          unless GBCurrent.account.active? && GBCurrent.user&.active?
+            redirect_to :login
+          end
+        end
+
+        def self_method_guard
+          unless current_user.present?
+            redirect_to :login
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-47:3 nil
+        1:6-1:18 singleton(::GBController)
+        2:2-6:5 ::Symbol
+        2:2-46:5 ::Symbol
+        3:4-5:7 void
+        3:11-3:20 singleton(::GBCurrent)
+        3:11-3:28 (::GBAccount | nil)
+        3:11-3:37 bool
+        4:6-4:24 void
+        4:18-4:24 ::Symbol
+        8:2-12:5 ::Symbol
+        9:4-11:7 void
+        9:7-9:16 singleton(::GBCurrent)
+        9:7-9:24 (::GBAccount | nil)
+        9:7-9:31 bool
+        10:6-10:24 void
+        10:18-10:24 ::Symbol
+        14:2-18:5 ::Symbol
+        15:4-17:7 void
+        15:11-15:20 singleton(::GBCurrent)
+        15:11-15:28 (::GBAccount | nil)
+        16:6-16:24 void
+        16:18-16:24 ::Symbol
+        20:2-24:5 ::Symbol
+        21:4-23:7 void
+        21:7-21:25 logic
+        21:8-21:17 singleton(::GBCurrent)
+        21:8-21:25 (::GBAccount | nil)
+        22:6-22:24 void
+        22:18-22:24 ::Symbol
+        26:2-28:5 ::Symbol
+        27:4-27:21 void
+        27:4-27:42 void
+        27:16-27:21 ::Symbol
+        27:25-27:34 singleton(::GBCurrent)
+        27:25-27:42 (::GBAccount | nil)
+        30:2-34:5 ::Symbol
+        31:4-33:7 void
+        31:11-31:20 singleton(::GBCurrent)
+        31:11-31:28 (::GBAccount | nil)
+        31:11-31:36 untyped
+        32:6-32:24 void
+        32:18-32:24 ::Symbol
+        36:2-40:5 ::Symbol
+        37:4-39:7 void
+        37:11-37:20 singleton(::GBCurrent)
+        37:11-37:28 (::GBAccount | nil)
+        37:11-37:36 untyped
+        37:11-37:63 logic
+        37:40-37:49 singleton(::GBCurrent)
+        37:40-37:54 (::GBUser | nil)
+        37:40-37:63 (bool | nil)
+        38:6-38:24 void
+        38:18-38:24 ::Symbol
+        42:2-46:5 ::Symbol
+        43:4-45:7 void
+        43:11-43:23 (::GBUser | nil)
+        43:11-43:32 bool
+        44:6-44:24 void
+        44:18-44:24 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[22, 0, 2]"
+      1:6-1:18 definition "::GBController"
+      2:6-2:19 definition "::GBController#present_guard"
+      8:6-8:17 definition "::GBController#blank_guard"
+      14:6-14:16 definition "::GBController#bare_guard"
+      20:6-20:19 definition "::GBController#negated_guard"
+      26:6-26:20 definition "::GBController#inverted_guard"
+      30:6-30:23 definition "::GBController#method_call_guard"
+      31:29-31:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      36:6-36:20 definition "::GBController#safe_nav_guard"
+      37:29-37:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      42:6-42:23 definition "::GBController#self_method_guard"
+- test: reads_branch_envs
+  files:
+    Steepfile: |
+      stdlib_path core_root: "core", stdlib_root: "stdlib"
+
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Object
+        def present?: () -> bool
+        def blank?: () -> bool
+      end
+
+      class NilClass
+        def present?: () -> false
+        def blank?: () -> true
+      end
+
+      class GBAccount
+        def active?: () -> bool
+      end
+
+      class GBUser
+        def active?: () -> bool
+      end
+
+      class GBCurrent
+        def self.account: () -> GBAccount?
+        def self.user: () -> GBUser?
+      end
+
+      class GBController
+        def redirect_to: (untyped) -> void
+        def current_user: () -> GBUser?
+        def present_guard: () -> void
+        def blank_guard: () -> void
+        def bare_guard: () -> void
+        def negated_guard: () -> void
+        def inverted_guard: () -> void
+        def method_call_guard: () -> void
+        def safe_nav_guard: () -> void
+        def self_method_guard: () -> void
+      end
+    core/builtin.rbs: |
+      class BasicObject
+        def initialize: () -> void
+        def !: -> bool
+      end
+
+      class Object < BasicObject
+        def class: -> class
+        def tap: { (instance) -> untyped } -> instance
+        def to_s: -> String
+        def nil?: -> bool
+        def itself: -> self
+        def is_a?: (Module) -> bool
+        def ===: (untyped) -> bool
+
+      private
+        def require: (String) -> void
+        def puts: (*String) -> void
+        def gets: -> String?
+      end
+
+      class Class < Module
+        def new: (*untyped, **untyped) ?{ (*untyped, **untyped) -> void } -> void
+      end
+
+      class Module
+        def block_given?: -> untyped
+        def attr_reader: (*Symbol) -> void
+        def ===: (untyped) -> bool
+      end
+
+      class String
+        def to_str: -> String
+        def `+`: (String) -> String
+        def size: -> Integer
+        def `-@`: -> String
+      end
+
+      class Numeric
+        def `+`: (Numeric) -> Numeric
+        def to_int: -> Integer
+
+        def zero?: () -> bool
+      end
+
+      class Integer < Numeric
+        def +: (Integer) -> Integer
+             | (Numeric) -> Numeric
+      end
+
+      class Float < Numeric
+        def +: (Float) -> Float
+             | (Integer) -> Float
+             | (Numeric) -> Numeric
+      end
+
+      class Symbol
+        def id2name: -> String
+      end
+
+      class Range[A]
+        def begin: -> A
+        def end: -> A
+      end
+
+      class Regexp
+      end
+
+      class Array[unchecked out A]
+        def initialize: () -> untyped
+                      | (Integer, A) -> untyped
+                      | (Integer) -> untyped
+        def `[]`: (Integer) -> A
+        def `[]=`: (Integer, A) -> A
+        def `<<`: (A) -> self
+        def each: { (A) -> untyped } -> self
+        def zip: [B] (Array[B]) -> Array[A | B]
+        def each_with_object: [B] (B) { (A, B) -> untyped } -> B
+        def map: [X] { (A) -> X } -> Array[X]
+
+        def fetch: (Integer) -> A
+
+        def first: () -> A?
+        def last: () -> A?
+      end
+
+      class Hash[unchecked out A, unchecked out B]
+        def `[]`: (A) -> B
+        def `[]=`: (A, B) -> B
+        def each: { ([A, B]) -> void } -> self
+        def fetch: (A) -> B
+      end
+
+      class NilClass
+      end
+
+      class Proc
+        def `[]`: (*untyped) -> untyped
+        def call: (*untyped) -> untyped
+        def `===`: (*untyped) -> untyped
+        def yield: (*untyped) -> untyped
+        def arity: -> Integer
+      end
+
+      class TrueClass
+      end
+      class FalseClass
+      end
+    stdlib/stringio/0/stringio.rbs: ''
+    app/test.rb: |
+      class GBController
+        def present_guard
+          unless GBCurrent.account.present?
+            redirect_to :login
+          end
+        end
+
+        def blank_guard
+          if GBCurrent.account.blank?
+            redirect_to :login
+          end
+        end
+
+        def bare_guard
+          unless GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def negated_guard
+          if !GBCurrent.account
+            redirect_to :login
+          end
+        end
+
+        def inverted_guard
+          redirect_to :root if GBCurrent.account
+        end
+
+        def method_call_guard
+          unless GBCurrent.account.active?
+            redirect_to :login
+          end
+        end
+
+        def safe_nav_guard
+          unless GBCurrent.account.active? && GBCurrent.user&.active?
+            redirect_to :login
+          end
+        end
+
+        def self_method_guard
+          unless current_user.present?
+            redirect_to :login
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-47:3 nil
+        1:6-1:18 singleton(::GBController)
+        2:2-6:5 ::Symbol
+        2:2-46:5 ::Symbol
+        3:4-5:7 void
+        3:11-3:20 singleton(::GBCurrent)
+        3:11-3:28 (::GBAccount | nil)
+        3:11-3:37 bool
+        4:6-4:24 void
+        4:18-4:24 ::Symbol
+        8:2-12:5 ::Symbol
+        9:4-11:7 void
+        9:7-9:16 singleton(::GBCurrent)
+        9:7-9:24 (::GBAccount | nil)
+        9:7-9:31 bool
+        10:6-10:24 void
+        10:18-10:24 ::Symbol
+        14:2-18:5 ::Symbol
+        15:4-17:7 void
+        15:11-15:20 singleton(::GBCurrent)
+        15:11-15:28 (::GBAccount | nil)
+        16:6-16:24 void
+        16:18-16:24 ::Symbol
+        20:2-24:5 ::Symbol
+        21:4-23:7 void
+        21:7-21:25 logic
+        21:8-21:17 singleton(::GBCurrent)
+        21:8-21:25 (::GBAccount | nil)
+        22:6-22:24 void
+        22:18-22:24 ::Symbol
+        26:2-28:5 ::Symbol
+        27:4-27:21 void
+        27:4-27:42 void
+        27:16-27:21 ::Symbol
+        27:25-27:34 singleton(::GBCurrent)
+        27:25-27:42 (::GBAccount | nil)
+        30:2-34:5 ::Symbol
+        31:4-33:7 void
+        31:11-31:20 singleton(::GBCurrent)
+        31:11-31:28 (::GBAccount | nil)
+        31:11-31:36 untyped
+        32:6-32:24 void
+        32:18-32:24 ::Symbol
+        36:2-40:5 ::Symbol
+        37:4-39:7 void
+        37:11-37:20 singleton(::GBCurrent)
+        37:11-37:28 (::GBAccount | nil)
+        37:11-37:36 untyped
+        37:11-37:63 logic
+        37:40-37:49 singleton(::GBCurrent)
+        37:40-37:54 (::GBUser | nil)
+        37:40-37:63 (bool | nil)
+        38:6-38:24 void
+        38:18-38:24 ::Symbol
+        42:2-46:5 ::Symbol
+        43:4-45:7 void
+        43:11-43:23 (::GBUser | nil)
+        43:11-43:32 bool
+        44:6-44:24 void
+        44:18-44:24 ::Symbol
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[22, 0, 2]"
+      1:6-1:18 definition "::GBController"
+      2:6-2:19 definition "::GBController#present_guard"
+      8:6-8:17 definition "::GBController#blank_guard"
+      14:6-14:16 definition "::GBController#bare_guard"
+      20:6-20:19 definition "::GBController#negated_guard"
+      26:6-26:20 definition "::GBController#inverted_guard"
+      30:6-30:23 definition "::GBController#method_call_guard"
+      31:29-31:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      36:6-36:20 definition "::GBController#safe_nav_guard"
+      37:29-37:36 Ruby::NoMethod "Type `(::GBAccount | nil)` does not have method `active?`"
+      42:6-42:23 definition "::GBController#self_method_guard"

@@ -1,0 +1,779 @@
+---
+- test: a_mutation_inside_a_block_widens_the_outer_local
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var rules: Array[[Regexp, String]]
+      rules = _ = []
+      result = word.dup
+      rules.each { |(rule, replacement)| result.sub!(rule, replacement) }
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-7:13 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:14 untyped
+        4:8-4:14 untyped
+        4:12-4:14 ::Array[untyped]
+        5:0-5:17 "posts"
+        5:9-5:13 "posts"
+        5:9-5:17 "posts"
+        6:0-6:5 ::Array[[::Regexp, ::String]]
+        6:0-6:67 ::Array[[::Regexp, ::String]]
+        6:14-6:33 [::Regexp, ::String]
+        6:15-6:19 ::Regexp
+        6:21-6:32 ::String
+        6:35-6:41 ::String
+        6:35-6:65 (::String | nil)
+        6:47-6:51 ::Regexp
+        6:53-6:64 ::String
+        7:0-7:13 ::String
+        7:7-7:13 ::String
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: a_mutation_inside_a_block_widens_the_ivar
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/holder.rbs: |
+      class Holder
+        @name: "posts" | "comments"
+        def mutate: () -> String
+      end
+    app/test.rb: |
+      class Holder
+        def mutate
+          [1].each { @name.concat("!") }
+          @name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:12 singleton(::Holder)
+        2:2-5:5 ::Symbol
+        3:4-3:7 ::Array[::Integer]
+        3:4-3:34 ::Array[::Integer]
+        3:4-4:9 ::String
+        3:5-3:6 ::Integer
+        3:15-3:20 ::String
+        3:15-3:32 ::String
+        3:28-3:31 "!"
+        4:4-4:9 ::String
+    checked: sig/holder.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Holder"
+      2:6-2:12 definition "::Holder#mutate"
+- test: a_block_parameter_of_the_same_name_is_not_the_outer_local
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      ["a"].each { |word| word << "!" }
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 "posts"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:5 ::Array[::String]
+        3:0-3:33 ::Array[::String]
+        3:1-3:4 ::String
+        3:14-3:18 ::String
+        3:20-3:24 ::String
+        3:20-3:31 ::String
+        3:28-3:31 "!"
+        4:0-4:11 "posts"
+        4:7-4:11 "posts"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_mutation_inside_a_loop_widens_the_outer_local
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var flag: bool
+      flag = _ = true
+      while flag
+        word.sub!(/s\z/, "")
+        flag = false
+      end
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-9:11 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-8:3 nil
+        5:6-5:10 bool
+        6:2-6:6 ::String
+        6:2-6:22 (::String | nil)
+        6:2-7:14 false
+        6:12-6:17 ::Regexp
+        6:13-6:16 ::String
+        6:17-6:17 untyped
+        6:19-6:21 ""
+        7:2-7:14 false
+        7:9-7:14 false
+        9:0-9:11 ::String
+        9:7-9:11 ::String
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_redefined_method_is_not_vouched_for
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      word.end_with?("s")
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 "posts"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 "posts"
+        3:0-3:19 bool
+        3:15-3:18 "s"
+        4:0-4:11 "posts"
+        4:7-4:11 "posts"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_project_method_that_names_self_otherwise_widens
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/string_ext.rbs: |
+      class String
+        def handed: () -> Integer
+        def stomp: () -> String?
+        def outer: () -> Integer
+        def aliased: () -> String?
+      end
+      module Keeper
+        def self.keep: (String word) -> Integer
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      word.aliased
+      copy = word
+    app/string_ext.rb: |
+      class String
+        def handed = Keeper.keep(self)
+        def stomp = upcase!
+        def outer = handed
+        def aliased
+          other = self
+          other.upcase!
+        end
+      end
+
+      module Keeper
+        def self.keep(word) = word.size
+      end
+  expected: |
+    types
+      app/string_ext.rb
+        1:0-9:3 nil
+        1:0-13:3 nil
+        1:6-1:12 singleton(::String)
+        2:2-2:32 ::Symbol
+        2:2-8:5 ::Symbol
+        2:15-2:21 singleton(::Keeper)
+        2:15-2:32 ::Integer
+        2:27-2:31 self
+        3:2-3:21 ::Symbol
+        3:14-3:21 (self | nil)
+        4:2-4:20 ::Symbol
+        4:14-4:20 ::Integer
+        5:2-8:5 ::Symbol
+        6:4-6:16 self
+        6:4-7:17 (self | nil)
+        6:12-6:16 self
+        7:4-7:9 self
+        7:4-7:17 (self | nil)
+        11:0-13:3 nil
+        11:7-11:13 singleton(::Keeper)
+        12:2-12:33 ::Symbol
+        12:6-12:10 self
+        12:16-12:20 ::String
+        12:24-12:28 ::String
+        12:24-12:33 ::Integer
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 "posts"
+        3:0-3:12 (::String | nil)
+        4:0-4:11 ::String
+        4:7-4:11 ::String
+    checked: sig/string_ext.rbs app
+    checked: app/string_ext.rb
+      calls "[5, 0, 0]"
+      1:6-1:12 definition "::String"
+      2:6-2:12 definition "::String#handed"
+      3:6-3:11 definition "::String#stomp"
+      4:6-4:11 definition "::String#outer"
+      5:6-5:13 definition "::String#aliased"
+      11:7-11:13 definition "::Keeper"
+      12:11-12:15 definition "::Keeper.keep"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_call_with_a_block_widens
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      word.each_char { |c| c }
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 "posts"
+        3:0-3:24 ::String
+        3:18-3:19 ::String
+        3:21-3:22 ::String
+        4:0-4:11 ::String
+        4:7-4:11 ::String
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_project_method_that_hands_self_to_a_call_keeps_the_literal
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/string_ext.rbs: |
+      class String
+        def handed: () -> Integer
+        def stomp: () -> String?
+        def outer: () -> Integer
+        def aliased: () -> String?
+      end
+      module Keeper
+        def self.keep: (String word) -> Integer
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      word.handed
+      copy = word
+    app/string_ext.rb: |
+      class String
+        def handed = Keeper.keep(self)
+        def stomp = upcase!
+        def outer = handed
+        def aliased
+          other = self
+          other.upcase!
+        end
+      end
+
+      module Keeper
+        def self.keep(word) = word.size
+      end
+  expected: |
+    types
+      app/string_ext.rb
+        1:0-9:3 nil
+        1:0-13:3 nil
+        1:6-1:12 singleton(::String)
+        2:2-2:32 ::Symbol
+        2:2-8:5 ::Symbol
+        2:15-2:21 singleton(::Keeper)
+        2:15-2:32 ::Integer
+        2:27-2:31 self
+        3:2-3:21 ::Symbol
+        3:14-3:21 (self | nil)
+        4:2-4:20 ::Symbol
+        4:14-4:20 ::Integer
+        5:2-8:5 ::Symbol
+        6:4-6:16 self
+        6:4-7:17 (self | nil)
+        6:12-6:16 self
+        7:4-7:9 self
+        7:4-7:17 (self | nil)
+        11:0-13:3 nil
+        11:7-11:13 singleton(::Keeper)
+        12:2-12:33 ::Symbol
+        12:6-12:10 self
+        12:16-12:20 ::String
+        12:24-12:28 ::String
+        12:24-12:33 ::Integer
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 "posts"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 "posts"
+        3:0-3:11 ::Integer
+        4:0-4:11 "posts"
+        4:7-4:11 "posts"
+    checked: sig/string_ext.rbs app
+    checked: app/string_ext.rb
+      calls "[5, 0, 0]"
+      1:6-1:12 definition "::String"
+      2:6-2:12 definition "::String#handed"
+      3:6-3:11 definition "::String#stomp"
+      4:6-4:11 definition "::String#outer"
+      5:6-5:13 definition "::String#aliased"
+      11:7-11:13 definition "::Keeper"
+      12:11-12:15 definition "::Keeper.keep"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_project_method_that_changes_self_widens
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/string_ext.rbs: |
+      class String
+        def handed: () -> Integer
+        def stomp: () -> String?
+        def outer: () -> Integer
+        def aliased: () -> String?
+      end
+      module Keeper
+        def self.keep: (String word) -> Integer
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      word.stomp
+      copy = word
+    app/string_ext.rb: |
+      class String
+        def handed = Keeper.keep(self)
+        def stomp = upcase!
+        def outer = handed
+        def aliased
+          other = self
+          other.upcase!
+        end
+      end
+
+      module Keeper
+        def self.keep(word) = word.size
+      end
+  expected: |
+    types
+      app/string_ext.rb
+        1:0-9:3 nil
+        1:0-13:3 nil
+        1:6-1:12 singleton(::String)
+        2:2-2:32 ::Symbol
+        2:2-8:5 ::Symbol
+        2:15-2:21 singleton(::Keeper)
+        2:15-2:32 ::Integer
+        2:27-2:31 self
+        3:2-3:21 ::Symbol
+        3:14-3:21 (self | nil)
+        4:2-4:20 ::Symbol
+        4:14-4:20 ::Integer
+        5:2-8:5 ::Symbol
+        6:4-6:16 self
+        6:4-7:17 (self | nil)
+        6:12-6:16 self
+        7:4-7:9 self
+        7:4-7:17 (self | nil)
+        11:0-13:3 nil
+        11:7-11:13 singleton(::Keeper)
+        12:2-12:33 ::Symbol
+        12:6-12:10 self
+        12:16-12:20 ::String
+        12:24-12:28 ::String
+        12:24-12:33 ::Integer
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 "posts"
+        3:0-3:10 (::String | nil)
+        4:0-4:11 ::String
+        4:7-4:11 ::String
+    checked: sig/string_ext.rbs app
+    checked: app/string_ext.rb
+      calls "[5, 0, 0]"
+      1:6-1:12 definition "::String"
+      2:6-2:12 definition "::String#handed"
+      3:6-3:11 definition "::String#stomp"
+      4:6-4:11 definition "::String#outer"
+      5:6-5:13 definition "::String#aliased"
+      11:7-11:13 definition "::Keeper"
+      12:11-12:15 definition "::Keeper.keep"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_mutation_widens_every_literal_of_a_union
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts" | "comments" | nil
+      word = _ = "posts"
+      word << "!" if word
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 (::String | nil)
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 ("posts" | "comments")
+        3:0-3:11 ::String
+        3:0-3:19 (::String | nil)
+        3:8-3:11 "!"
+        3:15-3:19 ("posts" | "comments" | nil)
+        4:0-4:11 (::String | nil)
+        4:7-4:11 (::String | nil)
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_mutation_widens_the_local_it_was_called_on
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var pattern: Regexp
+      pattern = _ = /s\z/
+      result = word.dup
+      stripped = result.sub!(pattern, "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-7:13 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:19 untyped
+        4:10-4:19 untyped
+        4:14-4:19 ::Regexp
+        4:15-4:18 ::String
+        4:19-4:19 untyped
+        5:0-5:17 "posts"
+        5:9-5:13 "posts"
+        5:9-5:17 "posts"
+        6:0-6:35 (::String | nil)
+        6:11-6:17 "posts"
+        6:11-6:35 (::String | nil)
+        6:23-6:30 ::Regexp
+        6:32-6:34 ""
+        7:0-7:13 ::String
+        7:7-7:13 ::String
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_mutation_in_a_nested_block_widens_the_outer_local
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      [1].each { [2].each { word << "!" } }
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:3 ::Array[::Integer]
+        3:0-3:37 ::Array[::Integer]
+        3:1-3:2 ::Integer
+        3:11-3:14 ::Array[::Integer]
+        3:11-3:35 ::Array[::Integer]
+        3:12-3:13 ::Integer
+        3:22-3:26 ::String
+        3:22-3:33 ::String
+        3:30-3:33 "!"
+        4:0-4:11 ::String
+        4:7-4:11 ::String
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: a_read_inside_a_block_keeps_the_literal
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      [1].each { word.end_with?("s") }
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 "posts"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:3 ::Array[::Integer]
+        3:0-3:32 ::Array[::Integer]
+        3:1-3:2 ::Integer
+        3:11-3:15 "posts"
+        3:11-3:30 bool
+        3:26-3:29 "s"
+        4:0-4:11 "posts"
+        4:7-4:11 "posts"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_call_that_leaves_the_value_unchanged_keeps_the_literal
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts" | "comments"
+      word = _ = "posts"
+      word.end_with?("s")
+      word.length
+      word == "posts"
+      word.frozen?
+      word.upcase
+      copy = word
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-8:11 ("posts" | "comments")
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 ("posts" | "comments")
+        3:0-3:19 bool
+        3:15-3:18 "s"
+        4:0-4:4 ("posts" | "comments")
+        4:0-4:11 (5 | 8)
+        5:0-5:4 ("posts" | "comments")
+        5:0-5:15 logic
+        5:8-5:15 ::String
+        6:0-6:4 ("posts" | "comments")
+        6:0-6:12 bool
+        7:0-7:4 ("posts" | "comments")
+        7:0-7:11 ("POSTS" | "COMMENTS")
+        8:0-8:11 ("posts" | "comments")
+        8:7-8:11 ("posts" | "comments")
+    checked: app/test.rb
+      calls "[5, 0, 0]"
+- test: a_project_method_calling_one_that_keeps_self_keeps_the_literal
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/string_ext.rbs: |
+      class String
+        def handed: () -> Integer
+        def stomp: () -> String?
+        def outer: () -> Integer
+        def aliased: () -> String?
+      end
+      module Keeper
+        def self.keep: (String word) -> Integer
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      word.outer
+      copy = word
+    app/string_ext.rb: |
+      class String
+        def handed = Keeper.keep(self)
+        def stomp = upcase!
+        def outer = handed
+        def aliased
+          other = self
+          other.upcase!
+        end
+      end
+
+      module Keeper
+        def self.keep(word) = word.size
+      end
+  expected: |
+    types
+      app/string_ext.rb
+        1:0-9:3 nil
+        1:0-13:3 nil
+        1:6-1:12 singleton(::String)
+        2:2-2:32 ::Symbol
+        2:2-8:5 ::Symbol
+        2:15-2:21 singleton(::Keeper)
+        2:15-2:32 ::Integer
+        2:27-2:31 self
+        3:2-3:21 ::Symbol
+        3:14-3:21 (self | nil)
+        4:2-4:20 ::Symbol
+        4:14-4:20 ::Integer
+        5:2-8:5 ::Symbol
+        6:4-6:16 self
+        6:4-7:17 (self | nil)
+        6:12-6:16 self
+        7:4-7:9 self
+        7:4-7:17 (self | nil)
+        11:0-13:3 nil
+        11:7-11:13 singleton(::Keeper)
+        12:2-12:33 ::Symbol
+        12:6-12:10 self
+        12:16-12:20 ::String
+        12:24-12:28 ::String
+        12:24-12:33 ::Integer
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-4:11 "posts"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:4 "posts"
+        3:0-3:10 ::Integer
+        4:0-4:11 "posts"
+        4:7-4:11 "posts"
+    checked: sig/string_ext.rbs app
+    checked: app/string_ext.rb
+      calls "[5, 0, 0]"
+      1:6-1:12 definition "::String"
+      2:6-2:12 definition "::String#handed"
+      3:6-3:11 definition "::String#stomp"
+      4:6-4:11 definition "::String#outer"
+      5:6-5:13 definition "::String#aliased"
+      11:7-11:13 definition "::Keeper"
+      12:11-12:15 definition "::Keeper.keep"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_mutation_widens_the_ivar_it_was_called_on
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/holder.rbs: |
+      class Holder
+        @name: "posts" | "comments"
+        def mutate: () -> String
+      end
+    app/test.rb: |
+      class Holder
+        def mutate
+          @name.concat("!")
+          @name
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:12 singleton(::Holder)
+        2:2-5:5 ::Symbol
+        3:4-3:9 ("posts" | "comments")
+        3:4-3:21 ::String
+        3:4-4:9 ::String
+        3:17-3:20 "!"
+        4:4-4:9 ::String
+    checked: sig/holder.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+      1:6-1:12 definition "::Holder"
+      2:6-2:12 definition "::Holder#mutate"
