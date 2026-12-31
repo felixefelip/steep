@@ -113,7 +113,7 @@ from its sidecars: sig/generated/.steep_specializations.yml
           ":tags":
             class: "::Entry"
             ivars:
-              "@name": "::Symbol"
+              "@name": ":entry"
     Registry.keep:
       "({ :tags => ::Entry })": "{ :tags => ::Entry }"
       "({ :tags => ::Entry{@name: :entry} })":
@@ -624,7 +624,7 @@ from the ones written: sig/generated/.steep_specializations.yml
           ":tags":
             class: "::Entry"
             ivars:
-              "@name": "::Symbol"
+              "@name": ":entry"
     Registry.keep:
       "({ :tags => ::Entry })": "{ :tags => ::Entry }"
       "({ :tags => ::Entry{@name: :entry} })":

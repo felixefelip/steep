@@ -34,6 +34,7 @@ mod receivers;
 pub use receivers::Record;
 mod string_evals;
 mod writer;
+mod written_locals;
 
 use call_site_unions::SiteReader;
 use file_states::{FileStates, States, TopLevel};
@@ -668,7 +669,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut seen: HashSet<String> = HashSet::default();
         let mut generation = 0usize;
         self.growth.borrow_mut().clear();
-        let mut refinements: HashMap<(String, String), usize> = HashMap::default();
+        let mut changes: HashMap<(String, String), usize> = HashMap::default();
         loop {
             self.state.borrow_mut().demanded.clear();
             let exits_before = self.exits_snapshot(builder);
@@ -696,7 +697,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 discovered,
                 &baselines,
                 &mut widened,
-                &mut refinements,
+                &mut changes,
             );
             let grown = self.grow(builder, &tuples, &revealed, generation);
             for (key, entries) in &discovered {
@@ -721,18 +722,26 @@ impl<'c, 'a> Runner<'c, 'a> {
                 && stale.is_empty()
             {
                 found = discovered;
-                break;
+                if !self.publish_written_locals(builder, &callees, &found)? {
+                    break;
+                }
+                tuples = grown;
+                generation += 1;
+                continue;
             }
             let state_key = format!(
-                "{}|{}|{}|{}|{:?}|{:?}",
+                "{}|{}|{}|{}|{:?}|{:?}|{:?}",
                 found_key(builder, &discovered),
                 tuples_key(builder, &grown),
                 exits_after,
                 self.entering_key(builder),
                 self.record.borrow().receivers,
-                self.definers.borrow()
+                self.definers.borrow(),
+                self.state.borrow().written_locals
             );
-            if !seen.insert(state_key) {
+            if !seen.insert(state_key)
+                && !self.publish_written_locals(builder, &callees, &discovered)?
+            {
                 break;
             }
             let mut changed: BTreeSet<String> =
@@ -1381,8 +1390,10 @@ impl<'c, 'a> Runner<'c, 'a> {
         state.entering = file_states.entering().into_iter().collect();
     }
 
-    /// `settle`: each entry that disagrees with the generation before
+    /// `settle`: each entry that keeps moving from one generation to the next
     /// widened, and each one widening took back to the declaration dropped.
+    /// The first answers are often made before the methods the run finds
+    /// written exist, so one that moves is not yet one that never settles.
     fn settle(
         &self,
         builder: &mut Builder<'a>,
@@ -1390,7 +1401,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         discovered: Found,
         baselines: &[(String, String)],
         widened: &mut HashSet<(String, String)>,
-        refinements: &mut HashMap<(String, String), usize>,
+        changes: &mut HashMap<(String, String), usize>,
     ) -> Found {
         let mut result: Found = Vec::new();
         for (key, entries) in discovered {
@@ -1398,10 +1409,14 @@ impl<'c, 'a> Runner<'c, 'a> {
             for (tuple, mut ty) in entries {
                 let previous = get(found, &key).and_then(|list| get(list, &tuple)).copied();
                 let id = (key.clone(), tuple.clone());
-                let disagrees = previous.is_some_and(|previous| {
-                    previous != ty && !refinement(builder, refinements, &id, ty, previous)
+                let unsettled = previous.is_some_and(|previous| {
+                    previous != ty && {
+                        let count = changes.entry(id.clone()).or_insert(0);
+                        *count += 1;
+                        *count > WIDEN_AFTER
+                    }
                 });
-                if widened.contains(&id) || disagrees {
+                if widened.contains(&id) || unsettled {
                     let wide = widen_literals(builder, ty);
                     if wide != ty {
                         widened.insert(id);
@@ -2003,95 +2018,6 @@ fn widened(
             .argument_types(steep)
             .iter()
             .any(|&ty| to_s(steep, ty).len() > LITERAL_WIDTH)
-}
-
-fn refinement(
-    builder: &mut Builder,
-    refinements: &mut HashMap<(String, String), usize>,
-    id: &(String, String),
-    ty: TypeId,
-    previous: TypeId,
-) -> bool {
-    if !refines(builder, ty, previous) {
-        return false;
-    }
-    let count = refinements.entry(id.clone()).or_insert(0);
-    *count += 1;
-    *count <= WIDEN_AFTER
-}
-
-/// `Specializations.refines?`.
-fn refines(builder: &mut Builder, ty: TypeId, previous: TypeId) -> bool {
-    let steep = &builder.factory.steep;
-    if ty == previous || steep.kind(previous) == steep.k.any {
-        return true;
-    }
-    let members = |t: TypeId| -> Vec<TypeId> {
-        if steep.kind(t) == steep.k.union {
-            steep.kids(t).to_vec()
-        } else {
-            vec![t]
-        }
-    };
-    if steep.kind(ty) == steep.k.union || steep.kind(previous) == steep.k.union {
-        let (mine, theirs) = (members(ty), members(previous));
-        return mine
-            .iter()
-            .all(|&m| theirs.iter().any(|&o| refines(builder, m, o)));
-    }
-    if steep.kind(ty) == steep.k.tuple {
-        if steep.kind(previous) == steep.k.tuple {
-            let (mine, theirs) = (steep.kids(ty).to_vec(), steep.kids(previous).to_vec());
-            return mine.len() == theirs.len()
-                && mine
-                    .iter()
-                    .zip(&theirs)
-                    .all(|(&m, &o)| refines(builder, m, o));
-        }
-        let array = steep.kind(previous) == steep.k.name_instance
-            && steep.types.text(steep.atom(previous)) == "::Array";
-        if !array {
-            return false;
-        }
-        let element = steep.kids(previous)[0];
-        return steep
-            .kids(ty)
-            .to_vec()
-            .iter()
-            .all(|&m| refines(builder, m, element));
-    }
-    if steep.kind(ty) == steep.k.name_instance
-        && steep.kind(previous) == steep.k.name_instance
-        && steep.atom(ty) == steep.atom(previous)
-        && steep.kids(ty).len() == steep.kids(previous).len()
-        && !steep.kids(ty).is_empty()
-    {
-        let (mine, theirs) = (steep.kids(ty).to_vec(), steep.kids(previous).to_vec());
-        return mine
-            .iter()
-            .zip(&theirs)
-            .all(|(&m, &o)| refines(builder, m, o));
-    }
-    if steep.kind(ty) == steep.k.literal {
-        return builder.literal_back_type(ty) == previous;
-    }
-    if steep.kind(ty) != steep.k.object_state {
-        return false;
-    }
-    let back = steep.kids(ty)[0];
-    if steep.kind(previous) != steep.k.object_state {
-        return back == previous;
-    }
-    if back != steep.kids(previous)[0] {
-        return false;
-    }
-    let mine = crate::types::state_ivars(steep, ty);
-    let theirs = crate::types::state_ivars(steep, previous);
-    theirs.iter().all(|(ivar, value)| {
-        mine.iter()
-            .find(|(n, _)| n == ivar)
-            .is_some_and(|(_, m)| refines(builder, *m, *value))
-    })
 }
 
 /// `Specializations.widen_literals`.

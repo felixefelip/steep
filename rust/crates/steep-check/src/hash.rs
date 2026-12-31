@@ -309,7 +309,6 @@ impl Construction<'_, '_> {
             || crate::types::contents_state(steep, ty)
             || kind == steep.k.tuple
             || kind == steep.k.regexp_literal
-            || kind == steep.k.singleton
             || (kind == steep.k.record
                 && steep
                     .kids(ty)
@@ -324,7 +323,7 @@ impl Construction<'_, '_> {
         if kind == steep.k.literal {
             return !steep.types.text(steep.atom(ty)).starts_with("s:");
         }
-        if kind == steep.k.nil {
+        if kind == steep.k.nil || kind == steep.k.singleton {
             return true;
         }
         if kind == steep.k.object_state {
@@ -354,7 +353,6 @@ impl Construction<'_, '_> {
         self.fixed(ty)
             || kind == steep.k.any
             || kind == steep.k.regexp_literal
-            || kind == steep.k.singleton
             || kind == steep.k.anonymous_class
             || kind == steep.k.name_instance
     }

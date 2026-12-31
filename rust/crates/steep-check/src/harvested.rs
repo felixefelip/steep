@@ -257,38 +257,74 @@ impl Construction<'_, '_> {
     }
 
     /// `captured_locals`: each local the block reads of its frame, as the
-    /// frame holds it, widened where the frame assigns it.
+    /// frame holds it. One the frame assigns may hold what the assignments
+    /// give it too, or, where those are not known, any value of its class.
     fn captured_locals(&mut self, ctx: &Context, node: &Tree) -> Vec<(String, TypeId)> {
-        let mut own = BTreeSet::new();
-        let mut read = BTreeSet::new();
-        crate::collector::locals(node.node(1), &mut own, &mut read);
-        crate::collector::locals(node.node(2), &mut own, &mut read);
         let assigned = match &ctx.method {
             // SAFETY: the method context's node is a node of the tree being checked.
-            Some(method) => {
-                let mut names = BTreeSet::new();
-                assigned_names(
-                    crate::accumulators::body_of(unsafe { &*method.node }),
-                    &[],
-                    &mut names,
-                );
-                names
-            }
+            Some(method) => assigned_in(unsafe { &*method.node }),
             None => BTreeSet::new(),
         };
         let any = self.base_of(|k| k.any);
-        read.difference(&own)
+        let offset = crate::local_assignments::expression_begin(node).unwrap_or(0);
+        let method = self
+            .specializations
+            .defined_method(&self.source.path, offset)
+            .map(str::to_string);
+        captured_names(node)
+            .iter()
             .map(|local| {
                 let ty = ctx.env.name(local).unwrap_or(any);
-                let ty = if assigned.contains(local) {
-                    self.widen_literals(ty)
-                } else {
-                    ty
+                if !assigned.contains(local) {
+                    return (local.clone(), ty);
+                }
+                let written = method
+                    .as_ref()
+                    .and_then(|method| self.specializations.written_local(method, local));
+                let ty = match written {
+                    Some(written) => {
+                        let held: Vec<TypeId> = std::iter::once(ty).chain(written).collect();
+                        self.builder.factory.steep.union(&held)
+                    }
+                    None => self.widen_literals(ty),
                 };
                 (local.clone(), ty)
             })
             .collect()
     }
+}
+
+fn block_parameters(block: &Tree) -> Vec<String> {
+    let mut names = Vec::new();
+    if let Some(params) = block.node(1) {
+        crate::local_assignments::each_node(params, &mut |param| {
+            if param.kind != "args" {
+                names.extend(crate::construction::sym(param.children.first()));
+            }
+        });
+    }
+    names
+}
+
+/// Whether a parameter of `block` takes the name of the outer `local`.
+pub(crate) fn shadows(block: &Tree, local: &str) -> bool {
+    block_parameters(block).iter().any(|name| name == local)
+}
+
+/// The locals `block` reads of the frame it is written in.
+pub(crate) fn captured_names(block: &Tree) -> BTreeSet<String> {
+    let mut own = BTreeSet::new();
+    let mut read = BTreeSet::new();
+    crate::collector::locals(block.node(1), &mut own, &mut read);
+    crate::collector::locals(block.node(2), &mut own, &mut read);
+    read.difference(&own).cloned().collect()
+}
+
+/// The locals `def_node` assigns, in its blocks too.
+pub(crate) fn assigned_in(def_node: &Tree) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    assigned_names(crate::accumulators::body_of(def_node), &[], &mut names);
+    names
 }
 
 /// `AssignedLiterals.assigned_names`: the locals a body assigns, a block's
@@ -300,15 +336,7 @@ fn assigned_names(node: Option<&Tree>, shadowed: &[String], names: &mut BTreeSet
         "block" | "numblock" | "itblock" => {
             assigned_names(node.node(0), shadowed, names);
             let mut inner = shadowed.to_vec();
-            if let Some(params) = node.node(1) {
-                crate::local_assignments::each_node(params, &mut |param| {
-                    if let Some(Child::Sym(name)) = param.children.first() {
-                        if param.kind != "args" {
-                            inner.push(String::from_utf8_lossy(name).into_owned());
-                        }
-                    }
-                });
-            }
+            inner.extend(block_parameters(node));
             assigned_names(node.node(2), &inner, names);
             return;
         }
