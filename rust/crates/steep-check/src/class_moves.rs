@@ -522,6 +522,10 @@ impl Construction<'_, '_> {
                 });
             }
         }
+        if types.contains(&self_type) {
+            let held = self.entered_self_ivars(ctx);
+            types.extend(held.into_iter().map(|(_, ty)| ty));
+        }
         let names = if reach.typed {
             self.named_classes(&reach.decl_names)
         } else {

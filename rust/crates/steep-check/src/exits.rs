@@ -90,9 +90,7 @@ impl Construction<'_, '_> {
     pub(crate) fn exit_assigned(&self, env: &TypeEnv, arguments: &Arguments, ivar: &str) -> bool {
         !arguments.self_ivars.iter().any(|(name, _)| name == ivar)
             && env.name(ivar).is_some_and(|ty| self.state_value(ty))
-            && !env
-                .declared_ivar(ivar)
-                .is_some_and(|ty| self.state_value(ty))
+            && env.declared_ivar(ivar) != env.name(ivar)
     }
 
     /// `Exits.left_values`.

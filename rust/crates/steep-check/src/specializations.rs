@@ -617,6 +617,10 @@ pub struct RunState {
     /// `HarvestedMethods#bodies`: the methods each adopted block is the
     /// body of, by the block's site.
     pub bodies: Vec<(String, Vec<String>)>,
+    /// What the assignments of a local a harvested method's block captures
+    /// give it, by method and local, or `None` where one is not known. A
+    /// local that is not here has not been read as assigned yet.
+    pub written_locals: std::collections::BTreeMap<(String, String), Option<Vec<TypeId>>>,
     /// `@kept`, cleared whenever the receivers move.
     pub kept: HashMap<KeptKey, Kept>,
     /// `@keepers`, kept for the whole run.
@@ -873,6 +877,7 @@ impl<'s> Reader<'s> {
             }
             Question::Harvested(key) => Answer::Bool(self.is_harvested(key)),
             Question::BodyMethods(site) => Answer::Keys(self.bodies_at(site)),
+            Question::WrittenLocal(key, local) => Answer::Types(self.local_written(key, local)),
             Question::Kept(key) => Answer::Kept(self.kept_again(builder, key)?),
         })
     }
@@ -963,6 +968,26 @@ impl<'s> Reader<'s> {
                 .map(|(_, keys)| keys.clone()),
             None => self.store.bodies.get(site).cloned(),
         }
+    }
+
+    /// What the assignments of `local` give it in the frame that wrote the
+    /// block that is the body of `key`, `None` where one is not known.
+    pub fn written_local(&self, key: &str, local: &str) -> Option<Vec<TypeId>> {
+        let written = self.local_written(key, local);
+        self.record(
+            Question::WrittenLocal(key.to_string(), local.to_string()),
+            Answer::Types(written.clone()),
+        );
+        written
+    }
+
+    fn local_written(&self, key: &str, local: &str) -> Option<Vec<TypeId>> {
+        let state = self.live.as_ref()?.state.borrow();
+        state
+            .written_locals
+            .get(&(key.to_string(), local.to_string()))
+            .cloned()
+            .unwrap_or_else(|| Some(Vec::new()))
     }
 
     /// `Store#harvested?`: whether a block is the body of `key`.

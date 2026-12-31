@@ -36,6 +36,7 @@ pub enum Question {
     LoadedClasses(BTreeSet<String>),
     Harvested(String),
     BodyMethods(String),
+    WrittenLocal(String, String),
     Kept(super::KeptKey),
 }
 

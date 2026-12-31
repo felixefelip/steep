@@ -29,6 +29,9 @@ struct Site {
     arguments: Option<Arguments>,
 }
 
+/// The `self` a call runs a body on, where it is known, and its arguments.
+type Call = (Option<TypeId>, Arguments);
+
 /// A body's file checked under one set of its arguments, or `None` where
 /// the check failed.
 type BodyCheck = ((String, Arguments), Option<Checked>);
@@ -44,10 +47,14 @@ pub(super) struct SiteReader<'r> {
     sites: RefCell<HashMap<usize, Vec<(String, Site)>>>,
     arguments: RefCell<HashMap<String, Option<Vec<Arguments>>>>,
     selves: RefCell<HashMap<String, Vec<Option<TypeId>>>>,
+    calls: RefCell<HashMap<String, Vec<Call>>>,
     framed: RefCell<HashMap<String, bool>>,
     checks: RefCell<Vec<BodyCheck>>,
     /// Whether the store its checks read may demand an exit.
     demands: bool,
+    /// Whether each body is read on the `self` its call runs it on, which
+    /// a call's own arguments leave out where the body does not observe it.
+    on_selves: bool,
 }
 
 /// The method name and separator of a key, which every namesake shares.
@@ -92,9 +99,18 @@ impl<'r> SiteReader<'r> {
             sites: RefCell::new(HashMap::default()),
             arguments: RefCell::new(HashMap::default()),
             selves: RefCell::new(HashMap::default()),
+            calls: RefCell::new(HashMap::default()),
             framed: RefCell::new(HashMap::default()),
             checks: RefCell::new(Vec::new()),
             demands,
+            on_selves: false,
+        }
+    }
+
+    pub(super) fn on_selves(self) -> SiteReader<'r> {
+        SiteReader {
+            on_selves: true,
+            ..self
         }
     }
 
@@ -269,6 +285,28 @@ impl<'r> SiteReader<'r> {
         Ok(true)
     }
 
+    /// Every call of `key`, its arguments with the `self` it runs the body
+    /// on, or `None` where one of the two is not known.
+    pub(super) fn calls_of<'a>(
+        &self,
+        runner: &Runner<'_, 'a>,
+        builder: &mut Builder<'a>,
+        key: &str,
+    ) -> Res<Option<Vec<Arguments>>> {
+        if self.arguments_of(runner, builder, key)?.is_none() {
+            return Ok(None);
+        }
+        let mut known = Vec::new();
+        for (callee, arguments) in self.calls.borrow().get(key).into_iter().flatten() {
+            if callee.is_none() {
+                return Ok(None);
+            }
+            let steep = &mut builder.factory.steep;
+            push_unique(&mut known, arguments.with_self(*callee), steep);
+        }
+        Ok(Some(known))
+    }
+
     /// `arguments_of`: `None` while `key` is being read, so a call reached
     /// again through itself is read under the declarations instead, and for
     /// a method nothing in the source calls.
@@ -284,12 +322,14 @@ impl<'r> SiteReader<'r> {
         self.arguments.borrow_mut().insert(key.to_string(), None);
         let mut selves: Vec<Option<TypeId>> = Vec::new();
         let mut read: Vec<Arguments> = Vec::new();
+        let mut calls: Vec<Call> = Vec::new();
         let names = names_of(key);
         for (site, own) in self.namesake_sites(runner, builder, key)? {
             // SAFETY: a node of a source the run keeps.
             let node = unsafe { &*site.node };
             let enclosing = enclosing_key(&self.definitions, site.file, site.node);
             let outer = match &enclosing {
+                Some(enclosing) if self.on_selves => self.calls_of(runner, builder, enclosing)?,
                 Some(enclosing) => self.arguments_of(runner, builder, enclosing)?,
                 None => None,
             };
@@ -300,11 +340,12 @@ impl<'r> SiteReader<'r> {
                 let checked = self.typing(runner, builder, site.file)?.ok_or("a typing")?;
                 // SAFETY: a node of the source, or one its typing keeps.
                 let node = unsafe { &*checked.typing.borrow().checked_call_node(node) };
-                selves.push(
-                    runner.with_construction(builder, &checked, |c| Ok(c.callee_self(node)))?,
-                );
+                let callee =
+                    runner.with_construction(builder, &checked, |c| Ok(c.callee_self(node)))?;
+                selves.push(callee);
                 match site.arguments {
                     Some(arguments) => {
+                        calls.push((callee, arguments.clone()));
                         push_unique(&mut read, arguments, &mut builder.factory.steep);
                     }
                     None => return Ok(None),
@@ -339,13 +380,15 @@ impl<'r> SiteReader<'r> {
                 if !runs_here {
                     continue;
                 }
-                selves
-                    .push(runner.with_construction(builder, checked, |c| Ok(c.callee_self(node)))?);
+                let callee =
+                    runner.with_construction(builder, checked, |c| Ok(c.callee_self(node)))?;
+                selves.push(callee);
                 let Some(call) = call else { return Ok(None) };
                 match runner
                     .with_construction(builder, checked, |c| c.recorded_arguments(node, &call))?
                 {
                     Some(arguments) => {
+                        calls.push((callee, arguments.clone()));
                         push_unique(&mut read, arguments, &mut builder.factory.steep);
                     }
                     None => return Ok(None),
@@ -353,6 +396,7 @@ impl<'r> SiteReader<'r> {
             }
         }
         self.selves.borrow_mut().insert(key.to_string(), selves);
+        self.calls.borrow_mut().insert(key.to_string(), calls);
         if !read.is_empty() {
             self.arguments
                 .borrow_mut()

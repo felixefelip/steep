@@ -186,6 +186,62 @@ impl HarvestedMethods {
             .and_then(|(_, frame)| frame.as_ref())
     }
 
+    /// Each method and each local its block captures that the `def` holding
+    /// the block assigns.
+    pub fn captures(&self) -> Vec<(String, String)> {
+        let mut captures = Vec::new();
+        for (key, (_, block)) in &self.nodes {
+            let Some(holder) = self.holder(key) else {
+                continue;
+            };
+            // SAFETY: nodes of sources the run keeps.
+            let (holder, block) = unsafe { (&*holder, &**block) };
+            let assigned = crate::harvested::assigned_in(holder);
+            let captured = crate::harvested::captured_names(block);
+            captures.extend(
+                captured
+                    .intersection(&assigned)
+                    .map(|local| (key.clone(), local.clone())),
+            );
+        }
+        captures
+    }
+
+    /// The `def` holding `key`'s block.
+    pub fn holder(&self, key: &str) -> Option<*const Tree> {
+        self.holder_at(self.block_of(key)?)
+    }
+
+    fn holder_at(&self, block: (usize, u32)) -> Option<*const Tree> {
+        self.enclosing
+            .iter()
+            .find(|(at, _)| *at == block)
+            .and_then(|(_, holder)| *holder)
+    }
+
+    /// The methods the call that wrote `key`'s block defined with one of
+    /// `blocks`.
+    pub fn written_beside(
+        &self,
+        key: &str,
+        blocks: &[*const Tree],
+        steep: &mut Steep,
+    ) -> Vec<String> {
+        let Some((writer, arguments)) = self.frame(key) else {
+            return Vec::new();
+        };
+        self.nodes
+            .iter()
+            .filter(|(_, (_, block))| blocks.contains(block))
+            .filter(|(other, _)| {
+                self.frame(other).is_some_and(|(known, other_arguments)| {
+                    known == writer && other_arguments.same(arguments, steep)
+                })
+            })
+            .map(|(other, _)| other.clone())
+            .collect()
+    }
+
     /// `framed`: `key` under `arguments`, with the frame that wrote its
     /// block under the arguments of the call that defined it.
     pub fn framed(&self, key: &str, arguments: &Arguments) -> Vec<(String, Arguments)> {
@@ -298,11 +354,7 @@ impl HarvestedMethods {
     /// `writes?`: `key`'s body is the `def` holding `block`.
     fn writes(&self, block: Option<(usize, u32)>, key: &str, definitions: &Definitions) -> bool {
         let Some(block) = block else { return false };
-        let holder = self
-            .enclosing
-            .iter()
-            .find(|(at, _)| *at == block)
-            .and_then(|(_, holder)| *holder);
+        let holder = self.holder_at(block);
         let body = definitions
             .iter()
             .find(|(known, _)| known == key)
@@ -312,10 +364,7 @@ impl HarvestedMethods {
 
     /// `kept_def`: the `def` a pruned check keeps for a block it substitutes.
     pub fn kept_def(&self, file: usize, offset: u32) -> Option<u32> {
-        self.enclosing
-            .iter()
-            .find(|(at, _)| *at == (file, offset))
-            .and_then(|(_, holder)| *holder)
+        self.holder_at((file, offset))
             // SAFETY: a `def` of a source the run keeps.
             .and_then(|holder| expression_begin(unsafe { &*holder }))
     }
@@ -691,7 +740,7 @@ impl<'a> Runner<'_, 'a> {
     /// `kept_check`: `check_definitions`, checked again only where the
     /// store answers a question the check asked differently. Either way its
     /// questions count as asked by the round being walked.
-    fn kept_definitions(
+    pub(super) fn kept_definitions(
         &self,
         builder: &mut Builder<'a>,
         active: &[(String, Arguments)],

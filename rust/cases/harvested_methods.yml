@@ -233,7 +233,7 @@
       13:11-13:24 definition "::Base.define_reader"
       19:6-19:12 definition "::Widget"
 - test: a_local_another_block_of_the_frame_assigns_is_read_widened
-  infer:
+  infer: &1
   - specializations
   files:
     Steepfile: |
@@ -2361,7 +2361,6 @@
         Base.__store=:
           "(untyped) with {@cache: ::Store{@backend: {  }}}": "(untyped | ::Symbol)"
           "(untyped) with {@cache: ::Store{}}": "(untyped | ::Symbol)"
-          "({ :comments => ::Reflection })": void
           "({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}": "({
             :comments => ::Reflection } | ::Symbol)"
           "({ :comments => ::Reflection }) with {@cache: ::Store{}}": "({ :comments => ::Reflection
@@ -2406,13 +2405,12 @@
         Gadget.__store=:
           "(untyped) with {@cache: ::Store{@backend: {  }}}": "(untyped | ::Symbol)"
           "(untyped) with {@cache: ::Store{}}": "(untyped | ::Symbol)"
-          "({ :comments => ::Reflection })": void
           "({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}": "({
             :comments => ::Reflection } | ::Symbol)"
           "({ :comments => ::Reflection }) with {@cache: ::Store{}}": "({ :comments => ::Reflection
             } | ::Symbol)"
         Probe#klass:
-          "() with {::Gadget{@cache: ::Store{@backend: {  }}}}": '"Xa"'
+          "() with {@owner: singleton(::Gadget), ::Gadget{@cache: ::Store{@backend: {  }}}}": '"Xa"'
         Probe.new:
           "(singleton(::Gadget)) with {::Gadget{@cache: ::Store{@backend: {  }}}}":
             class: "::Probe"
@@ -2687,6 +2685,15 @@
                 "@cache":
                   class: "::Store"
                   ivars: {}
+          ? "(singleton(::Gadget), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr)
+            with {::Gadget{@cache: ::Store{@backend: {  }}}}"
+          : ivars: {}
+            classes:
+              "::Gadget":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": "{  }"
           ? "(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr)
             with {::Gadget{@cache: ::Store{@backend: {  }}}}"
           : ivars: {}
@@ -2894,18 +2901,23 @@
                 class: "::Store"
                 ivars: {}
         Probe#klass:
-          "() with {::Gadget{@cache: ::Store{@backend: {  }}}}":
-            ivars: {}
+          "() with {@owner: singleton(::Gadget), ::Gadget{@cache: ::Store{@backend: {  }}}}":
+            ivars:
+              "@owner": singleton(::Gadget)
             classes:
               "::Gadget":
                 "@cache":
                   class: "::Store"
                   ivars:
                     "@backend": '{ "a" => ::String }'
-          "() with {::Gadget{@cache: ::Store{}}}":
-            ivars: {}
+          "() with {@owner: singleton(::Gadget), ::Gadget{@cache: ::Store{}}}":
+            ivars:
+              "@owner": singleton(::Gadget)
             classes:
               "::Gadget": {}
+          "() with {@owner: singleton(::Gadget)}":
+            ivars:
+              "@owner": singleton(::Gadget)
         Probe.new:
           "(singleton(::Gadget)) with {::Gadget{@cache: ::Store{@backend: {  }}}}":
             ivars:
@@ -2981,7 +2993,7 @@
       Store#initialize []
     found by specializations
       evals ["app/base.rb:40:2"]
-      tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Base), :__store, {  })", "Attr.redefine(singleton(::Base), :__store, {  }) on singleton(::Attr)", "Attr.redefine(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store()", "Base.__store() with {@cache: ::Store{@backend: {  }}}", "Base.__store() with {@cache: ::Store{}}", "Base.__store=(untyped) with {@cache: ::Store{@backend: {  }}}", "Base.__store=(untyped) with {@cache: ::Store{}}", "Base.__store=({ :comments => ::Reflection })", "Base.__store=({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}", "Base.__store=({ :comments => ::Reflection }) with {@cache: ::Store{}}", "Base.add(:comments) on singleton(::Gadget)", "Base.add(:comments) on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.add(:comments) on singleton(::Gadget) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Gadget)) with {::Gadget{@cache: nil, @generated_methods: nil}}", "Base.inherited(singleton(::Widget)) with {::Widget{@cache: nil, @generated_methods: nil}}", "Base.store() on singleton(::Gadget)", "Base.store() on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.store() on singleton(::Gadget) with {@cache: ::Store{}}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@cache: ::Store{}}", "Base.store=({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}", "Base.store=({ :comments => ::Reflection }) with {@cache: ::Store{}}", "Gadget.__store()", "Gadget.__store() with {@cache: ::Store{@backend: {  }}}", "Gadget.__store() with {@cache: ::Store{}}", "Gadget.__store=(untyped) with {@cache: ::Store{@backend: {  }}}", "Gadget.__store=(untyped) with {@cache: ::Store{}}", "Gadget.__store=({ :comments => ::Reflection })", "Gadget.__store=({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}", "Gadget.__store=({ :comments => ::Reflection }) with {@cache: ::Store{}}", "Probe#klass() with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Probe.new(singleton(::Gadget)) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Probe.new(singleton(::Gadget)) with {::Gadget{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Base{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Base{@cache: ::Store{}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine(singleton(::Attr), :__store, untyped) with {::Gadget{@cache: ::Store{}}}", "Attr.redefine(singleton(::Base), :__store, {  })", "Attr.redefine(singleton(::Base), :__store, {  }) on singleton(::Attr)", "Attr.redefine(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store()", "Base.__store() with {@cache: ::Store{@backend: {  }}}", "Base.__store() with {@cache: ::Store{}}", "Base.__store=(untyped) with {@cache: ::Store{@backend: {  }}}", "Base.__store=(untyped) with {@cache: ::Store{}}", "Base.__store=({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}", "Base.__store=({ :comments => ::Reflection }) with {@cache: ::Store{}}", "Base.add(:comments) on singleton(::Gadget)", "Base.add(:comments) on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.add(:comments) on singleton(::Gadget) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Gadget)) with {::Gadget{@cache: nil, @generated_methods: nil}}", "Base.inherited(singleton(::Widget)) with {::Widget{@cache: nil, @generated_methods: nil}}", "Base.store() on singleton(::Gadget)", "Base.store() on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.store() on singleton(::Gadget) with {@cache: ::Store{}}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@cache: ::Store{@backend: {  }}}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@cache: ::Store{}}", "Base.store=({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}", "Base.store=({ :comments => ::Reflection }) with {@cache: ::Store{}}", "Gadget.__store()", "Gadget.__store() with {@cache: ::Store{@backend: {  }}}", "Gadget.__store() with {@cache: ::Store{}}", "Gadget.__store=(untyped) with {@cache: ::Store{@backend: {  }}}", "Gadget.__store=(untyped) with {@cache: ::Store{}}", "Gadget.__store=({ :comments => ::Reflection }) with {@cache: ::Store{@backend: {  }}}", "Gadget.__store=({ :comments => ::Reflection }) with {@cache: ::Store{}}", "Probe#klass() with {@owner: singleton(::Gadget), ::Gadget{@cache: ::Store{@backend: {  }}}}", "Probe.new(singleton(::Gadget)) with {::Gadget{@cache: ::Store{@backend: {  }}}}", "Probe.new(singleton(::Gadget)) with {::Gadget{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
       unrecorded []
     types
       app/attr.rb
@@ -5170,6 +5182,11 @@
             classes:
               "::Base":
                 "@generated_methods": nil
+          "(singleton(::Gadget), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Gadget":
+                "@generated_methods": nil
           "(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}":
             ivars: {}
             classes:
@@ -5534,8 +5551,8 @@
           "({ :comments => 1 })": void
           "({ :tags => 1 })": void
         Base.add_record:
-          "(:comments) on singleton(::Gadget)": "{ :comments => ::Integer }"
-          "(:tags) on singleton(::Gizmo)": "{ :tags => ::Integer }"
+          "(:comments) on singleton(::Gadget)": "{ :comments => 1 }"
+          "(:tags) on singleton(::Gizmo)": "{ :tags => 1 }"
         Base.store:
           "() on singleton(::Gadget)": "{  }"
           "() on singleton(::Gizmo)": "{  }"
@@ -5543,16 +5560,16 @@
           "({ :comments => 1 })": "{ :comments => 1 }"
           "({ :tags => 1 })": "{ :tags => 1 }"
         Registry.add:
-          "(singleton(::Gadget), :comments)": "{ :comments => ::Integer }"
-          "(singleton(::Gizmo), :tags)": "{ :tags => ::Integer }"
+          "(singleton(::Gadget), :comments)": "{ :comments => 1 }"
+          "(singleton(::Gizmo), :tags)": "{ :tags => 1 }"
       declarations:
         Attr.redefine: "(void | ::Symbol)"
         Base.__store: "{  }"
         Base.__store=: void
-        Base.add_record: "({ :comments => ::Integer } | { :tags => ::Integer })"
+        Base.add_record: "({ :comments => 1 } | { :tags => 1 })"
         Base.store: "{  }"
         Base.store=: "({ :comments => 1 } | { :tags => 1 })"
-        Registry.add: "({ :comments => ::Integer } | { :tags => ::Integer })"
+        Registry.add: "({ :comments => 1 } | { :tags => 1 })"
       selves:
         Base.__store:
         - singleton(::Gadget)
@@ -5624,7 +5641,7 @@
         2:15-2:20 singleton(::Base)
         2:22-2:26 ::Symbol
         3:4-3:9 singleton(::Base)
-        3:4-3:46 ({ :comments => ::Integer } | { :tags => ::Integer })
+        3:4-3:46 ({ :comments => 1 } | { :tags => 1 })
         3:18-3:23 singleton(::Base)
         3:18-3:29 ::Hash[::Symbol, ::Integer]
         3:18-3:46 ::Hash[::Symbol, ::Integer]
@@ -5647,7 +5664,7 @@
         12:6-12:10 self
         12:22-12:26 ::Symbol
         12:30-12:38 singleton(::Registry)
-        12:30-12:54 ({ :comments => ::Integer } | { :tags => ::Integer })
+        12:30-12:54 ({ :comments => 1 } | { :tags => 1 })
         12:43-12:47 self
         12:49-12:53 ::Symbol
         13:2-13:6 singleton(::Attr)
@@ -5658,12 +5675,12 @@
         16:0-18:3 nil
         16:6-16:12 singleton(::Gadget)
         16:15-16:19 singleton(::Base)
-        17:2-17:22 { :comments => ::Integer }
+        17:2-17:22 { :comments => 1 }
         17:13-17:22 :comments
         20:0-22:3 nil
         20:6-20:11 singleton(::Gizmo)
         20:14-20:18 singleton(::Base)
-        21:2-21:18 { :tags => ::Integer }
+        21:2-21:18 { :tags => 1 }
         21:13-21:18 :tags
     checked: sig/base.rbs app
     checked: app/attr.rb
@@ -5914,6 +5931,11 @@
             ivars: {}
             classes:
               "::Base":
+                "@generated_methods": nil
+          "(singleton(::Gadget), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Gadget":
                 "@generated_methods": nil
           "(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}":
             ivars: {}
@@ -6489,7 +6511,7 @@
       methods:
         Base.__store:
           params: "()"
-          returns: "::Integer"
+          returns: '1'
           block: app/attr.rb:3:4
         Base.__store=:
           params: "(untyped new_value)"
@@ -6497,7 +6519,7 @@
           block: app/attr.rb:4:4
         Gadget.__store:
           params: "()"
-          returns: "::String"
+          returns: '"x"'
           block: app/attr.rb:3:4
         Gadget.__store=:
           params: "(untyped new_value)"
@@ -6532,26 +6554,26 @@
           "(singleton_class(::Gadget), :__store) &-> untyped": "::Symbol"
           "(singleton_class(::Gadget), :__store=) &-> untyped": "::Symbol"
         Base.__store:
-          "()": "::Integer"
+          "()": '1'
         Base.__store=:
           '("x") with {@generated_methods: nil}': void
         Base.store=:
           '("x") on singleton(::Gadget) with {@generated_methods: nil}': '"x"'
           '("x") with {@generated_methods: nil}': '"x"'
         Gadget.__store:
-          "()": "::String"
+          "()": '"x"'
         Gadget.__store=:
           '("x") with {@generated_methods: nil}': void
         Gadget.read:
-          "() on singleton(::Gadget)": "::String"
+          "() on singleton(::Gadget)": '"x"'
       declarations:
         Attr.redefine: "::Symbol"
-        Base.__store: "::Integer"
+        Base.__store: '1'
         Base.__store=: void
         Base.store=: '"x"'
-        Gadget.__store: "::String"
+        Gadget.__store: '"x"'
         Gadget.__store=: void
-        Gadget.read: "::String"
+        Gadget.read: '"x"'
       selves:
         Base.__store:
         - singleton(::Gadget)
@@ -6762,7 +6784,7 @@
         23:16-23:21 :size
       app/gadget.rb
         1:0-4:3 nil
-        1:0-5:11 ::String
+        1:0-5:11 "x"
         1:6-1:12 singleton(::Gadget)
         1:15-1:19 singleton(::Base)
         2:2-2:6 self
@@ -6771,9 +6793,9 @@
         2:15-2:18 ::String
         3:2-3:25 ::Symbol
         3:6-3:10 self
-        3:18-3:25 ::String
+        3:18-3:25 "x"
         5:0-5:6 singleton(::Gadget)
-        5:0-5:11 ::String
+        5:0-5:11 "x"
     checked: sig/base.rbs app
     checked: sig/gadget.rbs app
     checked: app/attr.rb
@@ -7139,7 +7161,7 @@
       methods:
         Base.__store:
           params: "()"
-          returns: "::Integer"
+          returns: '1'
           block: app/attr.rb:3:4
         Base.__store=:
           params: "(untyped new_value)"
@@ -7181,7 +7203,7 @@
           "(singleton_class(::Gadget), :__store) &-> untyped": "::Symbol"
           "(singleton_class(::Gadget), :__store=) &-> untyped": "::Symbol"
         Base.__store:
-          "() with {@generated_methods: nil}": "::Integer"
+          "() with {@generated_methods: nil}": '1'
         Base.__store=:
           ("x"): void
         Gadget.__store:
@@ -7191,7 +7213,7 @@
           "() with {@generated_methods: nil}": "::String"
       declarations:
         Attr.redefine: "::Symbol"
-        Base.__store: "::Integer"
+        Base.__store: '1'
         Base.__store=: void
         Gadget.__store: "::String"
         Gadget.read: "::String"
@@ -7836,7 +7858,7 @@
       methods:
         Base.__store:
           params: "()"
-          returns: "::Integer"
+          returns: '1'
           block: app/attr.rb:3:4
         Base.__store=:
           params: "(untyped new_value)"
@@ -7874,7 +7896,7 @@
           "(singleton_class(::Base), :__store) &-> untyped": "::Symbol"
           "(singleton_class(::Base), :__store=) &-> untyped": "::Symbol"
         Base.__store:
-          "()": "::Integer"
+          "()": '1'
         Base.__store=:
           '("x") with {@generated_methods: nil}': void
         Base.store=:
@@ -7886,7 +7908,7 @@
           "() on singleton(::Gadget)": "::String"
       declarations:
         Attr.redefine: "::Symbol"
-        Base.__store: "::Integer"
+        Base.__store: '1'
         Base.__store=: void
         Base.store=: '"x"'
         Gadget.__store: "::String"
@@ -8554,6 +8576,11 @@
             classes:
               "::Base":
                 "@generated_methods": nil
+          "(singleton(::Gadget), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Gadget":
+                "@generated_methods": nil
           "(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}":
             ivars: {}
             classes:
@@ -8794,3 +8821,560 @@
       1:6-1:16 definition "::Reflection"
       3:6-3:12 definition "::Gadget"
       5:11-5:15 definition "::Gadget.read"
+- test: a_local_another_block_of_the_frame_assigns_holds_what_its_calls_give_it
+  infer: *1
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/attr.rb: |
+      module Attr
+        def self.redefine(owner, name, value)
+          redefine_method(owner.singleton_class, name) { value }
+          redefine_method(owner.singleton_class, :"#{name}=") { |new_value| value = new_value }
+        end
+
+        def self.redefine_method(owner, name, &block)
+          owner.define_method(name, &block)
+        end
+      end
+    app/base.rb: |
+      class Base
+        def self.pluralize = __store
+        def self.change = self.__store = 2
+        Attr.redefine(self, :__store, 1)
+
+        def self.generated_methods
+          @generated_methods ||= begin
+            mod = const_set(:GeneratedMethods, Module.new)
+            include mod
+            mod
+          end
+        end
+
+        def self.define_reader(name)
+          pluralize
+          generated_methods.class_eval "def #{name}; 1; end"
+        end
+      end
+
+      class Widget < Base
+        Base.change
+        define_reader :size
+      end
+    sig/base.rbs: |
+      class Base
+        self.@generated_methods: Module?
+        def self.generated_methods: () -> Module
+        def self.define_reader: (Symbol name) -> untyped
+        def self.pluralize: () -> untyped
+        def self.change: () -> untyped
+        def self.__store: () -> untyped
+        def self.__store=: (untyped) -> untyped
+      end
+      class Widget < Base
+      end
+      module Attr
+        def self.redefine: (untyped owner, Symbol name, 1 | 2 value) -> void
+        def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "(1 | 2)"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: '2'
+          block: app/attr.rb:4:4
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Attr.redefine:
+          "(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}": "::Symbol"
+          "(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}": "::Symbol"
+        Attr.redefine_method:
+          "(singleton_class(::Base), :__store) &-> untyped": "::Symbol"
+          "(singleton_class(::Base), :__store=) &{3644263ca2befb07}": "::Symbol"
+        Base.__store:
+          "() with {@generated_methods: nil}": "(1 | 2)"
+        Base.__store=:
+          "(2)": '2'
+          "(2) with {@generated_methods: nil}": '2'
+        Base.pluralize:
+          "() on singleton(::Widget) with {@generated_methods: nil}": "(1 | 2)"
+          "() with {@generated_methods: nil}": "(1 | 2)"
+      declarations:
+        Attr.redefine: "::Symbol"
+        Base.__store: "(1 | 2)"
+        Base.__store=: '2'
+        Base.pluralize: "(1 | 2)"
+      selves:
+        Base.__store:
+        - singleton(::Widget)
+        Base.define_reader:
+        - singleton(::Widget)
+        Base.generated_methods:
+        - singleton(::Widget)
+        Base.pluralize:
+        - singleton(::Widget)
+      receivers:
+        app/base.rb:16:4:
+        - singleton(::Base)
+        app/base.rb:22:2:
+        - singleton(::Widget)
+      exits:
+        Attr.redefine:
+          "(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@generated_methods": nil
+            keeps_self: true
+          "(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@generated_methods": nil
+            keeps_self: true
+        Base.__store:
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+        Base.__store=:
+          "(2) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+        Base.change:
+          "() on singleton(::Base) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+        Base.define_reader:
+          "(:size) on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "(:size) with {@generated_methods: nil}":
+            ivars: {}
+        Base.generated_methods:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "() with {@generated_methods: nil}":
+            ivars: {}
+        Base.pluralize:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+      loaded:
+        "::Base":
+          "@generated_methods": nil
+      entering:
+        "./app/attr.rb":
+          "::Base":
+            "@generated_methods": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:22:2:
+        - |-
+          module GeneratedMethods
+          end
+        -
+      folded: []
+    found by specializations
+      evals ["app/base.rb:22:2"]
+      tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &{3644263ca2befb07}", "Base.__store() with {@generated_methods: nil}", "Base.__store=(2)", "Base.__store=(2) with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
+      unrecorded []
+    types
+      app/attr.rb
+        1:0-10:3 nil
+        1:7-1:11 singleton(::Attr)
+        2:2-5:5 ::Symbol
+        2:2-9:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 untyped
+        2:27-2:31 ::Symbol
+        2:33-2:38 (1 | 2)
+        3:4-3:58 void
+        3:4-4:89 void
+        3:20-3:25 untyped
+        3:20-3:41 untyped
+        3:43-3:47 ::Symbol
+        3:51-3:56 ::Integer
+        4:4-4:89 void
+        4:20-4:25 untyped
+        4:20-4:41 untyped
+        4:43-4:54 ::Symbol
+        4:45-4:52 ::Symbol
+        4:47-4:51 ::Symbol
+        4:52-4:53 ::String
+        4:59-4:68 untyped
+        4:70-4:87 untyped
+        4:78-4:87 untyped
+        7:2-9:5 ::Symbol
+        7:6-7:10 self
+        7:27-7:32 untyped
+        7:34-7:38 (::Symbol | ::String)
+        7:40-7:46 untyped
+        8:4-8:9 untyped
+        8:4-8:37 untyped
+        8:24-8:28 (::Symbol | ::String)
+        8:30-8:36 ^ -> untyped
+        8:31-8:36 ^ -> untyped
+      app/base.rb
+        1:0-18:3 nil
+        1:0-23:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:30 ::Symbol
+        2:2-17:5 ::Symbol
+        2:6-2:10 self
+        2:23-2:30 (1 | 2)
+        3:2-3:36 ::Symbol
+        3:6-3:10 self
+        3:20-3:24 self
+        3:20-3:36 2
+        3:35-3:36 ::Integer
+        4:2-4:6 singleton(::Attr)
+        4:2-4:34 ::Symbol
+        4:16-4:20 self
+        4:22-4:30 :__store
+        4:32-4:33 1
+        6:2-12:5 ::Symbol
+        6:6-6:10 self
+        7:4-7:22 ::Module
+        7:4-11:7 ::Module
+        7:27-11:7 ::Module
+        8:6-8:52 ::Module
+        8:12-8:52 ::Module
+        8:22-8:39 :GeneratedMethods
+        8:41-8:47 singleton(::Module)
+        8:41-8:51 ::Module
+        9:6-9:17 self
+        9:14-9:17 ::Module
+        10:6-10:9 ::Module
+        14:2-17:5 ::Symbol
+        14:6-14:10 self
+        14:25-14:29 ::Symbol
+        15:4-15:13 (1 | 2)
+        15:4-16:54 untyped
+        16:4-16:21 ::Module
+        16:4-16:54 untyped
+        16:33-16:54 ::String
+        16:34-16:38 ::String
+        16:38-16:45 ::Symbol
+        16:40-16:44 ::Symbol
+        16:45-16:53 ::String
+        20:0-23:3 nil
+        20:6-20:12 singleton(::Widget)
+        20:15-20:19 singleton(::Base)
+        21:2-21:6 singleton(::Base)
+        21:2-21:13 untyped
+        21:2-22:21 untyped
+        22:2-22:21 untyped
+        22:16-22:21 :size
+    checked: sig/base.rbs app
+    checked: app/attr.rb
+      calls "[2, 3, 0]"
+      1:7-1:11 definition "::Attr"
+      2:11-2:19 definition "::Attr.redefine"
+      7:11-7:26 definition "::Attr.redefine_method"
+    checked: app/base.rb
+      calls "[11, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:20 definition "::Base.pluralize"
+      3:11-3:17 definition "::Base.change"
+      6:11-6:28 definition "::Base.generated_methods"
+      14:11-14:24 definition "::Base.define_reader"
+      20:6-20:12 definition "::Widget"
+- test: a_local_another_block_of_the_frame_gives_any_value_of_a_class_holds_that_class
+  infer: *1
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/attr.rb: |
+      module Attr
+        def self.redefine(owner, name, value)
+          redefine_method(owner.singleton_class, name) { value }
+          redefine_method(owner.singleton_class, :"#{name}=") { |new_value| value = new_value }
+        end
+
+        def self.redefine_method(owner, name, &block)
+          owner.define_method(name, &block)
+        end
+      end
+    app/base.rb: |
+      class Base
+        def self.pluralize = __store
+        def self.change(value) = self.__store = value.succ
+        Attr.redefine(self, :__store, 1)
+
+        def self.generated_methods
+          @generated_methods ||= begin
+            mod = const_set(:GeneratedMethods, Module.new)
+            include mod
+            mod
+          end
+        end
+
+        def self.define_reader(name)
+          pluralize
+          generated_methods.class_eval "def #{name}; 1; end"
+        end
+      end
+
+      class Widget < Base
+        Base.change(rand(3))
+        define_reader :size
+      end
+    sig/base.rbs: |
+      class Base
+        self.@generated_methods: Module?
+        def self.generated_methods: () -> Module
+        def self.define_reader: (Symbol name) -> untyped
+        def self.pluralize: () -> untyped
+        def self.change: (Integer) -> untyped
+        def self.__store: () -> untyped
+        def self.__store=: (untyped) -> untyped
+      end
+      class Widget < Base
+      end
+      module Attr
+        def self.redefine: (untyped owner, Symbol name, 1 | 2 value) -> void
+        def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "(1 | ::Integer)"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: "::Integer"
+          block: app/attr.rb:4:4
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Attr.redefine:
+          "(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}": "::Symbol"
+          "(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}": "::Symbol"
+        Attr.redefine_method:
+          "(singleton_class(::Base), :__store) &-> untyped": "::Symbol"
+          "(singleton_class(::Base), :__store=) &{3644263ca2befb07}": "::Symbol"
+        Base.__store:
+          "() with {@generated_methods: nil}": "(1 | ::Integer)"
+        Base.__store=:
+          "(::Integer) with {@generated_methods: nil}": "::Integer"
+        Base.pluralize:
+          "() on singleton(::Widget) with {@generated_methods: nil}": "(1 | ::Integer)"
+          "() with {@generated_methods: nil}": "(1 | ::Integer)"
+      declarations:
+        Attr.redefine: "::Symbol"
+        Base.__store: "(1 | ::Integer)"
+        Base.__store=: "::Integer"
+        Base.pluralize: "(1 | ::Integer)"
+      selves:
+        Base.__store:
+        - singleton(::Widget)
+        Base.define_reader:
+        - singleton(::Widget)
+        Base.generated_methods:
+        - singleton(::Widget)
+        Base.pluralize:
+        - singleton(::Widget)
+      receivers:
+        app/base.rb:16:4:
+        - singleton(::Base)
+        app/base.rb:22:2:
+        - singleton(::Widget)
+      exits:
+        Attr.redefine:
+          "(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@generated_methods": nil
+            keeps_self: true
+          "(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@generated_methods": nil
+            keeps_self: true
+        Base.__store:
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+        Base.__store=:
+          "(::Integer) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+        Base.change:
+          "(::Integer) on singleton(::Base) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+          "(::Integer) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+        Base.define_reader:
+          "(:size) on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "(:size) with {@generated_methods: nil}":
+            ivars: {}
+        Base.generated_methods:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars: {}
+          "() with {@generated_methods: nil}":
+            ivars: {}
+        Base.pluralize:
+          "() on singleton(::Widget) with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+          "() with {@generated_methods: nil}":
+            ivars:
+              "@generated_methods": nil
+      loaded:
+        "::Base":
+          "@generated_methods": nil
+      entering:
+        "./app/attr.rb":
+          "::Base":
+            "@generated_methods": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:22:2:
+        - |-
+          module GeneratedMethods
+          end
+        -
+      folded: []
+    found by specializations
+      evals ["app/base.rb:22:2"]
+      tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &{3644263ca2befb07}", "Base.__store() with {@generated_methods: nil}", "Base.__store=(::Integer) with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
+      unrecorded []
+    types
+      app/attr.rb
+        1:0-10:3 nil
+        1:7-1:11 singleton(::Attr)
+        2:2-5:5 ::Symbol
+        2:2-9:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 untyped
+        2:27-2:31 ::Symbol
+        2:33-2:38 (1 | 2)
+        3:4-3:58 void
+        3:4-4:89 void
+        3:20-3:25 untyped
+        3:20-3:41 untyped
+        3:43-3:47 ::Symbol
+        3:51-3:56 ::Integer
+        4:4-4:89 void
+        4:20-4:25 untyped
+        4:20-4:41 untyped
+        4:43-4:54 ::Symbol
+        4:45-4:52 ::Symbol
+        4:47-4:51 ::Symbol
+        4:52-4:53 ::String
+        4:59-4:68 untyped
+        4:70-4:87 untyped
+        4:78-4:87 untyped
+        7:2-9:5 ::Symbol
+        7:6-7:10 self
+        7:27-7:32 untyped
+        7:34-7:38 (::Symbol | ::String)
+        7:40-7:46 untyped
+        8:4-8:9 untyped
+        8:4-8:37 untyped
+        8:24-8:28 (::Symbol | ::String)
+        8:30-8:36 ^ -> untyped
+        8:31-8:36 ^ -> untyped
+      app/base.rb
+        1:0-18:3 nil
+        1:0-23:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:30 ::Symbol
+        2:2-17:5 ::Symbol
+        2:6-2:10 self
+        2:23-2:30 (1 | ::Integer)
+        3:2-3:52 ::Symbol
+        3:6-3:10 self
+        3:18-3:23 ::Integer
+        3:27-3:31 self
+        3:27-3:52 ::Integer
+        3:42-3:47 ::Integer
+        3:42-3:52 ::Integer
+        4:2-4:6 singleton(::Attr)
+        4:2-4:34 ::Symbol
+        4:16-4:20 self
+        4:22-4:30 :__store
+        4:32-4:33 1
+        6:2-12:5 ::Symbol
+        6:6-6:10 self
+        7:4-7:22 ::Module
+        7:4-11:7 ::Module
+        7:27-11:7 ::Module
+        8:6-8:52 ::Module
+        8:12-8:52 ::Module
+        8:22-8:39 :GeneratedMethods
+        8:41-8:47 singleton(::Module)
+        8:41-8:51 ::Module
+        9:6-9:17 self
+        9:14-9:17 ::Module
+        10:6-10:9 ::Module
+        14:2-17:5 ::Symbol
+        14:6-14:10 self
+        14:25-14:29 ::Symbol
+        15:4-15:13 (1 | ::Integer)
+        15:4-16:54 untyped
+        16:4-16:21 ::Module
+        16:4-16:54 untyped
+        16:33-16:54 ::String
+        16:34-16:38 ::String
+        16:38-16:45 ::Symbol
+        16:40-16:44 ::Symbol
+        16:45-16:53 ::String
+        20:0-23:3 nil
+        20:6-20:12 singleton(::Widget)
+        20:15-20:19 singleton(::Base)
+        21:2-21:6 singleton(::Base)
+        21:2-21:22 untyped
+        21:2-22:21 untyped
+        21:14-21:21 ::Integer
+        21:19-21:20 3
+        22:2-22:21 untyped
+        22:16-22:21 :size
+    checked: sig/base.rbs app
+    checked: app/attr.rb
+      calls "[2, 3, 0]"
+      1:7-1:11 definition "::Attr"
+      2:11-2:19 definition "::Attr.redefine"
+      7:11-7:26 definition "::Attr.redefine_method"
+    checked: app/base.rb
+      calls "[13, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:20 definition "::Base.pluralize"
+      3:11-3:17 definition "::Base.change"
+      6:11-6:28 definition "::Base.generated_methods"
+      14:11-14:24 definition "::Base.define_reader"
+      20:6-20:12 definition "::Widget"

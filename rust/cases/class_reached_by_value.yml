@@ -1,6 +1,6 @@
 ---
 - test: a_class_held_in_an_ivar_of_the_receiver_carries_its_state
-  infer:
+  infer: &1
   - postconditions
   - specializations
   files:
@@ -135,6 +135,7 @@
           "() with {@cache: {  }}": "{  }"
         Reflection#klass:
           "() with {::Post{@cache: {  }}}": '"Xa"'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}": '"Xa"'
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             class: "::Reflection"
@@ -198,6 +199,15 @@
             classes:
               "::Post":
                 "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             ivars:
@@ -218,7 +228,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
       unrecorded []
     types
       app/app.rb
@@ -506,9 +516,10 @@
           "() on singleton(::Post) with {@cache: {  }}": "{  }"
           "() with {@cache: {  }}": "{  }"
         Lookup.first_klass:
-          "(::Array[::Reflection]) with {::Post{@cache: {  }}}": '"Xa"'
+          "(::Array[::Reflection{@owner: singleton(::Post)}]) with {::Post{@cache: {  }}}": '"Xa"'
         Reflection#klass:
           "() with {::Post{@cache: {  }}}": '"Xa"'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}": '"Xa"'
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             class: "::Reflection"
@@ -568,7 +579,7 @@
             ivars:
               "@cache": "{  }"
         Lookup.first_klass:
-          "(::Array[::Reflection]) with {::Post{@cache: {  }}}":
+          "(::Array[::Reflection{@owner: singleton(::Post)}]) with {::Post{@cache: {  }}}":
             ivars: {}
             classes:
               "::Post":
@@ -576,6 +587,12 @@
         Reflection#klass:
           "() with {::Post{@cache: {  }}}":
             ivars: {}
+            classes:
+              "::Post":
+                "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}":
+            ivars:
+              "@owner": singleton(::Post)
             classes:
               "::Post":
                 "@cache": '{ "a" => ::String }'
@@ -599,7 +616,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Lookup.first_klass(::Array[::Reflection]) with {::Post{@cache: {  }}}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Lookup.first_klass(::Array[::Reflection{@owner: singleton(::Post)}]) with {::Post{@cache: {  }}}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
       unrecorded []
     types
       app/app.rb
@@ -897,6 +914,7 @@
           "(2)": '2'
         Reflection#klass:
           "() with {::Post{@cache: {  }}}": '"Xa"'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}": '"Xa"'
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             class: "::Reflection"
@@ -967,6 +985,15 @@
             classes:
               "::Post":
                 "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             ivars:
@@ -987,7 +1014,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Other.compute(1)", "Other.compute(2)", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Other.compute(1)", "Other.compute(2)", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
       unrecorded []
     types
       app/app.rb
@@ -1292,6 +1319,7 @@
               "@backend": "{  }"
         Reflection#klass:
           "() with {::Post{@cache: ::Store{@backend: {  }}}}": '"Xa"'
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}": '"Xa"'
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
             class: "::Reflection"
@@ -1391,22 +1419,41 @@
             ivars: {}
             classes:
               "::Post": {}
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": "::Store"
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{}}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post": {}
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection#owner:
-          "() with {::Post{@cache: ::Store{@backend: {  }}}}":
-            ivars: {}
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}":
+            ivars:
+              "@owner": singleton(::Post)
             classes:
               "::Post":
                 "@cache":
                   class: "::Store"
                   ivars:
                     "@backend": "{  }"
-          "() with {::Post{@cache: ::Store{}}}":
-            ivars: {}
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{}}}":
+            ivars:
+              "@owner": singleton(::Post)
             classes:
               "::Post":
                 "@cache":
                   class: "::Store"
                   ivars: {}
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
             ivars:
@@ -1452,7 +1499,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
       unrecorded []
     types
       app/app.rb
@@ -1752,6 +1799,7 @@
           "() with {@cache: {  }}": "{  }"
         Reflection#klass:
           "() with {::Post{@cache: {  }}}": '"Xa"'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}": '"Xa"'
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             class: "::Reflection"
@@ -1817,6 +1865,15 @@
             classes:
               "::Post":
                 "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: {  }}}":
             ivars:
@@ -1837,7 +1894,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() with {@cache: {  }}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
       unrecorded []
     types
       app/app.rb
@@ -2135,6 +2192,7 @@
               "@backend": "{  }"
         Reflection#klass:
           "() with {::Post{@cache: ::Store{@backend: {  }}}}": '"Xa"'
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}": '"Xa"'
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
             class: "::Reflection"
@@ -2237,6 +2295,23 @@
             ivars: {}
             classes:
               "::Post": {}
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{}}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post": {}
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection.new:
           "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
             ivars:
@@ -2282,7 +2357,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
       unrecorded []
     types
       app/app.rb
@@ -2586,7 +2661,8 @@
           "() with {@cache: {  }}": "{  }"
           '() with {@cache: { "a" => ::String }}': "{  }"
         Reflection#clear:
-          '() with {::Post{@cache: { "a" => ::String }}}': "{  }"
+          '() with {@owner: singleton(::Post), ::Post{@cache: { "a" => ::String }}}': "{
+            \ }"
         Reflection#klass:
           "() with {::Post{@cache: {  }}}": '"Xa"'
         Reflection.new:
@@ -2669,11 +2745,15 @@
             ivars:
               "@cache": "{  }"
         Reflection#clear:
-          '() with {::Post{@cache: { "a" => ::String }}}':
-            ivars: {}
+          '() with {@owner: singleton(::Post), ::Post{@cache: { "a" => ::String }}}':
+            ivars:
+              "@owner": singleton(::Post)
             classes:
               "::Post":
                 "@cache": "{  }"
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
         Reflection#klass:
           "() with {::Post{@cache: {  }}}":
             ivars: {}
@@ -2700,7 +2780,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.peek(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.peek(\"a\") with {@cache: {  }}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() on singleton(::Post) with {@cache: { \"a\" => ::String }}", "Base.wipe() with {@cache: {  }}", "Base.wipe() with {@cache: { \"a\" => ::String }}", "Reflection#clear() with {::Post{@cache: { \"a\" => ::String }}}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: { \"a\" => ::String }}}"]
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Base.peek(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.peek(\"a\") with {@cache: {  }}", "Base.wipe() on singleton(::Post) with {@cache: {  }}", "Base.wipe() on singleton(::Post) with {@cache: { \"a\" => ::String }}", "Base.wipe() with {@cache: {  }}", "Base.wipe() with {@cache: { \"a\" => ::String }}", "Reflection#clear() with {@owner: singleton(::Post), ::Post{@cache: { \"a\" => ::String }}}", "Reflection#klass() with {::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: { \"a\" => ::String }}}"]
       unrecorded []
     types
       app/app.rb
@@ -3228,6 +3308,388 @@
       48:6-48:10 definition "::Post"
       51:6-51:9 definition "::App"
       52:11-52:14 definition "::App.run"
+    checked: app/other.rb
+      calls "[0, 0, 0]"
+      1:6-1:11 definition "::Other"
+      2:11-2:18 definition "::Other.compute"
+- test: a_class_self_holds_in_an_ivar_carries_its_state_into_a_call_on_self
+  infer: *1
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Store
+        def initialize
+          @backend = {}
+        end
+
+        def [](key) = @backend[key]
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+      end
+
+      class Base
+        def self.inherited(subclass)
+          super
+          subclass.instance_variable_set(:@cache, {})
+        end
+
+        def self.compute(name)
+          found = @cache[name]
+          return found if found
+
+          value = "X#{name}"
+          @cache[name] = value
+          value
+        end
+
+        def self.peek(name) = @cache[name]
+        def self.wipe = @cache = {}
+
+        def computed = self.class.compute("a")
+      end
+
+      class Reflection
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def klass = _klass("a")
+        def _klass(name) = @owner.send(:compute, name)
+        def clear = @owner.wipe
+        def owner = @owner
+      end
+
+      class Lookup
+        def self.first_klass(reflections) = reflections.fetch(0).klass
+      end
+
+      class Post < Base
+      end
+
+      class App
+        def self.run
+          Reflection.new(Post).klass
+        end
+      end
+    app/other.rb: |
+      class Other
+        def self.compute(name) = name
+      end
+    sig/app.rbs: |
+      class Store
+        @backend: Hash[untyped, untyped]
+        def initialize: () -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      class Base
+        def self.inherited: (untyped subclass) -> untyped
+        def self.compute: (String name) -> untyped
+        def self.peek: (String name) -> untyped
+        def self.wipe: () -> untyped
+        def computed: () -> untyped
+      end
+      class Reflection
+        @owner: singleton(Base)
+        def initialize: (singleton(Base) owner) -> void
+        def klass: () -> untyped
+        def _klass: (String) -> untyped
+        def clear: () -> untyped
+        def owner: () -> singleton(Base)
+      end
+      class Lookup
+        def self.first_klass: (Array[Reflection] reflections) -> untyped
+      end
+      class Post < Base
+      end
+      class App
+        def self.run: () -> untyped
+      end
+      class Other
+        def self.compute: (untyped name) -> untyped
+        def self.computed: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+      - class: Reflection
+        method: owner
+        effects:
+          returns_ivar: "@owner"
+      - class: Store
+        method: initialize
+        effects:
+          may_write:
+          - "@backend"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.compute:
+          '("a") on singleton(::Post) with {@cache: {  }}': '"Xa"'
+          '("a") with {@cache: {  }}': '"Xa"'
+        Base.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}": "::Hash[untyped, untyped]"
+        Reflection#_klass:
+          '("a") with {@owner: singleton(::Post), ::Post{@cache: {  }}}': '"Xa"'
+        Reflection#klass:
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}": '"Xa"'
+        Reflection.new:
+          "(singleton(::Post)) with {::Post{@cache: {  }}}":
+            class: "::Reflection"
+            ivars:
+              "@owner": singleton(::Post)
+      declarations:
+        Base.inherited: "::Hash[untyped, untyped]"
+      selves:
+        Base.compute:
+        - singleton(::Base)
+        - singleton(::Post)
+      receivers:
+        app/app.rb:20:18:
+        - untyped
+        - "{  }"
+        app/app.rb:24:10:
+        - untyped
+        - "{  }"
+        app/app.rb:28:30:
+        - untyped
+        app/app.rb:31:28:
+        - singleton(::Base)
+        app/app.rb:39:14:
+        - "::Reflection"
+        app/app.rb:41:21:
+        - singleton(::Base)
+        app/app.rb:46:59:
+        - "::Reflection"
+        app/app.rb:54:25:
+        - "::Reflection"
+        app/app.rb:6:24:
+        - "::Hash[untyped, untyped]"
+        app/app.rb:9:12:
+        - "::Hash[untyped, untyped]"
+      exits:
+        Base.compute:
+          '("a") on singleton(::Post) with {@cache: {  }}':
+            ivars:
+              "@cache": '{ "a" => ::String }'
+          '("a") with {@cache: {  }}':
+            ivars:
+              "@cache": '{ "a" => ::String }'
+        Base.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache": "{  }"
+        Reflection#_klass:
+          '("a") with {@owner: singleton(::Post), ::Post{@cache: {  }}}':
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": '{ "a" => ::String }'
+          '("a") with {@owner: singleton(::Post)}':
+            ivars:
+              "@owner": singleton(::Post)
+        Reflection#klass:
+          "() with {@owner: singleton(::Post), ::Post{@cache: {  }}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": '{ "a" => ::String }'
+          "() with {@owner: singleton(::Post)}":
+            ivars:
+              "@owner": singleton(::Post)
+        Reflection.new:
+          "(singleton(::Post)) with {::Post{@cache: {  }}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache": "{  }"
+      loaded:
+        "::Post":
+          "@cache": "{  }"
+      entering:
+        "./app/other.rb":
+          "::Post":
+            "@cache": "{  }"
+    found by postconditions
+      Reflection#initialize []
+      Reflection#owner []
+      Store#initialize []
+    found by specializations
+      evals []
+      tuples ["Base.compute(\"a\") on singleton(::Post) with {@cache: {  }}", "Base.compute(\"a\") with {@cache: {  }}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#_klass(\"a\") with {@owner: singleton(::Post), ::Post{@cache: {  }}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: {  }}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: {  }}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-56:3 nil
+        1:6-1:11 singleton(::Store)
+        2:2-4:5 ::Symbol
+        2:2-10:5 ::Symbol
+        3:4-3:17 ::Hash[untyped, untyped]
+        3:15-3:17 ::Hash[untyped, untyped]
+        6:2-6:29 ::Symbol
+        6:9-6:12 untyped
+        6:16-6:24 ::Hash[untyped, untyped]
+        6:16-6:29 untyped
+        6:25-6:28 untyped
+        8:2-10:5 ::Symbol
+        8:10-8:13 untyped
+        8:15-8:20 untyped
+        9:4-9:12 ::Hash[untyped, untyped]
+        9:4-9:25 untyped
+        9:13-9:16 untyped
+        9:20-9:25 untyped
+        13:0-32:3 nil
+        13:6-13:10 singleton(::Base)
+        14:2-17:5 ::Symbol
+        14:2-31:40 ::Symbol
+        14:6-14:10 self
+        14:21-14:29 untyped
+        15:4-15:9 nil
+        15:4-15:9 untyped
+        15:4-15:9 void
+        15:4-16:47 ::Hash[untyped, untyped]
+        16:4-16:12 untyped
+        16:4-16:47 untyped
+        16:35-16:42 ::Symbol
+        16:44-16:46 ::Hash[untyped, untyped]
+        19:2-26:5 ::Symbol
+        19:6-19:10 self
+        19:19-19:23 ::String
+        20:4-20:24 untyped
+        20:4-25:9 ::String
+        20:12-20:18 untyped
+        20:12-20:24 untyped
+        20:19-20:23 ::String
+        21:4-21:16 bot
+        21:4-21:25 nil
+        21:11-21:16 untyped
+        21:20-21:25 untyped
+        23:4-23:22 ::String
+        23:12-23:22 ::String
+        23:13-23:14 ::String
+        23:14-23:21 ::String
+        23:16-23:20 ::String
+        24:4-24:10 untyped
+        24:4-24:24 untyped
+        24:11-24:15 ::String
+        24:19-24:24 ::String
+        25:4-25:9 ::String
+        28:2-28:36 ::Symbol
+        28:6-28:10 self
+        28:16-28:20 ::String
+        28:24-28:30 untyped
+        28:24-28:36 untyped
+        28:31-28:35 ::String
+        29:2-29:29 ::Symbol
+        29:6-29:10 self
+        29:18-29:29 ::Hash[untyped, untyped]
+        29:27-29:29 ::Hash[untyped, untyped]
+        31:2-31:40 ::Symbol
+        31:17-31:21 self
+        31:17-31:27 singleton(::Base)
+        31:17-31:40 untyped
+        31:36-31:39 "a"
+        34:0-43:3 nil
+        34:6-34:16 singleton(::Reflection)
+        35:2-37:5 ::Symbol
+        35:2-42:20 ::Symbol
+        35:17-35:22 singleton(::Base)
+        36:4-36:18 singleton(::Base)
+        36:13-36:18 singleton(::Base)
+        39:2-39:25 ::Symbol
+        39:14-39:25 untyped
+        39:21-39:24 "a"
+        40:2-40:48 ::Symbol
+        40:13-40:17 ::String
+        40:21-40:27 singleton(::Base)
+        40:21-40:48 untyped
+        40:33-40:41 ::Symbol
+        40:43-40:47 ::String
+        41:2-41:25 ::Symbol
+        41:14-41:20 singleton(::Base)
+        41:14-41:25 untyped
+        42:2-42:20 ::Symbol
+        42:14-42:20 singleton(::Base)
+        45:0-47:3 nil
+        45:6-45:12 singleton(::Lookup)
+        46:2-46:64 ::Symbol
+        46:6-46:10 self
+        46:23-46:34 ::Array[::Reflection]
+        46:38-46:49 ::Array[::Reflection]
+        46:38-46:58 ::Reflection
+        46:38-46:64 untyped
+        46:56-46:57 0
+        49:0-50:3 nil
+        49:6-49:10 singleton(::Post)
+        49:13-49:17 ::Hash[untyped, untyped]
+        49:13-49:17 ::Symbol
+        49:13-49:17 self
+        49:13-49:17 singleton(::Base)
+        52:0-56:3 nil
+        52:6-52:9 singleton(::App)
+        53:2-55:5 ::Symbol
+        53:6-53:10 self
+        54:4-54:14 singleton(::Reflection)
+        54:4-54:24 ::Reflection
+        54:4-54:30 "Xa"
+        54:19-54:23 singleton(::Post)
+      app/other.rb
+        1:0-3:3 nil
+        1:6-1:11 singleton(::Other)
+        2:2-2:31 ::Symbol
+        2:6-2:10 self
+        2:19-2:23 untyped
+        2:27-2:31 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[13, 4, 0]"
+      1:6-1:11 definition "::Store"
+      2:6-2:16 definition "::Store#initialize"
+      6:6-6:8 definition "::Store#[]"
+      8:6-8:9 definition "::Store#[]="
+      13:6-13:10 definition "::Base"
+      14:11-14:20 definition "::Base.inherited"
+      16:44-16:46 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      19:11-19:18 definition "::Base.compute"
+      20:12-20:18 Ruby::FallbackAny "Cannot detect the type of the expression"
+      24:4-24:10 Ruby::FallbackAny "Cannot detect the type of the expression"
+      28:11-28:15 definition "::Base.peek"
+      28:24-28:30 Ruby::FallbackAny "Cannot detect the type of the expression"
+      29:11-29:15 definition "::Base.wipe"
+      29:18-29:24 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@cache`"
+      29:27-29:29 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      31:6-31:14 definition "::Base#computed"
+      34:6-34:16 definition "::Reflection"
+      35:6-35:16 definition "::Reflection#initialize"
+      39:6-39:11 definition "::Reflection#klass"
+      40:6-40:12 definition "::Reflection#_klass"
+      41:6-41:11 definition "::Reflection#clear"
+      42:6-42:11 definition "::Reflection#owner"
+      45:6-45:12 definition "::Lookup"
+      46:11-46:22 definition "::Lookup.first_klass"
+      49:6-49:10 definition "::Post"
+      52:6-52:9 definition "::App"
+      53:11-53:14 definition "::App.run"
     checked: app/other.rb
       calls "[0, 0, 0]"
       1:6-1:11 definition "::Other"
