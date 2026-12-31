@@ -13,7 +13,7 @@ use steep_rbs::ast::{
     Applied, Decl, Ivar, Located, Location, Member, MethodKind, Namespace, Signature, Site, Spans,
     TypeName, TypeSpans,
 };
-use steep_rbs::definition::Entries;
+use steep_rbs::definition::{Definition, Entries};
 use steep_types::{Subst, Symbol, TypeId};
 
 use crate::builder::Builder;
@@ -462,7 +462,7 @@ impl<'s> Validator<'s, '_, '_> {
     }
 
     fn deprecation(&self, name: &str) -> Option<Option<String>> {
-        let annotations = self.env().constant_annotations(name)?;
+        let annotations = self.env().type_annotations(name)?;
         crate::diagnostics::deprecated(annotations.iter().map(String::as_str))
     }
 
@@ -802,8 +802,8 @@ impl<'s> Validator<'s, '_, '_> {
         {
             self.ancestor_arity(ancestor)?;
         }
-        let built = self.b.factory.builder.build_instance(&Rc::from(name)).err();
-        if let Some(error) = built.as_deref().filter(|e| e.starts_with("Duplicated")) {
+        let built = self.b.factory.builder.build_instance(&Rc::from(name));
+        if let Some(error) = built.as_ref().err().filter(|e| e.starts_with("Duplicated")) {
             return Err(self.builder_problem(error));
         }
         for ancestor in &instance {
@@ -840,9 +840,7 @@ impl<'s> Validator<'s, '_, '_> {
                 }
             }
         }
-        if let Some(error) = built {
-            return Err(self.builder_problem(&error));
-        }
+        let definition = built.map_err(|error| self.builder_problem(&error))?;
         self.variable_duplicates(name, &decls, false)?;
 
         let params = match primary.decl {
@@ -877,8 +875,8 @@ impl<'s> Validator<'s, '_, '_> {
         });
         let bounds = self.bounds_of(&params);
         self.b.push_bounds(0, bounds);
-        self.parent_variables(name, &decls, &instance);
-        self.mixin_constraints(name, &decls, &instance, self_type, false);
+        self.parent_variables(&definition, false);
+        self.mixin_constraints(name, &instance, self_type, false);
         for ancestor in &instance {
             if !ancestor.applied.args.is_empty() {
                 self.ancestor_application(ancestor);
@@ -897,17 +895,21 @@ impl<'s> Validator<'s, '_, '_> {
         for ancestor in &extended {
             self.ancestor_arity(ancestor)?;
         }
-        if let Err(error) = self.b.factory.builder.build_singleton(&Rc::from(name)) {
-            return Err(self.builder_problem(&error));
-        }
+        let definition = self
+            .b
+            .factory
+            .builder
+            .build_singleton(&Rc::from(name))
+            .map_err(|error| self.builder_problem(&error))?;
         self.variable_duplicates(name, &decls, true)?;
         self.context.push(Frame {
             self_type: Some(class_type),
             class_type: Some(class_type),
             instance_type: Some(instance_type),
         });
+        self.parent_variables(&definition, true);
         self.class_variables(name, &decls, &instance);
-        self.mixin_constraints(name, &decls, &extended, class_type, true);
+        self.mixin_constraints(name, &extended, class_type, true);
         for ancestor in &extended {
             if !ancestor.applied.args.is_empty() {
                 self.ancestor_application(ancestor);
@@ -953,99 +955,100 @@ impl<'s> Validator<'s, '_, '_> {
         );
     }
 
-    /// `InstanceVariableTypeError`: each instance variable the class writes
+    /// `InstanceVariableTypeError`: each instance variable of `definition`
     /// whose type is not its parent's, in either direction.
-    fn parent_variables(&mut self, name: &str, decls: &[At<'s>], instance: &[Ancestor<'s>]) {
-        for at in decls {
-            for (index, member) in at.members().iter().enumerate() {
-                let (ivar, ty) = match member {
-                    Member::InstanceVariable { name, ty } => {
-                        (self.b.factory.builder.types().text(*name).to_string(), *ty)
-                    }
-                    Member::Attr {
-                        singleton: false,
-                        name,
-                        ivar,
-                        ty,
-                        ..
-                    } => match ivar {
-                        Ivar::Default => (
-                            format!("@{}", self.b.factory.builder.types().text(*name)),
-                            *ty,
-                        ),
-                        Ivar::Named(ivar) => (ivar.clone(), *ty),
-                        Ivar::None => continue,
-                    },
-                    _ => continue,
-                };
-                let Some(parent) = self.parent_variable(name, instance, &ivar, false) else {
-                    continue;
-                };
-                let site = at.member_site(index);
-                let spanned = self.spanned(site, 0, ty, *at);
-                let var_type = self.steep(ty);
-                let parent_type = self.steep(parent);
-                let none = Frame::default();
-                let differs = self.relation(var_type, parent_type, none).is_some()
-                    || self.relation(parent_type, var_type, none).is_some();
-                if differs {
-                    let message = format!(
-                        "Instance variable cannot have different type with parents: {} <=> {}",
-                        self.to_s(var_type),
-                        self.to_s(parent_type)
-                    );
-                    let location = self.location(spanned, &[]);
-                    self.found.push(error(
-                        at.buffer(),
-                        location,
-                        "RBS::InstanceVariableTypeError",
-                        message,
-                    ));
-                }
+    fn parent_variables(&mut self, definition: &Definition, singleton: bool) {
+        let frame = if singleton {
+            self.bound_frame()
+        } else {
+            Frame::default()
+        };
+        for (var, ty, owner, parent) in definition.overriding_variables() {
+            let (var_type, parent_type) = (self.steep(ty), self.steep(parent));
+            if self.relation(var_type, parent_type, frame).is_none()
+                && self.relation(parent_type, var_type, frame).is_none()
+            {
+                continue;
             }
+            let Some(written) = self.written_variable(&owner, &var, singleton) else {
+                continue;
+            };
+            let message = format!(
+                "Instance variable cannot have different type with parents: {} <=> {}",
+                self.to_s(var_type),
+                self.to_s(parent_type)
+            );
+            let location = self.location(written, &[]);
+            self.found.push(error(
+                written.buffer,
+                location,
+                "RBS::InstanceVariableTypeError",
+                message,
+            ));
         }
     }
 
-    /// The variable `var` of the class's ancestors, as the definition
-    /// builder makes it the parent of the class's own: the super class's,
-    /// then each included module's over it.
-    fn parent_variable(
-        &mut self,
-        name: &str,
-        instance: &[Ancestor<'s>],
-        var: &str,
-        class: bool,
-    ) -> Option<TypeId> {
-        let mut parent = None;
-        for ancestor in instance {
-            if !matches!(ancestor.source, Source::Super | Source::Include) {
-                continue;
+    /// The type `owner` last writes for the instance variable `var`: its
+    /// own, or its instances' where an extended module declares it.
+    fn written_variable(&self, owner: &str, var: &str, singleton: bool) -> Option<Spanned<'s>> {
+        let decls = self.index.classes.get(owner)?;
+        let last = |singleton: bool| {
+            decls
+                .iter()
+                .flat_map(|at| {
+                    at.members()
+                        .iter()
+                        .enumerate()
+                        .map(move |(i, m)| (at, i, m))
+                })
+                .filter_map(|(at, index, member)| {
+                    let ty = self.written_type(member, var, singleton)?;
+                    Some(self.spanned(at.member_site(index), 0, ty, *at))
+                })
+                .next_back()
+        };
+        singleton
+            .then(|| last(true))
+            .flatten()
+            .or_else(|| last(false))
+    }
+
+    /// The type `member` gives the instance variable `var`.
+    fn written_type(&self, member: &Member, var: &str, of_singleton: bool) -> Option<TypeId> {
+        let types = self.b.factory.builder.types();
+        match member {
+            Member::InstanceVariable { name, ty } if !of_singleton => {
+                (types.text(*name) == var).then_some(*ty)
             }
-            let ancestor_name = ancestor.applied.name.render(self.b.factory.builder.types());
-            let Some(normalized) = self.env().normalize_module_name(&ancestor_name) else {
-                continue;
-            };
-            if normalized == name {
-                continue;
+            Member::ClassInstanceVariable { name, ty } if of_singleton => {
+                (types.text(*name) == var).then_some(*ty)
             }
-            let Ok(definition) = self
-                .b
-                .factory
-                .builder
-                .build_instance(&Rc::from(normalized.as_str()))
-            else {
-                continue;
-            };
-            let found = if class {
-                definition.class_variable(var).map(|(ty, _)| ty)
-            } else {
-                definition.instance_variable(var).map(|(ty, _)| ty)
-            };
-            if found.is_some() {
-                parent = found;
+            Member::Attr {
+                singleton,
+                name,
+                ivar,
+                ty,
+                ..
+            } if *singleton == of_singleton => {
+                let written = match ivar {
+                    Ivar::Default => var.strip_prefix('@') == Some(types.text(*name)),
+                    Ivar::Named(ivar) => ivar == var,
+                    Ivar::None => false,
+                };
+                written.then_some(*ty)
             }
+            _ => None,
         }
-        parent
+    }
+
+    /// `self`, `instance` and `class` as a check of a class's body reads them.
+    fn bound_frame(&mut self) -> Frame {
+        let steep = &mut self.b.factory.steep;
+        Frame {
+            self_type: Some(steep.base(steep.k.self_type)),
+            instance_type: Some(steep.base(steep.k.instance)),
+            class_type: Some(steep.base(steep.k.class)),
+        }
     }
 
     /// `ClassVariableDuplicationError`: a class variable the class writes
@@ -1096,31 +1099,30 @@ impl<'s> Validator<'s, '_, '_> {
         }
     }
 
+    /// `one_instance_ancestors(name).self_types`: `::Object` for a module
+    /// that writes none.
+    fn self_types(&self, name: &str) -> Vec<(Rc<str>, Vec<TypeId>)> {
+        let mut self_types = self.env().module_self_types(name);
+        let mut seen = HashSet::default();
+        self_types.retain(|(name, args)| seen.insert((name.clone(), args.clone())));
+        if self_types.is_empty() && self.env().is_module(name) {
+            self_types.push((Rc::from("::Object"), Vec::new()));
+        }
+        self_types
+    }
+
     /// `mixin_constraints`: the class, with its own self types, against the
     /// self types of each module it includes (or extends).
     fn mixin_constraints(
         &mut self,
         name: &str,
-        decls: &[At<'s>],
         mixins: &[Ancestor<'s>],
         self_type: TypeId,
         singleton: bool,
     ) {
         let mut sub = self_type;
         if !singleton {
-            let own: Vec<(String, Vec<TypeId>)> = decls
-                .iter()
-                .flat_map(|at| match at.decl {
-                    Decl::Module { self_types, .. } => self_types.clone(),
-                    _ => Vec::new(),
-                })
-                .map(|applied| {
-                    (
-                        applied.name.render(self.b.factory.builder.types()),
-                        applied.args,
-                    )
-                })
-                .collect();
+            let own = self.self_types(name);
             if !own.is_empty() {
                 let mut types: Vec<TypeId> = own
                     .into_iter()
@@ -1138,9 +1140,7 @@ impl<'s> Validator<'s, '_, '_> {
             let Some(module) = self.env().normalize_module_name(&mixin_name) else {
                 continue;
             };
-            let mut constraints = self.env().module_self_types(&module);
-            let mut seen = HashSet::default();
-            constraints.retain(|(name, args)| seen.insert((name.clone(), args.clone())));
+            let constraints = self.self_types(&module);
             if constraints.is_empty() {
                 continue;
             }
@@ -1163,12 +1163,7 @@ impl<'s> Validator<'s, '_, '_> {
             for (constraint, constraint_args) in constraints {
                 let sup = self.ancestor_type(&constraint, &constraint_args);
                 let sup = self.b.factory.steep.subst(sup, &subst);
-                let steep = &mut self.b.factory.steep;
-                let frame = Frame {
-                    self_type: Some(steep.base(steep.k.self_type)),
-                    instance_type: Some(steep.base(steep.k.instance)),
-                    class_type: Some(steep.base(steep.k.class)),
-                };
+                let frame = self.bound_frame();
                 if let Some(result) = self.relation(sub, sup, frame) {
                     let header = format!(
                         "Module self type constraint in type `{name}` doesn't satisfy: `{} <: {}`",

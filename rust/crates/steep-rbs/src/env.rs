@@ -404,15 +404,23 @@ impl Resolver<'_, '_> {
                 name,
                 params,
                 members,
+                annotations,
             } => Decl::Interface {
                 name: name.with_prefix(prefix),
                 params: self.types(params, context),
                 members: self.members(members, context, prefix),
+                annotations: annotations.clone(),
             },
-            Decl::TypeAlias { name, params, ty } => Decl::TypeAlias {
+            Decl::TypeAlias {
+                name,
+                params,
+                ty,
+                annotations,
+            } => Decl::TypeAlias {
                 name: name.with_prefix(prefix),
                 params: self.types(params, context),
                 ty: self.ty(*ty, context),
+                annotations: annotations.clone(),
             },
             Decl::Constant {
                 name,

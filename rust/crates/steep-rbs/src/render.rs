@@ -100,6 +100,7 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
             name,
             params,
             members,
+            ..
         } => {
             let _ = writeln!(
                 out,
@@ -113,6 +114,7 @@ fn declaration(decl: &Decl, types: &Types, out: &mut String, indent: &str) {
             name,
             params,
             ty: alias,
+            ..
         } => {
             let _ = writeln!(
                 out,
