@@ -1,0 +1,845 @@
+---
+- test: an_argument_a_required_slot_of_the_overload_takes_lands_in_the_rest
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Store
+        def initialize
+          @backend = {}
+        end
+
+        def [](key) = @backend[key]
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+      end
+
+      module Hooked
+        def self.hooked(base) = base.poison
+      end
+
+      module Quiet
+        def self.hooked(base) = nil
+      end
+
+      class Base
+        def self.inherited(subclass)
+          super
+          subclass.instance_variable_set(:@cache, Store.new)
+        end
+
+        def self.compute(name)
+          found = @cache[name]
+          return found if found
+
+          value = "X#{name}"
+          @cache[name] = value
+          value
+        end
+
+        def self.poison = @cache["a"] = "Y"
+
+        def self.attach(*mods)
+          mods.each { |mod| mod.hooked(self) }
+          self
+        end
+      end
+
+      class Reflection
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def klass = @owner.send(:compute, "a")
+      end
+
+      class Post < Base
+      end
+
+      class App
+        def self.run
+          Post.attach(Quiet)
+          Reflection.new(Post).klass
+        end
+      end
+    sig/app.rbs: |
+      class Store
+        @backend: Hash[untyped, untyped]
+        def initialize: () -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      module Hooked
+        def self.hooked: (singleton(Base) base) -> untyped
+      end
+      module Quiet
+        def self.hooked: (singleton(Base) base) -> untyped
+      end
+      class Base
+        def self.inherited: (untyped subclass) -> untyped
+        def self.compute: (String name) -> untyped
+        def self.poison: () -> untyped
+        def self.attach: (singleton(Quiet) | singleton(Hooked) first, *(singleton(Quiet) | singleton(Hooked)) rest) -> untyped
+      end
+      class Reflection
+        @owner: singleton(Post)
+        def initialize: (singleton(Post) owner) -> void
+        def klass: () -> untyped
+      end
+      class Post < Base
+      end
+      class App
+        def self.run: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+      - class: Store
+        method: initialize
+        effects:
+          may_write:
+          - "@backend"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.attach:
+          "(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}": self
+          "(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{}}": self
+          "(singleton(::Quiet)) with {@cache: ::Store{@backend: {  }}}": self
+          "(singleton(::Quiet)) with {@cache: ::Store{}}": self
+        Base.compute:
+          '("a") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}': '"Xa"'
+          '("a") with {@cache: ::Store{@backend: {  }}}': '"Xa"'
+        Base.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            class: "::Store"
+            ivars:
+              "@backend": "{  }"
+        Reflection#klass:
+          "() with {::Post{@cache: ::Store{@backend: {  }}}}": '"Xa"'
+        Reflection.new:
+          "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
+            class: "::Reflection"
+            ivars:
+              "@owner": singleton(::Post)
+          "(singleton(::Post)) with {::Post{@cache: ::Store{}}}":
+            class: "::Reflection"
+            ivars:
+              "@owner": singleton(::Post)
+        Store#[]:
+          '("a") with {@backend: {  }}': nil
+        Store#[]=:
+          ("a", "Xa"): '"Xa"'
+          '("a", "Xa") with {@backend: {  }}': '"Xa"'
+        Store.new:
+          "()":
+            class: "::Store"
+            ivars:
+              "@backend": "{  }"
+      declarations:
+        Base.compute: '"Xa"'
+        Base.inherited: "::Store"
+        Reflection#klass: '"Xa"'
+      selves:
+        Base.attach:
+        - singleton(::Post)
+        Base.compute:
+        - singleton(::Post)
+      receivers:
+        app/app.rb:14:31:
+        - singleton(::Base)
+        app/app.rb:28:18:
+        - "::Store"
+        - untyped
+        app/app.rb:32:10:
+        - "::Store"
+        - untyped
+        app/app.rb:36:26:
+        - untyped
+        app/app.rb:39:26:
+        - "(singleton(::Quiet) | singleton(::Hooked))"
+        app/app.rb:39:9:
+        - "::Array[(singleton(::Quiet) | singleton(::Hooked))]"
+        app/app.rb:57:9:
+        - singleton(::Post)
+        app/app.rb:58:25:
+        - "::Reflection"
+        app/app.rb:6:24:
+        - "::Hash[untyped, untyped]"
+        app/app.rb:9:12:
+        - "::Hash[untyped, untyped]"
+      exits:
+        Base.attach:
+          "(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}":
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": "{  }"
+          "(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{}}":
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars: {}
+          "(singleton(::Quiet)) with {@cache: ::Store{@backend: {  }}}":
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": "{  }"
+          "(singleton(::Quiet)) with {@cache: ::Store{}}":
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars: {}
+        Base.compute:
+          '("a") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}':
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": '{ "a" => ::String }'
+          '("a") on singleton(::Post) with {@cache: ::Store{}}':
+            ivars: {}
+          '("a") with {@cache: ::Store{@backend: {  }}}':
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": '{ "a" => ::String }'
+          '("a") with {@cache: ::Store{}}':
+            ivars: {}
+        Base.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": "{  }"
+        Quiet.hooked:
+          "(self) with {::Base{@cache: ::Store{@backend: {  }}}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": "{  }"
+          "(self) with {::Base{@cache: ::Store{}}}":
+            ivars: {}
+            classes:
+              "::Base":
+                "@cache":
+                  class: "::Store"
+                  ivars: {}
+          "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": "{  }"
+          "(singleton(::Post)) with {::Post{@cache: ::Store{}}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars: {}
+        Reflection#klass:
+          "() with {::Post{@cache: ::Store{@backend: {  }}}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": '{ "a" => ::String }'
+          "() with {::Post{@cache: ::Store{}}}":
+            ivars: {}
+            classes:
+              "::Post": {}
+        Reflection.new:
+          "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": "{  }"
+          "(singleton(::Post)) with {::Post{@cache: ::Store{}}}":
+            ivars:
+              "@owner": singleton(::Post)
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars: {}
+        Store#[]:
+          '("a") with {@backend: {  }}':
+            ivars:
+              "@backend": "{  }"
+        Store#[]=:
+          '("a", "Xa") with {@backend: {  }}':
+            ivars:
+              "@backend": '{ "a" => ::String }'
+      loaded:
+        "::Post":
+          "@cache":
+            class: "::Store"
+            ivars:
+              "@backend": "{  }"
+    found by postconditions
+      Reflection#initialize []
+      Store#initialize []
+    found by specializations
+      evals []
+      tuples ["Base.attach(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{}}", "Base.attach(singleton(::Quiet)) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet)) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-60:3 nil
+        1:6-1:11 singleton(::Store)
+        2:2-4:5 ::Symbol
+        2:2-10:5 ::Symbol
+        3:4-3:17 ::Hash[untyped, untyped]
+        3:15-3:17 ::Hash[untyped, untyped]
+        6:2-6:29 ::Symbol
+        6:9-6:12 untyped
+        6:16-6:24 ::Hash[untyped, untyped]
+        6:16-6:29 untyped
+        6:25-6:28 untyped
+        8:2-10:5 ::Symbol
+        8:10-8:13 untyped
+        8:15-8:20 untyped
+        9:4-9:12 ::Hash[untyped, untyped]
+        9:4-9:25 untyped
+        9:13-9:16 untyped
+        9:20-9:25 untyped
+        13:0-15:3 nil
+        13:7-13:13 singleton(::Hooked)
+        14:2-14:37 ::Symbol
+        14:6-14:10 self
+        14:18-14:22 singleton(::Base)
+        14:26-14:30 singleton(::Base)
+        14:26-14:37 untyped
+        17:0-19:3 nil
+        17:7-17:12 singleton(::Quiet)
+        18:2-18:29 ::Symbol
+        18:6-18:10 self
+        18:18-18:22 singleton(::Base)
+        18:26-18:29 nil
+        21:0-42:3 nil
+        21:6-21:10 singleton(::Base)
+        22:2-25:5 ::Symbol
+        22:2-41:5 ::Symbol
+        22:6-22:10 self
+        22:21-22:29 untyped
+        23:4-23:9 nil
+        23:4-23:9 untyped
+        23:4-23:9 void
+        23:4-24:54 ::Store
+        24:4-24:12 untyped
+        24:4-24:54 untyped
+        24:35-24:42 ::Symbol
+        24:44-24:49 singleton(::Store)
+        24:44-24:53 ::Store
+        27:2-34:5 ::Symbol
+        27:6-27:10 self
+        27:19-27:23 ::String
+        28:4-28:24 untyped
+        28:4-33:9 "Xa"
+        28:12-28:18 untyped
+        28:12-28:24 untyped
+        28:19-28:23 ::String
+        29:4-29:16 bot
+        29:4-29:25 nil
+        29:11-29:16 untyped
+        29:20-29:25 untyped
+        31:4-31:22 ::String
+        31:12-31:22 ::String
+        31:13-31:14 ::String
+        31:14-31:21 ::String
+        31:16-31:20 ::String
+        32:4-32:10 untyped
+        32:4-32:24 untyped
+        32:11-32:15 ::String
+        32:19-32:24 ::String
+        33:4-33:9 ::String
+        36:2-36:37 ::Symbol
+        36:6-36:10 self
+        36:20-36:26 untyped
+        36:20-36:37 untyped
+        36:27-36:30 ::String
+        36:34-36:37 ::String
+        38:2-41:5 ::Symbol
+        38:6-38:10 self
+        38:18-38:23 ::Array[(singleton(::Quiet) | singleton(::Hooked))]
+        39:4-39:8 ::Array[(singleton(::Quiet) | singleton(::Hooked))]
+        39:4-39:40 ::Array[(singleton(::Quiet) | singleton(::Hooked))]
+        39:4-40:8 self
+        39:17-39:20 (singleton(::Quiet) | singleton(::Hooked))
+        39:22-39:25 (singleton(::Quiet) | singleton(::Hooked))
+        39:22-39:38 untyped
+        39:33-39:37 self
+        40:4-40:8 self
+        44:0-50:3 nil
+        44:6-44:16 singleton(::Reflection)
+        45:2-47:5 ::Symbol
+        45:2-49:40 ::Symbol
+        45:17-45:22 singleton(::Post)
+        46:4-46:18 singleton(::Post)
+        46:13-46:18 singleton(::Post)
+        49:2-49:40 ::Symbol
+        49:14-49:20 singleton(::Post)
+        49:14-49:40 "Xa"
+        49:26-49:34 ::Symbol
+        49:36-49:39 "a"
+        52:0-53:3 nil
+        52:6-52:10 singleton(::Post)
+        52:13-52:17 ::Store
+        52:13-52:17 ::Symbol
+        52:13-52:17 self
+        52:13-52:17 singleton(::Base)
+        55:0-60:3 nil
+        55:6-55:9 singleton(::App)
+        56:2-59:5 ::Symbol
+        56:6-56:10 self
+        57:4-57:8 singleton(::Post)
+        57:4-57:22 self
+        57:4-58:30 "Xa"
+        57:16-57:21 singleton(::Quiet)
+        58:4-58:14 singleton(::Reflection)
+        58:4-58:24 ::Reflection
+        58:4-58:30 "Xa"
+        58:19-58:23 singleton(::Post)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[12, 4, 0]"
+      1:6-1:11 definition "::Store"
+      2:6-2:16 definition "::Store#initialize"
+      6:6-6:8 definition "::Store#[]"
+      8:6-8:9 definition "::Store#[]="
+      13:7-13:13 definition "::Hooked"
+      14:11-14:17 definition "::Hooked.hooked"
+      17:7-17:12 definition "::Quiet"
+      18:11-18:17 definition "::Quiet.hooked"
+      21:6-21:10 definition "::Base"
+      22:11-22:20 definition "::Base.inherited"
+      27:11-27:18 definition "::Base.compute"
+      36:11-36:17 definition "::Base.poison"
+      36:20-36:26 Ruby::FallbackAny "Cannot detect the type of the expression"
+      38:11-38:17 definition "::Base.attach"
+      38:18-38:23 Ruby::DifferentMethodParameterKind "The method parameter has different kind from the declaration `((singleton(::Quiet) | singleton(::Hooked)), *(singleton(::Quiet) | singleton(::Hooked))) -> untyped`"
+      44:6-44:16 definition "::Reflection"
+      45:6-45:16 definition "::Reflection#initialize"
+      49:6-49:11 definition "::Reflection#klass"
+      52:6-52:10 definition "::Post"
+      55:6-55:9 definition "::App"
+      56:11-56:14 definition "::App.run"
+- test: a_rest_holds_every_argument_it_takes
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Store
+        def initialize
+          @backend = {}
+        end
+
+        def [](key) = @backend[key]
+
+        def []=(key, value)
+          @backend[key] = value
+        end
+      end
+
+      module Hooked
+        def self.hooked(base) = base.poison
+      end
+
+      module Quiet
+        def self.hooked(base) = nil
+      end
+
+      class Base
+        def self.inherited(subclass)
+          super
+          subclass.instance_variable_set(:@cache, Store.new)
+        end
+
+        def self.compute(name)
+          found = @cache[name]
+          return found if found
+
+          value = "X#{name}"
+          @cache[name] = value
+          value
+        end
+
+        def self.poison = @cache["a"] = "Y"
+
+        def self.attach(*mods)
+          mods.each { |mod| mod.hooked(self) }
+          self
+        end
+      end
+
+      class Reflection
+        def initialize(owner)
+          @owner = owner
+        end
+
+        def klass = @owner.send(:compute, "a")
+      end
+
+      class Post < Base
+      end
+
+      class App
+        def self.run
+          Post.attach(Quiet, Hooked)
+          Reflection.new(Post).klass
+        end
+      end
+    sig/app.rbs: |
+      class Store
+        @backend: Hash[untyped, untyped]
+        def initialize: () -> void
+        def []: (untyped key) -> untyped
+        def []=: (untyped key, untyped value) -> untyped
+      end
+      module Hooked
+        def self.hooked: (singleton(Base) base) -> untyped
+      end
+      module Quiet
+        def self.hooked: (singleton(Base) base) -> untyped
+      end
+      class Base
+        def self.inherited: (untyped subclass) -> untyped
+        def self.compute: (String name) -> untyped
+        def self.poison: () -> untyped
+        def self.attach: (singleton(Quiet) | singleton(Hooked) first, *(singleton(Quiet) | singleton(Hooked)) rest) -> untyped
+      end
+      class Reflection
+        @owner: singleton(Post)
+        def initialize: (singleton(Post) owner) -> void
+        def klass: () -> untyped
+      end
+      class Post < Base
+      end
+      class App
+        def self.run: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+      - class: Store
+        method: initialize
+        effects:
+          may_write:
+          - "@backend"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.attach:
+          "(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}": self
+          "(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{}}": self
+          "(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{@backend: {  }}}": self
+          "(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{}}": self
+        Base.compute:
+          '("a") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}': '"Xa"'
+          '("a") with {@cache: ::Store{@backend: {  }}}': '"Xa"'
+        Base.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            class: "::Store"
+            ivars:
+              "@backend": "{  }"
+        Store#[]:
+          '("a") with {@backend: {  }}': nil
+        Store#[]=:
+          ("a", "Xa"): '"Xa"'
+          '("a", "Xa") with {@backend: {  }}': '"Xa"'
+        Store.new:
+          "()":
+            class: "::Store"
+            ivars:
+              "@backend": "{  }"
+      declarations:
+        Base.inherited: "::Store"
+        Base.poison: '"Y"'
+      selves:
+        Base.attach:
+        - singleton(::Post)
+        Base.compute:
+        - singleton(::Post)
+        Base.poison:
+        - singleton(::Post)
+      receivers:
+        app/app.rb:14:31:
+        - singleton(::Base)
+        app/app.rb:28:18:
+        - "::Store"
+        - untyped
+        app/app.rb:32:10:
+        - "::Store"
+        - untyped
+        app/app.rb:36:26:
+        - untyped
+        app/app.rb:39:26:
+        - "(singleton(::Quiet) | singleton(::Hooked))"
+        app/app.rb:39:9:
+        - "::Array[(singleton(::Quiet) | singleton(::Hooked))]"
+        app/app.rb:57:9:
+        - singleton(::Post)
+        app/app.rb:58:25:
+        - "::Reflection"
+        app/app.rb:6:24:
+        - "::Hash[untyped, untyped]"
+        app/app.rb:9:12:
+        - "::Hash[untyped, untyped]"
+      exits:
+        Base.attach:
+          "(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}":
+            ivars: {}
+          "(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{}}":
+            ivars: {}
+          "(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{@backend: {  }}}":
+            ivars: {}
+          "(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{}}":
+            ivars: {}
+        Base.compute:
+          '("a") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}':
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": '{ "a" => ::String }'
+          '("a") on singleton(::Post) with {@cache: ::Store{}}':
+            ivars: {}
+          '("a") with {@cache: ::Store{@backend: {  }}}':
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": '{ "a" => ::String }'
+          '("a") with {@cache: ::Store{}}':
+            ivars: {}
+        Base.inherited:
+          "(singleton(::Post)) with {::Post{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Post":
+                "@cache":
+                  class: "::Store"
+                  ivars:
+                    "@backend": "{  }"
+        Base.poison:
+          "() on singleton(::Post) with {@cache: ::Store{@backend: {  }}}":
+            ivars:
+              "@cache":
+                class: "::Store"
+                ivars:
+                  "@backend": '{ "a" => ::String }'
+        Store#[]:
+          '("a") with {@backend: {  }}':
+            ivars:
+              "@backend": "{  }"
+        Store#[]=:
+          '("a", "Xa") with {@backend: {  }}':
+            ivars:
+              "@backend": '{ "a" => ::String }'
+          '("a", "Y") with {@backend: {  }}':
+            ivars:
+              "@backend": '{ "a" => ::String }'
+      loaded:
+        "::Post":
+          "@cache":
+            class: "::Store"
+            ivars:
+              "@backend": "{  }"
+    found by postconditions
+      Reflection#initialize []
+      Store#initialize []
+    found by specializations
+      evals []
+      tuples ["Base.attach(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-60:3 nil
+        1:6-1:11 singleton(::Store)
+        2:2-4:5 ::Symbol
+        2:2-10:5 ::Symbol
+        3:4-3:17 ::Hash[untyped, untyped]
+        3:15-3:17 ::Hash[untyped, untyped]
+        6:2-6:29 ::Symbol
+        6:9-6:12 untyped
+        6:16-6:24 ::Hash[untyped, untyped]
+        6:16-6:29 untyped
+        6:25-6:28 untyped
+        8:2-10:5 ::Symbol
+        8:10-8:13 untyped
+        8:15-8:20 untyped
+        9:4-9:12 ::Hash[untyped, untyped]
+        9:4-9:25 untyped
+        9:13-9:16 untyped
+        9:20-9:25 untyped
+        13:0-15:3 nil
+        13:7-13:13 singleton(::Hooked)
+        14:2-14:37 ::Symbol
+        14:6-14:10 self
+        14:18-14:22 singleton(::Base)
+        14:26-14:30 singleton(::Base)
+        14:26-14:37 untyped
+        17:0-19:3 nil
+        17:7-17:12 singleton(::Quiet)
+        18:2-18:29 ::Symbol
+        18:6-18:10 self
+        18:18-18:22 singleton(::Base)
+        18:26-18:29 nil
+        21:0-42:3 nil
+        21:6-21:10 singleton(::Base)
+        22:2-25:5 ::Symbol
+        22:2-41:5 ::Symbol
+        22:6-22:10 self
+        22:21-22:29 untyped
+        23:4-23:9 nil
+        23:4-23:9 untyped
+        23:4-23:9 void
+        23:4-24:54 ::Store
+        24:4-24:12 untyped
+        24:4-24:54 untyped
+        24:35-24:42 ::Symbol
+        24:44-24:49 singleton(::Store)
+        24:44-24:53 ::Store
+        27:2-34:5 ::Symbol
+        27:6-27:10 self
+        27:19-27:23 ::String
+        28:4-28:24 untyped
+        28:4-33:9 ::String
+        28:12-28:18 untyped
+        28:12-28:24 untyped
+        28:19-28:23 ::String
+        29:4-29:16 bot
+        29:4-29:25 nil
+        29:11-29:16 untyped
+        29:20-29:25 untyped
+        31:4-31:22 ::String
+        31:12-31:22 ::String
+        31:13-31:14 ::String
+        31:14-31:21 ::String
+        31:16-31:20 ::String
+        32:4-32:10 untyped
+        32:4-32:24 untyped
+        32:11-32:15 ::String
+        32:19-32:24 ::String
+        33:4-33:9 ::String
+        36:2-36:37 ::Symbol
+        36:6-36:10 self
+        36:20-36:26 untyped
+        36:20-36:37 "Y"
+        36:27-36:30 ::String
+        36:34-36:37 ::String
+        38:2-41:5 ::Symbol
+        38:6-38:10 self
+        38:18-38:23 ::Array[(singleton(::Quiet) | singleton(::Hooked))]
+        39:4-39:8 ::Array[(singleton(::Quiet) | singleton(::Hooked))]
+        39:4-39:40 ::Array[(singleton(::Quiet) | singleton(::Hooked))]
+        39:4-40:8 self
+        39:17-39:20 (singleton(::Quiet) | singleton(::Hooked))
+        39:22-39:25 (singleton(::Quiet) | singleton(::Hooked))
+        39:22-39:38 untyped
+        39:33-39:37 self
+        40:4-40:8 self
+        44:0-50:3 nil
+        44:6-44:16 singleton(::Reflection)
+        45:2-47:5 ::Symbol
+        45:2-49:40 ::Symbol
+        45:17-45:22 singleton(::Post)
+        46:4-46:18 singleton(::Post)
+        46:13-46:18 singleton(::Post)
+        49:2-49:40 ::Symbol
+        49:14-49:20 singleton(::Post)
+        49:14-49:40 "Xa"
+        49:26-49:34 ::Symbol
+        49:36-49:39 "a"
+        52:0-53:3 nil
+        52:6-52:10 singleton(::Post)
+        52:13-52:17 ::Store
+        52:13-52:17 ::Symbol
+        52:13-52:17 self
+        52:13-52:17 singleton(::Base)
+        55:0-60:3 nil
+        55:6-55:9 singleton(::App)
+        56:2-59:5 ::Symbol
+        56:6-56:10 self
+        57:4-57:8 singleton(::Post)
+        57:4-57:30 self
+        57:4-58:30 untyped
+        57:16-57:21 singleton(::Quiet)
+        57:23-57:29 singleton(::Hooked)
+        58:4-58:14 singleton(::Reflection)
+        58:4-58:24 ::Reflection
+        58:4-58:30 untyped
+        58:19-58:23 singleton(::Post)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[12, 4, 0]"
+      1:6-1:11 definition "::Store"
+      2:6-2:16 definition "::Store#initialize"
+      6:6-6:8 definition "::Store#[]"
+      8:6-8:9 definition "::Store#[]="
+      13:7-13:13 definition "::Hooked"
+      14:11-14:17 definition "::Hooked.hooked"
+      17:7-17:12 definition "::Quiet"
+      18:11-18:17 definition "::Quiet.hooked"
+      21:6-21:10 definition "::Base"
+      22:11-22:20 definition "::Base.inherited"
+      27:11-27:18 definition "::Base.compute"
+      36:11-36:17 definition "::Base.poison"
+      38:11-38:17 definition "::Base.attach"
+      38:18-38:23 Ruby::DifferentMethodParameterKind "The method parameter has different kind from the declaration `((singleton(::Quiet) | singleton(::Hooked)), *(singleton(::Quiet) | singleton(::Hooked))) -> untyped`"
+      44:6-44:16 definition "::Reflection"
+      45:6-45:16 definition "::Reflection#initialize"
+      49:6-49:11 definition "::Reflection#klass"
+      52:6-52:10 definition "::Post"
+      55:6-55:9 definition "::App"
+      56:11-56:14 definition "::App.run"

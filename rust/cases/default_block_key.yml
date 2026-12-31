@@ -1,0 +1,407 @@
+---
+- test: a_block_whose_type_declares_no_parameters_is_left_alone
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def keep(hash) = hash
+
+        def label_for(key) = proc { key }
+      end
+    sig/app.rbs: |
+      class Labels
+        def label_for: (:missing key) -> untyped
+        def keep: (untyped hash) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:6-1:12 singleton(::Labels)
+        2:2-2:23 ::Symbol
+        2:2-4:35 ::Symbol
+        2:11-2:15 untyped
+        2:19-2:23 untyped
+        4:2-4:35 ::Symbol
+        4:16-4:19 :missing
+        4:23-4:35 ::Proc
+        4:30-4:33 :missing
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[1, 0, 0]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:10 definition "::Labels#keep"
+      4:6-4:15 definition "::Labels#label_for"
+- test: a_hash_another_name_reaches_keeps_the_declared_key
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def keep(hash) = hash
+
+        def label_for(key)
+        labels = Hash.new { |_labels, missing| missing.to_s }
+        keep(labels)
+        labels[key]
+      end
+
+      end
+    sig/app.rbs: |
+      class Labels
+        def label_for: (:missing key) -> untyped
+        def keep: (untyped hash) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-10:3 nil
+        1:6-1:12 singleton(::Labels)
+        2:2-2:23 ::Symbol
+        2:2-8:3 ::Symbol
+        2:11-2:15 untyped
+        2:19-2:23 untyped
+        4:2-8:3 ::Symbol
+        4:16-4:19 :missing
+        5:2-5:55 ::Hash[untyped, untyped]
+        5:2-7:13 untyped
+        5:11-5:15 singleton(::Hash)
+        5:11-5:55 ::Hash[untyped, untyped]
+        5:23-5:30 ::Hash[untyped, untyped]
+        5:32-5:39 ::Hash::_Key
+        5:41-5:48 ::Hash::_Key
+        5:41-5:53 untyped
+        6:2-6:14 untyped
+        6:7-6:13 ::Hash[untyped, untyped]
+        7:2-7:8 ::Hash[untyped, untyped]
+        7:2-7:13 untyped
+        7:9-7:12 :missing
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 1]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:10 definition "::Labels#keep"
+      4:6-4:15 definition "::Labels#label_for"
+      5:49-5:53 Ruby::NoMethod "Type `::Hash::_Key` does not have method `to_s`"
+- test: a_key_the_block_cannot_know_where_it_is_written_keeps_the_declared_key
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def keep(hash) = hash
+
+        def label_for(key)
+        labels = Hash.new { |_labels, missing| missing.to_s }
+        other = key
+        labels[other]
+      end
+
+      end
+    sig/app.rbs: |
+      class Labels
+        def label_for: (:missing key) -> untyped
+        def keep: (untyped hash) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-10:3 nil
+        1:6-1:12 singleton(::Labels)
+        2:2-2:23 ::Symbol
+        2:2-8:3 ::Symbol
+        2:11-2:15 untyped
+        2:19-2:23 untyped
+        4:2-8:3 ::Symbol
+        4:16-4:19 :missing
+        5:2-5:55 ::Hash[untyped, untyped]
+        5:2-7:15 (untyped | nil)
+        5:11-5:15 singleton(::Hash)
+        5:11-5:55 ::Hash[untyped, untyped]
+        5:23-5:30 ::Hash[untyped, untyped]
+        5:32-5:39 ::Hash::_Key
+        5:41-5:48 ::Hash::_Key
+        5:41-5:53 untyped
+        6:2-6:13 :missing
+        6:10-6:13 :missing
+        7:2-7:8 ::Hash[untyped, untyped]
+        7:2-7:15 (untyped | nil)
+        7:9-7:14 :missing
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 1]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:10 definition "::Labels#keep"
+      4:6-4:15 definition "::Labels#label_for"
+      5:49-5:53 Ruby::NoMethod "Type `::Hash::_Key` does not have method `to_s`"
+- test: a_block_reading_its_own_hash_keeps_the_declared_key
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def keep(hash) = hash
+
+        def label_for(key)
+        labels = Hash.new { |labels, missing| labels.size; missing.to_s }
+        labels[key]
+      end
+
+      end
+    sig/app.rbs: |
+      class Labels
+        def label_for: (:missing key) -> untyped
+        def keep: (untyped hash) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:6-1:12 singleton(::Labels)
+        2:2-2:23 ::Symbol
+        2:2-7:3 ::Symbol
+        2:11-2:15 untyped
+        2:19-2:23 untyped
+        4:2-7:3 ::Symbol
+        4:16-4:19 :missing
+        5:2-5:67 ::Hash[untyped, untyped]
+        5:2-6:13 untyped
+        5:11-5:15 singleton(::Hash)
+        5:11-5:67 ::Hash[untyped, untyped]
+        5:23-5:29 ::Hash[untyped, untyped]
+        5:31-5:38 ::Hash::_Key
+        5:40-5:46 ::Hash[untyped, untyped]
+        5:40-5:51 ::Integer
+        5:40-5:65 untyped
+        5:53-5:60 ::Hash::_Key
+        5:53-5:65 untyped
+        6:2-6:8 ::Hash[untyped, untyped]
+        6:2-6:13 untyped
+        6:9-6:12 :missing
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 1]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:10 definition "::Labels#keep"
+      4:6-4:15 definition "::Labels#label_for"
+      5:61-5:65 Ruby::NoMethod "Type `::Hash::_Key` does not have method `to_s`"
+- test: a_hash_an_ivar_holds_and_a_reader_lets_out_keeps_the_declared_key
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Backend
+        def initialize
+          @backend = Hash.new { |_hash, missing| missing.to_s }
+        end
+
+        def [](key) = @backend[key]
+
+        def backend = @backend
+      end
+    sig/app.rbs: |
+      class Backend
+        @backend: Hash[untyped, untyped]
+        def initialize: () -> void
+        def []: (:missing key) -> untyped
+        def backend: () -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:6-1:13 singleton(::Backend)
+        2:2-4:5 ::Symbol
+        2:2-8:24 ::Symbol
+        3:4-3:57 ::Hash[untyped, untyped]
+        3:15-3:19 singleton(::Hash)
+        3:15-3:57 ::Hash[untyped, untyped]
+        3:27-3:32 ::Hash[untyped, untyped]
+        3:34-3:41 ::Hash::_Key
+        3:43-3:50 ::Hash::_Key
+        3:43-3:55 untyped
+        6:2-6:29 ::Symbol
+        6:9-6:12 :missing
+        6:16-6:24 ::Hash[untyped, untyped]
+        6:16-6:29 untyped
+        6:25-6:28 :missing
+        8:2-8:24 ::Symbol
+        8:16-8:24 ::Hash[untyped, untyped]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 1]"
+      1:6-1:13 definition "::Backend"
+      2:6-2:16 definition "::Backend#initialize"
+      3:51-3:55 Ruby::NoMethod "Type `::Hash::_Key` does not have method `to_s`"
+      6:6-6:8 definition "::Backend#[]"
+      8:6-8:13 definition "::Backend#backend"
+- test: the_key_a_default_block_receives_is_the_key_its_reads_pass
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def keep(hash) = hash
+
+        def label_for(key)
+        labels = Hash.new { |_labels, missing| missing.to_s }
+        labels[key]
+      end
+
+      end
+    sig/app.rbs: |
+      class Labels
+        def label_for: (:missing key) -> untyped
+        def keep: (untyped hash) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:6-1:12 singleton(::Labels)
+        2:2-2:23 ::Symbol
+        2:2-7:3 ::Symbol
+        2:11-2:15 untyped
+        2:19-2:23 untyped
+        4:2-7:3 ::Symbol
+        4:16-4:19 :missing
+        5:2-5:55 ::Hash[untyped, "missing"]
+        5:2-6:13 "missing"
+        5:11-5:15 singleton(::Hash)
+        5:11-5:55 ::Hash[untyped, "missing"]
+        5:23-5:30 ::Hash[untyped, untyped]
+        5:32-5:39 :missing
+        5:41-5:48 :missing
+        5:41-5:53 "missing"
+        6:2-6:8 ::Hash[untyped, "missing"]
+        6:2-6:13 "missing"
+        6:2-6:13 ("missing" | nil)
+        6:9-6:12 :missing
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[4, 0, 0]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:10 definition "::Labels#keep"
+      4:6-4:15 definition "::Labels#label_for"
+- test: the_key_a_default_block_an_ivar_holds_receives_is_the_key_its_reads_pass
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Backend
+        def initialize
+          @backend = Hash.new { |_hash, missing| missing.to_s }
+        end
+
+        def [](key) = @backend[key]
+
+        def backend = nil
+      end
+    sig/app.rbs: |
+      class Backend
+        @backend: Hash[untyped, untyped]
+        def initialize: () -> void
+        def []: (:missing key) -> untyped
+        def backend: () -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:6-1:13 singleton(::Backend)
+        2:2-4:5 ::Symbol
+        2:2-8:19 ::Symbol
+        3:4-3:57 ::Hash[untyped, "missing"]
+        3:15-3:19 singleton(::Hash)
+        3:15-3:57 ::Hash[untyped, "missing"]
+        3:27-3:32 ::Hash[untyped, untyped]
+        3:34-3:41 :missing
+        3:43-3:50 :missing
+        3:43-3:55 "missing"
+        6:2-6:29 ::Symbol
+        6:9-6:12 :missing
+        6:16-6:24 ::Hash[untyped, untyped]
+        6:16-6:29 untyped
+        6:25-6:28 :missing
+        8:2-8:19 ::Symbol
+        8:16-8:19 nil
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 0]"
+      1:6-1:13 definition "::Backend"
+      2:6-2:16 definition "::Backend#initialize"
+      6:6-6:8 definition "::Backend#[]"
+      8:6-8:13 definition "::Backend#backend"
+- test: a_literal_key_is_the_key_too
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Labels
+        def keep(hash) = hash
+
+        def label_for(key)
+        labels = Hash.new { |_labels, missing| missing.to_s }
+        labels[:other]
+      end
+
+      end
+    sig/app.rbs: |
+      class Labels
+        def label_for: (:missing key) -> untyped
+        def keep: (untyped hash) -> untyped
+      end
+  expected: |
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:6-1:12 singleton(::Labels)
+        2:2-2:23 ::Symbol
+        2:2-7:3 ::Symbol
+        2:11-2:15 untyped
+        2:19-2:23 untyped
+        4:2-7:3 ::Symbol
+        4:16-4:19 :missing
+        5:2-5:55 ::Hash[untyped, "other"]
+        5:2-6:16 "other"
+        5:11-5:15 singleton(::Hash)
+        5:11-5:55 ::Hash[untyped, "other"]
+        5:23-5:30 ::Hash[untyped, untyped]
+        5:32-5:39 :other
+        5:41-5:48 :other
+        5:41-5:53 "other"
+        6:2-6:8 ::Hash[untyped, "other"]
+        6:2-6:16 "other"
+        6:2-6:16 ("other" | nil)
+        6:9-6:15 :other
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[4, 0, 0]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:10 definition "::Labels#keep"
+      4:6-4:15 definition "::Labels#label_for"

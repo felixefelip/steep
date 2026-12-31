@@ -88,7 +88,7 @@ pub(crate) struct Call {
     /// `deprecated_send?`: the message of the first decl deprecated.
     deprecated: Option<Option<String>>,
     /// `attr_method_backing_ivar(method_decls)`.
-    backing_ivar: Option<String>,
+    pub(crate) backing_ivar: Option<String>,
     /// `ObjectStates.initialize_call?`: every decl is an `initialize`.
     initializes: bool,
     /// Every decl is an attribute.
@@ -1098,6 +1098,8 @@ impl Construction<'_, '_> {
         block: Option<BlockCall<'_>>,
         hint: Option<TypeId>,
     ) -> Res<Pair> {
+        let written = self.array_writes_entry(ctx, entry, receiver_type, method_name);
+        let entry = written.as_ref().unwrap_or(entry);
         let Some((mut call, mut constr)) = self.type_method_call(
             ctx,
             node,
@@ -1258,6 +1260,10 @@ impl Construction<'_, '_> {
                 }
                 if matches!(call.kind, CallKind::Typed) {
                     call.return_type = self.yields_called(&constr, node, call.return_type)?;
+                    call.return_type =
+                        self.nested_handed_out_of_reader(&constr, node, &call, receiver_type)?;
+                    call.return_type =
+                        self.entered_contents_read(&constr, node, call.return_type)?;
                 }
                 call.return_type = self.aliases_reminted(
                     &constr,
@@ -2079,6 +2085,7 @@ impl Construction<'_, '_> {
                     .all(|&t| steep.kind(t) == steep.k.literal);
             let kept = [
                 steep.k.self_type,
+                steep.k.object_state,
                 steep.k.literal,
                 steep.k.regexp_literal,
                 steep.k.tuple,
@@ -2849,6 +2856,9 @@ impl Construction<'_, '_> {
                     Some((_, next)) => next,
                     None => self.type_hash(&ctx, arg, None)?.1,
                 }
+            } else if let Some(splatted) = arg.node(0).filter(|_| arg.kind == "splat") {
+                let (ty, next) = self.synthesize(&ctx, splatted, None, false)?;
+                self.add_typing(arg, ty, next).1
             } else {
                 self.synthesize(&ctx, arg, None, false)?.1
             };

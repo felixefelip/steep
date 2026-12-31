@@ -352,6 +352,10 @@ impl Construction<'_, '_> {
                     block_key = Some(match ty.and_then(|ty| steep.closed_proc_digest(ty)) {
                         Some(digest) => {
                             closed_block = true;
+                            if let Some(closed) = steep.closed_sources.get(digest) {
+                                block_source = Some(closed.source.clone());
+                                block_captures = closed.captures.clone();
+                            }
                             format!("{{{digest}}}")
                         }
                         None => self.positioned(pass),

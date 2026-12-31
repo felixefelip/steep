@@ -1,0 +1,429 @@
+---
+- test: a_yield_answers_what_the_block_makes_of_the_yielded_value
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.ident(key) = yield(key)
+        def self.named(key, &block) = block.call(:map, key)
+      end
+
+      class Caller
+        def ident = Keys.ident(:missing) { |key| key }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.ident: (Symbol key) { (Symbol) -> Symbol } -> Symbol
+        def self.named: (Symbol key) ?{ (Symbol, Symbol) -> String } -> String
+      end
+      class Caller
+        def ident: () -> Symbol
+        def named: () -> String
+        def named_again: () -> String
+        def suffixed: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.ident:
+          "(:missing) &{3fcdb7c7562bfddd}": ":missing"
+      declarations:
+        Keys.ident: ":missing"
+    found by specializations
+      evals []
+      tuples ["Keys.ident(:missing) &{3fcdb7c7562bfddd}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-4:3 nil
+        1:0-8:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:34 ::Symbol
+        2:2-3:53 ::Symbol
+        2:6-2:10 self
+        2:17-2:20 ::Symbol
+        2:24-2:34 :missing
+        2:30-2:33 ::Symbol
+        3:2-3:53 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:37 (^(::Symbol, ::Symbol) -> ::String | nil)
+        3:32-3:53 untyped
+        3:43-3:47 ::Symbol
+        3:49-3:52 ::Symbol
+        6:0-8:3 nil
+        6:6-6:12 singleton(::Caller)
+        7:2-7:48 ::Symbol
+        7:14-7:18 singleton(::Keys)
+        7:14-7:48 :missing
+        7:25-7:33 :missing
+        7:38-7:41 ::Symbol
+        7:43-7:46 ::Symbol
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 definition "::Keys.ident"
+      3:11-3:16 definition "::Keys.named"
+      3:38-3:42 Ruby::NoMethod "Type `(^(::Symbol, ::Symbol) -> ::String | nil)` does not have method `call`"
+      6:6-6:12 definition "::Caller"
+      7:6-7:11 definition "::Caller#ident"
+- test: two_calls_writing_the_same_block_share_one_entry
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.ident(key) = yield(key)
+        def self.named(key, &block) = block.call(:map, key)
+      end
+
+      class Caller
+        def named = Keys.named(:missing) { |_map, key| key.to_s }
+      def named_again = Keys.named(:missing) { |_map, key| key.to_s }
+
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.ident: (Symbol key) { (Symbol) -> Symbol } -> Symbol
+        def self.named: (Symbol key) ?{ (Symbol, Symbol) -> String } -> String
+      end
+      class Caller
+        def ident: () -> Symbol
+        def named: () -> String
+        def named_again: () -> String
+        def suffixed: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.named:
+          "(:missing) &{d8fe9a2b0f926c06}": '"missing"'
+      declarations:
+        Keys.named: '"missing"'
+    found by specializations
+      evals []
+      tuples ["Keys.named(:missing) &{d8fe9a2b0f926c06}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-4:3 nil
+        1:0-10:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:34 ::Symbol
+        2:2-3:53 ::Symbol
+        2:6-2:10 self
+        2:17-2:20 ::Symbol
+        2:24-2:34 ::Symbol
+        2:30-2:33 ::Symbol
+        3:2-3:53 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:37 (^(::Symbol, ::Symbol) -> ::String | nil)
+        3:32-3:53 "missing"
+        3:43-3:47 ::Symbol
+        3:49-3:52 ::Symbol
+        6:0-10:3 nil
+        6:6-6:12 singleton(::Caller)
+        7:2-7:59 ::Symbol
+        7:2-8:63 ::Symbol
+        7:14-7:18 singleton(::Keys)
+        7:14-7:59 "missing"
+        7:25-7:33 :missing
+        7:38-7:42 ::Symbol
+        7:44-7:47 ::Symbol
+        7:49-7:52 ::Symbol
+        7:49-7:57 ::String
+        8:0-8:63 ::Symbol
+        8:18-8:22 singleton(::Keys)
+        8:18-8:63 "missing"
+        8:29-8:37 :missing
+        8:42-8:46 ::Symbol
+        8:48-8:51 ::Symbol
+        8:53-8:56 ::Symbol
+        8:53-8:61 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[4, 0, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 definition "::Keys.ident"
+      3:11-3:16 definition "::Keys.named"
+      3:38-3:42 Ruby::NoMethod "Type `(^(::Symbol, ::Symbol) -> ::String | nil)` does not have method `call`"
+      6:6-6:12 definition "::Caller"
+      7:6-7:11 definition "::Caller#named"
+      8:4-8:15 definition "::Caller#named_again"
+- test: a_block_reading_a_local_of_its_scope_answers_the_declaration
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.ident(key) = yield(key)
+        def self.named(key, &block) = block.call(:map, key)
+      end
+
+      class Caller
+        def suffixed
+        suffix = "!"
+        Keys.named(:missing) { |_map, key| key.to_s + suffix }
+      end
+
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.ident: (Symbol key) { (Symbol) -> Symbol } -> Symbol
+        def self.named: (Symbol key) ?{ (Symbol, Symbol) -> String } -> String
+      end
+      class Caller
+        def ident: () -> Symbol
+        def named: () -> String
+        def named_again: () -> String
+        def suffixed: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.named:
+          "(:missing) &-> ::String": "::String"
+      declarations:
+        Keys.named: "::String"
+    found by specializations
+      evals []
+      tuples ["Keys.named(:missing) &-> ::String"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-4:3 nil
+        1:0-12:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:34 ::Symbol
+        2:2-3:53 ::Symbol
+        2:6-2:10 self
+        2:17-2:20 ::Symbol
+        2:24-2:34 ::Symbol
+        2:30-2:33 ::Symbol
+        3:2-3:53 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:37 (^(::Symbol, ::Symbol) -> ::String | nil)
+        3:32-3:53 ::String
+        3:43-3:47 ::Symbol
+        3:49-3:52 ::Symbol
+        6:0-12:3 nil
+        6:6-6:12 singleton(::Caller)
+        7:2-10:3 ::Symbol
+        8:2-8:14 ::String
+        8:2-9:56 ::String
+        8:11-8:14 ::String
+        9:2-9:6 singleton(::Keys)
+        9:2-9:56 ::String
+        9:13-9:21 :missing
+        9:26-9:30 ::Symbol
+        9:32-9:35 ::Symbol
+        9:37-9:40 ::Symbol
+        9:37-9:45 ::String
+        9:37-9:54 ::String
+        9:48-9:54 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[3, 0, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 definition "::Keys.ident"
+      3:11-3:16 definition "::Keys.named"
+      3:38-3:42 Ruby::NoMethod "Type `(^(::Symbol, ::Symbol) -> ::String | nil)` does not have method `call`"
+      6:6-6:12 definition "::Caller"
+      7:6-7:14 definition "::Caller#suffixed"
+- test: a_call_of_the_block_parameter_answers_for_each_parameter
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.ident(key) = yield(key)
+        def self.named(key, &block) = block.call(:map, key)
+      end
+
+      class Caller
+        def named = Keys.named(:missing) { |_map, key| key.to_s }
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.ident: (Symbol key) { (Symbol) -> Symbol } -> Symbol
+        def self.named: (Symbol key) ?{ (Symbol, Symbol) -> String } -> String
+      end
+      class Caller
+        def ident: () -> Symbol
+        def named: () -> String
+        def named_again: () -> String
+        def suffixed: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.named:
+          "(:missing) &{d8fe9a2b0f926c06}": '"missing"'
+      declarations:
+        Keys.named: '"missing"'
+    found by specializations
+      evals []
+      tuples ["Keys.named(:missing) &{d8fe9a2b0f926c06}"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-4:3 nil
+        1:0-8:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:34 ::Symbol
+        2:2-3:53 ::Symbol
+        2:6-2:10 self
+        2:17-2:20 ::Symbol
+        2:24-2:34 ::Symbol
+        2:30-2:33 ::Symbol
+        3:2-3:53 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:37 (^(::Symbol, ::Symbol) -> ::String | nil)
+        3:32-3:53 "missing"
+        3:43-3:47 ::Symbol
+        3:49-3:52 ::Symbol
+        6:0-8:3 nil
+        6:6-6:12 singleton(::Caller)
+        7:2-7:59 ::Symbol
+        7:14-7:18 singleton(::Keys)
+        7:14-7:59 "missing"
+        7:25-7:33 :missing
+        7:38-7:42 ::Symbol
+        7:44-7:47 ::Symbol
+        7:49-7:52 ::Symbol
+        7:49-7:57 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[2, 0, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 definition "::Keys.ident"
+      3:11-3:16 definition "::Keys.named"
+      3:38-3:42 Ruby::NoMethod "Type `(^(::Symbol, ::Symbol) -> ::String | nil)` does not have method `call`"
+      6:6-6:12 definition "::Caller"
+      7:6-7:11 definition "::Caller#named"
+- test: a_block_adding_to_a_local_of_its_scope_answers_the_declaration
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/keys.rb: |
+      class Keys
+        def self.ident(key) = yield(key)
+        def self.named(key, &block) = block.call(:map, key)
+      end
+
+      class Caller
+        def suffixed
+        seen = "seen: "
+        Keys.named(:missing) { |_map, key| seen += key.to_s }
+      end
+
+      end
+    sig/keys.rbs: |
+      class Keys
+        def self.ident: (Symbol key) { (Symbol) -> Symbol } -> Symbol
+        def self.named: (Symbol key) ?{ (Symbol, Symbol) -> String } -> String
+      end
+      class Caller
+        def ident: () -> Symbol
+        def named: () -> String
+        def named_again: () -> String
+        def suffixed: () -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Keys.named:
+          "(:missing) &-> ::String": "::String"
+      declarations:
+        Keys.named: "::String"
+    found by specializations
+      evals []
+      tuples ["Keys.named(:missing) &-> ::String"]
+      unrecorded []
+    types
+      app/keys.rb
+        1:0-4:3 nil
+        1:0-12:3 nil
+        1:6-1:10 singleton(::Keys)
+        2:2-2:34 ::Symbol
+        2:2-3:53 ::Symbol
+        2:6-2:10 self
+        2:17-2:20 ::Symbol
+        2:24-2:34 ::Symbol
+        2:30-2:33 ::Symbol
+        3:2-3:53 ::Symbol
+        3:6-3:10 self
+        3:17-3:20 ::Symbol
+        3:22-3:28 untyped
+        3:32-3:37 (^(::Symbol, ::Symbol) -> ::String | nil)
+        3:32-3:53 ::String
+        3:43-3:47 ::Symbol
+        3:49-3:52 ::Symbol
+        6:0-12:3 nil
+        6:6-6:12 singleton(::Caller)
+        7:2-10:3 ::Symbol
+        8:2-8:17 ::String
+        8:2-9:55 ::String
+        8:9-8:17 ::String
+        9:2-9:6 singleton(::Keys)
+        9:2-9:55 ::String
+        9:13-9:21 :missing
+        9:26-9:30 ::Symbol
+        9:32-9:35 ::Symbol
+        9:37-9:41 ::String
+        9:37-9:53 ::String
+        9:45-9:48 ::Symbol
+        9:45-9:53 ::String
+    checked: sig/keys.rbs app
+    checked: app/keys.rb
+      calls "[3, 0, 1]"
+      1:6-1:10 definition "::Keys"
+      2:11-2:16 definition "::Keys.ident"
+      3:11-3:16 definition "::Keys.named"
+      3:38-3:42 Ruby::NoMethod "Type `(^(::Symbol, ::Symbol) -> ::String | nil)` does not have method `call`"
+      6:6-6:12 definition "::Caller"
+      7:6-7:14 definition "::Caller#suffixed"

@@ -103,6 +103,34 @@ pub enum Value {
     Unrepresentable,
 }
 
+/// `exit` spelled so that two exits Steep's `==` holds equal are written alike.
+pub(crate) fn exit_equality(steep: &mut crate::types::Steep, exit: &Exit) -> Exit {
+    let mut values = |values: &[(String, Value)]| -> Vec<(String, Value)> {
+        let mut values: Vec<(String, Value)> = values
+            .iter()
+            .map(|(name, value)| {
+                let value = match value {
+                    Value::Type(ty) => Value::Type(steep.equality_key(*ty)),
+                    Value::Unrepresentable => Value::Unrepresentable,
+                };
+                (name.clone(), value)
+            })
+            .collect();
+        values.sort_by(|a, b| a.0.cmp(&b.0));
+        values
+    };
+    Exit {
+        ivars: values(&exit.ivars),
+        classes: exit
+            .classes
+            .iter()
+            .map(|(name, ivars)| (name.clone(), values(ivars)))
+            .collect(),
+        params: values(&exit.params),
+        ..exit.clone()
+    }
+}
+
 fn expand_path(site: &str, base_dir: &str) -> String {
     if site.starts_with('/') {
         site.to_string()

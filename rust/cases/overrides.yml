@@ -1,0 +1,261 @@
+---
+- test: a_call_on_the_class_whose_body_it_runs_is_still_specialized
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.tag(name) = "#{name}!"
+      end
+      class Base
+        def self.use = Base.tag(:a)
+      end
+      class Child < Base
+        def self.tag(name) = "#{name}?"
+      end
+    sig/app.rbs: |
+      class Base
+        def self.tag: (Symbol name) -> String
+        def self.use: () -> untyped
+      end
+      class Child < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.tag:
+          "(:a)": '"a!"'
+      declarations:
+        Base.tag: '"a!"'
+    found by specializations
+      evals []
+      tuples ["Base.tag(:a)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-9:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:33 ::Symbol
+        2:6-2:10 self
+        2:15-2:19 ::Symbol
+        2:23-2:33 "a!"
+        2:24-2:31 ::Symbol
+        2:26-2:30 ::Symbol
+        2:31-2:32 ::String
+        4:0-6:3 nil
+        4:6-4:10 singleton(::Base)
+        5:2-5:29 ::Symbol
+        5:6-5:10 self
+        5:17-5:21 singleton(::Base)
+        5:17-5:29 "a!"
+        5:26-5:28 :a
+        7:0-9:3 nil
+        7:6-7:11 singleton(::Child)
+        7:14-7:18 singleton(::Base)
+        8:2-8:33 ::Symbol
+        8:6-8:10 self
+        8:15-8:19 ::Symbol
+        8:23-8:33 ::String
+        8:24-8:31 ::Symbol
+        8:26-8:30 ::Symbol
+        8:31-8:32 ::String
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[1, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:14 definition "::Base.tag"
+      4:6-4:10 definition "::Base"
+      5:11-5:14 definition "::Base.use"
+      7:6-7:11 definition "::Child"
+      8:11-8:14 definition "::Base.tag"
+- test: a_receiver_named_by_its_constant_is_specialized
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.tag: (Symbol name) -> String
+      end
+      class Child < Base
+        def self.tag: (Symbol name) -> String
+      end
+      class User
+        def self.any: (singleton(Base) klass) -> String
+        def self.exact: () -> String
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      methods:
+        Base.tag:
+          "(:a)": '"a!"'
+    app/test.rb: |
+      class User
+        def self.any(klass) = klass.tag(:a)
+        def self.exact = Base.tag(:a)
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:6-1:10 singleton(::User)
+        2:2-2:37 ::Symbol
+        2:2-3:31 ::Symbol
+        2:6-2:10 self
+        2:15-2:20 singleton(::Base)
+        2:24-2:29 singleton(::Base)
+        2:24-2:37 ::String
+        2:34-2:36 :a
+        3:2-3:31 ::Symbol
+        3:6-3:10 self
+        3:19-3:23 singleton(::Base)
+        3:19-3:31 "a!"
+        3:28-3:30 :a
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::User"
+      2:11-2:14 definition "::User.any"
+      3:11-3:16 definition "::User.exact"
+- test: a_receiver_that_may_be_a_subclass_overriding_the_method_is_not_specialized
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.tag: (Symbol name) -> String
+      end
+      class Child < Base
+        def self.tag: (Symbol name) -> String
+      end
+      class User
+        def self.any: (singleton(Base) klass) -> String
+        def self.exact: () -> String
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      methods:
+        Base.tag:
+          "(:a)": '"a!"'
+    app/test.rb: |
+      class User
+        def self.any(klass) = klass.tag(:a)
+        def self.exact = Base.tag(:a)
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-4:3 nil
+        1:6-1:10 singleton(::User)
+        2:2-2:37 ::Symbol
+        2:2-3:31 ::Symbol
+        2:6-2:10 self
+        2:15-2:20 singleton(::Base)
+        2:24-2:29 singleton(::Base)
+        2:24-2:37 ::String
+        2:34-2:36 :a
+        3:2-3:31 ::Symbol
+        3:6-3:10 self
+        3:19-3:23 singleton(::Base)
+        3:19-3:31 "a!"
+        3:28-3:30 :a
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::User"
+      2:11-2:14 definition "::User.any"
+      3:11-3:16 definition "::User.exact"
+- test: a_call_on_a_class_overriding_the_method_without_a_signature_is_specialized_with_its_own_body
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.tag(name) = "#{name}!"
+      end
+      class Base
+        def self.use = Child.tag(:a)
+      end
+      class Child < Base
+        def self.tag(name) = "#{name}?"
+      end
+    sig/app.rbs: |
+      class Base
+        def self.tag: (Symbol name) -> String
+        def self.use: () -> untyped
+      end
+      class Child < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Child.tag:
+          "(:a)": '"a?"'
+      declarations:
+        Child.tag: '"a?"'
+    found by specializations
+      evals []
+      tuples ["Child.tag(:a)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-9:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:33 ::Symbol
+        2:6-2:10 self
+        2:15-2:19 ::Symbol
+        2:23-2:33 ::String
+        2:24-2:31 ::Symbol
+        2:26-2:30 ::Symbol
+        2:31-2:32 ::String
+        4:0-6:3 nil
+        4:6-4:10 singleton(::Base)
+        5:2-5:30 ::Symbol
+        5:6-5:10 self
+        5:17-5:22 singleton(::Child)
+        5:17-5:30 "a?"
+        5:27-5:29 :a
+        7:0-9:3 nil
+        7:6-7:11 singleton(::Child)
+        7:14-7:18 singleton(::Base)
+        8:2-8:33 ::Symbol
+        8:6-8:10 self
+        8:15-8:19 ::Symbol
+        8:23-8:33 "a?"
+        8:24-8:31 ::Symbol
+        8:26-8:30 ::Symbol
+        8:31-8:32 ::String
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[1, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:14 definition "::Base.tag"
+      4:6-4:10 definition "::Base"
+      5:11-5:14 definition "::Base.use"
+      7:6-7:11 definition "::Child"
+      8:11-8:14 definition "::Base.tag"

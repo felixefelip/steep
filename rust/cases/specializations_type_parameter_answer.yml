@@ -1,0 +1,173 @@
+---
+- test: an_answer_reached_through_a_subclass_is_read_as_the_subclass_instantiates_its_parent
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/cell.rb: |
+      class Cell
+        def initialize(value)
+          @value = value
+        end
+
+        def read(key) = key == :none ? nil : @value
+      end
+
+      class Caller
+        def read_shelf = shelf.read(:some)
+      end
+    sig/cell.rbs: |
+      class Cell[V]
+        @value: V
+        def initialize: (V value) -> void
+        def read: (Symbol key) -> V?
+      end
+      class Shelf < Cell[Integer]
+      end
+      class Caller
+        def cell: () -> Cell[Integer]
+        def shelf: () -> Shelf
+        def read_cell: () -> untyped
+        def read_shelf: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Cell#read:
+          "(:some)": V
+      declarations:
+        Cell#read: V
+      selves:
+        Cell#read:
+        - "::Shelf"
+      receivers:
+        app/cell.rb:10:25:
+        - "::Shelf"
+    found by specializations
+      evals []
+      tuples ["Cell#read(:some)"]
+      unrecorded []
+    types
+      app/cell.rb
+        1:0-7:3 nil
+        1:0-11:3 nil
+        1:6-1:10 singleton(::Cell)
+        2:2-4:5 ::Symbol
+        2:2-6:45 ::Symbol
+        2:17-2:22 untyped
+        3:4-3:18 untyped
+        3:13-3:18 untyped
+        6:2-6:45 ::Symbol
+        6:11-6:14 ::Symbol
+        6:18-6:21 ::Symbol
+        6:18-6:30 logic
+        6:18-6:45 untyped
+        6:25-6:30 ::Symbol
+        6:33-6:36 nil
+        6:39-6:45 untyped
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Caller)
+        10:2-10:36 ::Symbol
+        10:19-10:24 ::Shelf
+        10:19-10:36 ::Integer
+        10:30-10:35 :some
+    checked: sig/cell.rbs app
+    checked: app/cell.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Cell"
+      2:6-2:16 definition "::Cell#initialize"
+      6:6-6:10 definition "::Cell#read"
+      9:6-9:12 definition "::Caller"
+      10:6-10:16 definition "::Caller#read_shelf"
+- test: an_answer_in_the_class_type_parameter_is_read_as_the_receiver_instantiates_it
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/cell.rb: |
+      class Cell
+        def initialize(value)
+          @value = value
+        end
+
+        def read(key) = key == :none ? nil : @value
+      end
+
+      class Caller
+        def read_cell = cell.read(:some)
+      end
+    sig/cell.rbs: |
+      class Cell[V]
+        @value: V
+        def initialize: (V value) -> void
+        def read: (Symbol key) -> V?
+      end
+      class Shelf < Cell[Integer]
+      end
+      class Caller
+        def cell: () -> Cell[Integer]
+        def shelf: () -> Shelf
+        def read_cell: () -> untyped
+        def read_shelf: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Cell#read:
+          "(:some)": V
+      declarations:
+        Cell#read: V
+      selves:
+        Cell#read:
+        - "::Cell[::Integer]"
+      receivers:
+        app/cell.rb:10:23:
+        - "::Cell[::Integer]"
+    found by specializations
+      evals []
+      tuples ["Cell#read(:some)"]
+      unrecorded []
+    types
+      app/cell.rb
+        1:0-7:3 nil
+        1:0-11:3 nil
+        1:6-1:10 singleton(::Cell)
+        2:2-4:5 ::Symbol
+        2:2-6:45 ::Symbol
+        2:17-2:22 untyped
+        3:4-3:18 untyped
+        3:13-3:18 untyped
+        6:2-6:45 ::Symbol
+        6:11-6:14 ::Symbol
+        6:18-6:21 ::Symbol
+        6:18-6:30 logic
+        6:18-6:45 untyped
+        6:25-6:30 ::Symbol
+        6:33-6:36 nil
+        6:39-6:45 untyped
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Caller)
+        10:2-10:34 ::Symbol
+        10:18-10:22 ::Cell[::Integer]
+        10:18-10:34 ::Integer
+        10:28-10:33 :some
+    checked: sig/cell.rbs app
+    checked: app/cell.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Cell"
+      2:6-2:16 definition "::Cell#initialize"
+      6:6-6:10 definition "::Cell#read"
+      9:6-9:12 definition "::Caller"
+      10:6-10:15 definition "::Caller#read_cell"

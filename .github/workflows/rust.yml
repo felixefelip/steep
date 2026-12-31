@@ -463,3 +463,31 @@ jobs:
     - name: The gem's extension matches
       working-directory: ${{ runner.temp }}
       run: ruby "$GITHUB_WORKSPACE/rust/crates/steep-ext/test/session.rb" steep_rust
+
+  cases:
+    # The projects taken from the tests of the Ruby checker, in rust/cases,
+    # answered as recorded by the extension and by the Ruby checker.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        checker: [rust, ruby]
+    env:
+      RB_SYS_CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
+    defaults:
+      run:
+        working-directory: .
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "4.0"
+        bundler-cache: true
+    - name: Install libclang (bindgen)
+      run: sudo apt-get update && sudo apt-get install -y libclang-dev
+    - name: Compile in the checkout
+      run: bundle exec rake compile
+    - name: Each case is answered as recorded
+      env:
+        CHECKER: ${{ matrix.checker }}
+      run: bundle exec ruby -Ilib rust/scripts/cases.rb

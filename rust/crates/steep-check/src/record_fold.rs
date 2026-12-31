@@ -324,7 +324,7 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.held_entry`: what the record holds under a literal key
     /// it requires.
-    fn held_entry(
+    pub(crate) fn held_entry(
         &mut self,
         ctx: Context,
         node: &Tree,
@@ -351,24 +351,10 @@ impl Construction<'_, '_> {
     /// `HashMutation.unknown_contents`: the hash an ivar is declared as,
     /// without `nil`, or `Hash[untyped, untyped]`.
     pub(crate) fn unknown_contents(&mut self, ctx: &Context, receiver: &Tree) -> TypeId {
-        if receiver.kind == "ivar" {
-            if let Some(name) = sym(receiver.children.first()) {
-                if let Some(declared) = ctx.env.declared_ivar(&name) {
-                    let steep = &mut self.builder.factory.steep;
-                    if steep.kind(declared) == steep.k.union {
-                        let members: Vec<TypeId> = steep
-                            .kids(declared)
-                            .iter()
-                            .copied()
-                            .filter(|&t| steep.kind(t) != steep.k.nil)
-                            .collect();
-                        return steep.union(&members);
-                    }
-                    return declared;
-                }
-            }
+        match sym(receiver.children.first()) {
+            Some(name) if receiver.kind == "ivar" => self.declared_hash(ctx, &name),
+            _ => self.untyped_hash(),
         }
-        self.untyped_hash()
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -639,7 +625,7 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.queried`: `key?` by a literal key every member holds,
     /// or none lists.
-    fn queried(
+    pub(crate) fn queried(
         &mut self,
         ctx: &Context,
         node: &Tree,
@@ -829,8 +815,9 @@ impl Construction<'_, '_> {
         }
     }
 
-    /// `HashMutation.read`, with no memo: `nil` under a literal key the
-    /// record does not hold.
+    /// `HashMutation.read`: what the record holds under a class, `nil` under a
+    /// literal key it does not hold, and the declared value of a memo's under
+    /// any other key.
     fn read(
         &mut self,
         ctx: &Context,
@@ -841,6 +828,9 @@ impl Construction<'_, '_> {
         if arguments.len() == 1 {
             let operand = self.first_operand(ctx, arguments)?;
             if let Some(key) = self.read_key(operand)? {
+                if key.starts_with("c:") {
+                    return Ok(Some(self.member_read(record, &key)));
+                }
                 if self.fields(record).get(&key).is_some() {
                     return Ok(None);
                 }
@@ -1182,7 +1172,7 @@ impl Construction<'_, '_> {
 
     /// `HashMutation.refined` of a local: a record put back into the
     /// state the local held (`rewrapped`).
-    fn refine_local_to(&mut self, ctx: Context, name: &str, ty: TypeId) -> Context {
+    pub(crate) fn refine_local_to(&mut self, ctx: Context, name: &str, ty: TypeId) -> Context {
         let steep = &mut self.builder.factory.steep;
         let ty = match ctx.env.name(name) {
             Some(current)
@@ -1244,17 +1234,7 @@ impl Construction<'_, '_> {
         else {
             return Ok(None);
         };
-        let ivar = match call.backing_ivar {
-            Some(ivar) => Some(ivar),
-            None => {
-                let back = self.builder.factory.steep.kids(state)[0];
-                let class = self.atom_of(back).to_string();
-                self.resolved_body(&class, false, &call.method_name)
-                    .and_then(|(_, body)| body.returns)
-                    .map(|ivar| ivar.as_str().to_string())
-            }
-        };
-        let Some(ivar) = ivar else {
+        let Some(ivar) = self.state_reader_ivar(state, call.backing_ivar, &call.method_name) else {
             return Ok(None);
         };
         let held = crate::types::state_ivars(&self.builder.factory.steep, state)
@@ -1263,6 +1243,23 @@ impl Construction<'_, '_> {
         Ok(match held {
             Some((_, value)) if self.is_kind(value, |k| k.record) => Some((state, ivar)),
             _ => None,
+        })
+    }
+
+    /// `ObjectStates.reader_ivar`: the ivar `method_name`, called on an object
+    /// in `state`, answers.
+    pub(crate) fn state_reader_ivar(
+        &mut self,
+        state: TypeId,
+        backing_ivar: Option<String>,
+        method_name: &str,
+    ) -> Option<String> {
+        backing_ivar.or_else(|| {
+            let back = self.builder.factory.steep.kids(state)[0];
+            let class = self.atom_of(back).to_string();
+            self.resolved_body(&class, false, method_name)
+                .and_then(|(_, body)| body.returns)
+                .map(|ivar| ivar.as_str().to_string())
         })
     }
 

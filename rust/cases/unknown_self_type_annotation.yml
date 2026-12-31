@@ -1,0 +1,75 @@
+---
+- test: checks_the_body_with_object_self
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/body.rb: |
+      # @type self_method: ERBNeverDeclared#__rbs_infer__body
+      widget = Widget.new
+      widget.no_such_method
+    sig/widget.rbs: |
+      class Widget
+        def size: () -> Integer
+      end
+  expected: |
+    types
+      app/body.rb
+        2:0-2:19 ::Widget
+        2:0-3:21 untyped
+        2:9-2:15 singleton(::Widget)
+        2:9-2:19 ::Widget
+        3:0-3:6 ::Widget
+        3:0-3:21 untyped
+    checked: sig/widget.rbs app
+    checked: app/body.rb
+      calls "[1, 0, 1]"
+      2:0-3:21 Ruby::UnknownSelfTypeAnnotation "Cannot find the declaration of the annotated self type: `::ERBNeverDeclared` (checking with `untyped` self)"
+      3:7-3:21 Ruby::NoMethod "Type `::Widget` does not have method `no_such_method`"
+- test: a_declared_self_type_is_untouched
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/body.rb: |
+      # @type self_method: Widget#size
+      size
+    sig/widget.rbs: |
+      class Widget
+        def size: () -> Integer
+      end
+  expected: |
+    types
+      app/body.rb
+        2:0-2:4 ::Integer
+    checked: sig/widget.rbs app
+    checked: app/body.rb
+      calls "[1, 0, 0]"
+- test: reports_instead_of_raising
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/body.rb: |
+      # @type self_method: ERBNeverDeclared#__rbs_infer__body
+      1 + 1
+    sig/widget.rbs: |
+      class Widget
+        def size: () -> Integer
+      end
+  expected: |
+    types
+      app/body.rb
+        2:0-2:1 ::Integer
+        2:0-2:5 2
+        2:4-2:5 1
+    checked: sig/widget.rbs app
+    checked: app/body.rb
+      calls "[1, 0, 0]"
+      2:0-2:5 Ruby::UnknownSelfTypeAnnotation "Cannot find the declaration of the annotated self type: `::ERBNeverDeclared` (checking with `untyped` self)"

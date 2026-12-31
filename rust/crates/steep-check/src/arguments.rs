@@ -133,7 +133,7 @@ fn same_option(a: Option<TypeId>, b: Option<TypeId>, steep: &mut Steep) -> bool 
 
 /// `Hash#==` of two hashes kept as entry lists: the same keys, each with
 /// an equal value, in any order.
-fn same_ivars(a: &Ivars, b: &Ivars, steep: &mut Steep) -> bool {
+pub(crate) fn same_ivars(a: &Ivars, b: &Ivars, steep: &mut Steep) -> bool {
     a.len() == b.len()
         && a.iter().all(|(key, value)| {
             b.iter()

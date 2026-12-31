@@ -16,7 +16,7 @@ def load_changes(project)
 end
 
 # A fresh type variable is numbered by how many the process made before it.
-def without_counters(message) = message.gsub(/(?<=[A-Z0-9)])\(\d+\)/, "")
+def without_counters(message) = message.gsub(/\b([A-Z_]\w*)(?:\(\d+\))+/, '\1')
 
 def formatted(formatter, diagnostics)
   found = diagnostics&.filter_map { formatter.format(_1) }
@@ -70,3 +70,8 @@ EDITS = {
   "signature that does not parse" => "class EditedBySteep\n",
   "signature restored" => ""
 }.freeze
+
+def each_node(node, &block)
+  yield node
+  node.children.each { each_node(_1, &block) if _1.is_a?(Parser::AST::Node) }
+end

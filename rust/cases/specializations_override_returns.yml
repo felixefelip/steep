@@ -1,0 +1,406 @@
+---
+- test: runner_specializes_each_override_a_base_typed_call_may_run
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/shapes.rb: |
+      class Shape
+        def area(scale) = scale
+      end
+
+      class Circle < Shape
+        def area(scale) = scale * 3
+      end
+
+      class Square < Shape
+        def area(scale) = scale * 4
+      end
+
+      class Canvas
+        def draw(shape) = shape.area(5)
+        def draw_circle(circle) = circle.area(5)
+      end
+    sig/shapes.rbs: |
+      class Shape
+        def area: (Integer scale) -> Integer
+      end
+      class Circle < Shape
+        def area: (Integer scale) -> Integer
+      end
+      class Square < Shape
+        def area: (Integer scale) -> Integer
+      end
+      class Canvas
+        def draw: (Shape shape) -> untyped
+        def draw_circle: (Circle circle) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Circle#area:
+          "(5)": '15'
+        Shape#area:
+          "(5)": '5'
+        Square#area:
+          "(5)": '20'
+      declarations:
+        Circle#area: '15'
+        Shape#area: '5'
+        Square#area: '20'
+      selves:
+        Circle#area:
+        - "::Circle"
+        - "::Shape"
+        Square#area:
+        - "::Shape"
+    found by specializations
+      evals []
+      tuples ["Circle#area(5)", "Shape#area(5)", "Square#area(5)"]
+      unrecorded []
+    types
+      app/shapes.rb
+        1:0-3:3 nil
+        1:0-16:3 nil
+        1:6-1:11 singleton(::Shape)
+        2:2-2:25 ::Symbol
+        2:11-2:16 ::Integer
+        2:20-2:25 5
+        5:0-7:3 nil
+        5:6-5:12 singleton(::Circle)
+        5:15-5:20 singleton(::Shape)
+        6:2-6:29 ::Symbol
+        6:11-6:16 ::Integer
+        6:20-6:25 ::Integer
+        6:20-6:29 15
+        6:28-6:29 3
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Square)
+        9:15-9:20 singleton(::Shape)
+        10:2-10:29 ::Symbol
+        10:11-10:16 ::Integer
+        10:20-10:25 ::Integer
+        10:20-10:29 20
+        10:28-10:29 4
+        13:0-16:3 nil
+        13:6-13:12 singleton(::Canvas)
+        14:2-14:33 ::Symbol
+        14:2-15:42 ::Symbol
+        14:11-14:16 ::Shape
+        14:20-14:25 ::Shape
+        14:20-14:33 (5 | 15 | 20)
+        14:31-14:32 5
+        15:2-15:42 ::Symbol
+        15:18-15:24 ::Circle
+        15:28-15:34 ::Circle
+        15:28-15:42 15
+        15:40-15:41 5
+    checked: sig/shapes.rbs app
+    checked: app/shapes.rb
+      calls "[4, 0, 0]"
+      1:6-1:11 definition "::Shape"
+      2:6-2:10 definition "::Shape#area"
+      5:6-5:12 definition "::Circle"
+      6:6-6:10 definition "::Circle#area"
+      9:6-9:12 definition "::Square"
+      10:6-10:10 definition "::Square#area"
+      13:6-13:12 definition "::Canvas"
+      14:6-14:10 definition "::Canvas#draw"
+      15:6-15:17 definition "::Canvas#draw_circle"
+- test: a_subclass_the_receiver_type_cannot_hold_adds_nothing
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/labels.rb: |
+      class Labels < Hash
+        def [](key) = 1
+      end
+
+      class Reader
+        def read(names) = names[:a]
+      end
+    sig/labels.rbs: |
+      class Labels < Hash[Symbol, Integer]
+        def []: (Symbol key) -> 1
+      end
+      class Reader
+        def read: (Hash[Symbol, String] names) -> untyped
+      end
+  expected: |
+    types
+      app/labels.rb
+        1:0-3:3 nil
+        1:0-7:3 nil
+        1:6-1:12 singleton(::Labels)
+        1:15-1:19 singleton(::Hash)
+        2:2-2:17 ::Symbol
+        2:9-2:12 ::Symbol
+        2:16-2:17 1
+        5:0-7:3 nil
+        5:6-5:12 singleton(::Reader)
+        6:2-6:29 ::Symbol
+        6:11-6:16 ::Hash[::Symbol, ::String]
+        6:20-6:25 ::Hash[::Symbol, ::String]
+        6:20-6:29 ::String
+        6:26-6:28 :a
+    checked: sig/labels.rbs app
+    checked: app/labels.rb
+      calls "[1, 0, 0]"
+      1:6-1:12 definition "::Labels"
+      2:6-2:8 definition "::Labels#[]"
+      5:6-5:12 definition "::Reader"
+      6:6-6:10 definition "::Reader#read"
+- test: an_override_whose_return_the_base_declares_adds_nothing
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/shapes.rb: |
+      class Shape
+        def area(scale) = scale
+      end
+
+      class Circle < Shape
+        def area(scale) = 15
+      end
+
+      class Canvas
+        def draw(shape) = shape.area(5)
+      end
+    sig/shapes.rbs: |
+      class Shape
+        def area: (Integer scale) -> Integer
+      end
+      class Circle < Shape
+        def area: (Integer scale) -> 15
+      end
+      class Canvas
+        def draw: (Shape shape) -> untyped
+      end
+  expected: |
+    types
+      app/shapes.rb
+        1:0-3:3 nil
+        1:0-11:3 nil
+        1:6-1:11 singleton(::Shape)
+        2:2-2:25 ::Symbol
+        2:11-2:16 ::Integer
+        2:20-2:25 ::Integer
+        5:0-7:3 nil
+        5:6-5:12 singleton(::Circle)
+        5:15-5:20 singleton(::Shape)
+        6:2-6:22 ::Symbol
+        6:11-6:16 ::Integer
+        6:20-6:22 15
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Canvas)
+        10:2-10:33 ::Symbol
+        10:11-10:16 ::Shape
+        10:20-10:25 ::Shape
+        10:20-10:33 ::Integer
+        10:31-10:32 5
+    checked: sig/shapes.rbs app
+    checked: app/shapes.rb
+      calls "[1, 0, 0]"
+      1:6-1:11 definition "::Shape"
+      2:6-2:10 definition "::Shape#area"
+      5:6-5:12 definition "::Circle"
+      6:6-6:10 definition "::Circle#area"
+      9:6-9:12 definition "::Canvas"
+      10:6-10:10 definition "::Canvas#draw"
+- test: a_base_instance_handing_itself_on_runs_only_the_base_body
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/shapes.rb: |
+      class Shape
+        def paint(canvas) = canvas.draw(self)
+        def area(scale) = scale
+      end
+
+      class Circle < Shape
+        def area(scale) = scale * 3
+      end
+
+      class Canvas
+        def draw(shape) = shape.area(5)
+      end
+
+      class Caller
+        def base = Shape.new.paint(Canvas.new)
+        def circle = Circle.new.paint(Canvas.new)
+      end
+    sig/shapes.rbs: |
+      class Shape
+        def paint: (Canvas canvas) -> Integer
+        def area: (Integer scale) -> Integer
+      end
+      class Circle < Shape
+        def area: (Integer scale) -> Integer
+      end
+      class Canvas
+        def draw: (Shape shape) -> Integer
+      end
+      class Caller
+        def base: () -> untyped
+        def circle: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Canvas#draw:
+          "(::Circle{})": '15'
+          "(::Shape{})": '5'
+        Circle#area:
+          "(5)": '15'
+        Shape#area:
+          "(5)": '5'
+        Shape#paint:
+          "(::Canvas) on ::Circle": '15'
+          "(::Canvas) on ::Shape": '5'
+      declarations:
+        Canvas#draw: "(5 | 15)"
+        Circle#area: '15'
+        Shape#area: '5'
+        Shape#paint: "(5 | 15)"
+    found by specializations
+      evals []
+      tuples ["Canvas#draw(::Circle{})", "Canvas#draw(::Shape{})", "Circle#area(5)", "Shape#area(5)", "Shape#paint(::Canvas) on ::Circle", "Shape#paint(::Canvas) on ::Shape"]
+      unrecorded []
+    types
+      app/shapes.rb
+        1:0-4:3 nil
+        1:0-17:3 nil
+        1:6-1:11 singleton(::Shape)
+        2:2-2:39 ::Symbol
+        2:2-3:25 ::Symbol
+        2:12-2:18 ::Canvas
+        2:22-2:28 ::Canvas
+        2:22-2:39 (5 | 15)
+        2:34-2:38 self
+        3:2-3:25 ::Symbol
+        3:11-3:16 ::Integer
+        3:20-3:25 5
+        6:0-8:3 nil
+        6:6-6:12 singleton(::Circle)
+        6:15-6:20 singleton(::Shape)
+        7:2-7:29 ::Symbol
+        7:11-7:16 ::Integer
+        7:20-7:25 ::Integer
+        7:20-7:29 15
+        7:28-7:29 3
+        10:0-12:3 nil
+        10:6-10:12 singleton(::Canvas)
+        11:2-11:33 ::Symbol
+        11:11-11:16 ::Shape
+        11:20-11:25 ::Shape
+        11:20-11:33 (5 | 15)
+        11:31-11:32 5
+        14:0-17:3 nil
+        14:6-14:12 singleton(::Caller)
+        15:2-15:40 ::Symbol
+        15:2-16:43 ::Symbol
+        15:13-15:18 singleton(::Shape)
+        15:13-15:22 ::Shape
+        15:13-15:40 5
+        15:29-15:35 singleton(::Canvas)
+        15:29-15:39 ::Canvas
+        16:2-16:43 ::Symbol
+        16:15-16:21 singleton(::Circle)
+        16:15-16:25 ::Circle
+        16:15-16:43 15
+        16:32-16:38 singleton(::Canvas)
+        16:32-16:42 ::Canvas
+    checked: sig/shapes.rbs app
+    checked: app/shapes.rb
+      calls "[9, 0, 0]"
+      1:6-1:11 definition "::Shape"
+      2:6-2:11 definition "::Shape#paint"
+      3:6-3:10 definition "::Shape#area"
+      6:6-6:12 definition "::Circle"
+      7:6-7:10 definition "::Circle#area"
+      10:6-10:12 definition "::Canvas"
+      11:6-11:10 definition "::Canvas#draw"
+      14:6-14:12 definition "::Caller"
+      15:6-15:10 definition "::Caller#base"
+      16:6-16:12 definition "::Caller#circle"
+- test: a_base_typed_call_returns_the_declared_return_of_each_override
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/shapes.rb: |
+      class Shape
+        def area(scale) = scale
+      end
+
+      class Circle < Shape
+        def area(scale) = scale * 3
+      end
+
+      class Canvas
+        def draw(shape) = shape.area(5)
+      end
+    sig/shapes.rbs: |
+      class Shape
+        def area: (5 scale) -> 5
+      end
+      class Circle < Shape
+        def area: ((5 | 2) scale) -> (15 | 6)
+      end
+      class Canvas
+        def draw: (Shape shape) -> untyped
+      end
+  expected: |
+    types
+      app/shapes.rb
+        1:0-3:3 nil
+        1:0-11:3 nil
+        1:6-1:11 singleton(::Shape)
+        2:2-2:25 ::Symbol
+        2:11-2:16 5
+        2:20-2:25 5
+        5:0-7:3 nil
+        5:6-5:12 singleton(::Circle)
+        5:15-5:20 singleton(::Shape)
+        6:2-6:29 ::Symbol
+        6:11-6:16 (5 | 2)
+        6:20-6:25 (5 | 2)
+        6:20-6:29 (15 | 6)
+        6:28-6:29 3
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Canvas)
+        10:2-10:33 ::Symbol
+        10:11-10:16 ::Shape
+        10:20-10:25 ::Shape
+        10:20-10:33 (5 | 15 | 6)
+        10:31-10:32 5
+    checked: sig/shapes.rbs app
+    checked: app/shapes.rb
+      calls "[2, 0, 0]"
+      1:6-1:11 definition "::Shape"
+      2:6-2:10 definition "::Shape#area"
+      5:6-5:12 definition "::Circle"
+      6:6-6:10 definition "::Circle#area"
+      9:6-9:12 definition "::Canvas"
+      10:6-10:10 definition "::Canvas#draw"

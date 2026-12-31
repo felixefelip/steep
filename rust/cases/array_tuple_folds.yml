@@ -1,0 +1,615 @@
+---
+- test: kernel_array_declines_where_the_project_redefines_the_conversion
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Symbol
+        def to_a = [:y]
+      end
+      class P
+        def looped(locale)
+          result = [:x]
+          Array(locale).each { |tag| result << tag }
+          result.join(",")
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def looped: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-3:3 nil
+        1:0-10:3 nil
+        1:6-1:12 singleton(::Symbol)
+        2:2-2:17 ::Symbol
+        2:13-2:17 [:y]
+        2:14-2:16 ::Symbol
+        4:0-10:3 nil
+        4:6-4:7 singleton(::P)
+        5:2-9:5 ::Symbol
+        5:13-5:19 :fr
+        6:4-6:17 ::Array[::Symbol]
+        6:4-8:20 ::String
+        6:13-6:17 ::Array[::Symbol]
+        6:14-6:16 ::Symbol
+        7:4-7:17 [:fr]
+        7:4-7:46 [:fr]
+        7:10-7:16 :fr
+        7:26-7:29 :fr
+        7:31-7:37 ::Array[::Symbol]
+        7:31-7:44 ::Array[::Symbol]
+        7:41-7:44 :fr
+        8:4-8:10 ::Array[::Symbol]
+        8:4-8:20 ::String
+        8:16-8:19 ","
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[4, 0, 0]"
+      1:6-1:12 definition "::Symbol"
+      2:6-2:10 Ruby::UndeclaredMethodDefinition "Method `::Symbol#to_a` is not declared in RBS"
+      4:6-4:7 definition "::P"
+      5:6-5:12 definition "::P#looped"
+- test: kernel_array_declines_where_the_project_redefines_the_conversion (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class NilClass
+        def to_a = [:y]
+      end
+      class P
+        def looped(locale)
+          result = [:x]
+          Array(nil).each { |tag| result << tag }
+          result.join(",")
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def looped: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-3:3 nil
+        1:0-10:3 nil
+        1:6-1:14 singleton(::NilClass)
+        2:2-2:17 ::Symbol
+        2:13-2:17 [::Symbol]
+        2:14-2:16 ::Symbol
+        4:0-10:3 nil
+        4:6-4:7 singleton(::P)
+        5:2-9:5 ::Symbol
+        5:13-5:19 :fr
+        6:4-6:17 ::Array[::Symbol]
+        6:4-8:20 ::String
+        6:13-6:17 ::Array[::Symbol]
+        6:14-6:16 ::Symbol
+        7:4-7:14 []
+        7:4-7:43 []
+        7:10-7:13 nil
+        7:23-7:26 bot
+        7:28-7:34 ::Array[::Symbol]
+        7:28-7:41 ::Array[::Symbol]
+        7:38-7:41 bot
+        8:4-8:10 ::Array[::Symbol]
+        8:4-8:20 ::String
+        8:16-8:19 ","
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[4, 0, 0]"
+      1:6-1:14 definition "::NilClass"
+      2:6-2:10 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `[::Symbol]` because declared as type `[]`\n  [::Symbol] <: []"
+      2:6-2:10 definition "::NilClass#to_a"
+      4:6-4:7 definition "::P"
+      5:6-5:12 definition "::P#looped"
+- test: declines_where_the_project_redefines_how_elements_compare
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Symbol
+        def hash = 0
+      end
+      class P
+        def uniq(locale)
+          [locale, :en, locale].uniq
+        end
+        def difference(locale)
+          [locale, :en] - [:en]
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def uniq: (:fr locale) -> untyped
+        def difference: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-3:3 nil
+        1:0-11:3 nil
+        1:6-1:12 singleton(::Symbol)
+        2:2-2:14 ::Symbol
+        2:13-2:14 0
+        4:0-11:3 nil
+        4:6-4:7 singleton(::P)
+        5:2-7:5 ::Symbol
+        5:2-10:5 ::Symbol
+        5:11-5:17 :fr
+        6:4-6:25 ::Array[(:fr | ::Symbol)]
+        6:4-6:30 ::Array[(:fr | ::Symbol)]
+        6:5-6:11 :fr
+        6:13-6:16 ::Symbol
+        6:18-6:24 :fr
+        8:2-10:5 ::Symbol
+        8:17-8:23 :fr
+        9:4-9:17 ::Array[(:fr | ::Symbol)]
+        9:4-9:25 ::Array[(:fr | ::Symbol)]
+        9:5-9:11 :fr
+        9:13-9:16 ::Symbol
+        9:20-9:25 ::Array[::Symbol]
+        9:21-9:24 ::Symbol
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Symbol"
+      2:6-2:10 definition "::Kernel#hash"
+      4:6-4:7 definition "::P"
+      5:6-5:10 definition "::P#uniq"
+      8:6-8:16 definition "::P#difference"
+- test: length_and_concat_fold_over_a_tuple_and_integers_compare
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def length(locale)
+          [locale, :en].length
+        end
+        def size(locale)
+          [locale].size
+        end
+        def concat(locale)
+          [locale].concat([], [locale])
+        end
+        def compared(locale)
+          [[locale].length > 1, 1 < 2, 2 >= 2, 3 <= 2]
+        end
+        def branch(locale)
+          segs = [locale]
+          segs.length > 1 ? :many : nil
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def length: (:fr locale) -> untyped
+        def size: (:fr locale) -> untyped
+        def concat: (:fr locale) -> untyped
+        def compared: (:fr locale) -> untyped
+        def branch: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-18:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-4:5 ::Symbol
+        2:2-17:5 ::Symbol
+        2:13-2:19 :fr
+        3:4-3:17 ::Array[(:fr | ::Symbol)]
+        3:4-3:24 2
+        3:5-3:11 :fr
+        3:13-3:16 ::Symbol
+        5:2-7:5 ::Symbol
+        5:11-5:17 :fr
+        6:4-6:12 ::Array[:fr]
+        6:4-6:17 1
+        6:5-6:11 :fr
+        8:2-10:5 ::Symbol
+        8:13-8:19 :fr
+        9:4-9:12 ::Array[:fr]
+        9:4-9:33 [:fr, :fr]
+        9:5-9:11 :fr
+        9:20-9:22 (::Array[:fr] | ::_ToAry[:fr])
+        9:24-9:32 ::Array[:fr]
+        9:25-9:31 :fr
+        11:2-13:5 ::Symbol
+        11:15-11:21 :fr
+        12:4-12:48 [false, true, true, false]
+        12:5-12:13 ::Array[:fr]
+        12:5-12:20 1
+        12:5-12:24 false
+        12:6-12:12 :fr
+        12:23-12:24 1
+        12:26-12:27 ::Integer
+        12:26-12:31 true
+        12:30-12:31 2
+        12:33-12:34 ::Integer
+        12:33-12:39 true
+        12:38-12:39 2
+        12:41-12:42 ::Integer
+        12:41-12:47 false
+        12:46-12:47 2
+        14:2-17:5 ::Symbol
+        14:13-14:19 :fr
+        15:4-15:19 ::Array[:fr]
+        15:4-16:33 nil
+        15:11-15:19 ::Array[:fr]
+        15:12-15:18 :fr
+        16:4-16:8 ::Array[:fr]
+        16:4-16:15 1
+        16:4-16:19 false
+        16:4-16:33 nil
+        16:18-16:19 1
+        16:22-16:27 ::Symbol
+        16:30-16:33 nil
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[10, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:12 definition "::P#length"
+      5:6-5:10 definition "::P#size"
+      8:6-8:12 definition "::P#concat"
+      11:6-11:14 definition "::P#compared"
+      14:6-14:12 definition "::P#branch"
+      16:22-16:27 Ruby::UnreachableBranch "The branch is unreachable"
+- test: uniq_compact_and_difference_fold_over_a_tuple_of_literals
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def uniq(locale)
+          [locale, :en, locale].uniq
+        end
+        def compact(locale)
+          [locale, nil, :en].compact
+        end
+        def difference(locale)
+          [locale, :en, :de] - [:en]
+        end
+        def chained(locale)
+          ([locale, :en] + [locale]).uniq - [:de]
+        end
+        def accumulated(locale)
+          result = []
+          result << locale
+          result << :en
+          result << locale
+          result.uniq.compact
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def uniq: (:fr locale) -> untyped
+        def compact: (:fr locale) -> untyped
+        def difference: (:fr locale) -> untyped
+        def chained: (:fr locale) -> untyped
+        def accumulated: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-21:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-4:5 ::Symbol
+        2:2-20:5 ::Symbol
+        2:11-2:17 :fr
+        3:4-3:25 ::Array[(:fr | ::Symbol)]
+        3:4-3:30 [:fr, :en]
+        3:5-3:11 :fr
+        3:13-3:16 ::Symbol
+        3:18-3:24 :fr
+        5:2-7:5 ::Symbol
+        5:14-5:20 :fr
+        6:4-6:22 ::Array[(:fr | nil | ::Symbol)]
+        6:4-6:30 [:fr, :en]
+        6:5-6:11 :fr
+        6:13-6:16 nil
+        6:18-6:21 ::Symbol
+        8:2-10:5 ::Symbol
+        8:17-8:23 :fr
+        9:4-9:22 ::Array[(:fr | ::Symbol)]
+        9:4-9:30 [:fr, :de]
+        9:5-9:11 :fr
+        9:13-9:16 ::Symbol
+        9:18-9:21 ::Symbol
+        9:25-9:30 ::Array[::Symbol]
+        9:26-9:29 ::Symbol
+        11:2-13:5 ::Symbol
+        11:14-11:20 :fr
+        12:4-12:30 [:fr, :en, :fr]
+        12:4-12:35 [:fr, :en]
+        12:4-12:43 [:fr, :en]
+        12:5-12:18 ::Array[(:fr | ::Symbol)]
+        12:5-12:29 [:fr, :en, :fr]
+        12:6-12:12 :fr
+        12:14-12:17 ::Symbol
+        12:21-12:29 ::Array[:fr]
+        12:22-12:28 :fr
+        12:38-12:43 ::Array[::Symbol]
+        12:39-12:42 ::Symbol
+        14:2-20:5 ::Symbol
+        14:18-14:24 :fr
+        15:4-15:15 ::Array[untyped]
+        15:4-19:23 [:fr, :en]
+        15:13-15:15 ::Array[untyped]
+        16:4-16:10 ::Array[untyped]
+        16:4-16:20 ::Array[untyped]
+        16:14-16:20 :fr
+        17:4-17:10 ::Array[untyped]
+        17:4-17:17 ::Array[untyped]
+        17:14-17:17 ::Symbol
+        18:4-18:10 ::Array[untyped]
+        18:4-18:20 ::Array[untyped]
+        18:14-18:20 :fr
+        19:4-19:10 [:fr, :en, :fr]
+        19:4-19:15 [:fr, :en]
+        19:4-19:23 [:fr, :en]
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[11, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:10 definition "::P#uniq"
+      5:6-5:13 definition "::P#compact"
+      8:6-8:16 definition "::P#difference"
+      11:6-11:13 definition "::P#chained"
+      14:6-14:17 definition "::P#accumulated"
+      15:13-15:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+- test: declines_a_length_or_comparison_the_project_redefines
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Array
+        def length = 0
+      end
+      class Integer
+        def >(other) = true
+      end
+      class P
+        def length(locale)
+          [locale].length
+        end
+        def compared(locale)
+          1 > 2
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def length: (:fr locale) -> untyped
+        def compared: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-3:3 nil
+        1:0-14:3 nil
+        1:6-1:11 singleton(::Array)
+        2:2-2:16 ::Symbol
+        2:15-2:16 0
+        4:0-6:3 nil
+        4:6-4:13 singleton(::Integer)
+        5:2-5:21 ::Symbol
+        5:8-5:13 ::Numeric
+        5:17-5:21 true
+        7:0-14:3 nil
+        7:6-7:7 singleton(::P)
+        8:2-10:5 ::Symbol
+        8:2-13:5 ::Symbol
+        8:13-8:19 :fr
+        9:4-9:12 ::Array[:fr]
+        9:4-9:19 ::Integer
+        9:5-9:11 :fr
+        11:2-13:5 ::Symbol
+        11:15-11:21 :fr
+        12:4-12:5 ::Integer
+        12:4-12:9 bool
+        12:8-12:9 2
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[2, 0, 0]"
+      1:6-1:11 definition "::Array"
+      2:6-2:12 definition "::Array#length"
+      4:6-4:13 definition "::Integer"
+      5:6-5:7 definition "::Integer#>"
+      7:6-7:7 definition "::P"
+      8:6-8:12 definition "::P#length"
+      11:6-11:14 definition "::P#compared"
+- test: kernel_array_declines_an_argument_it_would_convert_by_an_unwatched_call
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def integer(locale)
+          result = []
+          Array(1).each { |tag| result << tag }
+          result
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def integer: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-7:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-6:5 ::Symbol
+        2:14-2:20 :fr
+        3:4-3:15 ::Array[untyped]
+        3:4-5:10 ::Array[untyped]
+        3:13-3:15 ::Array[untyped]
+        4:4-4:12 [::Integer]
+        4:4-4:41 [::Integer]
+        4:10-4:11 ::Integer
+        4:21-4:24 ::Integer
+        4:26-4:32 ::Array[untyped]
+        4:26-4:39 ::Array[untyped]
+        4:36-4:39 ::Integer
+        5:4-5:10 ::Array[untyped]
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[3, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:13 definition "::P#integer"
+      3:13-3:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+- test: declines_elements_told_apart_by_a_call_the_fold_does_not_watch
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def patterns(locale)
+          [/a/, /a/].uniq
+        end
+        def unknown(locale)
+          [locale, :en] - [Object.new]
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def patterns: (:fr locale) -> untyped
+        def unknown: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-8:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-4:5 ::Symbol
+        2:2-7:5 ::Symbol
+        2:15-2:21 :fr
+        3:4-3:14 ::Array[::Regexp]
+        3:4-3:19 ::Array[::Regexp]
+        3:5-3:8 ::Regexp
+        3:6-3:7 ::String
+        3:8-3:8 untyped
+        3:10-3:13 ::Regexp
+        3:11-3:12 ::String
+        3:13-3:13 untyped
+        5:2-7:5 ::Symbol
+        5:14-5:20 :fr
+        6:4-6:17 ::Array[(:fr | ::Symbol)]
+        6:4-6:32 ::Array[(:fr | ::Symbol)]
+        6:5-6:11 :fr
+        6:13-6:16 ::Symbol
+        6:20-6:32 ::Array[::Object]
+        6:21-6:27 singleton(::Object)
+        6:21-6:31 ::Object
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[3, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:14 definition "::P#patterns"
+      5:6-5:13 definition "::P#unknown"
+- test: kernel_array_folds_a_literal_nil_or_a_tuple
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class P
+        def tuple(locale)
+          Array([locale, :en])
+        end
+        def literal(locale)
+          result = []
+          Array(locale).each { |tag| result << tag }
+          result.join(",")
+        end
+        def nil(locale)
+          result = [:x]
+          Array(nil).each { |tag| result << tag }
+          result.join(",")
+        end
+      end
+    sig/p.rbs: |
+      class P
+        def tuple: (:fr locale) -> untyped
+        def literal: (:fr locale) -> untyped
+        def nil: (:fr locale) -> untyped
+      end
+  expected: |
+    types
+      app/p.rb
+        1:0-15:3 nil
+        1:6-1:7 singleton(::P)
+        2:2-4:5 ::Symbol
+        2:2-14:5 ::Symbol
+        2:12-2:18 :fr
+        3:4-3:24 [:fr, :en]
+        3:10-3:23 ::Array[(:fr | ::Symbol)]
+        3:11-3:17 :fr
+        3:19-3:22 ::Symbol
+        5:2-9:5 ::Symbol
+        5:14-5:20 :fr
+        6:4-6:15 ::Array[untyped]
+        6:4-8:20 "fr"
+        6:13-6:15 ::Array[untyped]
+        7:4-7:17 [:fr]
+        7:4-7:46 [:fr]
+        7:10-7:16 :fr
+        7:26-7:29 :fr
+        7:31-7:37 ::Array[untyped]
+        7:31-7:44 ::Array[untyped]
+        7:41-7:44 :fr
+        8:4-8:10 [:fr]
+        8:4-8:20 "fr"
+        8:16-8:19 ","
+        10:2-14:5 ::Symbol
+        10:10-10:16 :fr
+        11:4-11:17 ::Array[::Symbol]
+        11:4-13:20 "x"
+        11:13-11:17 ::Array[::Symbol]
+        11:14-11:16 ::Symbol
+        12:4-12:14 []
+        12:4-12:43 []
+        12:10-12:13 nil
+        12:23-12:26 bot
+        12:28-12:34 ::Array[::Symbol]
+        12:28-12:41 ::Array[::Symbol]
+        12:38-12:41 bot
+        13:4-13:10 [:x]
+        13:4-13:20 "x"
+        13:16-13:19 ","
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[9, 0, 0]"
+      1:6-1:7 definition "::P"
+      2:6-2:11 definition "::P#tuple"
+      5:6-5:13 definition "::P#literal"
+      6:13-6:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+      10:6-10:9 definition "::P#nil"

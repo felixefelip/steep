@@ -31,6 +31,7 @@ mod call_site_unions;
 mod file_states;
 mod harvested_methods;
 mod receivers;
+pub use receivers::Record;
 mod string_evals;
 mod writer;
 
@@ -182,9 +183,10 @@ fn push_unique(list: &mut Vec<Arguments>, arguments: Arguments, steep: &mut Stee
 
 fn same_nodes(a: &[(NodeKey, Arguments)], b: &[(NodeKey, Arguments)], steep: &mut Steep) -> bool {
     a.len() == b.len()
-        && a.iter()
-            .zip(b)
-            .all(|((a_key, a), (b_key, b))| a_key == b_key && a.same(b, steep))
+        && a.iter().all(|(key, arguments)| {
+            b.iter()
+                .any(|(known, other)| known == key && arguments.same(other, steep))
+        })
 }
 
 fn entry<'v, V: Default>(list: &'v mut Vec<(String, V)>, key: &str) -> &'v mut V {
@@ -221,6 +223,7 @@ impl<'c, 'a> Runner<'c, 'a> {
         env: CheckEnv<'c, 'a>,
         files: Vec<File<'c>>,
         store: &'c Store,
+        record: Record,
         project_dir: &str,
         trace: Option<Box<dyn Write + 'c>>,
     ) -> Runner<'c, 'a> {
@@ -230,7 +233,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             store,
             state: RefCell::new(RunState::default()),
             file_states: RefCell::new(FileStates::default()),
-            record: RefCell::new(receivers::Record::default()),
+            record: RefCell::new(record),
             used_names: std::cell::OnceCell::new(),
             trace: trace.map(RefCell::new),
             project_dir: format!("{}/", project_dir.trim_end_matches('/')),
@@ -251,6 +254,11 @@ impl<'c, 'a> Runner<'c, 'a> {
             evals: RefCell::new(Vec::new()),
             folds: RefCell::new(crate::evals_folds::Folds::default()),
         }
+    }
+
+    /// The receivers recorded, which the run of the next target adds to.
+    pub fn into_record(self) -> Record {
+        self.record.into_inner()
     }
 
     fn used_names(&self) -> &BTreeSet<String> {
@@ -943,7 +951,7 @@ impl<'c, 'a> Runner<'c, 'a> {
             let mut entries: Vec<&(String, Exit)> = state.exits[key].iter().collect();
             entries.sort_by(|a, b| a.0.cmp(&b.0));
             for (argument_key, exit) in entries {
-                let exit = exit_equality(steep, exit);
+                let exit = crate::specializations::exit_equality(steep, exit);
                 out.push_str(&format!(
                     "{key}\u{1}{argument_key}\u{1}{}\u{2}",
                     raw_json(&sidecar_exit(steep, &exit))
@@ -2154,7 +2162,7 @@ fn sidecar_writable(steep: &mut crate::types::Steep, ty: TypeId) -> TypeId {
 pub(crate) fn map_children(
     steep: &mut crate::types::Steep,
     ty: TypeId,
-    f: fn(&mut crate::types::Steep, TypeId) -> TypeId,
+    mut f: impl FnMut(&mut crate::types::Steep, TypeId) -> TypeId,
 ) -> TypeId {
     let kids = steep.kids(ty).to_vec();
     if kids.is_empty() {
@@ -2358,31 +2366,6 @@ fn tuples_key(builder: &mut Builder, tuples: &Tuples) -> String {
 fn equality_text(steep: &mut Steep, ty: TypeId) -> String {
     let key = steep.equality_key(ty);
     to_s(steep, key)
-}
-
-fn exit_equality(steep: &mut Steep, exit: &Exit) -> Exit {
-    let mut values = |values: &[(String, Value)]| -> Vec<(String, Value)> {
-        values
-            .iter()
-            .map(|(name, value)| {
-                let value = match value {
-                    Value::Type(ty) => Value::Type(steep.equality_key(*ty)),
-                    Value::Unrepresentable => Value::Unrepresentable,
-                };
-                (name.clone(), value)
-            })
-            .collect()
-    };
-    Exit {
-        ivars: values(&exit.ivars),
-        classes: exit
-            .classes
-            .iter()
-            .map(|(name, ivars)| (name.clone(), values(ivars)))
-            .collect(),
-        params: values(&exit.params),
-        ..exit.clone()
-    }
 }
 
 /// `Hash#==` of two entries of `found`: the same tuples, each with a type

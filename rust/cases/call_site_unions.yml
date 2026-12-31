@@ -1,0 +1,2046 @@
+---
+- test: a_call_inside_a_body_is_read_under_each_call_of_that_body
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Writer
+        def self.generate(owner, method)
+          argument = owner.singleton_class.public_instance_method(method).parameters[0][1]
+          owner.class_eval ["def #{method}(#{argument})", "  self.class.#{method}(#{argument})", "end"].join(";")
+        end
+      end
+      class Peel
+        def self.human_name(index) = index.upcase
+        def self.banana_delegate(method) = Writer.generate(self, method)
+        banana_delegate :human_name
+      end
+      class Rind < Peel
+        def self.nick(name) = name
+        banana_delegate :nick
+      end
+    sig/app.rbs: |
+      module Writer
+        def self.generate: (singleton(Peel) owner, (:human_name | :nick) method) -> untyped
+      end
+      class Peel
+        def self.human_name: (String index) -> String
+        def self.banana_delegate: ((:human_name | :nick) method) -> untyped
+      end
+      class Rind < Peel
+        def self.nick: (String name) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Peel.banana_delegate:
+          "(:human_name) on singleton(::Peel)": ":human_name"
+          "(:nick) on singleton(::Rind)": ":nick"
+        Writer.generate:
+          "(singleton(::Peel), :human_name)": ":human_name"
+          "(singleton(::Rind), :nick)": ":nick"
+      declarations:
+        Peel.banana_delegate: "(:human_name | :nick)"
+        Writer.generate: "(:human_name | :nick)"
+      selves:
+        Peel.banana_delegate:
+        - singleton(::Peel)
+        - singleton(::Rind)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:10:2:
+        - source: def human_name(index);  self.class.human_name(index);end
+          target: "::Peel"
+        app/app.rb:14:2:
+        - source: def nick(name);  self.class.nick(name);end
+          target: "::Rind"
+      folded:
+      - 'app/app.rb:owner.class_eval ["def #{method}(#{argument})", " self.class.#{method}(#{argument})",
+        "end"].join(";")'
+    found by postconditions
+    found by specializations
+      evals ["app/app.rb:10:2", "app/app.rb:14:2"]
+      tuples ["Peel.banana_delegate(:human_name) on singleton(::Peel)", "Peel.banana_delegate(:nick) on singleton(::Rind)", "Writer.generate(singleton(::Peel), :human_name)", "Writer.generate(singleton(::Rind), :nick)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-15:3 nil
+        1:7-1:13 singleton(::Writer)
+        2:2-5:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 singleton(::Peel)
+        2:27-2:33 (:human_name | :nick)
+        3:4-3:84 ::Symbol
+        3:4-4:107 (:human_name | :nick)
+        3:15-3:20 singleton(::Peel)
+        3:15-3:36 ::Class
+        3:15-3:67 ::UnboundMethod
+        3:15-3:78 ::Method::param_types
+        3:15-3:81 ([(:req | :opt | :rest | :keyreq | :key | :keyrest | :block), ::Symbol] | [(:rest | :keyrest | :nokey)])
+        3:15-3:84 ::Symbol
+        3:60-3:66 (:human_name | :nick)
+        3:79-3:80 0
+        3:82-3:83 1
+        4:4-4:9 singleton(::Peel)
+        4:4-4:107 untyped
+        4:21-4:97 ::Array[::String]
+        4:21-4:107 ::String
+        4:22-4:50 ::String
+        4:23-4:27 ::String
+        4:27-4:36 (:human_name | :nick)
+        4:29-4:35 (:human_name | :nick)
+        4:36-4:37 ::String
+        4:37-4:48 ::Symbol
+        4:39-4:47 ::Symbol
+        4:48-4:49 ::String
+        4:52-4:89 ::String
+        4:53-4:66 ::String
+        4:66-4:75 (:human_name | :nick)
+        4:68-4:74 (:human_name | :nick)
+        4:75-4:76 ::String
+        4:76-4:87 ::Symbol
+        4:78-4:86 ::Symbol
+        4:87-4:88 ::String
+        4:91-4:96 ::String
+        4:103-4:106 ";"
+        7:0-11:3 nil
+        7:6-7:10 singleton(::Peel)
+        8:2-8:43 ::Symbol
+        8:2-10:29 :human_name
+        8:6-8:10 self
+        8:22-8:27 ::String
+        8:31-8:36 ::String
+        8:31-8:43 ::String
+        9:2-9:66 ::Symbol
+        9:6-9:10 self
+        9:27-9:33 (:human_name | :nick)
+        9:37-9:43 singleton(::Writer)
+        9:37-9:66 (:human_name | :nick)
+        9:53-9:57 self
+        9:59-9:65 (:human_name | :nick)
+        10:2-10:29 :human_name
+        10:18-10:29 :human_name
+        12:0-15:3 nil
+        12:6-12:10 singleton(::Rind)
+        12:13-12:17 singleton(::Peel)
+        13:2-13:28 ::Symbol
+        13:2-14:23 :nick
+        13:6-13:10 self
+        13:16-13:20 ::String
+        13:24-13:28 ::String
+        14:2-14:23 :nick
+        14:18-14:23 :nick
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 0]"
+      1:7-1:13 definition "::Writer"
+      2:11-2:19 definition "::Writer.generate"
+      7:6-7:10 definition "::Peel"
+      8:11-8:21 definition "::Peel.human_name"
+      9:11-9:26 definition "::Peel.banana_delegate"
+      12:6-12:10 definition "::Rind"
+      13:11-13:15 definition "::Rind.nick"
+- test: a_call_in_an_initialize_is_read_under_each_new_that_runs_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Label\n  def self.text(name) = name\nend\n\nclass Macro\n  def initialize(name)\n    @text = Label.text(name)\n  end\nend\n\nclass Assoc < Macro\n  \nend\n\nAssoc.new(:comments)\n"
+    sig/app.rbs: |+
+      class Label
+        def self.text: (Symbol name) -> Symbol
+      end
+      class Macro
+        def initialize: (Symbol name) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Symbol name) -> void
+      end
+
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Label.text:
+          "(:comments)": ":comments"
+      declarations:
+        Label.text: ":comments"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Label.text(:comments)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:20 ::Assoc
+        1:6-1:11 singleton(::Label)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:16-2:20 ::Symbol
+        2:24-2:28 :comments
+        5:0-9:3 nil
+        5:6-5:11 singleton(::Macro)
+        6:2-8:5 ::Symbol
+        6:17-6:21 ::Symbol
+        7:4-7:28 ::Symbol
+        7:12-7:17 singleton(::Label)
+        7:12-7:28 ::Symbol
+        7:23-7:27 ::Symbol
+        11:0-13:3 nil
+        11:6-11:11 singleton(::Assoc)
+        11:14-11:19 singleton(::Macro)
+        15:0-15:5 singleton(::Assoc)
+        15:0-15:20 ::Assoc
+        15:10-15:19 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 0]"
+      1:6-1:11 definition "::Label"
+      2:11-2:15 definition "::Label.text"
+      5:6-5:11 definition "::Macro"
+      6:6-6:16 definition "::Macro#initialize"
+      7:4-7:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@text`"
+      11:6-11:11 definition "::Assoc"
+- test: a_call_in_an_initialize_is_read_under_each_bare_super_that_reaches_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Label
+        def self.text(name) = name
+      end
+
+      class Macro
+        def initialize(name)
+          @text = Label.text(name)
+        end
+      end
+
+      class Assoc < Macro
+        def initialize(name)
+          super
+        end
+      end
+
+      Assoc.new(:comments)
+    sig/app.rbs: |+
+      class Label
+        def self.text: (Symbol name) -> Symbol
+      end
+      class Macro
+        def initialize: (Symbol name) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Symbol name) -> void
+      end
+
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Label.text:
+          "(:comments)": ":comments"
+        Macro#initialize:
+          "(:comments)": ":comments"
+      declarations:
+        Label.text: ":comments"
+        Macro#initialize: ":comments"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Label.text(:comments)", "Macro#initialize(:comments)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-17:20 ::Assoc
+        1:6-1:11 singleton(::Label)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:16-2:20 ::Symbol
+        2:24-2:28 :comments
+        5:0-9:3 nil
+        5:6-5:11 singleton(::Macro)
+        6:2-8:5 ::Symbol
+        6:17-6:21 ::Symbol
+        7:4-7:28 ::Symbol
+        7:12-7:17 singleton(::Label)
+        7:12-7:28 ::Symbol
+        7:23-7:27 ::Symbol
+        11:0-15:3 nil
+        11:6-11:11 singleton(::Assoc)
+        11:14-11:19 singleton(::Macro)
+        12:2-14:5 ::Symbol
+        12:17-12:21 ::Symbol
+        13:4-13:9 ::Symbol
+        13:4-13:9 nil
+        13:4-13:9 void
+        17:0-17:5 singleton(::Assoc)
+        17:0-17:20 ::Assoc
+        17:10-17:19 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 0]"
+      1:6-1:11 definition "::Label"
+      2:11-2:15 definition "::Label.text"
+      5:6-5:11 definition "::Macro"
+      6:6-6:16 definition "::Macro#initialize"
+      7:4-7:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@text`"
+      11:6-11:11 definition "::Assoc"
+      12:6-12:16 definition "::Assoc#initialize"
+- test: a_body_whose_calls_are_read_only_under_its_own_calls_answers_its_union_undeclared
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Many
+        def initialize(name)
+          @name = name
+        end
+      end
+      class Through
+      end
+      class Reflection
+        def self.create(options, name) = options[:through] ? Through.new : Many.new(name)
+      end
+      class Builder
+        def self.reflect(name, options) = Reflection.create(options, name)
+        reflect :c, {}
+      end
+    sig/app.rbs: |
+      class Many
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Through
+      end
+      class Reflection
+        def self.create: (Hash[Symbol, untyped] options, :c name) -> Many
+      end
+      class Builder
+        def self.reflect: (:c name, Hash[Symbol, untyped] options) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Many
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Builder.reflect:
+          "(:c, {  })":
+            class: "::Many"
+            ivars:
+              "@name": ":c"
+        Many.new:
+          "(:c)":
+            class: "::Many"
+            ivars:
+              "@name": ":c"
+        Reflection.create:
+          "({  }, :c)":
+            class: "::Many"
+            ivars:
+              "@name": ":c"
+      declarations:
+        Reflection.create: "::Many"
+      exits:
+        Builder.reflect:
+          "(:c, {  })":
+            ivars: {}
+            params:
+              '1': "{  }"
+        Reflection.create:
+          "({  }, :c)":
+            ivars: {}
+            params:
+              '0': "{  }"
+    found by postconditions
+      Many#initialize []
+    found by specializations
+      evals []
+      tuples ["Builder.reflect(:c, {  })", "Many.new(:c)", "Reflection.create({  }, :c)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Many)
+        2:2-4:5 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        6:0-7:3 nil
+        6:6-6:13 singleton(::Through)
+        8:0-10:3 nil
+        8:6-8:16 singleton(::Reflection)
+        9:2-9:83 ::Symbol
+        9:6-9:10 self
+        9:18-9:25 ::Hash[::Symbol, untyped]
+        9:27-9:31 :c
+        9:35-9:42 ::Hash[::Symbol, untyped]
+        9:35-9:52 untyped
+        9:35-9:83 ::Many
+        9:43-9:51 :through
+        9:55-9:62 singleton(::Through)
+        9:55-9:66 ::Through
+        9:69-9:73 singleton(::Many)
+        9:69-9:83 ::Many
+        9:78-9:82 :c
+        11:0-14:3 nil
+        11:6-11:13 singleton(::Builder)
+        12:2-12:68 ::Symbol
+        12:2-13:16 ::Many
+        12:6-12:10 self
+        12:19-12:23 :c
+        12:25-12:32 ::Hash[::Symbol, untyped]
+        12:36-12:46 singleton(::Reflection)
+        12:36-12:68 ::Many
+        12:54-12:61 ::Hash[::Symbol, untyped]
+        12:63-12:67 :c
+        13:2-13:16 ::Many
+        13:10-13:12 :c
+        13:14-13:16 ::Hash[::Symbol, untyped]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:6-1:10 definition "::Many"
+      2:6-2:16 definition "::Many#initialize"
+      6:6-6:13 definition "::Through"
+      8:6-8:16 definition "::Reflection"
+      9:11-9:17 definition "::Reflection.create"
+      11:6-11:13 definition "::Builder"
+      12:11-12:18 definition "::Builder.reflect"
+- test: a_call_in_an_initialize_is_read_under_each_super_that_reaches_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Label
+        def self.text(name) = name
+      end
+
+      class Macro
+        def initialize(name)
+          @text = Label.text(name)
+        end
+      end
+
+      class Assoc < Macro
+        def initialize(name)
+          super(name)
+        end
+      end
+
+      Assoc.new(:comments)
+    sig/app.rbs: |+
+      class Label
+        def self.text: (Symbol name) -> Symbol
+      end
+      class Macro
+        def initialize: (Symbol name) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Symbol name) -> void
+      end
+
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Label.text:
+          "(:comments)": ":comments"
+        Macro#initialize:
+          "(:comments)": ":comments"
+      declarations:
+        Label.text: ":comments"
+        Macro#initialize: ":comments"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Label.text(:comments)", "Macro#initialize(:comments)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-17:20 ::Assoc
+        1:6-1:11 singleton(::Label)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:16-2:20 ::Symbol
+        2:24-2:28 :comments
+        5:0-9:3 nil
+        5:6-5:11 singleton(::Macro)
+        6:2-8:5 ::Symbol
+        6:17-6:21 ::Symbol
+        7:4-7:28 ::Symbol
+        7:12-7:17 singleton(::Label)
+        7:12-7:28 ::Symbol
+        7:23-7:27 ::Symbol
+        11:0-15:3 nil
+        11:6-11:11 singleton(::Assoc)
+        11:14-11:19 singleton(::Macro)
+        12:2-14:5 ::Symbol
+        12:17-12:21 ::Symbol
+        13:4-13:15 nil
+        13:4-13:15 void
+        13:10-13:14 ::Symbol
+        17:0-17:5 singleton(::Assoc)
+        17:0-17:20 ::Assoc
+        17:10-17:19 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 0]"
+      1:6-1:11 definition "::Label"
+      2:11-2:15 definition "::Label.text"
+      5:6-5:11 definition "::Macro"
+      6:6-6:16 definition "::Macro#initialize"
+      7:4-7:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@text`"
+      11:6-11:11 definition "::Assoc"
+      12:6-12:16 definition "::Assoc#initialize"
+- test: a_call_fixing_no_value_leaves_the_method_to_its_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :singulars
+        def initialize
+          @singulars = []
+        end
+        def singular(rule, replacement)
+          @singulars.prepend([rule, replacement])
+        end
+      end
+      module Inflector
+        def self.rules
+          @rules ||= Rules.new
+        end
+        rules.singular(/s\z/, "")
+        rules.singular(/ies\z/, "y")
+        def self.singularize(word)
+          result = word.dup
+          rules.singulars.each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+          result
+        end
+      end
+      class Post
+        def self.has_many_like(name)
+          class_eval "def #{Inflector.singularize(name.to_s)}_ids; []; end"
+        end
+        has_many_like :posts
+        has_many_like :categories
+        def self.forward(name) = has_many_like(name)
+      end
+    sig/app.rbs: |
+      class Rules
+        attr_reader singulars: Array[untyped]
+        def initialize: () -> void
+        def singular: (Regexp rule, ("" | "y") replacement) -> Array[untyped]
+      end
+      module Inflector
+        self.@rules: Rules?
+        def self.rules: () -> Rules
+        def self.singularize: (("posts" | "categories") word) -> String
+      end
+      class Post
+        def self.has_many_like: ((:posts | :categories) name) -> untyped
+        def self.forward: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Inflector
+        method: rules
+        effects:
+          may_write:
+          - "@rules"
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@singulars"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Inflector.rules:
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+          '() with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+        Inflector.singularize:
+          '("categories") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"category"'
+          '("categories") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"category"'
+          '("posts") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"post"'
+          '("posts") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"post"'
+        Post.has_many_like:
+          '(:categories) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":category_ids"
+          '(:categories) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":category_ids"
+          '(:posts) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":post_ids"
+          '(:posts) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":post_ids"
+        Rules#singular:
+          '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}': '[[::Regexp, "y"], [::Regexp,
+            ""]]'
+          '(/s\z/, "") with {@singulars: []}': '[[::Regexp, ""]]'
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@singulars": "[]"
+      declarations:
+        Inflector.singularize: ("post" | "category" | ::String)
+        Rules#singular: ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+      receivers:
+        app/app.rb:14:2:
+        - singleton(::Inflector)
+        app/app.rb:14:8:
+        - "::Rules"
+        app/app.rb:15:2:
+        - singleton(::Inflector)
+        app/app.rb:15:8:
+        - "::Rules"
+        app/app.rb:18:10:
+        - "::Rules"
+        app/app.rb:18:4:
+        - singleton(::Inflector)
+        app/app.rb:24:32:
+        - singleton(::Inflector)
+        app/app.rb:26:2:
+        - singleton(::Post)
+        app/app.rb:27:2:
+        - singleton(::Post)
+        app/app.rb:28:27:
+        - singleton(::Post)
+      exits:
+        Inflector.rules:
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          "() on singleton(::Inflector) with {@rules: nil}":
+            ivars: {}
+          '() with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          "() with {@rules: nil}":
+            ivars: {}
+        Inflector.singularize:
+          '("categories") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '("categories") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '("posts") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '("posts") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '(("posts" | "categories")) on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '(("posts" | "categories")) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+        Post.has_many_like:
+          '(:categories) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(:categories) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(:posts) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(:posts) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        Rules#singular:
+          '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(/s\z/, "") with {@singulars: []}':
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+      loaded:
+        "::Inflector":
+          "@rules":
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:26:2:
+        - def post_ids; []; end
+        app/app.rb:27:2:
+        - def category_ids; []; end
+        app/app.rb:28:27:
+        -
+      folded: []
+    found by postconditions
+      Inflector.rules []
+      Rules#initialize []
+    found by specializations
+      evals ["app/app.rb:26:2", "app/app.rb:27:2", "app/app.rb:28:27"]
+      tuples ["Inflector.rules() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.rules() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/s\\z/, \"\"]]}}", "Inflector.rules() with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.rules() with {@rules: ::Rules{@singulars: [[/s\\z/, \"\"]]}}", "Inflector.singularize(\"categories\") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.singularize(\"categories\") with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.singularize(\"posts\") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.singularize(\"posts\") with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Post.has_many_like(:categories) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Post.has_many_like(:categories) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Post.has_many_like(:posts) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Post.has_many_like(:posts) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-29:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:24 ::Array[::Symbol]
+        2:2-8:5 ::Symbol
+        2:14-2:24 :singulars
+        3:2-5:5 ::Symbol
+        4:4-4:19 ::Array[untyped]
+        4:17-4:19 ::Array[untyped]
+        6:2-8:5 ::Symbol
+        6:15-6:19 ::Regexp
+        6:21-6:32 ("" | "y")
+        7:4-7:14 ::Array[untyped]
+        7:4-7:43 ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+        7:23-7:42 ::Array[(::Regexp | "" | "y")]
+        7:24-7:28 ::Regexp
+        7:30-7:41 ("" | "y")
+        10:0-21:3 nil
+        10:7-10:16 singleton(::Inflector)
+        11:2-13:5 ::Symbol
+        11:2-20:5 ::Symbol
+        11:6-11:10 self
+        12:4-12:24 ::Rules
+        12:15-12:20 singleton(::Rules)
+        12:15-12:24 ::Rules
+        14:2-14:7 ::Rules
+        14:2-14:27 [[::Regexp, ""]]
+        14:17-14:22 ::Regexp
+        14:18-14:21 ::String
+        14:22-14:22 untyped
+        14:24-14:26 ""
+        15:2-15:7 ::Rules
+        15:2-15:30 ::Array[untyped]
+        15:17-15:24 ::Regexp
+        15:18-15:23 ::String
+        15:24-15:24 untyped
+        15:26-15:29 "y"
+        16:2-20:5 ::Symbol
+        16:6-16:10 self
+        16:23-16:27 ("posts" | "categories")
+        17:4-17:21 ("posts" | "categories")
+        17:4-19:10 ("post" | "category" | ::String)
+        17:13-17:17 ("posts" | "categories")
+        17:13-17:21 ("posts" | "categories")
+        18:4-18:9 ::Rules
+        18:4-18:19 [[::Regexp, "y"], [::Regexp, ""]]
+        18:4-18:90 [[::Regexp, "y"], [::Regexp, ""]]
+        18:28-18:47 ([::Regexp, "y"] | [::Regexp, ""])
+        18:29-18:33 ::Regexp
+        18:35-18:46 ("y" | "")
+        18:49-18:54 bot
+        18:49-18:88 nil
+        18:58-18:64 ::String
+        18:58-18:88 (::String | nil)
+        18:70-18:74 ::Regexp
+        18:76-18:87 ("y" | "")
+        19:4-19:10 ::String
+        22:0-29:3 nil
+        22:6-22:10 singleton(::Post)
+        23:2-25:5 ::Symbol
+        23:2-28:46 ::Symbol
+        23:6-23:10 self
+        23:25-23:29 (:posts | :categories)
+        24:4-24:69 untyped
+        24:15-24:69 ::String
+        24:16-24:20 ::String
+        24:20-24:55 ::String
+        24:22-24:31 singleton(::Inflector)
+        24:22-24:54 ::String
+        24:44-24:48 (:posts | :categories)
+        24:44-24:53 ("posts" | "categories")
+        24:55-24:68 ::String
+        26:2-26:22 untyped
+        26:16-26:22 :posts
+        27:2-27:27 untyped
+        27:16-27:27 :categories
+        28:2-28:46 ::Symbol
+        28:6-28:10 self
+        28:19-28:23 ::Symbol
+        28:27-28:46 untyped
+        28:41-28:45 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[17, 0, 1]"
+      1:6-1:11 definition "::Rules"
+      3:6-3:16 definition "::Rules#initialize"
+      6:6-6:14 definition "::Rules#singular"
+      10:7-10:16 definition "::Inflector"
+      11:11-11:16 definition "::Inflector.rules"
+      16:11-16:22 definition "::Inflector.singularize"
+      18:49-18:54 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `[[::Regexp, \"y\"], [::Regexp, \"\"]]` is expected\n  nil <: [[::Regexp, \"y\"], [::Regexp, \"\"]]"
+      22:6-22:10 definition "::Post"
+      23:11-23:24 definition "::Post.has_many_like"
+      28:11-28:18 definition "::Post.forward"
+      28:41-28:45 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Symbol` as an argument of type `(:posts | :categories)`\n  ::Symbol <: (:posts | :categories)\n    ::Symbol <: :posts"
+- test: a_call_inside_a_method_nothing_calls_is_read_under_its_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Writer
+        def self.generate(owner, method)
+          argument = owner.singleton_class.public_instance_method(method).parameters[0][1]
+          owner.class_eval ["def #{method}(#{argument})", "  self.class.#{method}(#{argument})", "end"].join(";")
+        end
+      end
+      class Peel
+        def self.human_name(index) = index.upcase
+        def self.banana_delegate(method) = Writer.generate(self, method)
+        def self.later = Writer.generate(self, :human_name)
+        banana_delegate :human_name
+      end
+      class Rind < Peel
+        def self.nick(name) = name
+        banana_delegate :nick
+      end
+    sig/app.rbs: |
+      module Writer
+        def self.generate: (singleton(Peel) owner, (:human_name | :nick) method) -> untyped
+      end
+      class Peel
+        def self.human_name: (String index) -> String
+        def self.later: () -> untyped
+        def self.banana_delegate: ((:human_name | :nick) method) -> untyped
+      end
+      class Rind < Peel
+        def self.nick: (String name) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Peel.banana_delegate:
+          "(:human_name) on singleton(::Peel)": ":human_name"
+          "(:nick) on singleton(::Rind)": ":nick"
+        Writer.generate:
+          "(singleton(::Peel), :human_name)": ":human_name"
+          "(singleton(::Rind), :nick)": ":nick"
+      declarations:
+        Peel.banana_delegate: "(:human_name | :nick)"
+      selves:
+        Peel.banana_delegate:
+        - singleton(::Peel)
+        - singleton(::Rind)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:11:2:
+        - source: def human_name(index);  self.class.human_name(index);end
+          target: "::Peel"
+        app/app.rb:15:2:
+        - source: def nick(name);  self.class.nick(name);end
+          target: "::Rind"
+      folded:
+      - 'app/app.rb:owner.class_eval ["def #{method}(#{argument})", " self.class.#{method}(#{argument})",
+        "end"].join(";")'
+    found by postconditions
+    found by specializations
+      evals ["app/app.rb:11:2", "app/app.rb:15:2"]
+      tuples ["Peel.banana_delegate(:human_name) on singleton(::Peel)", "Peel.banana_delegate(:nick) on singleton(::Rind)", "Writer.generate(singleton(::Peel), :human_name)", "Writer.generate(singleton(::Rind), :nick)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-16:3 nil
+        1:7-1:13 singleton(::Writer)
+        2:2-5:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 singleton(::Peel)
+        2:27-2:33 (:human_name | :nick)
+        3:4-3:84 ::Symbol
+        3:4-4:107 untyped
+        3:15-3:20 singleton(::Peel)
+        3:15-3:36 ::Class
+        3:15-3:67 ::UnboundMethod
+        3:15-3:78 ::Method::param_types
+        3:15-3:81 ([(:req | :opt | :rest | :keyreq | :key | :keyrest | :block), ::Symbol] | [(:rest | :keyrest | :nokey)])
+        3:15-3:84 ::Symbol
+        3:60-3:66 (:human_name | :nick)
+        3:79-3:80 0
+        3:82-3:83 1
+        4:4-4:9 singleton(::Peel)
+        4:4-4:107 untyped
+        4:21-4:97 ::Array[::String]
+        4:21-4:107 ::String
+        4:22-4:50 ::String
+        4:23-4:27 ::String
+        4:27-4:36 (:human_name | :nick)
+        4:29-4:35 (:human_name | :nick)
+        4:36-4:37 ::String
+        4:37-4:48 ::Symbol
+        4:39-4:47 ::Symbol
+        4:48-4:49 ::String
+        4:52-4:89 ::String
+        4:53-4:66 ::String
+        4:66-4:75 (:human_name | :nick)
+        4:68-4:74 (:human_name | :nick)
+        4:75-4:76 ::String
+        4:76-4:87 ::Symbol
+        4:78-4:86 ::Symbol
+        4:87-4:88 ::String
+        4:91-4:96 ::String
+        4:103-4:106 ";"
+        7:0-12:3 nil
+        7:6-7:10 singleton(::Peel)
+        8:2-8:43 ::Symbol
+        8:2-11:29 :human_name
+        8:6-8:10 self
+        8:22-8:27 ::String
+        8:31-8:36 ::String
+        8:31-8:43 ::String
+        9:2-9:66 ::Symbol
+        9:6-9:10 self
+        9:27-9:33 (:human_name | :nick)
+        9:37-9:43 singleton(::Writer)
+        9:37-9:66 (:human_name | :nick)
+        9:53-9:57 self
+        9:59-9:65 (:human_name | :nick)
+        10:2-10:53 ::Symbol
+        10:6-10:10 self
+        10:19-10:25 singleton(::Writer)
+        10:19-10:53 untyped
+        10:35-10:39 self
+        10:41-10:52 :human_name
+        11:2-11:29 :human_name
+        11:18-11:29 :human_name
+        13:0-16:3 nil
+        13:6-13:10 singleton(::Rind)
+        13:13-13:17 singleton(::Peel)
+        14:2-14:28 ::Symbol
+        14:2-15:23 :nick
+        14:6-14:10 self
+        14:16-14:20 ::String
+        14:24-14:28 ::String
+        15:2-15:23 :nick
+        15:18-15:23 :nick
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[12, 0, 0]"
+      1:7-1:13 definition "::Writer"
+      2:11-2:19 definition "::Writer.generate"
+      7:6-7:10 definition "::Peel"
+      8:11-8:21 definition "::Peel.human_name"
+      9:11-9:26 definition "::Peel.banana_delegate"
+      10:11-10:16 definition "::Peel.later"
+      13:6-13:10 definition "::Rind"
+      14:11-14:15 definition "::Rind.nick"
+- test: a_call_in_an_initialize_is_read_under_each_new_a_method_makes
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Label\n  def self.text(name) = name\nend\n\nclass Macro\n  def initialize(name)\n    @text = Label.text(name)\n  end\nend\n\nclass Assoc < Macro\n  \nend\n\nclass Builder\n  def self.build(name) = Assoc.new(name)\nend\nBuilder.build(:comments)\n"
+    sig/app.rbs: |
+      class Label
+        def self.text: (Symbol name) -> Symbol
+      end
+      class Macro
+        def initialize: (Symbol name) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Symbol name) -> void
+      end
+      class Builder
+        def self.build: (Symbol name) -> Assoc
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Label.text:
+          "(:comments)": ":comments"
+      declarations:
+        Label.text: ":comments"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Label.text(:comments)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-18:24 ::Assoc
+        1:6-1:11 singleton(::Label)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:16-2:20 ::Symbol
+        2:24-2:28 :comments
+        5:0-9:3 nil
+        5:6-5:11 singleton(::Macro)
+        6:2-8:5 ::Symbol
+        6:17-6:21 ::Symbol
+        7:4-7:28 ::Symbol
+        7:12-7:17 singleton(::Label)
+        7:12-7:28 ::Symbol
+        7:23-7:27 ::Symbol
+        11:0-13:3 nil
+        11:6-11:11 singleton(::Assoc)
+        11:14-11:19 singleton(::Macro)
+        15:0-17:3 nil
+        15:6-15:13 singleton(::Builder)
+        16:2-16:40 ::Symbol
+        16:6-16:10 self
+        16:17-16:21 ::Symbol
+        16:25-16:30 singleton(::Assoc)
+        16:25-16:40 ::Assoc
+        16:35-16:39 ::Symbol
+        18:0-18:7 singleton(::Builder)
+        18:0-18:24 ::Assoc
+        18:14-18:23 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 0]"
+      1:6-1:11 definition "::Label"
+      2:11-2:15 definition "::Label.text"
+      5:6-5:11 definition "::Macro"
+      6:6-6:16 definition "::Macro#initialize"
+      7:4-7:9 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@text`"
+      11:6-11:11 definition "::Assoc"
+      15:6-15:13 definition "::Builder"
+      16:11-16:16 definition "::Builder.build"
+- test: a_call_inside_a_body_is_read_with_the_defaults_of_what_that_call_omits
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Tags
+        def self.tag(name, suffix) = suffix ? "#{name}#{suffix}" : "#{name}!"
+        def self.labelled(name, suffix = nil) = tag(name, suffix)
+        labelled(:a)
+      end
+    sig/app.rbs: |
+      class Tags
+        def self.tag: (Symbol name, untyped suffix) -> String
+        def self.labelled: (Symbol name, ?untyped suffix) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tags.labelled:
+          "(:a)": '"a!"'
+        Tags.tag:
+          "(:a, nil)": '"a!"'
+      declarations:
+        Tags.labelled: '"a!"'
+        Tags.tag: '"a!"'
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Tags.labelled(:a)", "Tags.tag(:a, nil)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:6-1:10 singleton(::Tags)
+        2:2-2:71 ::Symbol
+        2:2-4:14 "a!"
+        2:6-2:10 self
+        2:15-2:19 ::Symbol
+        2:21-2:27 untyped
+        2:31-2:37 untyped
+        2:31-2:71 "a!"
+        2:40-2:58 ::String
+        2:41-2:48 ::Symbol
+        2:43-2:47 ::Symbol
+        2:48-2:57 untyped
+        2:50-2:56 untyped
+        2:61-2:71 ::String
+        2:62-2:69 ::Symbol
+        2:64-2:68 ::Symbol
+        2:69-2:70 ::String
+        3:2-3:59 ::Symbol
+        3:6-3:10 self
+        3:20-3:24 ::Symbol
+        3:26-3:38 nil
+        3:35-3:38 nil
+        3:42-3:59 "a!"
+        3:46-3:50 ::Symbol
+        3:52-3:58 untyped
+        4:2-4:14 "a!"
+        4:11-4:13 :a
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::Tags"
+      2:11-2:14 definition "::Tags.tag"
+      3:11-3:19 definition "::Tags.labelled"
+- test: a_call_made_on_untyped_under_the_arguments_of_its_method_is_not_a_call_of_any_body
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Module
+        def include(*modules)
+          modules.reverse_each do |mod|
+            mod.send(:append_features, self)
+            mod.send(:included, self)
+          end
+          self
+        end
+      end
+
+      class Example34
+        module Foo
+          def include(*modules)
+            modules.reverse_each do |mod|
+              mod.included(self)
+            end
+          end
+
+          def included(base=nil, &block)
+            if base.nil?
+              @_bazingado_block = block
+            else
+              base.class_eval(&@_bazingado_block) if @_bazingado_block
+            end
+          end
+        end
+
+        module Baz
+          extend Example34::Foo
+
+          included do
+            def age
+              31
+            end
+          end
+        end
+
+        class Bar
+          extend Example34::Foo
+
+          include(Example34::Baz)
+        end
+      end
+
+      class Plain
+        include(anything)
+      end
+    sig/app.rbs: |
+      class Example34
+        module Foo
+          @_bazingado_block: (^(*untyped) [self: singleton(Example34::Bar) | Module] -> :age)?
+          def include: (*singleton(::Example34::Baz) modules) -> Array[singleton(Example34::Baz)]
+          def included: (?(singleton(Example34::Bar) | Module)? base) ?{ (*untyped) [self: (singleton(Example34::Bar) | Module)] -> :age } -> (^(*untyped) [self: (singleton(Example34::Bar) | Module)] -> :age | nil | :age)
+        end
+        module Baz
+          extend ::Example34::Foo
+        end
+        class Bar
+          extend ::Example34::Foo
+          include ::Example34::Baz
+          def age: () -> 31
+        end
+      end
+      class Plain
+        def self.anything: () -> untyped
+      end
+      class Module
+        def include: (*(Module | singleton(::Example34::Baz)) modules) -> self | ...
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Example34::Foo
+        method: included
+        effects:
+          may_write:
+          - "@_bazingado_block"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Example34::Foo#included:
+          "() &-> :age": "^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] ->
+            :age"
+          "() &-> nil": "^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] ->
+            nil"
+          "() on singleton(::Example34::Baz) &-> :age": "^(*untyped) [self: (singleton(::Example34::Bar)
+            | ::Module)] -> :age"
+          "(singleton(::Example34::Bar)) on singleton(::Example34::Baz)": "(:age | nil)"
+      declarations:
+        Example34::Foo#included: "(:age | nil | ^(*untyped) [self: (singleton(::Example34::Bar)
+          | ::Module)] -> :age)"
+      selves:
+        Example34::Foo#include:
+        - singleton(::Example34::Bar)
+        Example34::Foo#included:
+        - singleton(::Example34::Baz)
+        Module#include:
+        - singleton(::Plain)
+      receivers:
+        app/app.rb:14:14:
+        - "::Array[singleton(::Example34::Baz)]"
+        app/app.rb:15:12:
+        - singleton(::Example34::Baz)
+        app/app.rb:31:4:
+        - singleton(::Example34::Baz)
+        app/app.rb:41:4:
+        - singleton(::Example34::Bar)
+        app/app.rb:46:2:
+        - singleton(::Plain)
+    found by postconditions
+      Example34::Foo#included []
+    found by specializations
+      evals []
+      tuples ["Example34::Foo#included() &-> :age", "Example34::Foo#included() &-> nil", "Example34::Foo#included() on singleton(::Example34::Baz) &-> :age", "Example34::Foo#included(singleton(::Example34::Bar)) on singleton(::Example34::Baz)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-47:3 nil
+        1:6-1:12 singleton(::Module)
+        2:2-8:5 ::Symbol
+        2:14-2:22 ::Array[(::Module | singleton(::Example34::Baz))]
+        3:4-3:11 ::Array[(::Module | singleton(::Example34::Baz))]
+        3:4-6:7 ::Array[(::Module | singleton(::Example34::Baz))]
+        3:4-7:8 self
+        3:29-3:32 (::Module | singleton(::Example34::Baz))
+        4:6-4:9 (::Module | singleton(::Example34::Baz))
+        4:6-4:38 ::Module
+        4:6-5:31 void
+        4:15-4:31 ::Symbol
+        4:33-4:37 self
+        5:6-5:9 (::Module | singleton(::Example34::Baz))
+        5:6-5:31 void
+        5:15-5:24 ::Symbol
+        5:26-5:30 self
+        7:4-7:8 self
+        11:0-43:3 nil
+        11:6-11:15 singleton(::Example34)
+        12:2-26:5 nil
+        12:2-42:5 nil
+        12:9-12:12 singleton(::Example34::Foo)
+        13:4-17:7 ::Symbol
+        13:4-25:7 ::Symbol
+        13:16-13:24 ::Array[singleton(::Example34::Baz)]
+        14:6-14:13 ::Array[singleton(::Example34::Baz)]
+        14:6-16:9 ::Array[singleton(::Example34::Baz)]
+        14:31-14:34 singleton(::Example34::Baz)
+        15:8-15:11 singleton(::Example34::Baz)
+        15:8-15:26 (^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age | nil | :age)
+        15:21-15:25 self
+        19:4-25:7 ::Symbol
+        19:17-19:25 nil
+        19:22-19:25 nil
+        19:27-19:33 untyped
+        20:6-24:9 (:age | nil | ^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age)
+        20:9-20:13 (singleton(::Example34::Bar) | ::Module | nil)
+        20:9-20:18 logic
+        21:8-21:33 (^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age | nil)
+        21:28-21:33 (^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age | nil)
+        23:8-23:12 (singleton(::Example34::Bar) | ::Module)
+        23:8-23:43 :age
+        23:8-23:64 (:age | nil)
+        23:24-23:42 ^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age
+        23:25-23:42 ^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age
+        23:47-23:64 (^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age | nil)
+        28:2-36:5 nil
+        28:9-28:12 singleton(::Example34::Baz)
+        29:4-29:25 self
+        29:4-35:7 ^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age
+        29:11-29:20 singleton(::Example34)
+        29:11-29:25 singleton(::Example34::Foo)
+        31:4-35:7 ^(*untyped) [self: (singleton(::Example34::Bar) | ::Module)] -> :age
+        32:6-34:9 :age
+        33:8-33:10 ::Integer
+        38:2-42:5 nil
+        38:8-38:11 singleton(::Example34::Bar)
+        39:4-39:25 self
+        39:4-41:27 ::Array[singleton(::Example34::Baz)]
+        39:11-39:20 singleton(::Example34)
+        39:11-39:25 singleton(::Example34::Foo)
+        41:4-41:27 ::Array[singleton(::Example34::Baz)]
+        41:12-41:21 singleton(::Example34)
+        41:12-41:26 singleton(::Example34::Baz)
+        45:0-47:3 nil
+        45:6-45:11 singleton(::Plain)
+        46:2-46:19 self
+        46:10-46:18 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[12, 0, 1]"
+      1:6-1:12 definition "::Module"
+      2:6-2:13 definition "::Module#include"
+      2:14-2:22 Ruby::DifferentMethodParameterKind "The method parameter has different kind from the declaration `(?(::Module | singleton(::Example34::Baz)), *(::Module | singleton(::Example34::Baz))) -> self`"
+      11:6-11:15 definition "::Example34"
+      12:9-12:12 definition "::Example34::Foo"
+      13:8-13:15 definition "::Example34::Foo#include"
+      19:8-19:16 definition "::Example34::Foo#included"
+      28:9-28:12 definition "::Example34::Baz"
+      32:10-32:13 Ruby::UndeclaredMethodDefinition "Method `::Example34::Baz#age` is not declared in RBS"
+      38:8-38:11 definition "::Example34::Bar"
+      45:6-45:11 definition "::Plain"
+- test: a_call_passing_a_union_of_literals_is_typed_by_what_each_member_returned
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Tags
+        def self.tag: (Symbol name) -> String
+        def self.pick: () -> (:a | :b)
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      methods:
+        Tags.tag:
+          "(:a)": '"a!"'
+          "(:b)": '"b!"'
+    app/test.rb: |
+      Tags.tag(Tags.pick)
+  expected: |
+    types
+      app/test.rb
+        1:0-1:4 singleton(::Tags)
+        1:0-1:19 ("a!" | "b!")
+        1:9-1:13 singleton(::Tags)
+        1:9-1:18 (:a | :b)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: what_the_calls_returned_still_has_to_fit_the_declaration
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Tags
+        def self.tag: ((:a | :b) name) -> "a!"
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      declarations:
+        Tags.tag: ("a!" | "b!")
+    app/test.rb: |
+      class Tags
+        def self.tag(name)
+          return "a!" if name == :a
+          name.to_s
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:10 singleton(::Tags)
+        2:2-5:5 ::Symbol
+        2:6-2:10 self
+        2:15-2:19 (:a | :b)
+        3:4-3:15 bot
+        3:4-3:29 nil
+        3:4-4:13 ("a!" | "b!")
+        3:11-3:15 "a!"
+        3:19-3:23 (:a | :b)
+        3:19-3:29 logic
+        3:27-3:29 ::Symbol
+        4:4-4:8 :b
+        4:4-4:13 "b"
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::Tags"
+      2:11-2:14 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(\"a!\" | \"b!\")` because declared as type `\"a!\"`\n  (\"a!\" | \"b!\") <: \"a!\"\n    \"b!\" <: \"a!\""
+      2:11-2:14 definition "::Tags.tag"
+- test: a_call_passing_a_union_of_literals_returns_what_one_of_them_returned
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Tags
+        def self.tag(name) = "#{name}!"
+        def self.both(name) = tag(name)
+        tag(:a)
+        both(:a)
+        both(:b)
+      end
+    sig/app.rbs: |
+      class Tags
+        def self.tag: (Symbol name) -> String
+        def self.both: ((:a | :b) name) -> String
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tags.both:
+          "(:a)": '"a!"'
+          "(:b)": '"b!"'
+        Tags.tag:
+          "(:a)": '"a!"'
+          "(:b)": '"b!"'
+      declarations:
+        Tags.both: ("a!" | "b!")
+        Tags.tag: ("a!" | "b!")
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Tags.both(:a)", "Tags.both(:b)", "Tags.tag(:a)", "Tags.tag(:b)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:6-1:10 singleton(::Tags)
+        2:2-2:33 ::Symbol
+        2:2-6:10 "b!"
+        2:6-2:10 self
+        2:15-2:19 ::Symbol
+        2:23-2:33 ("a!" | "b!")
+        2:24-2:31 ::Symbol
+        2:26-2:30 ::Symbol
+        2:31-2:32 ::String
+        3:2-3:33 ::Symbol
+        3:6-3:10 self
+        3:16-3:20 (:a | :b)
+        3:24-3:33 ("a!" | "b!")
+        3:28-3:32 (:a | :b)
+        4:2-4:9 "a!"
+        4:6-4:8 :a
+        5:2-5:10 "a!"
+        5:7-5:9 :a
+        6:2-6:10 "b!"
+        6:7-6:9 :b
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[4, 0, 0]"
+      1:6-1:10 definition "::Tags"
+      2:11-2:14 definition "::Tags.tag"
+      3:11-3:15 definition "::Tags.both"
+- test: a_body_checked_under_its_declaration_answers_what_its_calls_returned
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Tags
+        def self.tag: ((:a | :b) name) -> ("a!" | "b!")
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      declarations:
+        Tags.tag: ("a!" | "b!")
+    app/test.rb: |
+      class Tags
+        def self.tag(name)
+          return "a!" if name == :a
+          name.to_s
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-6:3 nil
+        1:6-1:10 singleton(::Tags)
+        2:2-5:5 ::Symbol
+        2:6-2:10 self
+        2:15-2:19 (:a | :b)
+        3:4-3:15 bot
+        3:4-3:29 nil
+        3:4-4:13 ("a!" | "b!")
+        3:11-3:15 "a!"
+        3:19-3:23 (:a | :b)
+        3:19-3:29 logic
+        3:27-3:29 ::Symbol
+        4:4-4:8 :b
+        4:4-4:13 "b"
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::Tags"
+      2:11-2:14 definition "::Tags.tag"
+- test: a_union_that_is_not_of_literals_is_looked_up_whole
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Tags
+        def self.tag: (untyped name) -> String
+        def self.pick: () -> (String | Integer)
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      methods:
+        Tags.tag:
+          "((::String | ::Integer))": '"either"'
+    app/test.rb: |
+      Tags.tag(Tags.pick)
+  expected: |
+    types
+      app/test.rb
+        1:0-1:4 singleton(::Tags)
+        1:0-1:19 "either"
+        1:9-1:13 singleton(::Tags)
+        1:9-1:18 (::String | ::Integer)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_method_every_call_of_which_specialized_returns_what_they_returned
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Rules\n  attr_reader :singulars\n  def initialize\n    @singulars = []\n  end\n  def singular(rule, replacement)\n    @singulars.prepend([rule, replacement])\n  end\nend\nmodule Inflector\n  def self.rules\n    @rules ||= Rules.new\n  end\n  rules.singular(/s\\z/, \"\")\n  rules.singular(/ies\\z/, \"y\")\n  def self.singularize(word)\n    result = word.dup\n    rules.singulars.each { |(rule, replacement)| break if result.sub!(rule, replacement) }\n    result\n  end\nend\nclass Post\n  def self.has_many_like(name)\n    class_eval \"def #{Inflector.singularize(name.to_s)}_ids; []; end\"\n  end\n  has_many_like :posts\n  has_many_like :categories\n  \nend\n"
+    sig/app.rbs: |
+      class Rules
+        attr_reader singulars: Array[untyped]
+        def initialize: () -> void
+        def singular: (Regexp rule, ("" | "y") replacement) -> Array[untyped]
+      end
+      module Inflector
+        self.@rules: Rules?
+        def self.rules: () -> Rules
+        def self.singularize: (("posts" | "categories") word) -> String
+      end
+      class Post
+        def self.has_many_like: ((:posts | :categories) name) -> untyped
+        def self.forward: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Inflector
+        method: rules
+        effects:
+          may_write:
+          - "@rules"
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@singulars"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Inflector.rules:
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+          '() with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+        Inflector.singularize:
+          '("categories") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"category"'
+          '("categories") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"category"'
+          '("posts") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"post"'
+          '("posts") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}': '"post"'
+        Post.has_many_like:
+          '(:categories) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":category_ids"
+          '(:categories) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":category_ids"
+          '(:posts) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":post_ids"
+          '(:posts) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}': ":post_ids"
+        Rules#singular:
+          '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}': '[[::Regexp, "y"], [::Regexp,
+            ""]]'
+          '(/s\z/, "") with {@singulars: []}': '[[::Regexp, ""]]'
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@singulars": "[]"
+      declarations:
+        Inflector.singularize: ("post" | "category")
+        Post.has_many_like: "(:post_ids | :category_ids)"
+        Rules#singular: ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+      receivers:
+        app/app.rb:14:2:
+        - singleton(::Inflector)
+        app/app.rb:14:8:
+        - "::Rules"
+        app/app.rb:15:2:
+        - singleton(::Inflector)
+        app/app.rb:15:8:
+        - "::Rules"
+        app/app.rb:18:10:
+        - "::Rules"
+        app/app.rb:18:4:
+        - singleton(::Inflector)
+        app/app.rb:24:32:
+        - singleton(::Inflector)
+        app/app.rb:26:2:
+        - singleton(::Post)
+        app/app.rb:27:2:
+        - singleton(::Post)
+      exits:
+        Inflector.rules:
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          "() on singleton(::Inflector) with {@rules: nil}":
+            ivars: {}
+          '() with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '() with {@rules: ::Rules{@singulars: [[/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          "() with {@rules: nil}":
+            ivars: {}
+        Inflector.singularize:
+          '("categories") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '("categories") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '("posts") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '("posts") with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+          '(("posts" | "categories")) on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}':
+            ivars:
+              "@rules":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+            keeps_self: true
+        Post.has_many_like:
+          '(:categories) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(:categories) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(:posts) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(:posts) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}}}':
+            ivars: {}
+            classes:
+              "::Inflector":
+                "@rules":
+                  class: "::Rules"
+                  ivars:
+                    "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+        Rules#singular:
+          '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+          '(/s\z/, "") with {@singulars: []}':
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+      loaded:
+        "::Inflector":
+          "@rules":
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:26:2:
+        - def post_ids; []; end
+        app/app.rb:27:2:
+        - def category_ids; []; end
+      folded:
+      - 'app/app.rb:class_eval "def #{Inflector.singularize(name.to_s)}_ids; []; end"'
+    found by postconditions
+      Inflector.rules []
+      Rules#initialize []
+    found by specializations
+      evals ["app/app.rb:26:2", "app/app.rb:27:2"]
+      tuples ["Inflector.rules() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.rules() on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/s\\z/, \"\"]]}}", "Inflector.rules() with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.rules() with {@rules: ::Rules{@singulars: [[/s\\z/, \"\"]]}}", "Inflector.singularize(\"categories\") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.singularize(\"categories\") with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.singularize(\"posts\") on singleton(::Inflector) with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Inflector.singularize(\"posts\") with {@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}", "Post.has_many_like(:categories) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Post.has_many_like(:categories) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Post.has_many_like(:posts) on singleton(::Post) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Post.has_many_like(:posts) with {::Inflector{@rules: ::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]}}}", "Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-29:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:24 ::Array[::Symbol]
+        2:2-8:5 ::Symbol
+        2:14-2:24 :singulars
+        3:2-5:5 ::Symbol
+        4:4-4:19 ::Array[untyped]
+        4:17-4:19 ::Array[untyped]
+        6:2-8:5 ::Symbol
+        6:15-6:19 ::Regexp
+        6:21-6:32 ("" | "y")
+        7:4-7:14 ::Array[untyped]
+        7:4-7:43 ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+        7:23-7:42 ::Array[(::Regexp | "" | "y")]
+        7:24-7:28 ::Regexp
+        7:30-7:41 ("" | "y")
+        10:0-21:3 nil
+        10:7-10:16 singleton(::Inflector)
+        11:2-13:5 ::Symbol
+        11:2-20:5 ::Symbol
+        11:6-11:10 self
+        12:4-12:24 ::Rules
+        12:15-12:20 singleton(::Rules)
+        12:15-12:24 ::Rules
+        14:2-14:7 ::Rules
+        14:2-14:27 [[::Regexp, ""]]
+        14:17-14:22 ::Regexp
+        14:18-14:21 ::String
+        14:22-14:22 untyped
+        14:24-14:26 ""
+        15:2-15:7 ::Rules
+        15:2-15:30 ::Array[untyped]
+        15:17-15:24 ::Regexp
+        15:18-15:23 ::String
+        15:24-15:24 untyped
+        15:26-15:29 "y"
+        16:2-20:5 ::Symbol
+        16:6-16:10 self
+        16:23-16:27 ("posts" | "categories")
+        17:4-17:21 ("posts" | "categories")
+        17:4-19:10 ("post" | "category")
+        17:13-17:17 ("posts" | "categories")
+        17:13-17:21 ("posts" | "categories")
+        18:4-18:9 ::Rules
+        18:4-18:19 [[::Regexp, "y"], [::Regexp, ""]]
+        18:4-18:90 [[::Regexp, "y"], [::Regexp, ""]]
+        18:28-18:47 ([::Regexp, "y"] | [::Regexp, ""])
+        18:29-18:33 ::Regexp
+        18:35-18:46 ("y" | "")
+        18:49-18:54 bot
+        18:49-18:88 nil
+        18:58-18:64 ::String
+        18:58-18:88 (::String | nil)
+        18:70-18:74 ::Regexp
+        18:76-18:87 ("y" | "")
+        19:4-19:10 ::String
+        22:0-29:3 nil
+        22:6-22:10 singleton(::Post)
+        23:2-25:5 ::Symbol
+        23:2-27:27 untyped
+        23:6-23:10 self
+        23:25-23:29 (:posts | :categories)
+        24:4-24:69 (:post_ids | :category_ids)
+        24:15-24:69 ::String
+        24:16-24:20 ::String
+        24:20-24:55 ::String
+        24:22-24:31 singleton(::Inflector)
+        24:22-24:54 ::String
+        24:44-24:48 (:posts | :categories)
+        24:44-24:53 ("posts" | "categories")
+        24:55-24:68 ::String
+        26:2-26:22 untyped
+        26:16-26:22 :posts
+        27:2-27:27 untyped
+        27:16-27:27 :categories
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[17, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      3:6-3:16 definition "::Rules#initialize"
+      6:6-6:14 definition "::Rules#singular"
+      10:7-10:16 definition "::Inflector"
+      11:11-11:16 definition "::Inflector.rules"
+      16:11-16:22 definition "::Inflector.singularize"
+      18:49-18:54 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `[[::Regexp, \"y\"], [::Regexp, \"\"]]` is expected\n  nil <: [[::Regexp, \"y\"], [::Regexp, \"\"]]"
+      22:6-22:10 definition "::Post"
+      23:11-23:24 definition "::Post.has_many_like"
+- test: an_override_with_no_signature_of_its_own_is_not_answered_by_its_parents_calls
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.tag: (Symbol name) -> String
+      end
+      class Child < Base
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      declarations:
+        Base.tag: ("a!" | "b!")
+    app/test.rb: |
+      class Base
+        def self.tag(name) = "#{name}!"
+      end
+      class Child < Base
+        def self.tag(name) = 42
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-3:3 nil
+        1:0-6:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:33 ::Symbol
+        2:6-2:10 self
+        2:15-2:19 ::Symbol
+        2:23-2:33 ("a!" | "b!")
+        2:24-2:31 ::Symbol
+        2:26-2:30 ::Symbol
+        2:31-2:32 ::String
+        4:0-6:3 nil
+        4:6-4:11 singleton(::Child)
+        4:14-4:18 singleton(::Base)
+        5:2-5:25 ::Symbol
+        5:6-5:10 self
+        5:15-5:19 ::Symbol
+        5:23-5:25 ::Integer
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[0, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:14 definition "::Base.tag"
+      4:6-4:11 definition "::Child"
+      5:11-5:14 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `::Integer` because declared as type `::String`\n  ::Integer <: ::String\n    ::Numeric <: ::String\n      ::Object <: ::String\n        ::BasicObject <: ::String"
+      5:11-5:14 definition "::Base.tag"

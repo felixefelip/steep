@@ -1,0 +1,948 @@
+---
+- test: declines_a_memo_something_else_writes_or_whose_value_may_change
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def own = @own ||= [tag]
+        def reset = @own = [:x]
+        def branch = @branch ||= tag == :fr ? [] : [tag]
+
+        def twin
+          @twin ||= begin
+            copy = self.class.build(tag)
+            [copy.tag]
+          end
+        end
+
+        def self.build(tag) = new(tag)
+      end
+      class P
+        def own(locale) = Tag.new(locale).own
+        def branch(locale) = Tag.new(locale).branch
+        def twin(locale) = Tag.new(locale).twin
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @own: Array[Symbol]
+        @branch: Array[Symbol]
+        @twin: Array[Symbol]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def reset: () -> Array[Symbol]
+        def own: () -> Array[Symbol]
+        def branch: () -> Array[Symbol]
+        def twin: () -> Array[Symbol]
+        def self.build: (Symbol tag) -> Tag
+      end
+      class P
+        def own: (:fr locale) -> untyped
+        def branch: (:fr locale) -> untyped
+        def twin: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: branch
+        effects:
+          may_write:
+          - "@branch"
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: own
+        effects:
+          may_write:
+          - "@own"
+      - class: Tag
+        method: reset
+        unconditional:
+          ivars:
+            "@own": "::Array[:x]"
+          self: "::Tag & ::Tag::AfterReset"
+        effects:
+          may_write:
+          - "@own"
+      - class: Tag
+        method: twin
+        effects:
+          may_write:
+          - "@twin"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#branch:
+          "() with {@tag: :fr}": "[]"
+        Tag#own:
+          "() with {@tag: :fr}": "::Array[:fr]"
+        Tag#twin:
+          "() with {@tag: :fr}": "[:fr]"
+        Tag.build:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+          "(:fr) on singleton(::Tag)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#branch: "[]"
+        Tag#own: "::Array[:fr]"
+        Tag#twin: "[:fr]"
+      receivers:
+        app/p.rb:10:27:
+        - "::Tag"
+        app/p.rb:10:46:
+        - "::Tag"
+        app/p.rb:14:30:
+        - "::Tag"
+        app/p.rb:15:12:
+        - "::Tag"
+        app/p.rb:22:36:
+        - "::Tag"
+        app/p.rb:23:39:
+        - "::Tag"
+        app/p.rb:24:37:
+        - "::Tag"
+        app/p.rb:8:22:
+        - "::Tag"
+      exits:
+        Tag#branch:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#own:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#twin:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#branch []
+      Tag#initialize []
+      Tag#own []
+      Tag#reset [["@own", "::Array[:x]"]]
+      Tag#twin []
+    found by specializations
+      evals []
+      tuples ["Tag#branch() with {@tag: :fr}", "Tag#own() with {@tag: :fr}", "Tag#twin() with {@tag: :fr}", "Tag.build(:fr)", "Tag.build(:fr) on singleton(::Tag)", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-20:3 nil
+        1:0-25:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-19:32 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:26 ::Symbol
+        8:12-8:16 ::Array[::Symbol]
+        8:12-8:26 ::Array[:fr]
+        8:21-8:26 ::Array[::Symbol]
+        8:22-8:25 ::Symbol
+        9:2-9:25 ::Symbol
+        9:14-9:25 ::Array[:x]
+        9:21-9:25 ::Array[:x]
+        9:22-9:24 :x
+        10:2-10:50 ::Symbol
+        10:15-10:22 ::Array[::Symbol]
+        10:15-10:50 []
+        10:27-10:30 ::Symbol
+        10:27-10:37 logic
+        10:27-10:50 ::Array[::Symbol]
+        10:34-10:37 ::Symbol
+        10:40-10:42 ::Array[::Symbol]
+        10:45-10:50 ::Array[::Symbol]
+        10:46-10:49 ::Symbol
+        12:2-17:5 ::Symbol
+        13:4-13:9 ::Array[::Symbol]
+        13:4-16:7 [:fr]
+        13:14-16:7 ::Array[::Symbol]
+        14:6-14:34 ::Tag
+        14:13-14:17 self
+        14:13-14:23 singleton(::Tag)
+        14:13-14:34 ::Tag
+        14:30-14:33 ::Symbol
+        15:6-15:16 ::Array[::Symbol]
+        15:7-15:11 ::Tag
+        15:7-15:15 ::Symbol
+        19:2-19:32 ::Symbol
+        19:6-19:10 self
+        19:17-19:20 ::Symbol
+        19:24-19:32 ::Tag
+        19:28-19:31 ::Symbol
+        21:0-25:3 nil
+        21:6-21:7 singleton(::P)
+        22:2-22:39 ::Symbol
+        22:2-24:41 ::Symbol
+        22:10-22:16 :fr
+        22:20-22:23 singleton(::Tag)
+        22:20-22:35 ::Tag
+        22:20-22:39 ::Array[:fr]
+        22:28-22:34 :fr
+        23:2-23:45 ::Symbol
+        23:13-23:19 :fr
+        23:23-23:26 singleton(::Tag)
+        23:23-23:38 ::Tag
+        23:23-23:45 []
+        23:31-23:37 :fr
+        24:2-24:41 ::Symbol
+        24:11-24:17 :fr
+        24:21-24:24 singleton(::Tag)
+        24:21-24:36 ::Tag
+        24:21-24:41 [:fr]
+        24:29-24:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[16, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:9 definition "::Tag#own"
+      9:6-9:11 definition "::Tag#reset"
+      10:6-10:12 definition "::Tag#branch"
+      12:6-12:10 definition "::Tag#twin"
+      19:11-19:16 definition "::Tag.build"
+      21:6-21:7 definition "::P"
+      22:6-22:9 definition "::P#own"
+      23:6-23:12 definition "::P#branch"
+      24:6-24:10 definition "::P#twin"
+- test: declines_a_memo_something_else_writes_or_whose_value_may_change (2)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def own = @own ||= [tag]
+        def rename(tag) = @tag = tag
+        def branch = @branch ||= tag == :fr ? [] : [tag]
+
+        def twin
+          @twin ||= begin
+            copy = self.class.build(tag)
+            [copy.tag]
+          end
+        end
+
+        def self.build(tag) = new(tag)
+      end
+      class P
+        def own(locale) = Tag.new(locale).own
+        def branch(locale) = Tag.new(locale).branch
+        def twin(locale) = Tag.new(locale).twin
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @own: Array[Symbol]
+        @branch: Array[Symbol]
+        @twin: Array[Symbol]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def rename: (Symbol tag) -> Symbol
+        def own: () -> Array[Symbol]
+        def branch: () -> Array[Symbol]
+        def twin: () -> Array[Symbol]
+        def self.build: (Symbol tag) -> Tag
+      end
+      class P
+        def own: (:fr locale) -> untyped
+        def branch: (:fr locale) -> untyped
+        def twin: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: branch
+        effects:
+          may_write:
+          - "@branch"
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: own
+        effects:
+          may_write:
+          - "@own"
+      - class: Tag
+        method: rename
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: twin
+        effects:
+          may_write:
+          - "@twin"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#own:
+          "() with {@tag: :fr}": "::Array[:fr]"
+        Tag#twin:
+          "() with {@tag: :fr}": "::Array[:fr]"
+        Tag.build:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+          "(:fr) on singleton(::Tag)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#own: "::Array[:fr]"
+        Tag#twin: "::Array[:fr]"
+      receivers:
+        app/p.rb:10:27:
+        - "::Tag"
+        app/p.rb:10:46:
+        - "::Tag"
+        app/p.rb:14:30:
+        - "::Tag"
+        app/p.rb:15:12:
+        - "::Tag"
+        app/p.rb:22:36:
+        - "::Tag"
+        app/p.rb:23:39:
+        - "::Tag"
+        app/p.rb:24:37:
+        - "::Tag"
+        app/p.rb:8:22:
+        - "::Tag"
+      exits:
+        Tag#branch:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#own:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#twin:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#branch []
+      Tag#initialize []
+      Tag#own []
+      Tag#rename []
+      Tag#twin []
+    found by specializations
+      evals []
+      tuples ["Tag#own() with {@tag: :fr}", "Tag#twin() with {@tag: :fr}", "Tag.build(:fr)", "Tag.build(:fr) on singleton(::Tag)", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-20:3 nil
+        1:0-25:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-19:32 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:26 ::Symbol
+        8:12-8:16 ::Array[::Symbol]
+        8:12-8:26 ::Array[:fr]
+        8:21-8:26 ::Array[::Symbol]
+        8:22-8:25 ::Symbol
+        9:2-9:30 ::Symbol
+        9:13-9:16 ::Symbol
+        9:20-9:30 ::Symbol
+        9:27-9:30 ::Symbol
+        10:2-10:50 ::Symbol
+        10:15-10:22 ::Array[::Symbol]
+        10:15-10:50 ::Array[::Symbol]
+        10:27-10:30 ::Symbol
+        10:27-10:37 logic
+        10:27-10:50 ::Array[::Symbol]
+        10:34-10:37 ::Symbol
+        10:40-10:42 ::Array[::Symbol]
+        10:45-10:50 ::Array[::Symbol]
+        10:46-10:49 ::Symbol
+        12:2-17:5 ::Symbol
+        13:4-13:9 ::Array[::Symbol]
+        13:4-16:7 ::Array[:fr]
+        13:14-16:7 ::Array[::Symbol]
+        14:6-14:34 ::Tag
+        14:13-14:17 self
+        14:13-14:23 singleton(::Tag)
+        14:13-14:34 ::Tag
+        14:30-14:33 ::Symbol
+        15:6-15:16 ::Array[::Symbol]
+        15:7-15:11 ::Tag
+        15:7-15:15 ::Symbol
+        19:2-19:32 ::Symbol
+        19:6-19:10 self
+        19:17-19:20 ::Symbol
+        19:24-19:32 ::Tag
+        19:28-19:31 ::Symbol
+        21:0-25:3 nil
+        21:6-21:7 singleton(::P)
+        22:2-22:39 ::Symbol
+        22:2-24:41 ::Symbol
+        22:10-22:16 :fr
+        22:20-22:23 singleton(::Tag)
+        22:20-22:35 ::Tag
+        22:20-22:39 ::Array[:fr]
+        22:28-22:34 :fr
+        23:2-23:45 ::Symbol
+        23:13-23:19 :fr
+        23:23-23:26 singleton(::Tag)
+        23:23-23:38 ::Tag
+        23:23-23:45 ::Array[::Symbol]
+        23:31-23:37 :fr
+        24:2-24:41 ::Symbol
+        24:11-24:17 :fr
+        24:21-24:24 singleton(::Tag)
+        24:21-24:36 ::Tag
+        24:21-24:41 ::Array[:fr]
+        24:29-24:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[16, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:9 definition "::Tag#own"
+      9:6-9:12 definition "::Tag#rename"
+      10:6-10:12 definition "::Tag#branch"
+      12:6-12:10 definition "::Tag#twin"
+      19:11-19:16 definition "::Tag.build"
+      21:6-21:7 definition "::P"
+      22:6-22:9 definition "::P#own"
+      23:6-23:12 definition "::P#branch"
+      24:6-24:10 definition "::P#twin"
+- test: declines_a_memo_whose_value_calls_a_class_method_a_subclass_redefines
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def own = @own ||= [tag]
+        def branch = @branch ||= tag == :fr ? [] : [tag]
+
+        def twin
+          @twin ||= begin
+            copy = self.class.build(tag)
+            [copy.tag]
+          end
+        end
+
+        def self.build(tag) = new(tag)
+      end
+      class Copy < Tag
+        def self.build(tag) = Tag.new(tag)
+      end
+      class P
+        def own(locale) = Tag.new(locale).own
+        def branch(locale) = Tag.new(locale).branch
+        def twin(locale) = Tag.new(locale).twin
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @own: Array[Symbol]
+        @branch: Array[Symbol]
+        @twin: Array[Symbol]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def own: () -> Array[Symbol]
+        def branch: () -> Array[Symbol]
+        def twin: () -> Array[Symbol]
+        def self.build: (Symbol tag) -> Tag
+      end
+      class P
+        def own: (:fr locale) -> untyped
+        def branch: (:fr locale) -> untyped
+        def twin: (:fr locale) -> untyped
+      end
+      class Copy < Tag
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: branch
+        effects:
+          may_write:
+          - "@branch"
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: own
+        effects:
+          may_write:
+          - "@own"
+      - class: Tag
+        method: twin
+        effects:
+          may_write:
+          - "@twin"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Copy.build:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+          "(:fr) on singleton(::Tag)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+        Tag#branch:
+          "() with {@tag: :fr}": "[]"
+        Tag#own:
+          "() with {@tag: :fr}": "[:fr]"
+        Tag#twin:
+          "() with {@tag: :fr}": "::Array[:fr]"
+        Tag.build:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+          "(:fr) on singleton(::Tag)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#branch: "[]"
+        Tag#own: "[:fr]"
+        Tag#twin: "::Array[:fr]"
+      selves:
+        Copy.build:
+        - singleton(::Tag)
+      receivers:
+        app/p.rb:13:30:
+        - "::Tag"
+        app/p.rb:14:12:
+        - "::Tag"
+        app/p.rb:24:36:
+        - "::Tag"
+        app/p.rb:25:39:
+        - "::Tag"
+        app/p.rb:26:37:
+        - "::Tag"
+        app/p.rb:8:22:
+        - "::Tag"
+        app/p.rb:9:27:
+        - "::Tag"
+        app/p.rb:9:46:
+        - "::Tag"
+      exits:
+        Tag#branch:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#own:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#twin:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#branch []
+      Tag#initialize []
+      Tag#own []
+      Tag#twin []
+    found by specializations
+      evals []
+      tuples ["Copy.build(:fr)", "Copy.build(:fr) on singleton(::Tag)", "Tag#branch() with {@tag: :fr}", "Tag#own() with {@tag: :fr}", "Tag#twin() with {@tag: :fr}", "Tag.build(:fr)", "Tag.build(:fr) on singleton(::Tag)", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-27:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-18:32 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:26 ::Symbol
+        8:12-8:16 ::Array[::Symbol]
+        8:12-8:26 [:fr]
+        8:21-8:26 ::Array[::Symbol]
+        8:22-8:25 ::Symbol
+        9:2-9:50 ::Symbol
+        9:15-9:22 ::Array[::Symbol]
+        9:15-9:50 []
+        9:27-9:30 ::Symbol
+        9:27-9:37 logic
+        9:27-9:50 ::Array[::Symbol]
+        9:34-9:37 ::Symbol
+        9:40-9:42 ::Array[::Symbol]
+        9:45-9:50 ::Array[::Symbol]
+        9:46-9:49 ::Symbol
+        11:2-16:5 ::Symbol
+        12:4-12:9 ::Array[::Symbol]
+        12:4-15:7 ::Array[:fr]
+        12:14-15:7 ::Array[::Symbol]
+        13:6-13:34 ::Tag
+        13:13-13:17 self
+        13:13-13:23 singleton(::Tag)
+        13:13-13:34 ::Tag
+        13:30-13:33 ::Symbol
+        14:6-14:16 ::Array[::Symbol]
+        14:7-14:11 ::Tag
+        14:7-14:15 ::Symbol
+        18:2-18:32 ::Symbol
+        18:6-18:10 self
+        18:17-18:20 ::Symbol
+        18:24-18:32 ::Tag
+        18:28-18:31 ::Symbol
+        20:0-22:3 nil
+        20:6-20:10 singleton(::Copy)
+        20:13-20:16 singleton(::Tag)
+        21:2-21:36 ::Symbol
+        21:6-21:10 self
+        21:17-21:20 ::Symbol
+        21:24-21:27 singleton(::Tag)
+        21:24-21:36 ::Tag
+        21:32-21:35 ::Symbol
+        23:0-27:3 nil
+        23:6-23:7 singleton(::P)
+        24:2-24:39 ::Symbol
+        24:2-26:41 ::Symbol
+        24:10-24:16 :fr
+        24:20-24:23 singleton(::Tag)
+        24:20-24:35 ::Tag
+        24:20-24:39 [:fr]
+        24:28-24:34 :fr
+        25:2-25:45 ::Symbol
+        25:13-25:19 :fr
+        25:23-25:26 singleton(::Tag)
+        25:23-25:38 ::Tag
+        25:23-25:45 []
+        25:31-25:37 :fr
+        26:2-26:41 ::Symbol
+        26:11-26:17 :fr
+        26:21-26:24 singleton(::Tag)
+        26:21-26:36 ::Tag
+        26:21-26:41 ::Array[:fr]
+        26:29-26:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[17, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:9 definition "::Tag#own"
+      9:6-9:12 definition "::Tag#branch"
+      11:6-11:10 definition "::Tag#twin"
+      18:11-18:16 definition "::Tag.build"
+      20:6-20:10 definition "::Copy"
+      21:11-21:16 definition "::Tag.build"
+      23:6-23:7 definition "::P"
+      24:6-24:9 definition "::P#own"
+      25:6-25:12 definition "::P#branch"
+      26:6-26:10 definition "::P#twin"
+- test: a_memo_only_it_writes_answers_its_value_on_an_object_the_checker_follows
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Tag
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def own = @own ||= [tag]
+        def branch = @branch ||= tag == :fr ? [] : [tag]
+
+        def twin
+          @twin ||= begin
+            copy = self.class.build(tag)
+            [copy.tag]
+          end
+        end
+
+        def self.build(tag) = new(tag)
+      end
+      class P
+        def own(locale) = Tag.new(locale).own
+        def branch(locale) = Tag.new(locale).branch
+        def twin(locale) = Tag.new(locale).twin
+      end
+    sig/p.rbs: |
+      class Tag
+        @tag: Symbol
+        @own: Array[Symbol]
+        @branch: Array[Symbol]
+        @twin: Array[Symbol]
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def own: () -> Array[Symbol]
+        def branch: () -> Array[Symbol]
+        def twin: () -> Array[Symbol]
+        def self.build: (Symbol tag) -> Tag
+      end
+      class P
+        def own: (:fr locale) -> untyped
+        def branch: (:fr locale) -> untyped
+        def twin: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Tag
+        method: branch
+        effects:
+          may_write:
+          - "@branch"
+      - class: Tag
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Tag
+        method: own
+        effects:
+          may_write:
+          - "@own"
+      - class: Tag
+        method: twin
+        effects:
+          may_write:
+          - "@twin"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Tag#branch:
+          "() with {@tag: :fr}": "[]"
+        Tag#own:
+          "() with {@tag: :fr}": "[:fr]"
+        Tag#twin:
+          "() with {@tag: :fr}": "[:fr]"
+        Tag.build:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+          "(:fr) on singleton(::Tag)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+        Tag.new:
+          "(:fr)":
+            class: "::Tag"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Tag#branch: "[]"
+        Tag#own: "[:fr]"
+        Tag#twin: "[:fr]"
+      receivers:
+        app/p.rb:13:30:
+        - "::Tag"
+        app/p.rb:14:12:
+        - "::Tag"
+        app/p.rb:21:36:
+        - "::Tag"
+        app/p.rb:22:39:
+        - "::Tag"
+        app/p.rb:23:37:
+        - "::Tag"
+        app/p.rb:8:22:
+        - "::Tag"
+        app/p.rb:9:27:
+        - "::Tag"
+        app/p.rb:9:46:
+        - "::Tag"
+      exits:
+        Tag#branch:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#own:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Tag#twin:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Tag#branch []
+      Tag#initialize []
+      Tag#own []
+      Tag#twin []
+    found by specializations
+      evals []
+      tuples ["Tag#branch() with {@tag: :fr}", "Tag#own() with {@tag: :fr}", "Tag#twin() with {@tag: :fr}", "Tag.build(:fr)", "Tag.build(:fr) on singleton(::Tag)", "Tag.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-19:3 nil
+        1:0-24:3 nil
+        1:6-1:9 singleton(::Tag)
+        2:2-4:5 ::Symbol
+        2:2-18:32 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:26 ::Symbol
+        8:12-8:16 ::Array[::Symbol]
+        8:12-8:26 [:fr]
+        8:21-8:26 ::Array[::Symbol]
+        8:22-8:25 ::Symbol
+        9:2-9:50 ::Symbol
+        9:15-9:22 ::Array[::Symbol]
+        9:15-9:50 []
+        9:27-9:30 ::Symbol
+        9:27-9:37 logic
+        9:27-9:50 ::Array[::Symbol]
+        9:34-9:37 ::Symbol
+        9:40-9:42 ::Array[::Symbol]
+        9:45-9:50 ::Array[::Symbol]
+        9:46-9:49 ::Symbol
+        11:2-16:5 ::Symbol
+        12:4-12:9 ::Array[::Symbol]
+        12:4-15:7 [:fr]
+        12:14-15:7 ::Array[::Symbol]
+        13:6-13:34 ::Tag
+        13:13-13:17 self
+        13:13-13:23 singleton(::Tag)
+        13:13-13:34 ::Tag
+        13:30-13:33 ::Symbol
+        14:6-14:16 ::Array[::Symbol]
+        14:7-14:11 ::Tag
+        14:7-14:15 ::Symbol
+        18:2-18:32 ::Symbol
+        18:6-18:10 self
+        18:17-18:20 ::Symbol
+        18:24-18:32 ::Tag
+        18:28-18:31 ::Symbol
+        20:0-24:3 nil
+        20:6-20:7 singleton(::P)
+        21:2-21:39 ::Symbol
+        21:2-23:41 ::Symbol
+        21:10-21:16 :fr
+        21:20-21:23 singleton(::Tag)
+        21:20-21:35 ::Tag
+        21:20-21:39 [:fr]
+        21:28-21:34 :fr
+        22:2-22:45 ::Symbol
+        22:13-22:19 :fr
+        22:23-22:26 singleton(::Tag)
+        22:23-22:38 ::Tag
+        22:23-22:45 []
+        22:31-22:37 :fr
+        23:2-23:41 ::Symbol
+        23:11-23:17 :fr
+        23:21-23:24 singleton(::Tag)
+        23:21-23:36 ::Tag
+        23:21-23:41 [:fr]
+        23:29-23:35 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[16, 0, 0]"
+      1:6-1:9 definition "::Tag"
+      2:6-2:16 definition "::Tag#initialize"
+      8:6-8:9 definition "::Tag#own"
+      9:6-9:12 definition "::Tag#branch"
+      11:6-11:10 definition "::Tag#twin"
+      18:11-18:16 definition "::Tag.build"
+      20:6-20:7 definition "::P"
+      21:6-21:9 definition "::P#own"
+      22:6-22:12 definition "::P#branch"
+      23:6-23:10 definition "::P#twin"

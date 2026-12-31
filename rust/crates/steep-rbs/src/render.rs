@@ -224,6 +224,7 @@ fn member(member: &Member, types: &Types, out: &mut String, indent: &str) {
             singleton,
             new_name,
             old_name,
+            ..
         } => {
             let kind = if *singleton { "singleton" } else { "instance" };
             let _ = writeln!(

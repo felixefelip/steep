@@ -3,7 +3,7 @@
 
 use steep_types::collections::{HashMap, HashSet};
 
-use steep_rbs::definition::{Builder, Res};
+use steep_rbs::definition::{Builder, Param, Res};
 use steep_types::{Subst, Symbol, TypeId, Types};
 
 use crate::types::Steep;
@@ -261,6 +261,39 @@ impl<'a> Factory<'a> {
             }
             _ => args,
         }
+    }
+
+    /// `normalize_args` of types already converted, for a name only just
+    /// resolved.
+    pub fn default_args(&mut self, name: &str, mut args: Vec<TypeId>) -> Vec<TypeId> {
+        let Some(params) = self.builder.env().declared_params(name) else {
+            return args;
+        };
+        let missing: Option<Vec<TypeId>> =
+            params.iter().skip(args.len()).map(Param::default).collect();
+        let Some(missing) = missing.filter(|missing| !missing.is_empty()) else {
+            return args;
+        };
+        let names: Vec<Symbol> = params.iter().map(Param::name).collect();
+        let names: Vec<Symbol> = names
+            .into_iter()
+            .map(|name| {
+                let name = self.builder.types_mut().text(name).to_string();
+                self.steep.types.symbol(&name)
+            })
+            .collect();
+        let mut known = Subst::default();
+        for (&name, &arg) in names.iter().zip(&args) {
+            known.add(name, arg);
+        }
+        let given = args.len();
+        for (&name, default) in names[given..].iter().zip(missing) {
+            let default = self.ty(default);
+            let arg = self.steep.subst(default, &known);
+            known.add(name, arg);
+            args.push(arg);
+        }
+        args
     }
 
     fn record(&mut self, atom: &str, kids: &[TypeId]) -> TypeId {

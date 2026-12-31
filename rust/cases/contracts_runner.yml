@@ -1,0 +1,523 @@
+---
+- test: runner_write_creates_sidecar_with_inferred_content
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: runner_propagates_precondition_transitively_and_enforces
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/t.rb: |
+      class TColumn
+        def set_default_user_name
+          self.user_name = board.user_name
+        end
+        def save
+          set_default_user_name
+          true
+        end
+      end
+      class TCaller
+        def self.run
+          column = TColumn.new
+          column.board = TBoard.new
+              column.save
+        end
+      end
+    sig/t.rbs: |
+      class TBoard
+        def user_name: () -> String
+      end
+      class TColumn
+        attr_accessor board: TBoard?
+        attr_accessor user_name: String?
+        def initialize: () -> void
+        def set_default_user_name: () -> void
+        def save: () -> bool
+      end
+      class TCaller
+        def self.run: () -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        TColumn#save:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: board
+        TColumn#set_default_user_name:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: board
+    found by contracts
+      TColumn#save ["not_nil(self.board)"]
+      TColumn#set_default_user_name ["not_nil(self.board)"]
+    types
+      app/t.rb
+        1:0-9:3 nil
+        1:0-16:3 nil
+        1:6-1:13 singleton(::TColumn)
+        2:2-4:5 ::Symbol
+        2:2-8:5 ::Symbol
+        3:4-3:8 self
+        3:4-3:36 ::String
+        3:21-3:26 ::TBoard
+        3:21-3:36 ::String
+        5:2-8:5 ::Symbol
+        6:4-6:25 void
+        6:4-7:8 true
+        7:4-7:8 true
+        10:0-16:3 nil
+        10:6-10:13 singleton(::TCaller)
+        11:2-15:5 ::Symbol
+        11:6-11:10 self
+        12:4-12:24 ::TColumn
+        12:4-14:19 bool
+        12:13-12:20 singleton(::TColumn)
+        12:13-12:24 ::TColumn
+        13:4-13:10 ::TColumn
+        13:4-13:29 ::TBoard
+        13:19-13:25 singleton(::TBoard)
+        13:19-13:29 ::TBoard
+        14:8-14:14 ::TColumn
+        14:8-14:19 bool
+    checked: sig/t.rbs app
+    checked: app/t.rb
+      calls "[8, 0, 0]"
+      1:6-1:13 definition "::TColumn"
+      2:6-2:27 definition "::TColumn#set_default_user_name"
+      5:6-5:10 definition "::TColumn#save"
+      10:6-10:13 definition "::TCaller"
+      11:11-11:14 definition "::TCaller.run"
+- test: runner_is_idempotent
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: runner_infers_and_returns_contract
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: runner_uses_existing_sidecar_for_subsequent_runs
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          name.size
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Foo#helper:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: name
+          enforced: false
+    found by contracts
+      Foo#helper ["not_nil(self.name)"]
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:8 (::String | nil)
+        3:4-3:13 untyped
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 1]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"
+      3:9-3:13 Ruby::NoMethod "Type `(::String | nil)` does not have method `size`"
+- test: runner_transitive_contract_not_enforced_when_caller_omits_precondition
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/t.rb: |
+      class TColumn
+        def set_default_user_name
+          self.user_name = board.user_name
+        end
+        def save
+          set_default_user_name
+          true
+        end
+      end
+      class TCaller
+        def self.run
+          column = TColumn.new
+          column.save
+        end
+      end
+    sig/t.rbs: |
+      class TBoard
+        def user_name: () -> String
+      end
+      class TColumn
+        attr_accessor board: TBoard?
+        attr_accessor user_name: String?
+        def initialize: () -> void
+        def set_default_user_name: () -> void
+        def save: () -> bool
+      end
+      class TCaller
+        def self.run: () -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        TColumn#save:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: board
+          enforced: false
+        TColumn#set_default_user_name:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: board
+          enforced: false
+    found by contracts
+      TColumn#save ["not_nil(self.board)"]
+      TColumn#set_default_user_name ["not_nil(self.board)"]
+    types
+      app/t.rb
+        1:0-9:3 nil
+        1:0-15:3 nil
+        1:6-1:13 singleton(::TColumn)
+        2:2-4:5 ::Symbol
+        2:2-8:5 ::Symbol
+        3:4-3:8 self
+        3:4-3:36 untyped
+        3:21-3:26 (::TBoard | nil)
+        3:21-3:36 untyped
+        5:2-8:5 ::Symbol
+        6:4-6:25 void
+        6:4-7:8 true
+        7:4-7:8 true
+        10:0-15:3 nil
+        10:6-10:13 singleton(::TCaller)
+        11:2-14:5 ::Symbol
+        11:6-11:10 self
+        12:4-12:24 ::TColumn
+        12:4-13:15 bool
+        12:13-12:20 singleton(::TColumn)
+        12:13-12:24 ::TColumn
+        13:4-13:10 ::TColumn
+        13:4-13:15 bool
+    checked: sig/t.rbs app
+    checked: app/t.rb
+      calls "[5, 0, 1]"
+      1:6-1:13 definition "::TColumn"
+      2:6-2:27 definition "::TColumn#set_default_user_name"
+      3:27-3:36 Ruby::NoMethod "Type `(::TBoard | nil)` does not have method `user_name`"
+      5:6-5:10 definition "::TColumn#save"
+      6:4-6:25 Ruby::PreconditionUnsatisfied "`set_default_user_name` requires `self.board` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      10:6-10:13 definition "::TCaller"
+      11:11-11:14 definition "::TCaller.run"
+      13:4-13:15 Ruby::PreconditionUnsatisfied "`save` requires `self.board` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+- test: runner_terminates_on_a_precondition_that_names_its_own_method
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/d.rb: |
+      class Decoder
+        def self.run
+          new.decode
+        end
+
+        def decode
+          decode_tag
+          nil
+        end
+
+        def decode_tag
+          value = decode
+          value.bytes
+        end
+      end
+    sig/d.rbs: |
+      class Decoder
+        def self.run: () -> untyped
+        def decode: () -> String?
+        def decode_tag: () -> Array[Integer]
+      end
+  expected: |
+    wrote sig/generated/.steep_contracts.yml
+      ---
+      version: 1
+      methods:
+        Decoder#decode:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: decode
+          enforced: false
+        Decoder#decode_tag:
+          requires:
+          - kind: not_nil
+            expr:
+              kind: send
+              receiver:
+                kind: self
+              method: decode
+          enforced: false
+    found by contracts
+      Decoder#decode ["not_nil(self.decode)"]
+      Decoder#decode_tag ["not_nil(self.decode)"]
+    types
+      app/d.rb
+        1:0-15:3 nil
+        1:6-1:13 singleton(::Decoder)
+        2:2-4:5 ::Symbol
+        2:2-14:5 ::Symbol
+        2:6-2:10 self
+        3:4-3:7 ::Decoder
+        3:4-3:14 (::String | nil)
+        6:2-9:5 ::Symbol
+        7:4-7:14 ::Array[::Integer]
+        7:4-8:7 nil
+        8:4-8:7 nil
+        11:2-14:5 ::Symbol
+        12:4-12:18 (::String | nil)
+        12:4-13:15 untyped
+        12:12-12:18 (::String | nil)
+        13:4-13:9 (::String | nil)
+        13:4-13:15 untyped
+    checked: sig/d.rbs app
+    checked: app/d.rb
+      calls "[4, 0, 1]"
+      1:6-1:13 definition "::Decoder"
+      2:11-2:14 definition "::Decoder.run"
+      3:4-3:14 Ruby::PreconditionUnsatisfied "`decode` requires `self.decode` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      6:6-6:12 definition "::Decoder#decode"
+      7:4-7:14 Ruby::PreconditionUnsatisfied "`decode_tag` requires `self.decode` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      11:6-11:16 definition "::Decoder#decode_tag"
+      12:12-12:18 Ruby::PreconditionUnsatisfied "`decode` requires `self.decode` to be non-nil here\nContract source: ./sig/generated/.steep_contracts.yml"
+      13:10-13:15 Ruby::NoMethod "Type `(::String | nil)` does not have method `bytes`"
+- test: runner_write_removes_sidecar_when_no_contracts
+  infer:
+  - contracts
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/foo.rb: |
+      class Foo
+        def helper
+          1 + 2
+        end
+      end
+    sig/foo.rbs: |
+      class Foo
+        attr_reader name: String?
+        def helper: () -> Integer
+      end
+    sig/generated/.steep_contracts.yml: |
+      stale
+  expected: |
+    found by contracts
+    types
+      app/foo.rb
+        1:0-5:3 nil
+        1:6-1:9 singleton(::Foo)
+        2:2-4:5 ::Symbol
+        3:4-3:5 ::Integer
+        3:4-3:9 3
+        3:8-3:9 2
+    checked: sig/foo.rbs app
+    checked: app/foo.rb
+      calls "[1, 0, 0]"
+      1:6-1:9 definition "::Foo"
+      2:6-2:12 definition "::Foo#helper"

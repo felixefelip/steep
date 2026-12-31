@@ -1,0 +1,2202 @@
+---
+- test: a_state_set_in_the_class_body_reaches_a_macro_called_after_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Settings
+        attr_accessor :name
+      end
+
+      class Base
+        def self.settings = @settings ||= Settings.new
+        def self.define_named = class_eval("def #{settings.name}; end")
+      end
+
+      class Article < Base
+        settings.name = :posts
+        define_named
+        settings.name = :comments
+        define_named
+      end
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :comments}}": ":comments"
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}": ":posts"
+          "() with {@settings: ::Settings{@name: :comments}}": ":comments"
+          "() with {@settings: ::Settings{@name: :posts}}": ":posts"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :comments}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":comments"
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :comments}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":comments"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+      declarations:
+        Base.define_named: "(:posts | :comments)"
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:11:11:
+        - "::Settings"
+        app/app.rb:11:2:
+        - singleton(::Article)
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:13:11:
+        - "::Settings"
+        app/app.rb:13:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+      exits:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :comments}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":comments"
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :comments}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":comments"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :comments}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":comments"
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() on singleton(::Article) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: ::Settings{@name: :comments}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":comments"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Article":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": ":comments"
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:12:2:
+        - def posts; end
+        app/app.rb:14:2:
+        - def comments; end
+      folded:
+      - 'app/app.rb:class_eval("def #{settings.name}; end")'
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:12:2", "app/app.rb:14:2"]
+      tuples ["Base.define_named() on singleton(::Article) with {@settings: ::Settings{@name: :comments}}", "Base.define_named() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.define_named() with {@settings: ::Settings{@name: :comments}}", "Base.define_named() with {@settings: ::Settings{@name: :posts}}", "Base.settings() on singleton(::Article) with {@settings: ::Settings{@name: :comments}}", "Base.settings() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.settings() with {@settings: ::Settings{@name: :comments}}", "Base.settings() with {@settings: ::Settings{@name: :posts}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-8:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-7:65 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 (:posts | :comments)
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        10:0-15:3 nil
+        10:6-10:13 singleton(::Article)
+        10:16-10:20 singleton(::Base)
+        11:2-11:10 ::Settings
+        11:2-11:24 :posts
+        11:2-14:14 :posts
+        11:18-11:24 :posts
+        12:2-12:14 :posts
+        13:2-13:10 ::Settings
+        13:2-13:27 :comments
+        13:18-13:27 :comments
+        14:2-14:14 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      10:6-10:13 definition "::Article"
+- test: declines_an_object_something_else_may_reach
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  def self.copy = (kept = settings; kept)\nend\n\nclass Article < Base\n  settings.name = :posts\n  \n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+        - singleton(::Base)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+        app/app.rb:8:26:
+        - singleton(::Base)
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-8:41 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        8:2-8:41 ::Symbol
+        8:6-8:10 self
+        8:18-8:41 ::Settings
+        8:19-8:34 ::Settings
+        8:26-8:34 ::Settings
+        8:36-8:40 ::Settings
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-14:14 untyped
+        12:18-12:24 :posts
+        14:2-14:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      8:11-8:15 Ruby::UndeclaredMethodDefinition "Method `::Base.copy` is not declared in RBS"
+      11:6-11:13 definition "::Article"
+- test: declines_an_object_something_else_may_reach (2)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  def self.rename = settings.name = :other\nend\n\nclass Article < Base\n  settings.name = :posts\n  \n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+        - singleton(::Base)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+        app/app.rb:8:20:
+        - singleton(::Base)
+        app/app.rb:8:29:
+        - "::Settings"
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-8:42 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        8:2-8:42 ::Symbol
+        8:6-8:10 self
+        8:20-8:28 ::Settings
+        8:20-8:42 :other
+        8:36-8:42 :other
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-14:14 untyped
+        12:18-12:24 :posts
+        14:2-14:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[10, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      8:11-8:17 Ruby::UndeclaredMethodDefinition "Method `::Base.rename` is not declared in RBS"
+      11:6-11:13 definition "::Article"
+- test: declines_an_object_something_else_may_reach (3)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = :posts\n  [1].each { settings.name = :other }\n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:13:13:
+        - singleton(::Article)
+        app/app.rb:13:22:
+        - "::Settings"
+        app/app.rb:13:6:
+        - "::Array[::Integer]"
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-7:65 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-14:14 untyped
+        12:18-12:24 :posts
+        13:2-13:5 ::Array[::Integer]
+        13:2-13:37 ::Array[::Integer]
+        13:3-13:4 ::Integer
+        13:13-13:21 ::Settings
+        13:13-13:35 :other
+        13:29-13:35 :other
+        14:2-14:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      11:6-11:13 definition "::Article"
+- test: declines_an_object_something_else_may_reach (4)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  def self.reset = @settings = Settings.new\nend\n\nclass Article < Base\n  settings.name = :posts\n  \n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: reset
+        unconditional:
+          ivars:
+            "@settings": "::Settings"
+        effects:
+          may_write:
+          - "@settings"
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        -
+      folded: []
+    found by postconditions
+      Base.reset [["@settings", "::Settings"]]
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-8:43 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        8:2-8:43 ::Symbol
+        8:6-8:10 self
+        8:19-8:43 ::Settings
+        8:31-8:39 singleton(::Settings)
+        8:31-8:43 ::Settings
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-14:14 untyped
+        12:18-12:24 :posts
+        14:2-14:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      8:11-8:16 Ruby::UndeclaredMethodDefinition "Method `::Base.reset` is not declared in RBS"
+      11:6-11:13 definition "::Article"
+- test: declines_an_object_something_else_may_reach (5)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  def self.keep = Kernel.p(settings)\nend\n\nclass Article < Base\n  settings.name = :posts\n  \n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+        - singleton(::Base)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+        app/app.rb:8:27:
+        - singleton(::Base)
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-8:36 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        8:2-8:36 ::Symbol
+        8:6-8:10 self
+        8:18-8:24 singleton(::Kernel)
+        8:18-8:36 ::Settings
+        8:27-8:35 ::Settings
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-14:14 untyped
+        12:18-12:24 :posts
+        14:2-14:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[10, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      8:11-8:15 Ruby::UndeclaredMethodDefinition "Method `::Base.keep` is not declared in RBS"
+      11:6-11:13 definition "::Article"
+- test: declines_an_object_something_else_may_reach (6)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  def self.peek = method(:settings)\nend\n\nclass Article < Base\n  settings.name = :posts\n  \n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+        app/app.rb:8:18:
+        - singleton(::Base)
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-8:35 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        8:2-8:35 ::Symbol
+        8:6-8:10 self
+        8:18-8:35 ::Method
+        8:25-8:34 :settings
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-14:14 untyped
+        12:18-12:24 :posts
+        14:2-14:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      8:11-8:15 Ruby::UndeclaredMethodDefinition "Method `::Base.peek` is not declared in RBS"
+      11:6-11:13 definition "::Article"
+- test: a_read_before_the_object_is_set_up_is_a_hole
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  define_named\n  settings.name = :posts\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:13:11:
+        - "::Settings"
+        app/app.rb:13:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+      exits:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Article":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:12:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:12:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-14:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-7:65 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        11:0-14:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:14 untyped
+        12:2-13:24 :posts
+        13:2-13:10 ::Settings
+        13:2-13:24 :posts
+        13:18-13:24 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      11:6-11:13 definition "::Article"
+- test: each_class_body_has_its_own_object
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = :posts\n  define_named\nend\nclass Comment < Base\n  settings.name = :replies\n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+      class Comment < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}": ":posts"
+          "() on singleton(::Comment) with {@settings: ::Settings{@name: :replies}}": ":replies"
+          "() with {@settings: ::Settings{@name: :posts}}": ":posts"
+          "() with {@settings: ::Settings{@name: :replies}}": ":replies"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+          "() on singleton(::Comment) with {@settings: ::Settings{@name: :replies}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":replies"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :replies}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":replies"
+      declarations:
+        Base.define_named: "(:posts | :replies)"
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        - singleton(::Comment)
+        Base.settings:
+        - singleton(::Article)
+        - singleton(::Comment)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:13:2:
+        - singleton(::Article)
+        app/app.rb:16:11:
+        - "::Settings"
+        app/app.rb:16:2:
+        - singleton(::Comment)
+        app/app.rb:17:2:
+        - singleton(::Comment)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+      exits:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() on singleton(::Comment) with {@settings: ::Settings{@name: :replies}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":replies"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :replies}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":replies"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() on singleton(::Article) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() on singleton(::Comment) with {@settings: ::Settings{@name: :replies}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":replies"
+          "() on singleton(::Comment) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Comment) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :replies}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":replies"
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Article":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+        "::Base":
+          "@settings": nil
+        "::Comment":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": ":replies"
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:13:2:
+        - def posts; end
+        app/app.rb:17:2:
+        - def replies; end
+      folded:
+      - 'app/app.rb:class_eval("def #{settings.name}; end")'
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:13:2", "app/app.rb:17:2"]
+      tuples ["Base.define_named() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.define_named() on singleton(::Comment) with {@settings: ::Settings{@name: :replies}}", "Base.define_named() with {@settings: ::Settings{@name: :posts}}", "Base.define_named() with {@settings: ::Settings{@name: :replies}}", "Base.settings() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.settings() on singleton(::Comment) with {@settings: ::Settings{@name: :replies}}", "Base.settings() with {@settings: ::Settings{@name: :posts}}", "Base.settings() with {@settings: ::Settings{@name: :replies}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-18:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-7:65 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 (:posts | :replies)
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        11:0-14:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-13:14 :posts
+        12:18-12:24 :posts
+        13:2-13:14 :posts
+        15:0-18:3 nil
+        15:6-15:13 singleton(::Comment)
+        15:16-15:20 singleton(::Base)
+        16:2-16:10 ::Settings
+        16:2-16:26 :replies
+        16:2-17:14 :replies
+        16:18-16:26 :replies
+        17:2-17:14 :replies
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      11:6-11:13 definition "::Article"
+      15:6-15:13 definition "::Comment"
+- test: a_name_no_call_reaches_the_memo_by_is_no_use_of_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = :posts\n  define_named\nend\nclass Routes\n  def draw = resources(:settings)\n  def resources(name) = name\nend\nclass Panel\n  def show = @settings = 1\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+      class Routes
+        def draw: () -> untyped
+        def resources: (Symbol) -> untyped
+      end
+      class Panel
+        @settings: Integer
+        def show: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Panel
+        method: show
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}": ":posts"
+          "() with {@settings: ::Settings{@name: :posts}}": ":posts"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+        Routes#resources:
+          "(:settings)": ":settings"
+      declarations:
+        Base.define_named: ":posts"
+        Routes#resources: ":settings"
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:13:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+      exits:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() on singleton(::Article) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Article":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:13:2:
+        - def posts; end
+      folded:
+      - 'app/app.rb:class_eval("def #{settings.name}; end")'
+    found by postconditions
+      Base.settings []
+      Panel#show []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:13:2"]
+      tuples ["Base.define_named() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.define_named() with {@settings: ::Settings{@name: :posts}}", "Base.settings() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.settings() with {@settings: ::Settings{@name: :posts}}", "Routes#resources(:settings)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-21:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-7:65 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 :posts
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::Symbol
+        7:44-7:52 ::Settings
+        7:44-7:57 ::Symbol
+        7:58-7:63 ::String
+        11:0-14:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:24 :posts
+        12:2-13:14 :posts
+        12:18-12:24 :posts
+        13:2-13:14 :posts
+        15:0-18:3 nil
+        15:6-15:12 singleton(::Routes)
+        16:2-16:33 ::Symbol
+        16:2-17:28 ::Symbol
+        16:13-16:33 :settings
+        16:23-16:32 :settings
+        17:2-17:28 ::Symbol
+        17:16-17:20 ::Symbol
+        17:24-17:28 :settings
+        19:0-21:3 nil
+        19:6-19:11 singleton(::Panel)
+        20:2-20:26 ::Symbol
+        20:13-20:26 1
+        20:25-20:26 1
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      11:6-11:13 definition "::Article"
+      15:6-15:12 definition "::Routes"
+      16:6-16:10 definition "::Routes#draw"
+      17:6-17:15 definition "::Routes#resources"
+      19:6-19:11 definition "::Panel"
+      20:6-20:10 definition "::Panel#show"
+- test: a_memo_written_in_class_self
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  class << self\n    def settings = @settings ||= Settings.new\n  end\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = :posts\n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: Symbol
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}": ":posts"
+          "() with {@settings: ::Settings{@name: :posts}}": ":posts"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+      declarations:
+        Base.define_named: ":posts"
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:14:11:
+        - "::Settings"
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:15:2:
+        - singleton(::Article)
+        app/app.rb:9:44:
+        - singleton(::Base)
+        app/app.rb:9:53:
+        - "::Settings"
+      exits:
+        Base.define_named:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() on singleton(::Article) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: ::Settings{@name: :posts}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": ":posts"
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Article":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": ":posts"
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:15:2:
+        - def posts; end
+      folded:
+      - 'app/app.rb:class_eval("def #{settings.name}; end")'
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:15:2"]
+      tuples ["Base.define_named() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.define_named() with {@settings: ::Settings{@name: :posts}}", "Base.settings() on singleton(::Article) with {@settings: ::Settings{@name: :posts}}", "Base.settings() with {@settings: ::Settings{@name: :posts}}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-16:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-11:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-8:5 nil
+        6:2-9:65 ::Symbol
+        6:11-6:15 self
+        7:4-7:45 ::Symbol
+        7:19-7:28 ::Settings
+        7:19-7:45 ::Settings
+        7:33-7:41 singleton(::Settings)
+        7:33-7:45 ::Settings
+        9:2-9:65 ::Symbol
+        9:6-9:10 self
+        9:26-9:65 :posts
+        9:37-9:64 ::String
+        9:38-9:42 ::String
+        9:42-9:58 ::Symbol
+        9:44-9:52 ::Settings
+        9:44-9:57 ::Symbol
+        9:58-9:63 ::String
+        13:0-16:3 nil
+        13:6-13:13 singleton(::Article)
+        13:16-13:20 singleton(::Base)
+        14:2-14:10 ::Settings
+        14:2-14:24 :posts
+        14:2-15:14 :posts
+        14:18-14:24 :posts
+        15:2-15:14 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      7:8-7:16 definition "::Base#settings"
+      9:11-9:23 definition "::Base.define_named"
+      13:6-13:13 definition "::Article"
+- test: declines_an_object_its_initialize_hands_on
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  ALL = []\n  attr_accessor :name\n  def initialize = ALL << self\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = :posts\n  Settings::ALL.each { |s| s.name = :other }\n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        ALL: Array[Settings]
+        attr_accessor name: Symbol
+        def initialize: () -> void
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:14:11:
+        - "::Settings"
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:15:16:
+        - "::Array[::Settings]"
+        app/app.rb:15:29:
+        - "::Settings"
+        app/app.rb:16:2:
+        - singleton(::Article)
+        app/app.rb:9:44:
+        - singleton(::Base)
+        app/app.rb:9:53:
+        - "::Settings"
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:16:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:16:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-17:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:10 ::Array[::Settings]
+        2:2-4:30 ::Symbol
+        2:8-2:10 ::Array[::Settings]
+        3:2-3:21 ::Array[::Symbol]
+        3:16-3:21 :name
+        4:2-4:30 ::Symbol
+        4:19-4:22 ::Array[::Settings]
+        4:19-4:30 ::Array[::Settings]
+        4:26-4:30 self
+        7:0-11:3 nil
+        7:6-7:10 singleton(::Base)
+        8:2-8:48 ::Symbol
+        8:2-9:65 ::Symbol
+        8:6-8:10 self
+        8:22-8:31 ::Settings
+        8:22-8:48 ::Settings
+        8:36-8:44 singleton(::Settings)
+        8:36-8:48 ::Settings
+        9:2-9:65 ::Symbol
+        9:6-9:10 self
+        9:26-9:65 untyped
+        9:37-9:64 ::String
+        9:38-9:42 ::String
+        9:42-9:58 ::Symbol
+        9:44-9:52 ::Settings
+        9:44-9:57 ::Symbol
+        9:58-9:63 ::String
+        13:0-17:3 nil
+        13:6-13:13 singleton(::Article)
+        13:16-13:20 singleton(::Base)
+        14:2-14:10 ::Settings
+        14:2-14:24 :posts
+        14:2-16:14 untyped
+        14:18-14:24 :posts
+        15:2-15:10 singleton(::Settings)
+        15:2-15:15 ::Array[::Settings]
+        15:2-15:44 ::Array[::Settings]
+        15:24-15:25 ::Settings
+        15:27-15:28 ::Settings
+        15:27-15:42 :other
+        15:36-15:42 :other
+        16:2-16:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      2:2-2:5 definition "::Settings::ALL"
+      4:6-4:16 definition "::Settings#initialize"
+      7:6-7:10 definition "::Base"
+      8:11-8:19 definition "::Base.settings"
+      9:11-9:23 definition "::Base.define_named"
+      13:6-13:13 definition "::Article"
+- test: a_string_only_where_its_source_freezes_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "# frozen_string_literal: true\nclass Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = \"posts\"\n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: String
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.define_named:
+          '() on singleton(::Article) with {@settings: ::Settings{@name: "posts"}}': ":posts"
+          '() with {@settings: ::Settings{@name: "posts"}}': ":posts"
+        Base.settings:
+          '() on singleton(::Article) with {@settings: ::Settings{@name: "posts"}}':
+            class: "::Settings"
+            ivars:
+              "@name": '"posts"'
+          '() with {@settings: ::Settings{@name: "posts"}}':
+            class: "::Settings"
+            ivars:
+              "@name": '"posts"'
+      declarations:
+        Base.define_named: ":posts"
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:13:11:
+        - "::Settings"
+        app/app.rb:13:2:
+        - singleton(::Article)
+        app/app.rb:14:2:
+        - singleton(::Article)
+        app/app.rb:8:44:
+        - singleton(::Base)
+        app/app.rb:8:53:
+        - "::Settings"
+      exits:
+        Base.define_named:
+          '() on singleton(::Article) with {@settings: ::Settings{@name: "posts"}}':
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": '"posts"'
+          '() with {@settings: ::Settings{@name: "posts"}}':
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": '"posts"'
+        Base.settings:
+          '() on singleton(::Article) with {@settings: ::Settings{@name: "posts"}}':
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": '"posts"'
+          "() on singleton(::Article) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          '() with {@settings: ::Settings{@name: "posts"}}':
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars:
+                  "@name": '"posts"'
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Article":
+          "@settings":
+            class: "::Settings"
+            ivars:
+              "@name": '"posts"'
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:14:2:
+        - def posts; end
+      folded:
+      - 'app/app.rb:class_eval("def #{settings.name}; end")'
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:14:2"]
+      tuples ["Base.define_named() on singleton(::Article) with {@settings: ::Settings{@name: \"posts\"}}", "Base.define_named() with {@settings: ::Settings{@name: \"posts\"}}", "Base.settings() on singleton(::Article) with {@settings: ::Settings{@name: \"posts\"}}", "Base.settings() with {@settings: ::Settings{@name: \"posts\"}}"]
+      unrecorded []
+    types
+      app/app.rb
+        2:0-4:3 nil
+        2:0-15:3 nil
+        2:6-2:14 singleton(::Settings)
+        3:2-3:21 ::Array[::Symbol]
+        3:16-3:21 :name
+        6:0-10:3 nil
+        6:6-6:10 singleton(::Base)
+        7:2-7:48 ::Symbol
+        7:2-8:65 ::Symbol
+        7:6-7:10 self
+        7:22-7:31 ::Settings
+        7:22-7:48 ::Settings
+        7:36-7:44 singleton(::Settings)
+        7:36-7:48 ::Settings
+        8:2-8:65 ::Symbol
+        8:6-8:10 self
+        8:26-8:65 :posts
+        8:37-8:64 ::String
+        8:38-8:42 ::String
+        8:42-8:58 ::String
+        8:44-8:52 ::Settings
+        8:44-8:57 ::String
+        8:58-8:63 ::String
+        12:0-15:3 nil
+        12:6-12:13 singleton(::Article)
+        12:16-12:20 singleton(::Base)
+        13:2-13:10 ::Settings
+        13:2-13:25 "posts"
+        13:2-14:14 :posts
+        13:18-13:25 "posts"
+        14:2-14:14 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      2:6-2:14 definition "::Settings"
+      6:6-6:10 definition "::Base"
+      7:11-7:19 definition "::Base.settings"
+      8:11-8:23 definition "::Base.define_named"
+      12:6-12:13 definition "::Article"
+- test: a_string_only_where_its_source_freezes_it (2)
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Settings\n  attr_accessor :name\nend\n\nclass Base\n  def self.settings = @settings ||= Settings.new\n  def self.define_named = class_eval(\"def #{settings.name}; end\")\n  \nend\n\nclass Article < Base\n  settings.name = \"posts\"\n  define_named\nend\n"
+    sig/app.rbs: |
+      class Settings
+        attr_accessor name: String
+      end
+      class Base
+        self.@settings: Settings?
+        def self.settings: () -> Settings
+        def self.define_named: () -> untyped
+      end
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Base
+        method: settings
+        effects:
+          may_write:
+          - "@settings"
+      - class: Settings
+        method: name=
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.define_named:
+        - singleton(::Article)
+        Base.settings:
+        - singleton(::Article)
+      receivers:
+        app/app.rb:12:11:
+        - "::Settings"
+        app/app.rb:12:2:
+        - singleton(::Article)
+        app/app.rb:13:2:
+        - singleton(::Article)
+        app/app.rb:7:44:
+        - singleton(::Base)
+        app/app.rb:7:53:
+        - "::Settings"
+      exits:
+        Base.settings:
+          "() on singleton(::Article) with {@settings: ::Settings{}}":
+            ivars:
+              "@settings":
+                class: "::Settings"
+                ivars: {}
+          "() on singleton(::Article) with {@settings: nil}":
+            ivars: {}
+          "() with {@settings: nil}":
+            ivars: {}
+      loaded:
+        "::Base":
+          "@settings": nil
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:13:2:
+        -
+      folded: []
+    found by postconditions
+      Base.settings []
+      Settings#name= []
+    found by specializations
+      evals ["app/app.rb:13:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-14:3 nil
+        1:6-1:14 singleton(::Settings)
+        2:2-2:21 ::Array[::Symbol]
+        2:16-2:21 :name
+        5:0-9:3 nil
+        5:6-5:10 singleton(::Base)
+        6:2-6:48 ::Symbol
+        6:2-7:65 ::Symbol
+        6:6-6:10 self
+        6:22-6:31 ::Settings
+        6:22-6:48 ::Settings
+        6:36-6:44 singleton(::Settings)
+        6:36-6:48 ::Settings
+        7:2-7:65 ::Symbol
+        7:6-7:10 self
+        7:26-7:65 untyped
+        7:37-7:64 ::String
+        7:38-7:42 ::String
+        7:42-7:58 ::String
+        7:44-7:52 ::Settings
+        7:44-7:57 ::String
+        7:58-7:63 ::String
+        11:0-14:3 nil
+        11:6-11:13 singleton(::Article)
+        11:16-11:20 singleton(::Base)
+        12:2-12:10 ::Settings
+        12:2-12:25 "posts"
+        12:2-13:14 untyped
+        12:18-12:25 "posts"
+        13:2-13:14 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:14 definition "::Settings"
+      5:6-5:10 definition "::Base"
+      6:11-6:19 definition "::Base.settings"
+      7:11-7:23 definition "::Base.define_named"
+      11:6-11:13 definition "::Article"

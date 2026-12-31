@@ -1,0 +1,100 @@
+---
+- test: a_local_the_default_assigns_is_nil_where_the_call_passes_the_parameter
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def unset?(key = (unset = true)) = unset
+
+        def probe = unset?(:a)
+      end
+    sig/app.rbs: |
+      class Picker
+        def unset?: (?Symbol key) -> untyped
+        def probe: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Picker#unset?:
+          "(:a)": nil
+      declarations:
+        Picker#unset?: nil
+    found by specializations
+      evals []
+      tuples ["Picker#unset?(:a)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-2:42 ::Symbol
+        2:2-4:24 ::Symbol
+        2:13-2:33 ::Symbol
+        2:19-2:33 bool
+        2:20-2:32 bool
+        2:28-2:32 bool
+        2:37-2:42 nil
+        4:2-4:24 ::Symbol
+        4:14-4:24 nil
+        4:21-4:23 :a
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[1, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:12 definition "::Picker#unset?"
+      2:13-2:33 Ruby::IncompatibleAssignment "Cannot assign a value of type `bool` to an expression of type `::Symbol`\n  bool <: ::Symbol\n    (true | false) <: ::Symbol\n      true <: ::Symbol\n        ::TrueClass <: ::Symbol\n          ::Object <: ::Symbol\n            ::BasicObject <: ::Symbol"
+      4:6-4:11 definition "::Picker#probe"
+- test: a_local_the_default_assigns_may_be_nil_in_the_body_checked_for_every_call
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def unset?(key = (unset = true)) = unset
+
+        def probe = nil
+      end
+    sig/app.rbs: |
+      class Picker
+        def unset?: (?Symbol key) -> untyped
+        def probe: () -> untyped
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-2:42 ::Symbol
+        2:2-4:17 ::Symbol
+        2:13-2:33 ::Symbol
+        2:19-2:33 bool
+        2:20-2:32 bool
+        2:28-2:32 bool
+        2:37-2:42 (bool | nil)
+        4:2-4:17 ::Symbol
+        4:14-4:17 nil
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[0, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:12 definition "::Picker#unset?"
+      2:13-2:33 Ruby::IncompatibleAssignment "Cannot assign a value of type `bool` to an expression of type `::Symbol`\n  bool <: ::Symbol\n    (true | false) <: ::Symbol\n      true <: ::Symbol\n        ::TrueClass <: ::Symbol\n          ::Object <: ::Symbol\n            ::BasicObject <: ::Symbol"
+      4:6-4:11 definition "::Picker#probe"

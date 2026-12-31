@@ -1,0 +1,1044 @@
+---
+- test: start_with_a_regexp_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var name: "Comment"
+      name = _ = "Comment"
+      x = name.start_with?(/C/)
+  expected: |
+    types
+      app/test.rb
+        2:0-2:20 untyped
+        2:0-3:25 bool
+        2:7-2:20 untyped
+        2:11-2:20 ::String
+        3:0-3:25 bool
+        3:4-3:8 "Comment"
+        3:4-3:25 bool
+        3:21-3:24 ::Regexp
+        3:22-3:23 ::String
+        3:24-3:24 untyped
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: tr_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var code: "def a\n  1\nend"
+      code = _ = "def a\n  1\nend"
+      x = code.tr("\n", ";")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:28 untyped
+        2:0-3:22 "def a;  1;end"
+        2:7-2:28 untyped
+        2:11-2:28 ::String
+        3:0-3:22 "def a;  1;end"
+        3:4-3:8 "def a\n  1\nend"
+        3:4-3:22 "def a;  1;end"
+        3:12-3:16 "\n"
+        3:18-3:21 ";"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_with_a_replacement_hash_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      x = word.sub(/s/, { "s" => "" })
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-3:32 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:32 ::String
+        3:4-3:8 "posts"
+        3:4-3:32 ::String
+        3:13-3:16 ::Regexp
+        3:14-3:15 ::String
+        3:16-3:16 untyped
+        3:18-3:31 ::Hash["s", ""]
+        3:20-3:23 "s"
+        3:27-3:29 ""
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: an_irregular_rule_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var singular: "person"
+      singular = _ = "person"
+      # @type var plural: "people"
+      plural = _ = "people"
+      srest = singular[1..-1]
+      p0 = plural[0]
+      prest = plural[1..-1]
+      x = plural.sub(/(#{p0})#{prest}$/i, '\1' + srest)
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-8:49 "person"
+        2:11-2:23 untyped
+        2:15-2:23 ::String
+        4:0-4:21 untyped
+        4:9-4:21 untyped
+        4:13-4:21 ::String
+        5:0-5:23 "erson"
+        5:8-5:16 "person"
+        5:8-5:23 "erson"
+        5:17-5:18 ::Integer
+        5:17-5:22 ::Range[::Integer]
+        5:20-5:22 ::Integer
+        6:0-6:14 "p"
+        6:5-6:11 "people"
+        6:5-6:14 "p"
+        6:12-6:13 0
+        7:0-7:21 "eople"
+        7:8-7:14 "people"
+        7:8-7:21 "eople"
+        7:15-7:16 ::Integer
+        7:15-7:20 ::Range[::Integer]
+        7:18-7:20 ::Integer
+        8:0-8:49 "person"
+        8:4-8:10 "people"
+        8:4-8:49 "person"
+        8:15-8:34 ::Regexp
+        8:16-8:17 ::String
+        8:17-8:22 "p"
+        8:19-8:21 "p"
+        8:22-8:23 ::String
+        8:23-8:31 "eople"
+        8:25-8:30 "eople"
+        8:31-8:32 ::String
+        8:33-8:34 untyped
+        8:36-8:40 ::String
+        8:36-8:48 "\\1erson"
+        8:43-8:48 "erson"
+    checked: app/test.rb
+      calls "[5, 0, 0]"
+- test: sub_with_a_regexp_interpolating_a_union_folds_each_pattern
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var suffix: "s" | "ts"
+      suffix = _ = "s"
+      x = word.sub(/#{suffix}\z/, "")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-5:31 ("post" | "pos")
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:16 untyped
+        4:9-4:16 untyped
+        4:13-4:16 ::String
+        5:0-5:31 ("post" | "pos")
+        5:4-5:8 "posts"
+        5:4-5:31 ("post" | "pos")
+        5:13-5:26 ::Regexp
+        5:14-5:23 ("s" | "ts")
+        5:16-5:22 ("s" | "ts")
+        5:23-5:25 ::String
+        5:26-5:26 untyped
+        5:28-5:30 ""
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_with_a_string_pattern_takes_it_literally
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "abc"
+      word = _ = "abc"
+      x = word.sub(".", "")
+      y = word.sub("b", "")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:16 untyped
+        2:0-4:21 "ac"
+        2:7-2:16 untyped
+        2:11-2:16 ::String
+        3:0-3:21 "abc"
+        3:4-3:8 "abc"
+        3:4-3:21 "abc"
+        3:13-3:16 "."
+        3:18-3:20 ""
+        4:0-4:21 "ac"
+        4:4-4:8 "abc"
+        4:4-4:21 "ac"
+        4:13-4:16 "b"
+        4:18-4:20 ""
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: equality_of_two_strings_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "person"
+      word = _ = "person"
+      head = word[0]
+      x = head.upcase == "P"
+      y = head == "q"
+  expected: |
+    types
+      app/test.rb
+        2:0-2:19 untyped
+        2:0-5:15 false
+        2:7-2:19 untyped
+        2:11-2:19 ::String
+        3:0-3:14 "p"
+        3:7-3:11 "person"
+        3:7-3:14 "p"
+        3:12-3:13 0
+        4:0-4:22 true
+        4:4-4:8 "p"
+        4:4-4:15 "P"
+        4:4-4:22 true
+        4:19-4:22 ::String
+        5:0-5:15 false
+        5:4-5:8 "p"
+        5:4-5:15 false
+        5:12-5:15 ::String
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+- test: sub_bang_that_matches_sets_the_variable
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      result = word.dup
+      returned = result.sub!(/s\z/, "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-5:13 "post"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:17 "posts"
+        3:9-3:13 "posts"
+        3:9-3:17 "posts"
+        4:0-4:33 "post"
+        4:11-4:17 "posts"
+        4:11-4:33 "post"
+        4:23-4:28 ::Regexp
+        4:24-4:27 ::String
+        4:28-4:28 untyped
+        4:30-4:32 ""
+        5:0-5:13 "post"
+        5:7-5:13 "post"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: start_with_strings_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var name: "Comment"
+      name = _ = "Comment"
+      x = name.start_with?("::")
+      y = name.start_with?("::", "Com")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:20 untyped
+        2:0-4:33 true
+        2:7-2:20 untyped
+        2:11-2:20 ::String
+        3:0-3:26 false
+        3:4-3:8 "Comment"
+        3:4-3:26 false
+        3:21-3:25 "::"
+        4:0-4:33 true
+        4:4-4:8 "Comment"
+        4:4-4:33 true
+        4:21-4:25 "::"
+        4:27-4:32 "Com"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: rindex_of_a_string_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var path: "Example::Post"
+      path = _ = "Example::Post"
+      x = path.rindex("::")
+      y = path.rindex("::", 3)
+      z = path.rindex("Comment")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:26 untyped
+        2:0-5:26 nil
+        2:7-2:26 untyped
+        2:11-2:26 ::String
+        3:0-3:21 7
+        3:4-3:8 "Example::Post"
+        3:4-3:21 7
+        3:16-3:20 "::"
+        4:0-4:24 nil
+        4:4-4:8 "Example::Post"
+        4:4-4:24 nil
+        4:16-4:20 "::"
+        4:22-4:23 3
+        5:0-5:26 nil
+        5:4-5:8 "Example::Post"
+        5:4-5:26 nil
+        5:16-5:25 "Comment"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: sub_bang_over_an_operand_it_cannot_read_widens
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var pattern: Regexp
+      pattern = _ = /s/
+      result = word.dup
+      returned = result.sub!(pattern, "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-7:13 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:17 untyped
+        4:10-4:17 untyped
+        4:14-4:17 ::Regexp
+        4:15-4:16 ::String
+        4:17-4:17 untyped
+        5:0-5:17 "posts"
+        5:9-5:13 "posts"
+        5:9-5:17 "posts"
+        6:0-6:35 (::String | nil)
+        6:11-6:17 "posts"
+        6:11-6:35 (::String | nil)
+        6:23-6:30 ::Regexp
+        6:32-6:34 ""
+        7:0-7:13 ::String
+        7:7-7:13 ::String
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: sub_with_a_regexp_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      x = word.sub(/s\z/, "")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-3:23 "post"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:23 "post"
+        3:4-3:8 "posts"
+        3:4-3:23 "post"
+        3:13-3:18 ::Regexp
+        3:14-3:17 ::String
+        3:18-3:18 untyped
+        3:20-3:22 ""
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_with_a_regexp_interpolating_a_string_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var suffix: String
+      suffix = _ = "s"
+      x = word.sub(/#{suffix}\z/, "")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-5:31 ::String
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:16 untyped
+        4:9-4:16 untyped
+        4:13-4:16 ::String
+        5:0-5:31 ::String
+        5:4-5:8 "posts"
+        5:4-5:31 ::String
+        5:13-5:26 ::Regexp
+        5:14-5:23 ::String
+        5:16-5:22 ::String
+        5:23-5:25 ::String
+        5:26-5:26 untyped
+        5:28-5:30 ""
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: split_by_a_string_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var tag: "en-US"
+      tag = _ = "en-US"
+      x = tag.split("-")
+      y = tag.split("_")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-4:18 ["en-US"]
+        2:6-2:17 untyped
+        2:10-2:17 ::String
+        3:0-3:18 ["en", "US"]
+        3:4-3:7 "en-US"
+        3:4-3:18 ["en", "US"]
+        3:14-3:17 "-"
+        4:0-4:18 ["en-US"]
+        4:4-4:7 "en-US"
+        4:4-4:18 ["en-US"]
+        4:14-4:17 "_"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: rindex_of_a_regexp_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var path: "Example::Post"
+      path = _ = "Example::Post"
+      x = path.rindex(/::/)
+  expected: |
+    types
+      app/test.rb
+        2:0-2:26 untyped
+        2:0-3:21 (::Integer | nil)
+        2:7-2:26 untyped
+        2:11-2:26 ::String
+        3:0-3:21 (::Integer | nil)
+        3:4-3:8 "Example::Post"
+        3:4-3:21 (::Integer | nil)
+        3:16-3:20 ::Regexp
+        3:17-3:19 ::String
+        3:20-3:20 untyped
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: delete_suffix_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "comments"
+      word = _ = "comments"
+      x = word.delete_suffix("s")
+  expected: |
+    types
+      app/test.rb
+        2:0-2:21 untyped
+        2:0-3:27 "comment"
+        2:7-2:21 untyped
+        2:11-2:21 ::String
+        3:0-3:27 "comment"
+        3:4-3:8 "comments"
+        3:4-3:27 "comment"
+        3:23-3:26 "s"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_redefined_sub_bang_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      result = word.dup
+      result.sub!(/s\z/, "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-5:13 "post"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:17 "posts"
+        3:9-3:13 "posts"
+        3:9-3:17 "posts"
+        4:0-4:6 "posts"
+        4:0-4:22 "post"
+        4:12-4:17 ::Regexp
+        4:13-4:16 ::String
+        4:17-4:17 untyped
+        4:19-4:21 ""
+        5:0-5:13 "post"
+        5:7-5:13 "post"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: sub_bang_with_a_string_pattern_that_does_not_occur_answers_nil
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "abc"
+      word = _ = "abc"
+      result = word.dup
+      returned = result.sub!(".", "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:16 untyped
+        2:0-5:13 "abc"
+        2:7-2:16 untyped
+        2:11-2:16 ::String
+        3:0-3:17 "abc"
+        3:9-3:13 "abc"
+        3:9-3:17 "abc"
+        4:0-4:31 nil
+        4:11-4:17 "abc"
+        4:11-4:31 nil
+        4:23-4:26 "."
+        4:28-4:30 ""
+        5:0-5:13 "abc"
+        5:7-5:13 "abc"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: demodulize_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var path: "Example::Post"
+      path = _ = "Example::Post"
+      x = if i = path.rindex("::")
+        path[(i + 2), path.length]
+      else
+        path
+      end
+  expected: |
+    types
+      app/test.rb
+        2:0-2:26 untyped
+        2:0-7:3 "Post"
+        2:7-2:26 untyped
+        2:11-2:26 ::String
+        3:0-7:3 "Post"
+        3:4-7:3 "Post"
+        3:7-3:28 7
+        3:11-3:15 "Example::Post"
+        3:11-3:28 7
+        3:23-3:27 "::"
+        4:2-4:6 "Example::Post"
+        4:2-4:28 "Post"
+        4:7-4:14 9
+        4:8-4:9 7
+        4:8-4:13 9
+        4:12-4:13 2
+        4:16-4:20 "Example::Post"
+        4:16-4:27 13
+        6:2-6:6 "Example::Post"
+    checked: app/test.rb
+      calls "[4, 0, 0]"
+      5:0-5:4 Ruby::UnreachableBranch "The branch is unreachable"
+- test: demodulize_folds (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var path: "Post"
+      path = _ = "Post"
+      x = if i = path.rindex("::")
+        path[(i + 2), path.length]
+      else
+        path
+      end
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-7:3 "Post"
+        2:7-2:17 untyped
+        2:11-2:17 ::String
+        3:0-7:3 "Post"
+        3:4-7:3 "Post"
+        3:7-3:28 nil
+        3:11-3:15 "Post"
+        3:11-3:28 nil
+        3:23-3:27 "::"
+        4:2-4:6 "Post"
+        4:2-4:28 (::String | nil)
+        4:7-4:14 bot
+        4:8-4:9 bot
+        4:8-4:13 bot
+        4:12-4:13 ::Integer
+        4:16-4:20 "Post"
+        4:16-4:27 4
+        6:2-6:6 "Post"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      3:4-3:6 Ruby::UnreachableBranch "The branch is unreachable"
+- test: slice_by_a_search_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "person"
+      word = _ = "person"
+      x = word["er"]
+  expected: |
+    types
+      app/test.rb
+        2:0-2:19 untyped
+        2:0-3:14 (::String | nil)
+        2:7-2:19 untyped
+        2:11-2:19 ::String
+        3:0-3:14 (::String | nil)
+        3:4-3:8 "person"
+        3:4-3:14 (::String | nil)
+        3:9-3:13 "er"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: tr_with_an_argument_that_is_not_a_literal_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var code: "def a\nend"
+      code = _ = "def a\nend"
+      # @type var separator: String
+      separator = _ = ";"
+      x = code.tr("\n", separator)
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-5:28 ::String
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:19 untyped
+        4:12-4:19 untyped
+        4:16-4:19 ::String
+        5:0-5:28 ::String
+        5:4-5:8 "def a\nend"
+        5:4-5:28 ::String
+        5:12-5:16 "\n"
+        5:18-5:27 ::String
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_bang_with_a_string_pattern_that_occurs_sets_the_variable
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      result = word.dup
+      returned = result.sub!("s", "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-5:13 "pots"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        3:0-3:17 "posts"
+        3:9-3:13 "posts"
+        3:9-3:17 "posts"
+        4:0-4:31 "pots"
+        4:11-4:17 "posts"
+        4:11-4:31 "pots"
+        4:23-4:26 "s"
+        4:28-4:30 ""
+        5:0-5:13 "pots"
+        5:7-5:13 "pots"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: sub_bang_that_does_not_match_keeps_the_variable
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "post"
+      word = _ = "post"
+      result = word.dup
+      returned = result.sub!(/s\z/, "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-5:13 "post"
+        2:7-2:17 untyped
+        2:11-2:17 ::String
+        3:0-3:17 "post"
+        3:9-3:13 "post"
+        3:9-3:17 "post"
+        4:0-4:33 nil
+        4:11-4:17 "post"
+        4:11-4:33 nil
+        4:23-4:28 ::Regexp
+        4:24-4:27 ::String
+        4:28-4:28 untyped
+        4:30-4:32 ""
+        5:0-5:13 "post"
+        5:7-5:13 "post"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: slice_by_position_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "person"
+      word = _ = "person"
+      head = word[0]
+      rest = word[1..-1]
+      middle = word[1, 2]
+      open = word[2..]
+      before = word[...2]
+      past = word[10]
+  expected: |
+    types
+      app/test.rb
+        2:0-2:19 untyped
+        2:0-8:15 nil
+        2:7-2:19 untyped
+        2:11-2:19 ::String
+        3:0-3:14 "p"
+        3:7-3:11 "person"
+        3:7-3:14 "p"
+        3:12-3:13 0
+        4:0-4:18 "erson"
+        4:7-4:11 "person"
+        4:7-4:18 "erson"
+        4:12-4:13 ::Integer
+        4:12-4:17 ::Range[::Integer]
+        4:15-4:17 ::Integer
+        5:0-5:19 "er"
+        5:9-5:13 "person"
+        5:9-5:19 "er"
+        5:14-5:15 1
+        5:17-5:18 2
+        6:0-6:16 "rson"
+        6:7-6:11 "person"
+        6:7-6:16 "rson"
+        6:12-6:13 ::Integer
+        6:12-6:15 ::Range[(::Integer | nil)]
+        7:0-7:19 "pe"
+        7:9-7:13 "person"
+        7:9-7:19 "pe"
+        7:14-7:18 ::Range[(nil | ::Integer)]
+        7:17-7:18 ::Integer
+        8:0-8:15 nil
+        8:7-8:11 "person"
+        8:7-8:15 nil
+        8:12-8:14 10
+    checked: app/test.rb
+      calls "[6, 0, 0]"
+- test: equality_that_is_not_decided_keeps_narrowing_the_receiver
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "a" | "b"
+      word = _ = "a"
+      x = word == "a" ? word : nil
+  expected: |
+    types
+      app/test.rb
+        2:0-2:14 untyped
+        2:0-3:28 ("a" | nil)
+        2:7-2:14 untyped
+        2:11-2:14 ::String
+        3:0-3:28 ("a" | nil)
+        3:4-3:8 ("a" | "b")
+        3:4-3:15 logic
+        3:4-3:28 ("a" | nil)
+        3:12-3:15 ::String
+        3:18-3:22 "a"
+        3:25-3:28 nil
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_with_a_backreference_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "people"
+      word = _ = "people"
+      x = word.sub(/(p)eople$/i, '\1erson')
+  expected: |
+    types
+      app/test.rb
+        2:0-2:19 untyped
+        2:0-3:37 "person"
+        2:7-2:19 untyped
+        2:11-2:19 ::String
+        3:0-3:37 "person"
+        3:4-3:8 "people"
+        3:4-3:37 "person"
+        3:13-3:25 ::Regexp
+        3:14-3:23 ::String
+        3:24-3:25 untyped
+        3:27-3:36 "\\1erson"
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_bang_with_a_regexp_metacharacter_as_a_string_pattern
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "abc"
+      word = _ = "abc"
+      result = word.dup
+      returned = result.sub!("(", "")
+      copy = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:16 untyped
+        2:0-5:13 "abc"
+        2:7-2:16 untyped
+        2:11-2:16 ::String
+        3:0-3:17 "abc"
+        3:9-3:13 "abc"
+        3:9-3:17 "abc"
+        4:0-4:31 nil
+        4:11-4:17 "abc"
+        4:11-4:31 nil
+        4:23-4:26 "("
+        4:28-4:30 ""
+        5:0-5:13 "abc"
+        5:7-5:13 "abc"
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: split_without_a_separator_does_not_fold
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var tag: "en US"
+      tag = _ = "en US"
+      x = tag.split
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-3:13 ::Array[::String]
+        2:6-2:17 untyped
+        2:10-2:17 ::String
+        3:0-3:13 ::Array[::String]
+        3:4-3:7 "en US"
+        3:4-3:13 ::Array[::String]
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: sub_with_an_interpolated_regexp_of_literals_folds
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "people"
+      word = _ = "people"
+      # @type var head: "p"
+      head = _ = "p"
+      x = word.sub(/(#{head})#{"eople"}$/i, '\1erson')
+  expected: |
+    types
+      app/test.rb
+        2:0-2:19 untyped
+        2:0-5:48 "person"
+        2:7-2:19 untyped
+        2:11-2:19 ::String
+        4:0-4:14 untyped
+        4:7-4:14 untyped
+        4:11-4:14 ::String
+        5:0-5:48 "person"
+        5:4-5:8 "people"
+        5:4-5:48 "person"
+        5:13-5:36 ::Regexp
+        5:14-5:15 ::String
+        5:15-5:22 "p"
+        5:17-5:21 "p"
+        5:22-5:23 ::String
+        5:23-5:33 ::String
+        5:25-5:32 ::String
+        5:33-5:34 ::String
+        5:35-5:36 untyped
+        5:38-5:47 "\\1erson"
+    checked: app/test.rb
+      calls "[1, 0, 0]"

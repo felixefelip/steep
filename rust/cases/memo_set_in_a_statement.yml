@@ -1,0 +1,611 @@
+---
+- test: a_body_that_hands_back_something_else_than_its_memo_answers_what_it_hands_back
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+        def initialize(v = :a)
+          @v = v
+        end
+        attr_reader :v
+      end
+
+      class InIvar
+        def self.x
+          @x ||= K.new
+          @x
+        end
+      end
+
+      class InCvar
+        @@x = nil
+
+        def self.x
+          @@x ||= K.new
+          @@x
+        end
+      end
+
+      class ReadThroughABranch
+        def self.x
+          @@x ||= K.new
+          @@x.nil? ? @@x : @@x
+        end
+      end
+
+      class SetAgain
+        def self.x
+          @x ||= K.new
+          @x = K.new(:b)
+          @x
+        end
+      end
+
+      class HandsBackAnother
+        def self.x
+          @x ||= K.new
+          K.new(:b)
+        end
+      end
+
+      class P
+        def in_ivar = InIvar.x.v
+        def in_cvar = InCvar.x.v
+        def read_through_a_branch = ReadThroughABranch.x.v
+        def set_again = SetAgain.x.v
+        def hands_back_another = HandsBackAnother.x.v
+      end
+    sig/p.rbs: |
+      class K
+        @v: Symbol
+        def initialize: (?Symbol v) -> void
+        attr_reader v: Symbol
+      end
+      class InIvar
+        self.@x: K?
+        def self.x: () -> K
+      end
+      class InCvar
+        @@x: K?
+        def self.x: () -> K
+      end
+      class ReadThroughABranch
+        @@x: K?
+        def self.x: () -> K
+      end
+      class SetAgain
+        self.@x: K?
+        def self.x: () -> K
+      end
+      class HandsBackAnother
+        self.@x: K?
+        def self.x: () -> K
+      end
+      class P
+        def in_ivar: () -> untyped
+        def in_cvar: () -> untyped
+        def read_through_a_branch: () -> untyped
+        def set_again: () -> untyped
+        def hands_back_another: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: HandsBackAnother
+        method: x
+        effects:
+          may_write:
+          - "@x"
+      - class: InIvar
+        method: x
+        effects:
+          may_write:
+          - "@x"
+          returns_ivar: "@x"
+      - class: K
+        method: initialize
+        effects:
+          may_write:
+          - "@v"
+      - class: SetAgain
+        method: x
+        unconditional:
+          ivars:
+            "@x": "::K"
+        effects:
+          may_write:
+          - "@x"
+          returns_ivar: "@x"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        HandsBackAnother.x:
+          "() on singleton(::HandsBackAnother)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+        InIvar.x:
+          "() on singleton(::InIvar)":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+        K.new:
+          "()":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+          "(:b)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+        SetAgain.x:
+          "() on singleton(::SetAgain)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+      receivers:
+        app/p.rb:47:23:
+        - singleton(::InIvar)
+        app/p.rb:47:25:
+        - "::K"
+        app/p.rb:48:23:
+        - singleton(::InCvar)
+        app/p.rb:48:25:
+        - "::K"
+        app/p.rb:49:49:
+        - singleton(::ReadThroughABranch)
+        app/p.rb:49:51:
+        - "::K"
+        app/p.rb:50:27:
+        - singleton(::SetAgain)
+        app/p.rb:50:29:
+        - "::K"
+        app/p.rb:51:44:
+        - singleton(::HandsBackAnother)
+        app/p.rb:51:46:
+        - "::K"
+    found by postconditions
+      HandsBackAnother.x []
+      InIvar.x []
+      K#initialize []
+      SetAgain.x [["@x", "::K"]]
+    found by specializations
+      evals []
+      tuples ["HandsBackAnother.x() on singleton(::HandsBackAnother)", "InIvar.x() on singleton(::InIvar)", "K.new()", "K.new(:b)", "SetAgain.x() on singleton(::SetAgain)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-6:3 nil
+        1:0-52:3 nil
+        1:6-1:7 singleton(::K)
+        2:2-4:5 ::Symbol
+        2:2-5:16 ::Array[::Symbol]
+        2:17-2:23 :a
+        2:21-2:23 :a
+        3:4-3:10 ::Symbol
+        3:9-3:10 ::Symbol
+        5:2-5:16 ::Array[::Symbol]
+        5:14-5:16 :v
+        8:0-13:3 nil
+        8:6-8:12 singleton(::InIvar)
+        9:2-12:5 ::Symbol
+        9:6-9:10 self
+        10:4-10:6 ::K
+        10:4-10:16 ::K
+        10:4-11:6 ::K
+        10:11-10:12 singleton(::K)
+        10:11-10:16 ::K
+        11:4-11:6 ::K
+        15:0-22:3 nil
+        15:6-15:12 singleton(::InCvar)
+        16:2-16:11 nil
+        16:2-21:5 ::Symbol
+        16:8-16:11 nil
+        18:2-21:5 ::Symbol
+        18:6-18:10 self
+        19:4-19:7 ::K
+        19:4-19:17 ::K
+        19:4-20:7 ::K
+        19:12-19:13 singleton(::K)
+        19:12-19:17 ::K
+        20:4-20:7 ::K
+        24:0-29:3 nil
+        24:6-24:24 singleton(::ReadThroughABranch)
+        25:2-28:5 ::Symbol
+        25:6-25:10 self
+        26:4-26:7 ::K
+        26:4-26:17 ::K
+        26:4-27:24 ::K
+        26:12-26:13 singleton(::K)
+        26:12-26:17 ::K
+        27:4-27:7 ::K
+        27:4-27:12 logic
+        27:4-27:24 ::K
+        27:15-27:18 ::K
+        27:21-27:24 ::K
+        31:0-37:3 nil
+        31:6-31:14 singleton(::SetAgain)
+        32:2-36:5 ::Symbol
+        32:6-32:10 self
+        33:4-33:6 ::K
+        33:4-33:16 ::K
+        33:4-35:6 ::K
+        33:11-33:12 singleton(::K)
+        33:11-33:16 ::K
+        34:4-34:18 ::K
+        34:9-34:10 singleton(::K)
+        34:9-34:18 ::K
+        34:15-34:17 :b
+        35:4-35:6 ::K
+        39:0-44:3 nil
+        39:6-39:22 singleton(::HandsBackAnother)
+        40:2-43:5 ::Symbol
+        40:6-40:10 self
+        41:4-41:6 ::K
+        41:4-41:16 ::K
+        41:4-42:13 ::K
+        41:11-41:12 singleton(::K)
+        41:11-41:16 ::K
+        42:4-42:5 singleton(::K)
+        42:4-42:13 ::K
+        42:10-42:12 :b
+        46:0-52:3 nil
+        46:6-46:7 singleton(::P)
+        47:2-47:26 ::Symbol
+        47:2-51:47 ::Symbol
+        47:16-47:22 singleton(::InIvar)
+        47:16-47:24 ::K
+        47:16-47:26 :a
+        48:2-48:26 ::Symbol
+        48:16-48:22 singleton(::InCvar)
+        48:16-48:24 ::K
+        48:16-48:26 :a
+        49:2-49:52 ::Symbol
+        49:30-49:48 singleton(::ReadThroughABranch)
+        49:30-49:50 ::K
+        49:30-49:52 :a
+        50:2-50:30 ::Symbol
+        50:18-50:26 singleton(::SetAgain)
+        50:18-50:28 ::K
+        50:18-50:30 :b
+        51:2-51:47 ::Symbol
+        51:27-51:43 singleton(::HandsBackAnother)
+        51:27-51:45 ::K
+        51:27-51:47 :b
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[19, 0, 0]"
+      1:6-1:7 definition "::K"
+      2:6-2:16 definition "::K#initialize"
+      8:6-8:12 definition "::InIvar"
+      9:11-9:12 definition "::InIvar.x"
+      15:6-15:12 definition "::InCvar"
+      18:11-18:12 definition "::InCvar.x"
+      24:6-24:24 definition "::ReadThroughABranch"
+      25:11-25:12 definition "::ReadThroughABranch.x"
+      27:15-27:18 Ruby::UnreachableBranch "The branch is unreachable"
+      31:6-31:14 definition "::SetAgain"
+      32:11-32:12 definition "::SetAgain.x"
+      39:6-39:22 definition "::HandsBackAnother"
+      40:11-40:12 definition "::HandsBackAnother.x"
+      46:6-46:7 definition "::P"
+      47:6-47:13 definition "::P#in_ivar"
+      48:6-48:13 definition "::P#in_cvar"
+      49:6-49:27 definition "::P#read_through_a_branch"
+      50:6-50:15 definition "::P#set_again"
+      51:6-51:24 definition "::P#hands_back_another"
+- test: a_memo_set_in_a_statement_and_handed_back_after_it_answers_the_object_it_builds
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+        def initialize(v = :a)
+          @v = v
+        end
+        attr_reader :v
+      end
+
+      class InIvar
+        def self.x
+          @x ||= K.new
+          @x
+        end
+      end
+
+      class InCvar
+        @@x = nil
+
+        def self.x
+          @@x ||= K.new
+          @@x
+        end
+      end
+
+      class ReadThroughABranch
+        def self.x
+          @@x ||= K.new
+          @@x.nil? ? @@x : @@x
+        end
+      end
+
+      class SetAgain
+        def self.x
+          @x ||= K.new
+          @x = K.new(:b)
+          @x
+        end
+      end
+
+      class HandsBackAnother
+        def self.x
+          @x ||= K.new
+          K.new(:b)
+        end
+      end
+
+      class P
+        def in_ivar = InIvar.x.v
+        def in_cvar = InCvar.x.v
+        def read_through_a_branch = ReadThroughABranch.x.v
+        def set_again = SetAgain.x.v
+        def hands_back_another = HandsBackAnother.x.v
+      end
+    sig/p.rbs: |
+      class K
+        @v: Symbol
+        def initialize: (?Symbol v) -> void
+        attr_reader v: Symbol
+      end
+      class InIvar
+        self.@x: K?
+        def self.x: () -> K
+      end
+      class InCvar
+        @@x: K?
+        def self.x: () -> K
+      end
+      class ReadThroughABranch
+        @@x: K?
+        def self.x: () -> K
+      end
+      class SetAgain
+        self.@x: K?
+        def self.x: () -> K
+      end
+      class HandsBackAnother
+        self.@x: K?
+        def self.x: () -> K
+      end
+      class P
+        def in_ivar: () -> untyped
+        def in_cvar: () -> untyped
+        def read_through_a_branch: () -> untyped
+        def set_again: () -> untyped
+        def hands_back_another: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: HandsBackAnother
+        method: x
+        effects:
+          may_write:
+          - "@x"
+      - class: InIvar
+        method: x
+        effects:
+          may_write:
+          - "@x"
+          returns_ivar: "@x"
+      - class: K
+        method: initialize
+        effects:
+          may_write:
+          - "@v"
+      - class: SetAgain
+        method: x
+        unconditional:
+          ivars:
+            "@x": "::K"
+        effects:
+          may_write:
+          - "@x"
+          returns_ivar: "@x"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        HandsBackAnother.x:
+          "() on singleton(::HandsBackAnother)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+        InIvar.x:
+          "() on singleton(::InIvar)":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+        K.new:
+          "()":
+            class: "::K"
+            ivars:
+              "@v": ":a"
+          "(:b)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+        SetAgain.x:
+          "() on singleton(::SetAgain)":
+            class: "::K"
+            ivars:
+              "@v": ":b"
+      receivers:
+        app/p.rb:47:23:
+        - singleton(::InIvar)
+        app/p.rb:47:25:
+        - "::K"
+        app/p.rb:48:23:
+        - singleton(::InCvar)
+        app/p.rb:48:25:
+        - "::K"
+        app/p.rb:49:49:
+        - singleton(::ReadThroughABranch)
+        app/p.rb:49:51:
+        - "::K"
+        app/p.rb:50:27:
+        - singleton(::SetAgain)
+        app/p.rb:50:29:
+        - "::K"
+        app/p.rb:51:44:
+        - singleton(::HandsBackAnother)
+        app/p.rb:51:46:
+        - "::K"
+    found by postconditions
+      HandsBackAnother.x []
+      InIvar.x []
+      K#initialize []
+      SetAgain.x [["@x", "::K"]]
+    found by specializations
+      evals []
+      tuples ["HandsBackAnother.x() on singleton(::HandsBackAnother)", "InIvar.x() on singleton(::InIvar)", "K.new()", "K.new(:b)", "SetAgain.x() on singleton(::SetAgain)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-6:3 nil
+        1:0-52:3 nil
+        1:6-1:7 singleton(::K)
+        2:2-4:5 ::Symbol
+        2:2-5:16 ::Array[::Symbol]
+        2:17-2:23 :a
+        2:21-2:23 :a
+        3:4-3:10 ::Symbol
+        3:9-3:10 ::Symbol
+        5:2-5:16 ::Array[::Symbol]
+        5:14-5:16 :v
+        8:0-13:3 nil
+        8:6-8:12 singleton(::InIvar)
+        9:2-12:5 ::Symbol
+        9:6-9:10 self
+        10:4-10:6 ::K
+        10:4-10:16 ::K
+        10:4-11:6 ::K
+        10:11-10:12 singleton(::K)
+        10:11-10:16 ::K
+        11:4-11:6 ::K
+        15:0-22:3 nil
+        15:6-15:12 singleton(::InCvar)
+        16:2-16:11 nil
+        16:2-21:5 ::Symbol
+        16:8-16:11 nil
+        18:2-21:5 ::Symbol
+        18:6-18:10 self
+        19:4-19:7 ::K
+        19:4-19:17 ::K
+        19:4-20:7 ::K
+        19:12-19:13 singleton(::K)
+        19:12-19:17 ::K
+        20:4-20:7 ::K
+        24:0-29:3 nil
+        24:6-24:24 singleton(::ReadThroughABranch)
+        25:2-28:5 ::Symbol
+        25:6-25:10 self
+        26:4-26:7 ::K
+        26:4-26:17 ::K
+        26:4-27:24 ::K
+        26:12-26:13 singleton(::K)
+        26:12-26:17 ::K
+        27:4-27:7 ::K
+        27:4-27:12 logic
+        27:4-27:24 ::K
+        27:15-27:18 ::K
+        27:21-27:24 ::K
+        31:0-37:3 nil
+        31:6-31:14 singleton(::SetAgain)
+        32:2-36:5 ::Symbol
+        32:6-32:10 self
+        33:4-33:6 ::K
+        33:4-33:16 ::K
+        33:4-35:6 ::K
+        33:11-33:12 singleton(::K)
+        33:11-33:16 ::K
+        34:4-34:18 ::K
+        34:9-34:10 singleton(::K)
+        34:9-34:18 ::K
+        34:15-34:17 :b
+        35:4-35:6 ::K
+        39:0-44:3 nil
+        39:6-39:22 singleton(::HandsBackAnother)
+        40:2-43:5 ::Symbol
+        40:6-40:10 self
+        41:4-41:6 ::K
+        41:4-41:16 ::K
+        41:4-42:13 ::K
+        41:11-41:12 singleton(::K)
+        41:11-41:16 ::K
+        42:4-42:5 singleton(::K)
+        42:4-42:13 ::K
+        42:10-42:12 :b
+        46:0-52:3 nil
+        46:6-46:7 singleton(::P)
+        47:2-47:26 ::Symbol
+        47:2-51:47 ::Symbol
+        47:16-47:22 singleton(::InIvar)
+        47:16-47:24 ::K
+        47:16-47:26 :a
+        48:2-48:26 ::Symbol
+        48:16-48:22 singleton(::InCvar)
+        48:16-48:24 ::K
+        48:16-48:26 :a
+        49:2-49:52 ::Symbol
+        49:30-49:48 singleton(::ReadThroughABranch)
+        49:30-49:50 ::K
+        49:30-49:52 :a
+        50:2-50:30 ::Symbol
+        50:18-50:26 singleton(::SetAgain)
+        50:18-50:28 ::K
+        50:18-50:30 :b
+        51:2-51:47 ::Symbol
+        51:27-51:43 singleton(::HandsBackAnother)
+        51:27-51:45 ::K
+        51:27-51:47 :b
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[19, 0, 0]"
+      1:6-1:7 definition "::K"
+      2:6-2:16 definition "::K#initialize"
+      8:6-8:12 definition "::InIvar"
+      9:11-9:12 definition "::InIvar.x"
+      15:6-15:12 definition "::InCvar"
+      18:11-18:12 definition "::InCvar.x"
+      24:6-24:24 definition "::ReadThroughABranch"
+      25:11-25:12 definition "::ReadThroughABranch.x"
+      27:15-27:18 Ruby::UnreachableBranch "The branch is unreachable"
+      31:6-31:14 definition "::SetAgain"
+      32:11-32:12 definition "::SetAgain.x"
+      39:6-39:22 definition "::HandsBackAnother"
+      40:11-40:12 definition "::HandsBackAnother.x"
+      46:6-46:7 definition "::P"
+      47:6-47:13 definition "::P#in_ivar"
+      48:6-48:13 definition "::P#in_cvar"
+      49:6-49:27 definition "::P#read_through_a_branch"
+      50:6-50:15 definition "::P#set_again"
+      51:6-51:24 definition "::P#hands_back_another"

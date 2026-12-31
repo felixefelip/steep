@@ -1661,7 +1661,7 @@ impl Construction<'_, '_> {
             "ivar" => {
                 let name = sym(node.children.first()).ok_or("ivar name")?;
                 match ctx.env.name(&name) {
-                    Some(ty) => Ok(self.add_typing(node, ty, ctx.clone())),
+                    Some(ty) => Ok(self.nested_ivar_read(ctx, node, &name, ty)),
                     None => Ok(self.fallback_to_any(node, ctx.clone())),
                 }
             }

@@ -1,0 +1,564 @@
+---
+- test: declines_what_a_pass_cannot_decide
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/s\z/, ""]].each { |(rule, replacement)| result.sub!(rule, replacement); break if flag }
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-7:14 ::String
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:13 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-6:90 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:12 ::Array[(::Regexp | ::String)]
+        6:2-6:7 ::Regexp
+        6:3-6:6 ::String
+        6:7-6:7 untyped
+        6:9-6:11 ::String
+        6:22-6:41 ::Array[(::Regexp | ::String)]
+        6:23-6:27 (::Regexp | ::String | nil)
+        6:29-6:40 (::Regexp | ::String | nil)
+        6:43-6:49 ::String
+        6:43-6:73 (::String | nil)
+        6:43-6:88 nil
+        6:55-6:59 (::Regexp | ::String | nil)
+        6:61-6:72 (::Regexp | ::String | nil)
+        6:75-6:80 bot
+        6:75-6:88 nil
+        6:84-6:88 bool
+        7:0-7:14 ::String
+        7:8-7:14 ::String
+    checked: app/test.rb
+      calls "[2, 0, 1]"
+      6:55-6:59 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::Regexp | ::string)`\n  (/s\\z/ | ::String | nil) <: (::Regexp | ::string)\n    nil <: (::Regexp | ::string)\n      nil <: ::Regexp"
+      6:61-6:72 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  (/s\\z/ | ::String | nil) <: (::string | ::hash[::String, ::_ToS])\n    /s\\z/ <: (::string | ::hash[::String, ::_ToS])\n      /s\\z/ <: ::string\n        /s\\z/ <: (::String | ::_ToStr)\n          /s\\z/ <: ::String\n            ::Regexp <: ::String\n              ::Object <: ::String\n                ::BasicObject <: ::String"
+      6:75-6:80 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[::Array[(/s\\z/ | ::String)]]` is expected\n  nil <: ::Array[::Array[(/s\\z/ | ::String)]]"
+- test: declines_what_a_pass_cannot_decide (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/s\z/, ""]].each { |(rule, replacement)| result.sub!(rule, replacement) && break }
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-7:14 ::String
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:13 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-6:84 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:12 ::Array[(::Regexp | ::String)]
+        6:2-6:7 ::Regexp
+        6:3-6:6 ::String
+        6:7-6:7 untyped
+        6:9-6:11 ::String
+        6:22-6:41 ::Array[(::Regexp | ::String)]
+        6:23-6:27 (::Regexp | ::String | nil)
+        6:29-6:40 (::Regexp | ::String | nil)
+        6:43-6:49 ::String
+        6:43-6:73 (::String | nil)
+        6:43-6:82 nil
+        6:55-6:59 (::Regexp | ::String | nil)
+        6:61-6:72 (::Regexp | ::String | nil)
+        6:77-6:82 bot
+        7:0-7:14 ::String
+        7:8-7:14 ::String
+    checked: app/test.rb
+      calls "[2, 0, 1]"
+      6:55-6:59 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::Regexp | ::string)`\n  (/s\\z/ | ::String | nil) <: (::Regexp | ::string)\n    nil <: (::Regexp | ::string)\n      nil <: ::Regexp"
+      6:61-6:72 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  (/s\\z/ | ::String | nil) <: (::string | ::hash[::String, ::_ToS])\n    /s\\z/ <: (::string | ::hash[::String, ::_ToS])\n      /s\\z/ <: ::string\n        /s\\z/ <: (::String | ::_ToStr)\n          /s\\z/ <: ::String\n            ::Regexp <: ::String\n              ::Object <: ::String\n                ::BasicObject <: ::String"
+      6:77-6:82 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[::Array[(/s\\z/ | ::String)]]` is expected\n  nil <: ::Array[::Array[(/s\\z/ | ::String)]]"
+- test: declines_what_a_pass_cannot_decide (3)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/s\z/, ""]].each { |(rule, replacement)| next if flag; result.sub!(rule, replacement) }
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-7:14 ::String
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:13 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-6:89 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:12 ::Array[(::Regexp | ::String)]
+        6:2-6:7 ::Regexp
+        6:3-6:6 ::String
+        6:7-6:7 untyped
+        6:9-6:11 ::String
+        6:22-6:41 ::Array[(::Regexp | ::String)]
+        6:23-6:27 (::Regexp | ::String | nil)
+        6:29-6:40 (::Regexp | ::String | nil)
+        6:43-6:47 bot
+        6:43-6:55 nil
+        6:43-6:87 (::String | nil)
+        6:51-6:55 bool
+        6:57-6:63 ::String
+        6:57-6:87 (::String | nil)
+        6:69-6:73 (::Regexp | ::String | nil)
+        6:75-6:86 (::Regexp | ::String | nil)
+        7:0-7:14 ::String
+        7:8-7:14 ::String
+    checked: app/test.rb
+      calls "[2, 0, 1]"
+      6:69-6:73 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::Regexp | ::string)`\n  (/s\\z/ | ::String | nil) <: (::Regexp | ::string)\n    nil <: (::Regexp | ::string)\n      nil <: ::Regexp"
+      6:75-6:86 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/s\\z/ | ::String | nil)` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  (/s\\z/ | ::String | nil) <: (::string | ::hash[::String, ::_ToS])\n    /s\\z/ <: (::string | ::hash[::String, ::_ToS])\n      /s\\z/ <: ::string\n        /s\\z/ <: (::String | ::_ToStr)\n          /s\\z/ <: ::String\n            ::Regexp <: ::String\n              ::Object <: ::String\n                ::BasicObject <: ::String"
+- test: declines_what_a_pass_cannot_decide (4)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      (_ = []).each { |rule| result.sub!(rule, '') }
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-7:14 ::String
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:8 untyped
+        6:0-6:46 untyped
+        6:1-6:7 untyped
+        6:5-6:7 ::Array[untyped]
+        6:17-6:21 untyped
+        6:23-6:29 ::String
+        6:23-6:44 (::String | nil)
+        6:35-6:39 untyped
+        6:41-6:43 ""
+        7:0-7:14 ::String
+        7:8-7:14 ::String
+    checked: app/test.rb
+      calls "[2, 1, 0]"
+- test: a_break_inside_a_nested_block_is_that_block_s
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/ies\z/, "y"]].each do |(rule, replacement)|
+        [1].each { break }
+        result.sub!(rule, replacement)
+      end
+
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-11:14 "category"
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:16 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-9:3 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:15 ::Array[(::Regexp | ::String)]
+        6:2-6:9 ::Regexp
+        6:3-6:8 ::String
+        6:9-6:9 untyped
+        6:11-6:14 ::String
+        6:26-6:45 ::Array[(::Regexp | ::String)]
+        6:27-6:31 (::Regexp | ::String | nil)
+        6:33-6:44 (::Regexp | ::String | nil)
+        7:2-7:5 ::Array[::Integer]
+        7:2-7:20 ::Array[::Integer]
+        7:2-8:32 (::String | nil)
+        7:3-7:4 ::Integer
+        7:13-7:18 bot
+        8:2-8:8 ::String
+        8:2-8:32 (::String | nil)
+        8:14-8:18 (::Regexp | ::String | nil)
+        8:20-8:31 (::Regexp | ::String | nil)
+        11:0-11:14 "category"
+        11:8-11:14 "category"
+    checked: app/test.rb
+      calls "[3, 0, 1]"
+      7:13-7:18 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[::Integer]` is expected\n  nil <: ::Array[::Integer]"
+      8:14-8:18 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/ies\\z/ | ::String | nil)` as an argument of type `(::Regexp | ::string)`\n  (/ies\\z/ | ::String | nil) <: (::Regexp | ::string)\n    nil <: (::Regexp | ::string)\n      nil <: ::Regexp"
+      8:20-8:31 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/ies\\z/ | ::String | nil)` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  (/ies\\z/ | ::String | nil) <: (::string | ::hash[::String, ::_ToS])\n    /ies\\z/ <: (::string | ::hash[::String, ::_ToS])\n      /ies\\z/ <: ::string\n        /ies\\z/ <: (::String | ::_ToStr)\n          /ies\\z/ <: ::String\n            ::Regexp <: ::String\n              ::Object <: ::String\n                ::BasicObject <: ::String"
+- test: an_empty_block_is_typed_as_the_call_it_hands_a_block_to
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      [1, 2].each { |x| }
+  expected: |
+    types
+      app/test.rb
+        1:0-1:6 ::Array[::Integer]
+        1:0-1:19 ::Array[::Integer]
+        1:1-1:2 ::Integer
+        1:4-1:5 ::Integer
+        1:15-1:16 ::Integer
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: the_locals_are_read_where_the_break_is
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/ies\z/, "y"]].each do |(rule, replacement)|
+        if result.sub!(rule, replacement)
+          result.sub!(/y\z/, "Y")
+          break
+        end
+      end
+
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-13:14 "categorY"
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:16 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-11:3 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:15 ::Array[(::Regexp | ::String)]
+        6:2-6:9 ::Regexp
+        6:3-6:8 ::String
+        6:9-6:9 untyped
+        6:11-6:14 ::String
+        6:26-6:45 ::Array[(::Regexp | ::String)]
+        6:27-6:31 (::Regexp | ::String | nil)
+        6:33-6:44 (::Regexp | ::String | nil)
+        7:2-10:5 nil
+        7:5-7:11 ::String
+        7:5-7:35 (::String | nil)
+        7:17-7:21 (::Regexp | ::String | nil)
+        7:23-7:34 (::Regexp | ::String | nil)
+        8:4-8:10 ::String
+        8:4-8:27 (::String | nil)
+        8:4-9:9 bot
+        8:16-8:21 ::Regexp
+        8:17-8:20 ::String
+        8:21-8:21 untyped
+        8:23-8:26 "Y"
+        9:4-9:9 bot
+        13:0-13:14 "categorY"
+        13:8-13:14 "categorY"
+    checked: app/test.rb
+      calls "[3, 0, 1]"
+      7:17-7:21 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/ies\\z/ | ::String | nil)` as an argument of type `(::Regexp | ::string)`\n  (/ies\\z/ | ::String | nil) <: (::Regexp | ::string)\n    nil <: (::Regexp | ::string)\n      nil <: ::Regexp"
+      7:23-7:34 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(/ies\\z/ | ::String | nil)` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  (/ies\\z/ | ::String | nil) <: (::string | ::hash[::String, ::_ToS])\n    /ies\\z/ <: (::string | ::hash[::String, ::_ToS])\n      /ies\\z/ <: ::string\n        /ies\\z/ <: (::String | ::_ToStr)\n          /ies\\z/ <: ::String\n            ::Regexp <: ::String\n              ::Object <: ::String\n                ::BasicObject <: ::String"
+      9:4-9:9 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[::Array[(/ies\\z/ | ::String)]]` is expected\n  nil <: ::Array[::Array[(/ies\\z/ | ::String)]]"
+- test: a_pass_that_does_not_break_hands_its_locals_to_the_next
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "posts"
+      word = _ = "posts"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/ies\z/, "y"], [/s\z/, ""]].each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:18 untyped
+        2:0-8:14 "post"
+        2:7-2:18 untyped
+        2:11-2:18 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "posts"
+        5:9-5:13 "posts"
+        5:9-5:17 "posts"
+        6:0-6:29 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-6:100 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:15 ::Array[(::Regexp | ::String)]
+        6:2-6:9 ::Regexp
+        6:3-6:8 ::String
+        6:9-6:9 untyped
+        6:11-6:14 ::String
+        6:17-6:28 ::Array[(::Regexp | ::String)]
+        6:18-6:23 ::Regexp
+        6:19-6:22 ::String
+        6:23-6:23 untyped
+        6:25-6:27 ::String
+        6:38-6:57 ::Array[(::Regexp | ::String)]
+        6:39-6:43 untyped
+        6:45-6:56 untyped
+        6:59-6:64 bot
+        6:59-6:98 nil
+        6:68-6:74 ::String
+        6:68-6:98 (::String | nil)
+        6:80-6:84 untyped
+        6:86-6:97 untyped
+        8:0-8:14 "post"
+        8:8-8:14 "post"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      6:59-6:64 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[(::Array[(/ies\\z/ | ::String)] | ::Array[(/s\\z/ | ::String)])]` is expected\n  nil <: ::Array[(::Array[(/ies\\z/ | ::String)] | ::Array[(/s\\z/ | ::String)])]"
+- test: a_pass_that_does_not_break_hands_its_locals_to_the_next (2)
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/s\z/, ""], [/ie\z/, "y"]].each { |rule, replacement| result.sub!(rule, replacement) }
+
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-8:14 "category"
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:28 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-6:88 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:12 ::Array[(::Regexp | ::String)]
+        6:2-6:7 ::Regexp
+        6:3-6:6 ::String
+        6:7-6:7 untyped
+        6:9-6:11 ::String
+        6:14-6:27 ::Array[(::Regexp | ::String)]
+        6:15-6:21 ::Regexp
+        6:16-6:20 ::String
+        6:21-6:21 untyped
+        6:23-6:26 ::String
+        6:37-6:41 ::Array[(::Regexp | ::String)]
+        6:43-6:54 nil
+        6:56-6:62 ::String
+        6:56-6:86 (::String | nil)
+        6:68-6:72 ::Array[(::Regexp | ::String)]
+        6:74-6:85 nil
+        8:0-8:14 "category"
+        8:8-8:14 "category"
+    checked: app/test.rb
+      calls "[2, 0, 1]"
+      6:68-6:72 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::Array[(/s\\z/ | ::String)] | ::Array[(/ie\\z/ | ::String)])` as an argument of type `(::Regexp | ::string)`\n  (::Array[(/s\\z/ | ::String)] | ::Array[(/ie\\z/ | ::String)]) <: (::Regexp | ::string)\n    ::Array[(/s\\z/ | ::String)] <: (::Regexp | ::string)\n      ::Array[(/s\\z/ | ::String)] <: ::Regexp\n        ::Object <: ::Regexp\n          ::BasicObject <: ::Regexp"
+      6:74-6:85 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `nil` as an argument of type `(::string | ::hash[::String, ::_ToS])`\n  nil <: (::string | ::hash[::String, ::_ToS])\n    nil <: ::string\n      nil <: (::String | ::_ToStr)\n        nil <: ::String"
+- test: the_first_break_taken_ends_the_call
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [[/ies\z/, "y"], [/s\z/, ""]].each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-8:14 "category"
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:29 ::Array[::Array[(::Regexp | ::String)]]
+        6:0-6:100 ::Array[::Array[(::Regexp | ::String)]]
+        6:1-6:15 ::Array[(::Regexp | ::String)]
+        6:2-6:9 ::Regexp
+        6:3-6:8 ::String
+        6:9-6:9 untyped
+        6:11-6:14 ::String
+        6:17-6:28 ::Array[(::Regexp | ::String)]
+        6:18-6:23 ::Regexp
+        6:19-6:22 ::String
+        6:23-6:23 untyped
+        6:25-6:27 ::String
+        6:38-6:57 ::Array[(::Regexp | ::String)]
+        6:39-6:43 untyped
+        6:45-6:56 untyped
+        6:59-6:64 bot
+        6:59-6:98 nil
+        6:68-6:74 ::String
+        6:68-6:98 (::String | nil)
+        6:80-6:84 untyped
+        6:86-6:97 untyped
+        8:0-8:14 "category"
+        8:8-8:14 "category"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      6:59-6:64 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[(::Array[(/ies\\z/ | ::String)] | ::Array[(/s\\z/ | ::String)])]` is expected\n  nil <: ::Array[(::Array[(/ies\\z/ | ::String)] | ::Array[(/s\\z/ | ::String)])]"
+- test: an_empty_collection_runs_no_pass
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    app/test.rb: |
+      # @type var word: "categories"
+      word = _ = "categories"
+      # @type var flag: bool
+      flag = _ = true
+      result = word.dup
+      [].each { |rule| result.sub!(rule, '') }
+      after = result
+  expected: |
+    types
+      app/test.rb
+        2:0-2:23 untyped
+        2:0-7:14 "categories"
+        2:7-2:23 untyped
+        2:11-2:23 ::String
+        4:0-4:15 untyped
+        4:7-4:15 untyped
+        4:11-4:15 bool
+        5:0-5:17 "categories"
+        5:9-5:13 "categories"
+        5:9-5:17 "categories"
+        6:0-6:2 ::Array[untyped]
+        6:0-6:40 ::Array[untyped]
+        6:11-6:15 untyped
+        6:17-6:23 ::String
+        6:17-6:38 (::String | nil)
+        6:29-6:33 untyped
+        6:35-6:37 ""
+        7:0-7:14 "categories"
+        7:8-7:14 "categories"
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+      6:0-6:2 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"

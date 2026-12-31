@@ -1,0 +1,505 @@
+---
+- test: each_includer_answers_its_own_methods
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        def segments = to_a
+
+        def nested?
+          segs = to_a
+          segs.length > 1
+        end
+      end
+
+      class Simple
+        include Parents
+
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def to_a = [tag.to_s]
+      end
+
+      class Pair
+        include Parents
+
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def to_a = [tag.to_s, "x"]
+      end
+
+      class P
+        def simple_segments(locale) = Simple.new(locale).segments
+        def simple_nested(locale) = Simple.new(locale).nested?
+        def pair_segments(locale) = Pair.new(locale).segments
+        def pair_nested(locale) = Pair.new(locale).nested?
+      end
+    sig/p.rbs: |
+      interface _Segments
+        def to_a: () -> Array[String]
+      end
+      module Parents : _Segments
+        def segments: () -> Array[String]
+        def nested?: () -> bool
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def to_a: () -> Array[String]
+      end
+      class Pair
+        include Parents
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def to_a: () -> Array[String]
+      end
+      class P
+        def simple_segments: (:fr locale) -> untyped
+        def simple_nested: (:fr locale) -> untyped
+        def pair_segments: (:fr locale) -> untyped
+        def pair_nested: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Pair#to_a:
+          "() with {@tag: :fr}": '["fr", "x"]'
+        Pair.new:
+          "(:fr)":
+            class: "::Pair"
+            ivars:
+              "@tag": ":fr"
+        Parents#nested?:
+          "() on ::Pair with {@tag: :fr}": 'true'
+          "() on ::Simple with {@tag: :fr}": 'false'
+        Parents#segments:
+          "() on ::Pair with {@tag: :fr}": '["fr", "x"]'
+          "() on ::Simple with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Parents#nested?: "(false | true)"
+        Parents#segments: (["fr"] | ["fr", "x"])
+      receivers:
+        app/p.rb:19:14:
+        - "::Simple"
+        app/p.rb:31:14:
+        - "::Pair"
+      exits:
+        Pair#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Parents#nested?:
+          "() on ::Pair with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Parents#segments:
+          "() on ::Pair with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Pair#initialize []
+      Simple#initialize []
+    found by specializations
+      evals []
+      tuples ["Pair#to_a() with {@tag: :fr}", "Pair.new(:fr)", "Parents#nested?() on ::Pair with {@tag: :fr}", "Parents#nested?() on ::Simple with {@tag: :fr}", "Parents#segments() on ::Pair with {@tag: :fr}", "Parents#segments() on ::Simple with {@tag: :fr}", "Simple#to_a() with {@tag: :fr}", "Simple.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-8:3 nil
+        1:0-39:3 nil
+        1:7-1:14 singleton(::Parents)
+        2:2-2:21 ::Symbol
+        2:2-7:5 ::Symbol
+        2:17-2:21 (["fr"] | ["fr", "x"])
+        4:2-7:5 ::Symbol
+        5:4-5:15 ::Array[::String]
+        5:4-6:19 (false | true)
+        5:11-5:15 ::Array[::String]
+        6:4-6:8 ::Array[::String]
+        6:4-6:15 ::Integer
+        6:4-6:19 bool
+        6:18-6:19 1
+        10:0-20:3 nil
+        10:6-10:12 singleton(::Simple)
+        11:2-11:17 self
+        11:2-19:23 ::Symbol
+        11:10-11:17 singleton(::Parents)
+        13:2-15:5 ::Symbol
+        13:17-13:20 ::Symbol
+        14:4-14:14 ::Symbol
+        14:11-14:14 ::Symbol
+        17:2-17:18 ::Array[::Symbol]
+        17:14-17:18 :tag
+        19:2-19:23 ::Symbol
+        19:13-19:23 ::Array[::String]
+        19:14-19:17 ::Symbol
+        19:14-19:22 ::String
+        22:0-32:3 nil
+        22:6-22:10 singleton(::Pair)
+        23:2-23:17 self
+        23:2-31:28 ::Symbol
+        23:10-23:17 singleton(::Parents)
+        25:2-27:5 ::Symbol
+        25:17-25:20 ::Symbol
+        26:4-26:14 ::Symbol
+        26:11-26:14 ::Symbol
+        29:2-29:18 ::Array[::Symbol]
+        29:14-29:18 :tag
+        31:2-31:28 ::Symbol
+        31:13-31:28 ::Array[(::String | "x")]
+        31:14-31:17 ::Symbol
+        31:14-31:22 ::String
+        31:24-31:27 "x"
+        34:0-39:3 nil
+        34:6-34:7 singleton(::P)
+        35:2-35:59 ::Symbol
+        35:2-38:52 ::Symbol
+        35:22-35:28 :fr
+        35:32-35:38 singleton(::Simple)
+        35:32-35:50 ::Simple
+        35:32-35:59 ["fr"]
+        35:43-35:49 :fr
+        36:2-36:56 ::Symbol
+        36:20-36:26 :fr
+        36:30-36:36 singleton(::Simple)
+        36:30-36:48 ::Simple
+        36:30-36:56 false
+        36:41-36:47 :fr
+        37:2-37:55 ::Symbol
+        37:20-37:26 :fr
+        37:30-37:34 singleton(::Pair)
+        37:30-37:46 ::Pair
+        37:30-37:55 ["fr", "x"]
+        37:39-37:45 :fr
+        38:2-38:52 ::Symbol
+        38:18-38:24 :fr
+        38:28-38:32 singleton(::Pair)
+        38:28-38:44 ::Pair
+        38:28-38:52 true
+        38:37-38:43 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[20, 0, 0]"
+      1:7-1:14 definition "::Parents"
+      2:6-2:14 definition "::Parents#segments"
+      4:6-4:13 definition "::Parents#nested?"
+      10:6-10:12 definition "::Simple"
+      13:6-13:16 definition "::Simple#initialize"
+      19:6-19:10 definition "::Simple#to_a"
+      22:6-22:10 definition "::Pair"
+      25:6-25:16 definition "::Pair#initialize"
+      31:6-31:10 definition "::Pair#to_a"
+      34:6-34:7 definition "::P"
+      35:6-35:21 definition "::P#simple_segments"
+      36:6-36:19 definition "::P#simple_nested"
+      37:6-37:19 definition "::P#pair_segments"
+      38:6-38:17 definition "::P#pair_nested"
+- test: a_module_method_runs_the_includers_methods_on_its_state
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      module Parents
+        def segments = to_a
+
+        def nested?
+          segs = to_a
+          segs.length > 1
+        end
+      end
+
+      class Simple
+        include Parents
+
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def to_a = [tag.to_s]
+      end
+
+      class Pair
+        include Parents
+
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def to_a = [tag.to_s, "x"]
+      end
+
+      class P
+        def simple_segments(locale) = Simple.new(locale).segments
+        def simple_nested(locale) = Simple.new(locale).nested?
+        def pair_segments(locale) = Pair.new(locale).segments
+        def pair_nested(locale) = Pair.new(locale).nested?
+      end
+    sig/p.rbs: |
+      interface _Segments
+        def to_a: () -> Array[String]
+      end
+      module Parents : _Segments
+        def segments: () -> Array[String]
+        def nested?: () -> bool
+      end
+      class Simple
+        include Parents
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def to_a: () -> Array[String]
+      end
+      class Pair
+        include Parents
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def to_a: () -> Array[String]
+      end
+      class P
+        def simple_segments: (:fr locale) -> untyped
+        def simple_nested: (:fr locale) -> untyped
+        def pair_segments: (:fr locale) -> untyped
+        def pair_nested: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Pair
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+      - class: Simple
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Pair#to_a:
+          "() with {@tag: :fr}": '["fr", "x"]'
+        Pair.new:
+          "(:fr)":
+            class: "::Pair"
+            ivars:
+              "@tag": ":fr"
+        Parents#nested?:
+          "() on ::Pair with {@tag: :fr}": 'true'
+          "() on ::Simple with {@tag: :fr}": 'false'
+        Parents#segments:
+          "() on ::Pair with {@tag: :fr}": '["fr", "x"]'
+          "() on ::Simple with {@tag: :fr}": '["fr"]'
+        Simple#to_a:
+          "() with {@tag: :fr}": '["fr"]'
+        Simple.new:
+          "(:fr)":
+            class: "::Simple"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        Parents#nested?: "(false | true)"
+        Parents#segments: (["fr"] | ["fr", "x"])
+      receivers:
+        app/p.rb:19:14:
+        - "::Simple"
+        app/p.rb:31:14:
+        - "::Pair"
+      exits:
+        Pair#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Parents#nested?:
+          "() on ::Pair with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Parents#segments:
+          "() on ::Pair with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() on ::Simple with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        Simple#to_a:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      Pair#initialize []
+      Simple#initialize []
+    found by specializations
+      evals []
+      tuples ["Pair#to_a() with {@tag: :fr}", "Pair.new(:fr)", "Parents#nested?() on ::Pair with {@tag: :fr}", "Parents#nested?() on ::Simple with {@tag: :fr}", "Parents#segments() on ::Pair with {@tag: :fr}", "Parents#segments() on ::Simple with {@tag: :fr}", "Simple#to_a() with {@tag: :fr}", "Simple.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-8:3 nil
+        1:0-39:3 nil
+        1:7-1:14 singleton(::Parents)
+        2:2-2:21 ::Symbol
+        2:2-7:5 ::Symbol
+        2:17-2:21 (["fr"] | ["fr", "x"])
+        4:2-7:5 ::Symbol
+        5:4-5:15 ::Array[::String]
+        5:4-6:19 (false | true)
+        5:11-5:15 ::Array[::String]
+        6:4-6:8 ::Array[::String]
+        6:4-6:15 ::Integer
+        6:4-6:19 bool
+        6:18-6:19 1
+        10:0-20:3 nil
+        10:6-10:12 singleton(::Simple)
+        11:2-11:17 self
+        11:2-19:23 ::Symbol
+        11:10-11:17 singleton(::Parents)
+        13:2-15:5 ::Symbol
+        13:17-13:20 ::Symbol
+        14:4-14:14 ::Symbol
+        14:11-14:14 ::Symbol
+        17:2-17:18 ::Array[::Symbol]
+        17:14-17:18 :tag
+        19:2-19:23 ::Symbol
+        19:13-19:23 ::Array[::String]
+        19:14-19:17 ::Symbol
+        19:14-19:22 ::String
+        22:0-32:3 nil
+        22:6-22:10 singleton(::Pair)
+        23:2-23:17 self
+        23:2-31:28 ::Symbol
+        23:10-23:17 singleton(::Parents)
+        25:2-27:5 ::Symbol
+        25:17-25:20 ::Symbol
+        26:4-26:14 ::Symbol
+        26:11-26:14 ::Symbol
+        29:2-29:18 ::Array[::Symbol]
+        29:14-29:18 :tag
+        31:2-31:28 ::Symbol
+        31:13-31:28 ::Array[(::String | "x")]
+        31:14-31:17 ::Symbol
+        31:14-31:22 ::String
+        31:24-31:27 "x"
+        34:0-39:3 nil
+        34:6-34:7 singleton(::P)
+        35:2-35:59 ::Symbol
+        35:2-38:52 ::Symbol
+        35:22-35:28 :fr
+        35:32-35:38 singleton(::Simple)
+        35:32-35:50 ::Simple
+        35:32-35:59 ["fr"]
+        35:43-35:49 :fr
+        36:2-36:56 ::Symbol
+        36:20-36:26 :fr
+        36:30-36:36 singleton(::Simple)
+        36:30-36:48 ::Simple
+        36:30-36:56 false
+        36:41-36:47 :fr
+        37:2-37:55 ::Symbol
+        37:20-37:26 :fr
+        37:30-37:34 singleton(::Pair)
+        37:30-37:46 ::Pair
+        37:30-37:55 ["fr", "x"]
+        37:39-37:45 :fr
+        38:2-38:52 ::Symbol
+        38:18-38:24 :fr
+        38:28-38:32 singleton(::Pair)
+        38:28-38:44 ::Pair
+        38:28-38:52 true
+        38:37-38:43 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[20, 0, 0]"
+      1:7-1:14 definition "::Parents"
+      2:6-2:14 definition "::Parents#segments"
+      4:6-4:13 definition "::Parents#nested?"
+      10:6-10:12 definition "::Simple"
+      13:6-13:16 definition "::Simple#initialize"
+      19:6-19:10 definition "::Simple#to_a"
+      22:6-22:10 definition "::Pair"
+      25:6-25:16 definition "::Pair#initialize"
+      31:6-31:10 definition "::Pair#to_a"
+      34:6-34:7 definition "::P"
+      35:6-35:21 definition "::P#simple_segments"
+      36:6-36:19 definition "::P#simple_nested"
+      37:6-37:19 definition "::P#pair_segments"
+      38:6-38:17 definition "::P#pair_nested"

@@ -70,11 +70,6 @@ class Asked
   end
 end
 
-def each_node(node, &block)
-  yield node
-  node.children.each { each_node(_1, &block) if _1.is_a?(Parser::AST::Node) }
-end
-
 def positions(source)
   found = []
   each_node(source) do |node|

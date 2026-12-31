@@ -1,0 +1,3481 @@
+---
+- test: a_call_inside_a_method_a_running_call_reaches_still_writes
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class UncalledLocals
+        def get_uncalled(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_uncalled(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CalledLocals
+        def get_called(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_called(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class ThroughLocals
+        def get_through(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_through(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CycleLocals
+        def get_cycle(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_cycle(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class EnteredLocals
+        def get_entered(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_entered(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class HereLocals
+        def get_here(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_here(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module Here
+        def self.locals = @@locals ||= HereLocals.allocate
+      end
+
+      module Uncalled
+        def self.locals = @@locals ||= UncalledLocals.allocate
+        def self.clear = locals.put_uncalled(:k, K.new)
+      end
+
+      module Called
+        def self.locals = @@locals ||= CalledLocals.allocate
+        def self.reset = locals.put_called(:k, K.new)
+      end
+
+      module Through
+        def self.locals = @@locals ||= ThroughLocals.allocate
+        def self.outer = inner
+        def self.inner = locals.put_through(:k, K.new)
+      end
+
+      module Cycle
+        def self.locals = @@locals ||= CycleLocals.allocate
+        def self.wipe(all = true) = all ? wipe(false) : locals.put_cycle(:k, K.new)
+      end
+
+      module Entered
+        def self.locals = @@locals ||= EnteredLocals.allocate
+        def self.ping(n) = n > 0 ? pong(n - 1) : locals.put_entered(:k, K.new)
+        def self.pong(n) = ping(n)
+      end
+
+      class P
+        def here
+          Here.locals.put_here(:k, K.new)
+          Here.locals.get_here(:k)
+        end
+
+        def uncalled = Uncalled.locals.get_uncalled(:k)
+        def called = Called.locals.get_called(:k)
+        def through = Through.locals.get_through(:k)
+        def cycle = Cycle.locals.get_cycle(:k)
+        def entered = Entered.locals.get_entered(:k)
+
+        def calls
+          Called.reset
+          Through.outer
+          Entered.ping(1)
+        end
+      end
+
+      P.new.calls
+    sig/p.rbs: |
+      class K
+      end
+      class UncalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_uncalled: (Symbol key) -> K?
+        def put_uncalled: (Symbol key, K value) -> K
+      end
+      class CalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_called: (Symbol key) -> K?
+        def put_called: (Symbol key, K value) -> K
+      end
+      class ThroughLocals
+        @locals: Hash[Symbol, K]?
+        def get_through: (Symbol key) -> K?
+        def put_through: (Symbol key, K value) -> K
+      end
+      module Uncalled
+        @@locals: UncalledLocals?
+        def self.locals: () -> UncalledLocals
+        def self.clear: () -> K
+      end
+      module Called
+        @@locals: CalledLocals?
+        def self.locals: () -> CalledLocals
+        def self.reset: () -> K
+      end
+      module Through
+        @@locals: ThroughLocals?
+        def self.locals: () -> ThroughLocals
+        def self.outer: () -> K
+        def self.inner: () -> K
+      end
+      class CycleLocals
+        @locals: Hash[Symbol, K]?
+        def get_cycle: (Symbol key) -> K?
+        def put_cycle: (Symbol key, K value) -> K
+      end
+      class EnteredLocals
+        @locals: Hash[Symbol, K]?
+        def get_entered: (Symbol key) -> K?
+        def put_entered: (Symbol key, K value) -> K
+      end
+      module Cycle
+        @@locals: CycleLocals?
+        def self.locals: () -> CycleLocals
+        def self.wipe: (?bool all) -> K
+      end
+      module Entered
+        @@locals: EnteredLocals?
+        def self.locals: () -> EnteredLocals
+        def self.ping: (Integer n) -> K
+        def self.pong: (Integer n) -> K
+      end
+      class HereLocals
+        @locals: Hash[Symbol, K]?
+        def get_here: (Symbol key) -> K?
+        def put_here: (Symbol key, K value) -> K
+      end
+      module Here
+        @@locals: HereLocals?
+        def self.locals: () -> HereLocals
+      end
+      class P
+        def here: () -> untyped
+        def uncalled: () -> untyped
+        def called: () -> untyped
+        def through: () -> untyped
+        def cycle: () -> untyped
+        def entered: () -> untyped
+        def calls: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: CalledLocals
+        method: put_called
+        effects:
+          may_write:
+          - "@locals"
+      - class: CycleLocals
+        method: put_cycle
+        effects:
+          may_write:
+          - "@locals"
+      - class: EnteredLocals
+        method: put_entered
+        effects:
+          may_write:
+          - "@locals"
+      - class: HereLocals
+        method: put_here
+        effects:
+          may_write:
+          - "@locals"
+      - class: ThroughLocals
+        method: put_through
+        effects:
+          may_write:
+          - "@locals"
+      - class: UncalledLocals
+        method: put_uncalled
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        CycleLocals#get_cycle: nil
+        UncalledLocals#get_uncalled: nil
+      receivers:
+        app/p.rb:103:16:
+        - "::HereLocals"
+        app/p.rb:103:9:
+        - singleton(::Here)
+        app/p.rb:104:16:
+        - "::HereLocals"
+        app/p.rb:104:9:
+        - singleton(::Here)
+        app/p.rb:107:26:
+        - singleton(::Uncalled)
+        app/p.rb:107:33:
+        - "::UncalledLocals"
+        app/p.rb:108:22:
+        - singleton(::Called)
+        app/p.rb:108:29:
+        - "::CalledLocals"
+        app/p.rb:109:24:
+        - singleton(::Through)
+        app/p.rb:109:31:
+        - "::ThroughLocals"
+        app/p.rb:110:20:
+        - singleton(::Cycle)
+        app/p.rb:110:27:
+        - "::CycleLocals"
+        app/p.rb:111:24:
+        - singleton(::Entered)
+        app/p.rb:111:31:
+        - "::EnteredLocals"
+        app/p.rb:114:11:
+        - singleton(::Called)
+        app/p.rb:115:12:
+        - singleton(::Through)
+        app/p.rb:116:12:
+        - singleton(::Entered)
+        app/p.rb:120:6:
+        - "::P"
+        app/p.rb:76:19:
+        - singleton(::Uncalled)
+        app/p.rb:76:26:
+        - "::UncalledLocals"
+        app/p.rb:81:19:
+        - singleton(::Called)
+        app/p.rb:81:26:
+        - "::CalledLocals"
+        app/p.rb:86:19:
+        - singleton(::Through)
+        app/p.rb:87:19:
+        - singleton(::Through)
+        app/p.rb:87:26:
+        - "::ThroughLocals"
+        app/p.rb:92:36:
+        - singleton(::Cycle)
+        app/p.rb:92:50:
+        - singleton(::Cycle)
+        app/p.rb:92:57:
+        - "::CycleLocals"
+        app/p.rb:97:29:
+        - singleton(::Entered)
+        app/p.rb:97:43:
+        - singleton(::Entered)
+        app/p.rb:97:50:
+        - "::EnteredLocals"
+        app/p.rb:98:21:
+        - singleton(::Entered)
+      exits:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      CalledLocals#put_called []
+      CycleLocals#put_cycle []
+      EnteredLocals#put_entered []
+      HereLocals#put_here []
+      ThroughLocals#put_through []
+      UncalledLocals#put_uncalled []
+    found by specializations
+      evals []
+      tuples ["CycleLocals#get_cycle(:k) with {@locals: nil}", "UncalledLocals#get_uncalled(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-120:11 untyped
+        1:6-1:7 singleton(::K)
+        4:0-13:3 nil
+        4:6-4:20 singleton(::UncalledLocals)
+        5:2-8:5 ::Symbol
+        5:2-12:5 ::Symbol
+        5:19-5:22 ::Symbol
+        6:4-6:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-7:30 nil
+        6:13-6:20 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:10 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:30 (::K | nil)
+        7:13-7:19 ::Hash[::Symbol, ::K]
+        7:13-7:24 ::K
+        7:20-7:23 ::Symbol
+        7:27-7:30 nil
+        10:2-12:5 ::Symbol
+        10:19-10:22 ::Symbol
+        10:24-10:29 ::K
+        11:4-11:20 ::Hash[::Symbol, ::K]
+        11:4-11:33 ::K
+        11:5-11:12 ::Hash[::Symbol, ::K]
+        11:5-11:19 ::Hash[::Symbol, ::K]
+        11:17-11:19 ::Hash[::Symbol, ::K]
+        11:21-11:24 ::Symbol
+        11:28-11:33 ::K
+        15:0-24:3 nil
+        15:6-15:18 singleton(::CalledLocals)
+        16:2-19:5 ::Symbol
+        16:2-23:5 ::Symbol
+        16:17-16:20 ::Symbol
+        17:4-17:20 (::Hash[::Symbol, ::K] | nil)
+        17:4-18:30 (::K | nil)
+        17:13-17:20 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:10 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:30 (::K | nil)
+        18:13-18:19 ::Hash[::Symbol, ::K]
+        18:13-18:24 ::K
+        18:20-18:23 ::Symbol
+        18:27-18:30 nil
+        21:2-23:5 ::Symbol
+        21:17-21:20 ::Symbol
+        21:22-21:27 ::K
+        22:4-22:20 ::Hash[::Symbol, ::K]
+        22:4-22:33 ::K
+        22:5-22:12 ::Hash[::Symbol, ::K]
+        22:5-22:19 ::Hash[::Symbol, ::K]
+        22:17-22:19 ::Hash[::Symbol, ::K]
+        22:21-22:24 ::Symbol
+        22:28-22:33 ::K
+        26:0-35:3 nil
+        26:6-26:19 singleton(::ThroughLocals)
+        27:2-30:5 ::Symbol
+        27:2-34:5 ::Symbol
+        27:18-27:21 ::Symbol
+        28:4-28:20 (::Hash[::Symbol, ::K] | nil)
+        28:4-29:30 (::K | nil)
+        28:13-28:20 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:10 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:30 (::K | nil)
+        29:13-29:19 ::Hash[::Symbol, ::K]
+        29:13-29:24 ::K
+        29:20-29:23 ::Symbol
+        29:27-29:30 nil
+        32:2-34:5 ::Symbol
+        32:18-32:21 ::Symbol
+        32:23-32:28 ::K
+        33:4-33:20 ::Hash[::Symbol, ::K]
+        33:4-33:33 ::K
+        33:5-33:12 ::Hash[::Symbol, ::K]
+        33:5-33:19 ::Hash[::Symbol, ::K]
+        33:17-33:19 ::Hash[::Symbol, ::K]
+        33:21-33:24 ::Symbol
+        33:28-33:33 ::K
+        37:0-46:3 nil
+        37:6-37:17 singleton(::CycleLocals)
+        38:2-41:5 ::Symbol
+        38:2-45:5 ::Symbol
+        38:16-38:19 ::Symbol
+        39:4-39:20 (::Hash[::Symbol, ::K] | nil)
+        39:4-40:30 nil
+        39:13-39:20 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:10 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:30 (::K | nil)
+        40:13-40:19 ::Hash[::Symbol, ::K]
+        40:13-40:24 ::K
+        40:20-40:23 ::Symbol
+        40:27-40:30 nil
+        43:2-45:5 ::Symbol
+        43:16-43:19 ::Symbol
+        43:21-43:26 ::K
+        44:4-44:20 ::Hash[::Symbol, ::K]
+        44:4-44:33 ::K
+        44:5-44:12 ::Hash[::Symbol, ::K]
+        44:5-44:19 ::Hash[::Symbol, ::K]
+        44:17-44:19 ::Hash[::Symbol, ::K]
+        44:21-44:24 ::Symbol
+        44:28-44:33 ::K
+        48:0-57:3 nil
+        48:6-48:19 singleton(::EnteredLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:18-49:21 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 (::K | nil)
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-68:3 nil
+        59:6-59:16 singleton(::HereLocals)
+        60:2-63:5 ::Symbol
+        60:2-67:5 ::Symbol
+        60:15-60:18 ::Symbol
+        61:4-61:20 (::Hash[::Symbol, ::K] | nil)
+        61:4-62:30 (::K | nil)
+        61:13-61:20 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:10 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:30 (::K | nil)
+        62:13-62:19 ::Hash[::Symbol, ::K]
+        62:13-62:24 ::K
+        62:20-62:23 ::Symbol
+        62:27-62:30 nil
+        65:2-67:5 ::Symbol
+        65:15-65:18 ::Symbol
+        65:20-65:25 ::K
+        66:4-66:20 ::Hash[::Symbol, ::K]
+        66:4-66:33 ::K
+        66:5-66:12 ::Hash[::Symbol, ::K]
+        66:5-66:19 ::Hash[::Symbol, ::K]
+        66:17-66:19 ::Hash[::Symbol, ::K]
+        66:21-66:24 ::Symbol
+        66:28-66:33 ::K
+        70:0-72:3 nil
+        70:7-70:11 singleton(::Here)
+        71:2-71:52 ::Symbol
+        71:6-71:10 self
+        71:20-71:28 ::HereLocals
+        71:20-71:52 ::HereLocals
+        71:33-71:43 singleton(::HereLocals)
+        71:33-71:52 ::HereLocals
+        74:0-77:3 nil
+        74:7-74:15 singleton(::Uncalled)
+        75:2-75:56 ::Symbol
+        75:2-76:49 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::UncalledLocals
+        75:20-75:56 ::UncalledLocals
+        75:33-75:47 singleton(::UncalledLocals)
+        75:33-75:56 ::UncalledLocals
+        76:2-76:49 ::Symbol
+        76:6-76:10 self
+        76:19-76:25 ::UncalledLocals
+        76:19-76:49 ::K
+        76:39-76:41 :k
+        76:43-76:44 singleton(::K)
+        76:43-76:48 ::K
+        79:0-82:3 nil
+        79:7-79:13 singleton(::Called)
+        80:2-80:54 ::Symbol
+        80:2-81:47 ::Symbol
+        80:6-80:10 self
+        80:20-80:28 ::CalledLocals
+        80:20-80:54 ::CalledLocals
+        80:33-80:45 singleton(::CalledLocals)
+        80:33-80:54 ::CalledLocals
+        81:2-81:47 ::Symbol
+        81:6-81:10 self
+        81:19-81:25 ::CalledLocals
+        81:19-81:47 ::K
+        81:37-81:39 :k
+        81:41-81:42 singleton(::K)
+        81:41-81:46 ::K
+        84:0-88:3 nil
+        84:7-84:14 singleton(::Through)
+        85:2-85:55 ::Symbol
+        85:2-87:48 ::Symbol
+        85:6-85:10 self
+        85:20-85:28 ::ThroughLocals
+        85:20-85:55 ::ThroughLocals
+        85:33-85:46 singleton(::ThroughLocals)
+        85:33-85:55 ::ThroughLocals
+        86:2-86:24 ::Symbol
+        86:6-86:10 self
+        86:19-86:24 ::K
+        87:2-87:48 ::Symbol
+        87:6-87:10 self
+        87:19-87:25 ::ThroughLocals
+        87:19-87:48 ::K
+        87:38-87:40 :k
+        87:42-87:43 singleton(::K)
+        87:42-87:47 ::K
+        90:0-93:3 nil
+        90:7-90:12 singleton(::Cycle)
+        91:2-91:53 ::Symbol
+        91:2-92:77 ::Symbol
+        91:6-91:10 self
+        91:20-91:28 ::CycleLocals
+        91:20-91:53 ::CycleLocals
+        91:33-91:44 singleton(::CycleLocals)
+        91:33-91:53 ::CycleLocals
+        92:2-92:77 ::Symbol
+        92:6-92:10 self
+        92:16-92:26 true
+        92:22-92:26 true
+        92:30-92:33 bool
+        92:30-92:77 ::K
+        92:36-92:47 ::K
+        92:41-92:46 false
+        92:50-92:56 ::CycleLocals
+        92:50-92:77 ::K
+        92:67-92:69 :k
+        92:71-92:72 singleton(::K)
+        92:71-92:76 ::K
+        95:0-99:3 nil
+        95:7-95:14 singleton(::Entered)
+        96:2-96:55 ::Symbol
+        96:2-98:28 ::Symbol
+        96:6-96:10 self
+        96:20-96:28 ::EnteredLocals
+        96:20-96:55 ::EnteredLocals
+        96:33-96:46 singleton(::EnteredLocals)
+        96:33-96:55 ::EnteredLocals
+        97:2-97:72 ::Symbol
+        97:6-97:10 self
+        97:16-97:17 ::Integer
+        97:21-97:22 ::Integer
+        97:21-97:26 bool
+        97:21-97:72 ::K
+        97:25-97:26 0
+        97:29-97:40 ::K
+        97:34-97:35 ::Integer
+        97:34-97:39 ::Integer
+        97:38-97:39 1
+        97:43-97:49 ::EnteredLocals
+        97:43-97:72 ::K
+        97:62-97:64 :k
+        97:66-97:67 singleton(::K)
+        97:66-97:71 ::K
+        98:2-98:28 ::Symbol
+        98:6-98:10 self
+        98:16-98:17 ::Integer
+        98:21-98:28 ::K
+        98:26-98:27 ::Integer
+        101:0-118:3 nil
+        101:6-101:7 singleton(::P)
+        102:2-105:5 ::Symbol
+        102:2-117:5 ::Symbol
+        103:4-103:8 singleton(::Here)
+        103:4-103:15 ::HereLocals
+        103:4-103:35 ::K
+        103:4-104:28 (::K | nil)
+        103:25-103:27 :k
+        103:29-103:30 singleton(::K)
+        103:29-103:34 ::K
+        104:4-104:8 singleton(::Here)
+        104:4-104:15 ::HereLocals
+        104:4-104:28 (::K | nil)
+        104:25-104:27 :k
+        107:2-107:49 ::Symbol
+        107:17-107:25 singleton(::Uncalled)
+        107:17-107:32 ::UncalledLocals
+        107:17-107:49 nil
+        107:46-107:48 :k
+        108:2-108:43 ::Symbol
+        108:15-108:21 singleton(::Called)
+        108:15-108:28 ::CalledLocals
+        108:15-108:43 (::K | nil)
+        108:40-108:42 :k
+        109:2-109:46 ::Symbol
+        109:16-109:23 singleton(::Through)
+        109:16-109:30 ::ThroughLocals
+        109:16-109:46 (::K | nil)
+        109:43-109:45 :k
+        110:2-110:40 ::Symbol
+        110:14-110:19 singleton(::Cycle)
+        110:14-110:26 ::CycleLocals
+        110:14-110:40 nil
+        110:37-110:39 :k
+        111:2-111:46 ::Symbol
+        111:16-111:23 singleton(::Entered)
+        111:16-111:30 ::EnteredLocals
+        111:16-111:46 (::K | nil)
+        111:43-111:45 :k
+        113:2-117:5 ::Symbol
+        114:4-114:10 singleton(::Called)
+        114:4-114:16 ::K
+        114:4-116:19 ::K
+        115:4-115:11 singleton(::Through)
+        115:4-115:17 ::K
+        116:4-116:11 singleton(::Entered)
+        116:4-116:19 ::K
+        116:17-116:18 1
+        120:0-120:1 singleton(::P)
+        120:0-120:5 ::P
+        120:0-120:11 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[59, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:20 definition "::UncalledLocals"
+      5:6-5:18 definition "::UncalledLocals#get_uncalled"
+      10:6-10:18 definition "::UncalledLocals#put_uncalled"
+      15:6-15:18 definition "::CalledLocals"
+      16:6-16:16 definition "::CalledLocals#get_called"
+      21:6-21:16 definition "::CalledLocals#put_called"
+      26:6-26:19 definition "::ThroughLocals"
+      27:6-27:17 definition "::ThroughLocals#get_through"
+      32:6-32:17 definition "::ThroughLocals#put_through"
+      37:6-37:17 definition "::CycleLocals"
+      38:6-38:15 definition "::CycleLocals#get_cycle"
+      43:6-43:15 definition "::CycleLocals#put_cycle"
+      48:6-48:19 definition "::EnteredLocals"
+      49:6-49:17 definition "::EnteredLocals#get_entered"
+      54:6-54:17 definition "::EnteredLocals#put_entered"
+      59:6-59:16 definition "::HereLocals"
+      60:6-60:14 definition "::HereLocals#get_here"
+      65:6-65:14 definition "::HereLocals#put_here"
+      70:7-70:11 definition "::Here"
+      71:11-71:17 definition "::Here.locals"
+      74:7-74:15 definition "::Uncalled"
+      75:11-75:17 definition "::Uncalled.locals"
+      76:11-76:16 definition "::Uncalled.clear"
+      79:7-79:13 definition "::Called"
+      80:11-80:17 definition "::Called.locals"
+      81:11-81:16 definition "::Called.reset"
+      84:7-84:14 definition "::Through"
+      85:11-85:17 definition "::Through.locals"
+      86:11-86:16 definition "::Through.outer"
+      87:11-87:16 definition "::Through.inner"
+      90:7-90:12 definition "::Cycle"
+      91:11-91:17 definition "::Cycle.locals"
+      92:11-92:15 definition "::Cycle.wipe"
+      95:7-95:14 definition "::Entered"
+      96:11-96:17 definition "::Entered.locals"
+      97:11-97:15 definition "::Entered.ping"
+      98:11-98:15 definition "::Entered.pong"
+      101:6-101:7 definition "::P"
+      102:6-102:10 definition "::P#here"
+      107:6-107:14 definition "::P#uncalled"
+      108:6-108:12 definition "::P#called"
+      109:6-109:13 definition "::P#through"
+      110:6-110:11 definition "::P#cycle"
+      111:6-111:13 definition "::P#entered"
+      113:6-113:11 definition "::P#calls"
+- test: a_call_in_the_method_being_checked_runs_though_nothing_calls_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class UncalledLocals
+        def get_uncalled(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_uncalled(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CalledLocals
+        def get_called(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_called(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class ThroughLocals
+        def get_through(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_through(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CycleLocals
+        def get_cycle(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_cycle(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class EnteredLocals
+        def get_entered(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_entered(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class HereLocals
+        def get_here(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_here(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module Here
+        def self.locals = @@locals ||= HereLocals.allocate
+      end
+
+      module Uncalled
+        def self.locals = @@locals ||= UncalledLocals.allocate
+        def self.clear = locals.put_uncalled(:k, K.new)
+      end
+
+      module Called
+        def self.locals = @@locals ||= CalledLocals.allocate
+        def self.reset = locals.put_called(:k, K.new)
+      end
+
+      module Through
+        def self.locals = @@locals ||= ThroughLocals.allocate
+        def self.outer = inner
+        def self.inner = locals.put_through(:k, K.new)
+      end
+
+      module Cycle
+        def self.locals = @@locals ||= CycleLocals.allocate
+        def self.wipe(all = true) = all ? wipe(false) : locals.put_cycle(:k, K.new)
+      end
+
+      module Entered
+        def self.locals = @@locals ||= EnteredLocals.allocate
+        def self.ping(n) = n > 0 ? pong(n - 1) : locals.put_entered(:k, K.new)
+        def self.pong(n) = ping(n)
+      end
+
+      class P
+        def here
+          Here.locals.put_here(:k, K.new)
+          Here.locals.get_here(:k)
+        end
+
+        def uncalled = Uncalled.locals.get_uncalled(:k)
+        def called = Called.locals.get_called(:k)
+        def through = Through.locals.get_through(:k)
+        def cycle = Cycle.locals.get_cycle(:k)
+        def entered = Entered.locals.get_entered(:k)
+
+        def calls
+          Called.reset
+          Through.outer
+          Entered.ping(1)
+        end
+      end
+
+      P.new.calls
+    sig/p.rbs: |
+      class K
+      end
+      class UncalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_uncalled: (Symbol key) -> K?
+        def put_uncalled: (Symbol key, K value) -> K
+      end
+      class CalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_called: (Symbol key) -> K?
+        def put_called: (Symbol key, K value) -> K
+      end
+      class ThroughLocals
+        @locals: Hash[Symbol, K]?
+        def get_through: (Symbol key) -> K?
+        def put_through: (Symbol key, K value) -> K
+      end
+      module Uncalled
+        @@locals: UncalledLocals?
+        def self.locals: () -> UncalledLocals
+        def self.clear: () -> K
+      end
+      module Called
+        @@locals: CalledLocals?
+        def self.locals: () -> CalledLocals
+        def self.reset: () -> K
+      end
+      module Through
+        @@locals: ThroughLocals?
+        def self.locals: () -> ThroughLocals
+        def self.outer: () -> K
+        def self.inner: () -> K
+      end
+      class CycleLocals
+        @locals: Hash[Symbol, K]?
+        def get_cycle: (Symbol key) -> K?
+        def put_cycle: (Symbol key, K value) -> K
+      end
+      class EnteredLocals
+        @locals: Hash[Symbol, K]?
+        def get_entered: (Symbol key) -> K?
+        def put_entered: (Symbol key, K value) -> K
+      end
+      module Cycle
+        @@locals: CycleLocals?
+        def self.locals: () -> CycleLocals
+        def self.wipe: (?bool all) -> K
+      end
+      module Entered
+        @@locals: EnteredLocals?
+        def self.locals: () -> EnteredLocals
+        def self.ping: (Integer n) -> K
+        def self.pong: (Integer n) -> K
+      end
+      class HereLocals
+        @locals: Hash[Symbol, K]?
+        def get_here: (Symbol key) -> K?
+        def put_here: (Symbol key, K value) -> K
+      end
+      module Here
+        @@locals: HereLocals?
+        def self.locals: () -> HereLocals
+      end
+      class P
+        def here: () -> untyped
+        def uncalled: () -> untyped
+        def called: () -> untyped
+        def through: () -> untyped
+        def cycle: () -> untyped
+        def entered: () -> untyped
+        def calls: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: CalledLocals
+        method: put_called
+        effects:
+          may_write:
+          - "@locals"
+      - class: CycleLocals
+        method: put_cycle
+        effects:
+          may_write:
+          - "@locals"
+      - class: EnteredLocals
+        method: put_entered
+        effects:
+          may_write:
+          - "@locals"
+      - class: HereLocals
+        method: put_here
+        effects:
+          may_write:
+          - "@locals"
+      - class: ThroughLocals
+        method: put_through
+        effects:
+          may_write:
+          - "@locals"
+      - class: UncalledLocals
+        method: put_uncalled
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        CycleLocals#get_cycle: nil
+        UncalledLocals#get_uncalled: nil
+      receivers:
+        app/p.rb:103:16:
+        - "::HereLocals"
+        app/p.rb:103:9:
+        - singleton(::Here)
+        app/p.rb:104:16:
+        - "::HereLocals"
+        app/p.rb:104:9:
+        - singleton(::Here)
+        app/p.rb:107:26:
+        - singleton(::Uncalled)
+        app/p.rb:107:33:
+        - "::UncalledLocals"
+        app/p.rb:108:22:
+        - singleton(::Called)
+        app/p.rb:108:29:
+        - "::CalledLocals"
+        app/p.rb:109:24:
+        - singleton(::Through)
+        app/p.rb:109:31:
+        - "::ThroughLocals"
+        app/p.rb:110:20:
+        - singleton(::Cycle)
+        app/p.rb:110:27:
+        - "::CycleLocals"
+        app/p.rb:111:24:
+        - singleton(::Entered)
+        app/p.rb:111:31:
+        - "::EnteredLocals"
+        app/p.rb:114:11:
+        - singleton(::Called)
+        app/p.rb:115:12:
+        - singleton(::Through)
+        app/p.rb:116:12:
+        - singleton(::Entered)
+        app/p.rb:120:6:
+        - "::P"
+        app/p.rb:76:19:
+        - singleton(::Uncalled)
+        app/p.rb:76:26:
+        - "::UncalledLocals"
+        app/p.rb:81:19:
+        - singleton(::Called)
+        app/p.rb:81:26:
+        - "::CalledLocals"
+        app/p.rb:86:19:
+        - singleton(::Through)
+        app/p.rb:87:19:
+        - singleton(::Through)
+        app/p.rb:87:26:
+        - "::ThroughLocals"
+        app/p.rb:92:36:
+        - singleton(::Cycle)
+        app/p.rb:92:50:
+        - singleton(::Cycle)
+        app/p.rb:92:57:
+        - "::CycleLocals"
+        app/p.rb:97:29:
+        - singleton(::Entered)
+        app/p.rb:97:43:
+        - singleton(::Entered)
+        app/p.rb:97:50:
+        - "::EnteredLocals"
+        app/p.rb:98:21:
+        - singleton(::Entered)
+      exits:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      CalledLocals#put_called []
+      CycleLocals#put_cycle []
+      EnteredLocals#put_entered []
+      HereLocals#put_here []
+      ThroughLocals#put_through []
+      UncalledLocals#put_uncalled []
+    found by specializations
+      evals []
+      tuples ["CycleLocals#get_cycle(:k) with {@locals: nil}", "UncalledLocals#get_uncalled(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-120:11 untyped
+        1:6-1:7 singleton(::K)
+        4:0-13:3 nil
+        4:6-4:20 singleton(::UncalledLocals)
+        5:2-8:5 ::Symbol
+        5:2-12:5 ::Symbol
+        5:19-5:22 ::Symbol
+        6:4-6:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-7:30 nil
+        6:13-6:20 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:10 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:30 (::K | nil)
+        7:13-7:19 ::Hash[::Symbol, ::K]
+        7:13-7:24 ::K
+        7:20-7:23 ::Symbol
+        7:27-7:30 nil
+        10:2-12:5 ::Symbol
+        10:19-10:22 ::Symbol
+        10:24-10:29 ::K
+        11:4-11:20 ::Hash[::Symbol, ::K]
+        11:4-11:33 ::K
+        11:5-11:12 ::Hash[::Symbol, ::K]
+        11:5-11:19 ::Hash[::Symbol, ::K]
+        11:17-11:19 ::Hash[::Symbol, ::K]
+        11:21-11:24 ::Symbol
+        11:28-11:33 ::K
+        15:0-24:3 nil
+        15:6-15:18 singleton(::CalledLocals)
+        16:2-19:5 ::Symbol
+        16:2-23:5 ::Symbol
+        16:17-16:20 ::Symbol
+        17:4-17:20 (::Hash[::Symbol, ::K] | nil)
+        17:4-18:30 (::K | nil)
+        17:13-17:20 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:10 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:30 (::K | nil)
+        18:13-18:19 ::Hash[::Symbol, ::K]
+        18:13-18:24 ::K
+        18:20-18:23 ::Symbol
+        18:27-18:30 nil
+        21:2-23:5 ::Symbol
+        21:17-21:20 ::Symbol
+        21:22-21:27 ::K
+        22:4-22:20 ::Hash[::Symbol, ::K]
+        22:4-22:33 ::K
+        22:5-22:12 ::Hash[::Symbol, ::K]
+        22:5-22:19 ::Hash[::Symbol, ::K]
+        22:17-22:19 ::Hash[::Symbol, ::K]
+        22:21-22:24 ::Symbol
+        22:28-22:33 ::K
+        26:0-35:3 nil
+        26:6-26:19 singleton(::ThroughLocals)
+        27:2-30:5 ::Symbol
+        27:2-34:5 ::Symbol
+        27:18-27:21 ::Symbol
+        28:4-28:20 (::Hash[::Symbol, ::K] | nil)
+        28:4-29:30 (::K | nil)
+        28:13-28:20 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:10 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:30 (::K | nil)
+        29:13-29:19 ::Hash[::Symbol, ::K]
+        29:13-29:24 ::K
+        29:20-29:23 ::Symbol
+        29:27-29:30 nil
+        32:2-34:5 ::Symbol
+        32:18-32:21 ::Symbol
+        32:23-32:28 ::K
+        33:4-33:20 ::Hash[::Symbol, ::K]
+        33:4-33:33 ::K
+        33:5-33:12 ::Hash[::Symbol, ::K]
+        33:5-33:19 ::Hash[::Symbol, ::K]
+        33:17-33:19 ::Hash[::Symbol, ::K]
+        33:21-33:24 ::Symbol
+        33:28-33:33 ::K
+        37:0-46:3 nil
+        37:6-37:17 singleton(::CycleLocals)
+        38:2-41:5 ::Symbol
+        38:2-45:5 ::Symbol
+        38:16-38:19 ::Symbol
+        39:4-39:20 (::Hash[::Symbol, ::K] | nil)
+        39:4-40:30 nil
+        39:13-39:20 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:10 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:30 (::K | nil)
+        40:13-40:19 ::Hash[::Symbol, ::K]
+        40:13-40:24 ::K
+        40:20-40:23 ::Symbol
+        40:27-40:30 nil
+        43:2-45:5 ::Symbol
+        43:16-43:19 ::Symbol
+        43:21-43:26 ::K
+        44:4-44:20 ::Hash[::Symbol, ::K]
+        44:4-44:33 ::K
+        44:5-44:12 ::Hash[::Symbol, ::K]
+        44:5-44:19 ::Hash[::Symbol, ::K]
+        44:17-44:19 ::Hash[::Symbol, ::K]
+        44:21-44:24 ::Symbol
+        44:28-44:33 ::K
+        48:0-57:3 nil
+        48:6-48:19 singleton(::EnteredLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:18-49:21 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 (::K | nil)
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-68:3 nil
+        59:6-59:16 singleton(::HereLocals)
+        60:2-63:5 ::Symbol
+        60:2-67:5 ::Symbol
+        60:15-60:18 ::Symbol
+        61:4-61:20 (::Hash[::Symbol, ::K] | nil)
+        61:4-62:30 (::K | nil)
+        61:13-61:20 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:10 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:30 (::K | nil)
+        62:13-62:19 ::Hash[::Symbol, ::K]
+        62:13-62:24 ::K
+        62:20-62:23 ::Symbol
+        62:27-62:30 nil
+        65:2-67:5 ::Symbol
+        65:15-65:18 ::Symbol
+        65:20-65:25 ::K
+        66:4-66:20 ::Hash[::Symbol, ::K]
+        66:4-66:33 ::K
+        66:5-66:12 ::Hash[::Symbol, ::K]
+        66:5-66:19 ::Hash[::Symbol, ::K]
+        66:17-66:19 ::Hash[::Symbol, ::K]
+        66:21-66:24 ::Symbol
+        66:28-66:33 ::K
+        70:0-72:3 nil
+        70:7-70:11 singleton(::Here)
+        71:2-71:52 ::Symbol
+        71:6-71:10 self
+        71:20-71:28 ::HereLocals
+        71:20-71:52 ::HereLocals
+        71:33-71:43 singleton(::HereLocals)
+        71:33-71:52 ::HereLocals
+        74:0-77:3 nil
+        74:7-74:15 singleton(::Uncalled)
+        75:2-75:56 ::Symbol
+        75:2-76:49 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::UncalledLocals
+        75:20-75:56 ::UncalledLocals
+        75:33-75:47 singleton(::UncalledLocals)
+        75:33-75:56 ::UncalledLocals
+        76:2-76:49 ::Symbol
+        76:6-76:10 self
+        76:19-76:25 ::UncalledLocals
+        76:19-76:49 ::K
+        76:39-76:41 :k
+        76:43-76:44 singleton(::K)
+        76:43-76:48 ::K
+        79:0-82:3 nil
+        79:7-79:13 singleton(::Called)
+        80:2-80:54 ::Symbol
+        80:2-81:47 ::Symbol
+        80:6-80:10 self
+        80:20-80:28 ::CalledLocals
+        80:20-80:54 ::CalledLocals
+        80:33-80:45 singleton(::CalledLocals)
+        80:33-80:54 ::CalledLocals
+        81:2-81:47 ::Symbol
+        81:6-81:10 self
+        81:19-81:25 ::CalledLocals
+        81:19-81:47 ::K
+        81:37-81:39 :k
+        81:41-81:42 singleton(::K)
+        81:41-81:46 ::K
+        84:0-88:3 nil
+        84:7-84:14 singleton(::Through)
+        85:2-85:55 ::Symbol
+        85:2-87:48 ::Symbol
+        85:6-85:10 self
+        85:20-85:28 ::ThroughLocals
+        85:20-85:55 ::ThroughLocals
+        85:33-85:46 singleton(::ThroughLocals)
+        85:33-85:55 ::ThroughLocals
+        86:2-86:24 ::Symbol
+        86:6-86:10 self
+        86:19-86:24 ::K
+        87:2-87:48 ::Symbol
+        87:6-87:10 self
+        87:19-87:25 ::ThroughLocals
+        87:19-87:48 ::K
+        87:38-87:40 :k
+        87:42-87:43 singleton(::K)
+        87:42-87:47 ::K
+        90:0-93:3 nil
+        90:7-90:12 singleton(::Cycle)
+        91:2-91:53 ::Symbol
+        91:2-92:77 ::Symbol
+        91:6-91:10 self
+        91:20-91:28 ::CycleLocals
+        91:20-91:53 ::CycleLocals
+        91:33-91:44 singleton(::CycleLocals)
+        91:33-91:53 ::CycleLocals
+        92:2-92:77 ::Symbol
+        92:6-92:10 self
+        92:16-92:26 true
+        92:22-92:26 true
+        92:30-92:33 bool
+        92:30-92:77 ::K
+        92:36-92:47 ::K
+        92:41-92:46 false
+        92:50-92:56 ::CycleLocals
+        92:50-92:77 ::K
+        92:67-92:69 :k
+        92:71-92:72 singleton(::K)
+        92:71-92:76 ::K
+        95:0-99:3 nil
+        95:7-95:14 singleton(::Entered)
+        96:2-96:55 ::Symbol
+        96:2-98:28 ::Symbol
+        96:6-96:10 self
+        96:20-96:28 ::EnteredLocals
+        96:20-96:55 ::EnteredLocals
+        96:33-96:46 singleton(::EnteredLocals)
+        96:33-96:55 ::EnteredLocals
+        97:2-97:72 ::Symbol
+        97:6-97:10 self
+        97:16-97:17 ::Integer
+        97:21-97:22 ::Integer
+        97:21-97:26 bool
+        97:21-97:72 ::K
+        97:25-97:26 0
+        97:29-97:40 ::K
+        97:34-97:35 ::Integer
+        97:34-97:39 ::Integer
+        97:38-97:39 1
+        97:43-97:49 ::EnteredLocals
+        97:43-97:72 ::K
+        97:62-97:64 :k
+        97:66-97:67 singleton(::K)
+        97:66-97:71 ::K
+        98:2-98:28 ::Symbol
+        98:6-98:10 self
+        98:16-98:17 ::Integer
+        98:21-98:28 ::K
+        98:26-98:27 ::Integer
+        101:0-118:3 nil
+        101:6-101:7 singleton(::P)
+        102:2-105:5 ::Symbol
+        102:2-117:5 ::Symbol
+        103:4-103:8 singleton(::Here)
+        103:4-103:15 ::HereLocals
+        103:4-103:35 ::K
+        103:4-104:28 (::K | nil)
+        103:25-103:27 :k
+        103:29-103:30 singleton(::K)
+        103:29-103:34 ::K
+        104:4-104:8 singleton(::Here)
+        104:4-104:15 ::HereLocals
+        104:4-104:28 (::K | nil)
+        104:25-104:27 :k
+        107:2-107:49 ::Symbol
+        107:17-107:25 singleton(::Uncalled)
+        107:17-107:32 ::UncalledLocals
+        107:17-107:49 nil
+        107:46-107:48 :k
+        108:2-108:43 ::Symbol
+        108:15-108:21 singleton(::Called)
+        108:15-108:28 ::CalledLocals
+        108:15-108:43 (::K | nil)
+        108:40-108:42 :k
+        109:2-109:46 ::Symbol
+        109:16-109:23 singleton(::Through)
+        109:16-109:30 ::ThroughLocals
+        109:16-109:46 (::K | nil)
+        109:43-109:45 :k
+        110:2-110:40 ::Symbol
+        110:14-110:19 singleton(::Cycle)
+        110:14-110:26 ::CycleLocals
+        110:14-110:40 nil
+        110:37-110:39 :k
+        111:2-111:46 ::Symbol
+        111:16-111:23 singleton(::Entered)
+        111:16-111:30 ::EnteredLocals
+        111:16-111:46 (::K | nil)
+        111:43-111:45 :k
+        113:2-117:5 ::Symbol
+        114:4-114:10 singleton(::Called)
+        114:4-114:16 ::K
+        114:4-116:19 ::K
+        115:4-115:11 singleton(::Through)
+        115:4-115:17 ::K
+        116:4-116:11 singleton(::Entered)
+        116:4-116:19 ::K
+        116:17-116:18 1
+        120:0-120:1 singleton(::P)
+        120:0-120:5 ::P
+        120:0-120:11 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[59, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:20 definition "::UncalledLocals"
+      5:6-5:18 definition "::UncalledLocals#get_uncalled"
+      10:6-10:18 definition "::UncalledLocals#put_uncalled"
+      15:6-15:18 definition "::CalledLocals"
+      16:6-16:16 definition "::CalledLocals#get_called"
+      21:6-21:16 definition "::CalledLocals#put_called"
+      26:6-26:19 definition "::ThroughLocals"
+      27:6-27:17 definition "::ThroughLocals#get_through"
+      32:6-32:17 definition "::ThroughLocals#put_through"
+      37:6-37:17 definition "::CycleLocals"
+      38:6-38:15 definition "::CycleLocals#get_cycle"
+      43:6-43:15 definition "::CycleLocals#put_cycle"
+      48:6-48:19 definition "::EnteredLocals"
+      49:6-49:17 definition "::EnteredLocals#get_entered"
+      54:6-54:17 definition "::EnteredLocals#put_entered"
+      59:6-59:16 definition "::HereLocals"
+      60:6-60:14 definition "::HereLocals#get_here"
+      65:6-65:14 definition "::HereLocals#put_here"
+      70:7-70:11 definition "::Here"
+      71:11-71:17 definition "::Here.locals"
+      74:7-74:15 definition "::Uncalled"
+      75:11-75:17 definition "::Uncalled.locals"
+      76:11-76:16 definition "::Uncalled.clear"
+      79:7-79:13 definition "::Called"
+      80:11-80:17 definition "::Called.locals"
+      81:11-81:16 definition "::Called.reset"
+      84:7-84:14 definition "::Through"
+      85:11-85:17 definition "::Through.locals"
+      86:11-86:16 definition "::Through.outer"
+      87:11-87:16 definition "::Through.inner"
+      90:7-90:12 definition "::Cycle"
+      91:11-91:17 definition "::Cycle.locals"
+      92:11-92:15 definition "::Cycle.wipe"
+      95:7-95:14 definition "::Entered"
+      96:11-96:17 definition "::Entered.locals"
+      97:11-97:15 definition "::Entered.ping"
+      98:11-98:15 definition "::Entered.pong"
+      101:6-101:7 definition "::P"
+      102:6-102:10 definition "::P#here"
+      107:6-107:14 definition "::P#uncalled"
+      108:6-108:12 definition "::P#called"
+      109:6-109:13 definition "::P#through"
+      110:6-110:11 definition "::P#cycle"
+      111:6-111:13 definition "::P#entered"
+      113:6-113:11 definition "::P#calls"
+- test: a_call_made_only_inside_methods_that_call_each_other_writes_nothing
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class UncalledLocals
+        def get_uncalled(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_uncalled(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CalledLocals
+        def get_called(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_called(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class ThroughLocals
+        def get_through(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_through(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CycleLocals
+        def get_cycle(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_cycle(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class EnteredLocals
+        def get_entered(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_entered(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class HereLocals
+        def get_here(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_here(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module Here
+        def self.locals = @@locals ||= HereLocals.allocate
+      end
+
+      module Uncalled
+        def self.locals = @@locals ||= UncalledLocals.allocate
+        def self.clear = locals.put_uncalled(:k, K.new)
+      end
+
+      module Called
+        def self.locals = @@locals ||= CalledLocals.allocate
+        def self.reset = locals.put_called(:k, K.new)
+      end
+
+      module Through
+        def self.locals = @@locals ||= ThroughLocals.allocate
+        def self.outer = inner
+        def self.inner = locals.put_through(:k, K.new)
+      end
+
+      module Cycle
+        def self.locals = @@locals ||= CycleLocals.allocate
+        def self.wipe(all = true) = all ? wipe(false) : locals.put_cycle(:k, K.new)
+      end
+
+      module Entered
+        def self.locals = @@locals ||= EnteredLocals.allocate
+        def self.ping(n) = n > 0 ? pong(n - 1) : locals.put_entered(:k, K.new)
+        def self.pong(n) = ping(n)
+      end
+
+      class P
+        def here
+          Here.locals.put_here(:k, K.new)
+          Here.locals.get_here(:k)
+        end
+
+        def uncalled = Uncalled.locals.get_uncalled(:k)
+        def called = Called.locals.get_called(:k)
+        def through = Through.locals.get_through(:k)
+        def cycle = Cycle.locals.get_cycle(:k)
+        def entered = Entered.locals.get_entered(:k)
+
+        def calls
+          Called.reset
+          Through.outer
+          Entered.ping(1)
+        end
+      end
+
+      P.new.calls
+    sig/p.rbs: |
+      class K
+      end
+      class UncalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_uncalled: (Symbol key) -> K?
+        def put_uncalled: (Symbol key, K value) -> K
+      end
+      class CalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_called: (Symbol key) -> K?
+        def put_called: (Symbol key, K value) -> K
+      end
+      class ThroughLocals
+        @locals: Hash[Symbol, K]?
+        def get_through: (Symbol key) -> K?
+        def put_through: (Symbol key, K value) -> K
+      end
+      module Uncalled
+        @@locals: UncalledLocals?
+        def self.locals: () -> UncalledLocals
+        def self.clear: () -> K
+      end
+      module Called
+        @@locals: CalledLocals?
+        def self.locals: () -> CalledLocals
+        def self.reset: () -> K
+      end
+      module Through
+        @@locals: ThroughLocals?
+        def self.locals: () -> ThroughLocals
+        def self.outer: () -> K
+        def self.inner: () -> K
+      end
+      class CycleLocals
+        @locals: Hash[Symbol, K]?
+        def get_cycle: (Symbol key) -> K?
+        def put_cycle: (Symbol key, K value) -> K
+      end
+      class EnteredLocals
+        @locals: Hash[Symbol, K]?
+        def get_entered: (Symbol key) -> K?
+        def put_entered: (Symbol key, K value) -> K
+      end
+      module Cycle
+        @@locals: CycleLocals?
+        def self.locals: () -> CycleLocals
+        def self.wipe: (?bool all) -> K
+      end
+      module Entered
+        @@locals: EnteredLocals?
+        def self.locals: () -> EnteredLocals
+        def self.ping: (Integer n) -> K
+        def self.pong: (Integer n) -> K
+      end
+      class HereLocals
+        @locals: Hash[Symbol, K]?
+        def get_here: (Symbol key) -> K?
+        def put_here: (Symbol key, K value) -> K
+      end
+      module Here
+        @@locals: HereLocals?
+        def self.locals: () -> HereLocals
+      end
+      class P
+        def here: () -> untyped
+        def uncalled: () -> untyped
+        def called: () -> untyped
+        def through: () -> untyped
+        def cycle: () -> untyped
+        def entered: () -> untyped
+        def calls: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: CalledLocals
+        method: put_called
+        effects:
+          may_write:
+          - "@locals"
+      - class: CycleLocals
+        method: put_cycle
+        effects:
+          may_write:
+          - "@locals"
+      - class: EnteredLocals
+        method: put_entered
+        effects:
+          may_write:
+          - "@locals"
+      - class: HereLocals
+        method: put_here
+        effects:
+          may_write:
+          - "@locals"
+      - class: ThroughLocals
+        method: put_through
+        effects:
+          may_write:
+          - "@locals"
+      - class: UncalledLocals
+        method: put_uncalled
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        CycleLocals#get_cycle: nil
+        UncalledLocals#get_uncalled: nil
+      receivers:
+        app/p.rb:103:16:
+        - "::HereLocals"
+        app/p.rb:103:9:
+        - singleton(::Here)
+        app/p.rb:104:16:
+        - "::HereLocals"
+        app/p.rb:104:9:
+        - singleton(::Here)
+        app/p.rb:107:26:
+        - singleton(::Uncalled)
+        app/p.rb:107:33:
+        - "::UncalledLocals"
+        app/p.rb:108:22:
+        - singleton(::Called)
+        app/p.rb:108:29:
+        - "::CalledLocals"
+        app/p.rb:109:24:
+        - singleton(::Through)
+        app/p.rb:109:31:
+        - "::ThroughLocals"
+        app/p.rb:110:20:
+        - singleton(::Cycle)
+        app/p.rb:110:27:
+        - "::CycleLocals"
+        app/p.rb:111:24:
+        - singleton(::Entered)
+        app/p.rb:111:31:
+        - "::EnteredLocals"
+        app/p.rb:114:11:
+        - singleton(::Called)
+        app/p.rb:115:12:
+        - singleton(::Through)
+        app/p.rb:116:12:
+        - singleton(::Entered)
+        app/p.rb:120:6:
+        - "::P"
+        app/p.rb:76:19:
+        - singleton(::Uncalled)
+        app/p.rb:76:26:
+        - "::UncalledLocals"
+        app/p.rb:81:19:
+        - singleton(::Called)
+        app/p.rb:81:26:
+        - "::CalledLocals"
+        app/p.rb:86:19:
+        - singleton(::Through)
+        app/p.rb:87:19:
+        - singleton(::Through)
+        app/p.rb:87:26:
+        - "::ThroughLocals"
+        app/p.rb:92:36:
+        - singleton(::Cycle)
+        app/p.rb:92:50:
+        - singleton(::Cycle)
+        app/p.rb:92:57:
+        - "::CycleLocals"
+        app/p.rb:97:29:
+        - singleton(::Entered)
+        app/p.rb:97:43:
+        - singleton(::Entered)
+        app/p.rb:97:50:
+        - "::EnteredLocals"
+        app/p.rb:98:21:
+        - singleton(::Entered)
+      exits:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      CalledLocals#put_called []
+      CycleLocals#put_cycle []
+      EnteredLocals#put_entered []
+      HereLocals#put_here []
+      ThroughLocals#put_through []
+      UncalledLocals#put_uncalled []
+    found by specializations
+      evals []
+      tuples ["CycleLocals#get_cycle(:k) with {@locals: nil}", "UncalledLocals#get_uncalled(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-120:11 untyped
+        1:6-1:7 singleton(::K)
+        4:0-13:3 nil
+        4:6-4:20 singleton(::UncalledLocals)
+        5:2-8:5 ::Symbol
+        5:2-12:5 ::Symbol
+        5:19-5:22 ::Symbol
+        6:4-6:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-7:30 nil
+        6:13-6:20 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:10 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:30 (::K | nil)
+        7:13-7:19 ::Hash[::Symbol, ::K]
+        7:13-7:24 ::K
+        7:20-7:23 ::Symbol
+        7:27-7:30 nil
+        10:2-12:5 ::Symbol
+        10:19-10:22 ::Symbol
+        10:24-10:29 ::K
+        11:4-11:20 ::Hash[::Symbol, ::K]
+        11:4-11:33 ::K
+        11:5-11:12 ::Hash[::Symbol, ::K]
+        11:5-11:19 ::Hash[::Symbol, ::K]
+        11:17-11:19 ::Hash[::Symbol, ::K]
+        11:21-11:24 ::Symbol
+        11:28-11:33 ::K
+        15:0-24:3 nil
+        15:6-15:18 singleton(::CalledLocals)
+        16:2-19:5 ::Symbol
+        16:2-23:5 ::Symbol
+        16:17-16:20 ::Symbol
+        17:4-17:20 (::Hash[::Symbol, ::K] | nil)
+        17:4-18:30 (::K | nil)
+        17:13-17:20 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:10 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:30 (::K | nil)
+        18:13-18:19 ::Hash[::Symbol, ::K]
+        18:13-18:24 ::K
+        18:20-18:23 ::Symbol
+        18:27-18:30 nil
+        21:2-23:5 ::Symbol
+        21:17-21:20 ::Symbol
+        21:22-21:27 ::K
+        22:4-22:20 ::Hash[::Symbol, ::K]
+        22:4-22:33 ::K
+        22:5-22:12 ::Hash[::Symbol, ::K]
+        22:5-22:19 ::Hash[::Symbol, ::K]
+        22:17-22:19 ::Hash[::Symbol, ::K]
+        22:21-22:24 ::Symbol
+        22:28-22:33 ::K
+        26:0-35:3 nil
+        26:6-26:19 singleton(::ThroughLocals)
+        27:2-30:5 ::Symbol
+        27:2-34:5 ::Symbol
+        27:18-27:21 ::Symbol
+        28:4-28:20 (::Hash[::Symbol, ::K] | nil)
+        28:4-29:30 (::K | nil)
+        28:13-28:20 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:10 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:30 (::K | nil)
+        29:13-29:19 ::Hash[::Symbol, ::K]
+        29:13-29:24 ::K
+        29:20-29:23 ::Symbol
+        29:27-29:30 nil
+        32:2-34:5 ::Symbol
+        32:18-32:21 ::Symbol
+        32:23-32:28 ::K
+        33:4-33:20 ::Hash[::Symbol, ::K]
+        33:4-33:33 ::K
+        33:5-33:12 ::Hash[::Symbol, ::K]
+        33:5-33:19 ::Hash[::Symbol, ::K]
+        33:17-33:19 ::Hash[::Symbol, ::K]
+        33:21-33:24 ::Symbol
+        33:28-33:33 ::K
+        37:0-46:3 nil
+        37:6-37:17 singleton(::CycleLocals)
+        38:2-41:5 ::Symbol
+        38:2-45:5 ::Symbol
+        38:16-38:19 ::Symbol
+        39:4-39:20 (::Hash[::Symbol, ::K] | nil)
+        39:4-40:30 nil
+        39:13-39:20 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:10 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:30 (::K | nil)
+        40:13-40:19 ::Hash[::Symbol, ::K]
+        40:13-40:24 ::K
+        40:20-40:23 ::Symbol
+        40:27-40:30 nil
+        43:2-45:5 ::Symbol
+        43:16-43:19 ::Symbol
+        43:21-43:26 ::K
+        44:4-44:20 ::Hash[::Symbol, ::K]
+        44:4-44:33 ::K
+        44:5-44:12 ::Hash[::Symbol, ::K]
+        44:5-44:19 ::Hash[::Symbol, ::K]
+        44:17-44:19 ::Hash[::Symbol, ::K]
+        44:21-44:24 ::Symbol
+        44:28-44:33 ::K
+        48:0-57:3 nil
+        48:6-48:19 singleton(::EnteredLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:18-49:21 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 (::K | nil)
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-68:3 nil
+        59:6-59:16 singleton(::HereLocals)
+        60:2-63:5 ::Symbol
+        60:2-67:5 ::Symbol
+        60:15-60:18 ::Symbol
+        61:4-61:20 (::Hash[::Symbol, ::K] | nil)
+        61:4-62:30 (::K | nil)
+        61:13-61:20 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:10 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:30 (::K | nil)
+        62:13-62:19 ::Hash[::Symbol, ::K]
+        62:13-62:24 ::K
+        62:20-62:23 ::Symbol
+        62:27-62:30 nil
+        65:2-67:5 ::Symbol
+        65:15-65:18 ::Symbol
+        65:20-65:25 ::K
+        66:4-66:20 ::Hash[::Symbol, ::K]
+        66:4-66:33 ::K
+        66:5-66:12 ::Hash[::Symbol, ::K]
+        66:5-66:19 ::Hash[::Symbol, ::K]
+        66:17-66:19 ::Hash[::Symbol, ::K]
+        66:21-66:24 ::Symbol
+        66:28-66:33 ::K
+        70:0-72:3 nil
+        70:7-70:11 singleton(::Here)
+        71:2-71:52 ::Symbol
+        71:6-71:10 self
+        71:20-71:28 ::HereLocals
+        71:20-71:52 ::HereLocals
+        71:33-71:43 singleton(::HereLocals)
+        71:33-71:52 ::HereLocals
+        74:0-77:3 nil
+        74:7-74:15 singleton(::Uncalled)
+        75:2-75:56 ::Symbol
+        75:2-76:49 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::UncalledLocals
+        75:20-75:56 ::UncalledLocals
+        75:33-75:47 singleton(::UncalledLocals)
+        75:33-75:56 ::UncalledLocals
+        76:2-76:49 ::Symbol
+        76:6-76:10 self
+        76:19-76:25 ::UncalledLocals
+        76:19-76:49 ::K
+        76:39-76:41 :k
+        76:43-76:44 singleton(::K)
+        76:43-76:48 ::K
+        79:0-82:3 nil
+        79:7-79:13 singleton(::Called)
+        80:2-80:54 ::Symbol
+        80:2-81:47 ::Symbol
+        80:6-80:10 self
+        80:20-80:28 ::CalledLocals
+        80:20-80:54 ::CalledLocals
+        80:33-80:45 singleton(::CalledLocals)
+        80:33-80:54 ::CalledLocals
+        81:2-81:47 ::Symbol
+        81:6-81:10 self
+        81:19-81:25 ::CalledLocals
+        81:19-81:47 ::K
+        81:37-81:39 :k
+        81:41-81:42 singleton(::K)
+        81:41-81:46 ::K
+        84:0-88:3 nil
+        84:7-84:14 singleton(::Through)
+        85:2-85:55 ::Symbol
+        85:2-87:48 ::Symbol
+        85:6-85:10 self
+        85:20-85:28 ::ThroughLocals
+        85:20-85:55 ::ThroughLocals
+        85:33-85:46 singleton(::ThroughLocals)
+        85:33-85:55 ::ThroughLocals
+        86:2-86:24 ::Symbol
+        86:6-86:10 self
+        86:19-86:24 ::K
+        87:2-87:48 ::Symbol
+        87:6-87:10 self
+        87:19-87:25 ::ThroughLocals
+        87:19-87:48 ::K
+        87:38-87:40 :k
+        87:42-87:43 singleton(::K)
+        87:42-87:47 ::K
+        90:0-93:3 nil
+        90:7-90:12 singleton(::Cycle)
+        91:2-91:53 ::Symbol
+        91:2-92:77 ::Symbol
+        91:6-91:10 self
+        91:20-91:28 ::CycleLocals
+        91:20-91:53 ::CycleLocals
+        91:33-91:44 singleton(::CycleLocals)
+        91:33-91:53 ::CycleLocals
+        92:2-92:77 ::Symbol
+        92:6-92:10 self
+        92:16-92:26 true
+        92:22-92:26 true
+        92:30-92:33 bool
+        92:30-92:77 ::K
+        92:36-92:47 ::K
+        92:41-92:46 false
+        92:50-92:56 ::CycleLocals
+        92:50-92:77 ::K
+        92:67-92:69 :k
+        92:71-92:72 singleton(::K)
+        92:71-92:76 ::K
+        95:0-99:3 nil
+        95:7-95:14 singleton(::Entered)
+        96:2-96:55 ::Symbol
+        96:2-98:28 ::Symbol
+        96:6-96:10 self
+        96:20-96:28 ::EnteredLocals
+        96:20-96:55 ::EnteredLocals
+        96:33-96:46 singleton(::EnteredLocals)
+        96:33-96:55 ::EnteredLocals
+        97:2-97:72 ::Symbol
+        97:6-97:10 self
+        97:16-97:17 ::Integer
+        97:21-97:22 ::Integer
+        97:21-97:26 bool
+        97:21-97:72 ::K
+        97:25-97:26 0
+        97:29-97:40 ::K
+        97:34-97:35 ::Integer
+        97:34-97:39 ::Integer
+        97:38-97:39 1
+        97:43-97:49 ::EnteredLocals
+        97:43-97:72 ::K
+        97:62-97:64 :k
+        97:66-97:67 singleton(::K)
+        97:66-97:71 ::K
+        98:2-98:28 ::Symbol
+        98:6-98:10 self
+        98:16-98:17 ::Integer
+        98:21-98:28 ::K
+        98:26-98:27 ::Integer
+        101:0-118:3 nil
+        101:6-101:7 singleton(::P)
+        102:2-105:5 ::Symbol
+        102:2-117:5 ::Symbol
+        103:4-103:8 singleton(::Here)
+        103:4-103:15 ::HereLocals
+        103:4-103:35 ::K
+        103:4-104:28 (::K | nil)
+        103:25-103:27 :k
+        103:29-103:30 singleton(::K)
+        103:29-103:34 ::K
+        104:4-104:8 singleton(::Here)
+        104:4-104:15 ::HereLocals
+        104:4-104:28 (::K | nil)
+        104:25-104:27 :k
+        107:2-107:49 ::Symbol
+        107:17-107:25 singleton(::Uncalled)
+        107:17-107:32 ::UncalledLocals
+        107:17-107:49 nil
+        107:46-107:48 :k
+        108:2-108:43 ::Symbol
+        108:15-108:21 singleton(::Called)
+        108:15-108:28 ::CalledLocals
+        108:15-108:43 (::K | nil)
+        108:40-108:42 :k
+        109:2-109:46 ::Symbol
+        109:16-109:23 singleton(::Through)
+        109:16-109:30 ::ThroughLocals
+        109:16-109:46 (::K | nil)
+        109:43-109:45 :k
+        110:2-110:40 ::Symbol
+        110:14-110:19 singleton(::Cycle)
+        110:14-110:26 ::CycleLocals
+        110:14-110:40 nil
+        110:37-110:39 :k
+        111:2-111:46 ::Symbol
+        111:16-111:23 singleton(::Entered)
+        111:16-111:30 ::EnteredLocals
+        111:16-111:46 (::K | nil)
+        111:43-111:45 :k
+        113:2-117:5 ::Symbol
+        114:4-114:10 singleton(::Called)
+        114:4-114:16 ::K
+        114:4-116:19 ::K
+        115:4-115:11 singleton(::Through)
+        115:4-115:17 ::K
+        116:4-116:11 singleton(::Entered)
+        116:4-116:19 ::K
+        116:17-116:18 1
+        120:0-120:1 singleton(::P)
+        120:0-120:5 ::P
+        120:0-120:11 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[59, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:20 definition "::UncalledLocals"
+      5:6-5:18 definition "::UncalledLocals#get_uncalled"
+      10:6-10:18 definition "::UncalledLocals#put_uncalled"
+      15:6-15:18 definition "::CalledLocals"
+      16:6-16:16 definition "::CalledLocals#get_called"
+      21:6-21:16 definition "::CalledLocals#put_called"
+      26:6-26:19 definition "::ThroughLocals"
+      27:6-27:17 definition "::ThroughLocals#get_through"
+      32:6-32:17 definition "::ThroughLocals#put_through"
+      37:6-37:17 definition "::CycleLocals"
+      38:6-38:15 definition "::CycleLocals#get_cycle"
+      43:6-43:15 definition "::CycleLocals#put_cycle"
+      48:6-48:19 definition "::EnteredLocals"
+      49:6-49:17 definition "::EnteredLocals#get_entered"
+      54:6-54:17 definition "::EnteredLocals#put_entered"
+      59:6-59:16 definition "::HereLocals"
+      60:6-60:14 definition "::HereLocals#get_here"
+      65:6-65:14 definition "::HereLocals#put_here"
+      70:7-70:11 definition "::Here"
+      71:11-71:17 definition "::Here.locals"
+      74:7-74:15 definition "::Uncalled"
+      75:11-75:17 definition "::Uncalled.locals"
+      76:11-76:16 definition "::Uncalled.clear"
+      79:7-79:13 definition "::Called"
+      80:11-80:17 definition "::Called.locals"
+      81:11-81:16 definition "::Called.reset"
+      84:7-84:14 definition "::Through"
+      85:11-85:17 definition "::Through.locals"
+      86:11-86:16 definition "::Through.outer"
+      87:11-87:16 definition "::Through.inner"
+      90:7-90:12 definition "::Cycle"
+      91:11-91:17 definition "::Cycle.locals"
+      92:11-92:15 definition "::Cycle.wipe"
+      95:7-95:14 definition "::Entered"
+      96:11-96:17 definition "::Entered.locals"
+      97:11-97:15 definition "::Entered.ping"
+      98:11-98:15 definition "::Entered.pong"
+      101:6-101:7 definition "::P"
+      102:6-102:10 definition "::P#here"
+      107:6-107:14 definition "::P#uncalled"
+      108:6-108:12 definition "::P#called"
+      109:6-109:13 definition "::P#through"
+      110:6-110:11 definition "::P#cycle"
+      111:6-111:13 definition "::P#entered"
+      113:6-113:11 definition "::P#calls"
+- test: a_call_made_only_inside_a_method_no_code_runs_writes_nothing
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class UncalledLocals
+        def get_uncalled(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_uncalled(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CalledLocals
+        def get_called(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_called(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class ThroughLocals
+        def get_through(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_through(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CycleLocals
+        def get_cycle(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_cycle(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class EnteredLocals
+        def get_entered(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_entered(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class HereLocals
+        def get_here(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_here(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module Here
+        def self.locals = @@locals ||= HereLocals.allocate
+      end
+
+      module Uncalled
+        def self.locals = @@locals ||= UncalledLocals.allocate
+        def self.clear = locals.put_uncalled(:k, K.new)
+      end
+
+      module Called
+        def self.locals = @@locals ||= CalledLocals.allocate
+        def self.reset = locals.put_called(:k, K.new)
+      end
+
+      module Through
+        def self.locals = @@locals ||= ThroughLocals.allocate
+        def self.outer = inner
+        def self.inner = locals.put_through(:k, K.new)
+      end
+
+      module Cycle
+        def self.locals = @@locals ||= CycleLocals.allocate
+        def self.wipe(all = true) = all ? wipe(false) : locals.put_cycle(:k, K.new)
+      end
+
+      module Entered
+        def self.locals = @@locals ||= EnteredLocals.allocate
+        def self.ping(n) = n > 0 ? pong(n - 1) : locals.put_entered(:k, K.new)
+        def self.pong(n) = ping(n)
+      end
+
+      class P
+        def here
+          Here.locals.put_here(:k, K.new)
+          Here.locals.get_here(:k)
+        end
+
+        def uncalled = Uncalled.locals.get_uncalled(:k)
+        def called = Called.locals.get_called(:k)
+        def through = Through.locals.get_through(:k)
+        def cycle = Cycle.locals.get_cycle(:k)
+        def entered = Entered.locals.get_entered(:k)
+
+        def calls
+          Called.reset
+          Through.outer
+          Entered.ping(1)
+        end
+      end
+
+      P.new.calls
+    sig/p.rbs: |
+      class K
+      end
+      class UncalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_uncalled: (Symbol key) -> K?
+        def put_uncalled: (Symbol key, K value) -> K
+      end
+      class CalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_called: (Symbol key) -> K?
+        def put_called: (Symbol key, K value) -> K
+      end
+      class ThroughLocals
+        @locals: Hash[Symbol, K]?
+        def get_through: (Symbol key) -> K?
+        def put_through: (Symbol key, K value) -> K
+      end
+      module Uncalled
+        @@locals: UncalledLocals?
+        def self.locals: () -> UncalledLocals
+        def self.clear: () -> K
+      end
+      module Called
+        @@locals: CalledLocals?
+        def self.locals: () -> CalledLocals
+        def self.reset: () -> K
+      end
+      module Through
+        @@locals: ThroughLocals?
+        def self.locals: () -> ThroughLocals
+        def self.outer: () -> K
+        def self.inner: () -> K
+      end
+      class CycleLocals
+        @locals: Hash[Symbol, K]?
+        def get_cycle: (Symbol key) -> K?
+        def put_cycle: (Symbol key, K value) -> K
+      end
+      class EnteredLocals
+        @locals: Hash[Symbol, K]?
+        def get_entered: (Symbol key) -> K?
+        def put_entered: (Symbol key, K value) -> K
+      end
+      module Cycle
+        @@locals: CycleLocals?
+        def self.locals: () -> CycleLocals
+        def self.wipe: (?bool all) -> K
+      end
+      module Entered
+        @@locals: EnteredLocals?
+        def self.locals: () -> EnteredLocals
+        def self.ping: (Integer n) -> K
+        def self.pong: (Integer n) -> K
+      end
+      class HereLocals
+        @locals: Hash[Symbol, K]?
+        def get_here: (Symbol key) -> K?
+        def put_here: (Symbol key, K value) -> K
+      end
+      module Here
+        @@locals: HereLocals?
+        def self.locals: () -> HereLocals
+      end
+      class P
+        def here: () -> untyped
+        def uncalled: () -> untyped
+        def called: () -> untyped
+        def through: () -> untyped
+        def cycle: () -> untyped
+        def entered: () -> untyped
+        def calls: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: CalledLocals
+        method: put_called
+        effects:
+          may_write:
+          - "@locals"
+      - class: CycleLocals
+        method: put_cycle
+        effects:
+          may_write:
+          - "@locals"
+      - class: EnteredLocals
+        method: put_entered
+        effects:
+          may_write:
+          - "@locals"
+      - class: HereLocals
+        method: put_here
+        effects:
+          may_write:
+          - "@locals"
+      - class: ThroughLocals
+        method: put_through
+        effects:
+          may_write:
+          - "@locals"
+      - class: UncalledLocals
+        method: put_uncalled
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        CycleLocals#get_cycle: nil
+        UncalledLocals#get_uncalled: nil
+      receivers:
+        app/p.rb:103:16:
+        - "::HereLocals"
+        app/p.rb:103:9:
+        - singleton(::Here)
+        app/p.rb:104:16:
+        - "::HereLocals"
+        app/p.rb:104:9:
+        - singleton(::Here)
+        app/p.rb:107:26:
+        - singleton(::Uncalled)
+        app/p.rb:107:33:
+        - "::UncalledLocals"
+        app/p.rb:108:22:
+        - singleton(::Called)
+        app/p.rb:108:29:
+        - "::CalledLocals"
+        app/p.rb:109:24:
+        - singleton(::Through)
+        app/p.rb:109:31:
+        - "::ThroughLocals"
+        app/p.rb:110:20:
+        - singleton(::Cycle)
+        app/p.rb:110:27:
+        - "::CycleLocals"
+        app/p.rb:111:24:
+        - singleton(::Entered)
+        app/p.rb:111:31:
+        - "::EnteredLocals"
+        app/p.rb:114:11:
+        - singleton(::Called)
+        app/p.rb:115:12:
+        - singleton(::Through)
+        app/p.rb:116:12:
+        - singleton(::Entered)
+        app/p.rb:120:6:
+        - "::P"
+        app/p.rb:76:19:
+        - singleton(::Uncalled)
+        app/p.rb:76:26:
+        - "::UncalledLocals"
+        app/p.rb:81:19:
+        - singleton(::Called)
+        app/p.rb:81:26:
+        - "::CalledLocals"
+        app/p.rb:86:19:
+        - singleton(::Through)
+        app/p.rb:87:19:
+        - singleton(::Through)
+        app/p.rb:87:26:
+        - "::ThroughLocals"
+        app/p.rb:92:36:
+        - singleton(::Cycle)
+        app/p.rb:92:50:
+        - singleton(::Cycle)
+        app/p.rb:92:57:
+        - "::CycleLocals"
+        app/p.rb:97:29:
+        - singleton(::Entered)
+        app/p.rb:97:43:
+        - singleton(::Entered)
+        app/p.rb:97:50:
+        - "::EnteredLocals"
+        app/p.rb:98:21:
+        - singleton(::Entered)
+      exits:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      CalledLocals#put_called []
+      CycleLocals#put_cycle []
+      EnteredLocals#put_entered []
+      HereLocals#put_here []
+      ThroughLocals#put_through []
+      UncalledLocals#put_uncalled []
+    found by specializations
+      evals []
+      tuples ["CycleLocals#get_cycle(:k) with {@locals: nil}", "UncalledLocals#get_uncalled(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-120:11 untyped
+        1:6-1:7 singleton(::K)
+        4:0-13:3 nil
+        4:6-4:20 singleton(::UncalledLocals)
+        5:2-8:5 ::Symbol
+        5:2-12:5 ::Symbol
+        5:19-5:22 ::Symbol
+        6:4-6:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-7:30 nil
+        6:13-6:20 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:10 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:30 (::K | nil)
+        7:13-7:19 ::Hash[::Symbol, ::K]
+        7:13-7:24 ::K
+        7:20-7:23 ::Symbol
+        7:27-7:30 nil
+        10:2-12:5 ::Symbol
+        10:19-10:22 ::Symbol
+        10:24-10:29 ::K
+        11:4-11:20 ::Hash[::Symbol, ::K]
+        11:4-11:33 ::K
+        11:5-11:12 ::Hash[::Symbol, ::K]
+        11:5-11:19 ::Hash[::Symbol, ::K]
+        11:17-11:19 ::Hash[::Symbol, ::K]
+        11:21-11:24 ::Symbol
+        11:28-11:33 ::K
+        15:0-24:3 nil
+        15:6-15:18 singleton(::CalledLocals)
+        16:2-19:5 ::Symbol
+        16:2-23:5 ::Symbol
+        16:17-16:20 ::Symbol
+        17:4-17:20 (::Hash[::Symbol, ::K] | nil)
+        17:4-18:30 (::K | nil)
+        17:13-17:20 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:10 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:30 (::K | nil)
+        18:13-18:19 ::Hash[::Symbol, ::K]
+        18:13-18:24 ::K
+        18:20-18:23 ::Symbol
+        18:27-18:30 nil
+        21:2-23:5 ::Symbol
+        21:17-21:20 ::Symbol
+        21:22-21:27 ::K
+        22:4-22:20 ::Hash[::Symbol, ::K]
+        22:4-22:33 ::K
+        22:5-22:12 ::Hash[::Symbol, ::K]
+        22:5-22:19 ::Hash[::Symbol, ::K]
+        22:17-22:19 ::Hash[::Symbol, ::K]
+        22:21-22:24 ::Symbol
+        22:28-22:33 ::K
+        26:0-35:3 nil
+        26:6-26:19 singleton(::ThroughLocals)
+        27:2-30:5 ::Symbol
+        27:2-34:5 ::Symbol
+        27:18-27:21 ::Symbol
+        28:4-28:20 (::Hash[::Symbol, ::K] | nil)
+        28:4-29:30 (::K | nil)
+        28:13-28:20 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:10 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:30 (::K | nil)
+        29:13-29:19 ::Hash[::Symbol, ::K]
+        29:13-29:24 ::K
+        29:20-29:23 ::Symbol
+        29:27-29:30 nil
+        32:2-34:5 ::Symbol
+        32:18-32:21 ::Symbol
+        32:23-32:28 ::K
+        33:4-33:20 ::Hash[::Symbol, ::K]
+        33:4-33:33 ::K
+        33:5-33:12 ::Hash[::Symbol, ::K]
+        33:5-33:19 ::Hash[::Symbol, ::K]
+        33:17-33:19 ::Hash[::Symbol, ::K]
+        33:21-33:24 ::Symbol
+        33:28-33:33 ::K
+        37:0-46:3 nil
+        37:6-37:17 singleton(::CycleLocals)
+        38:2-41:5 ::Symbol
+        38:2-45:5 ::Symbol
+        38:16-38:19 ::Symbol
+        39:4-39:20 (::Hash[::Symbol, ::K] | nil)
+        39:4-40:30 nil
+        39:13-39:20 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:10 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:30 (::K | nil)
+        40:13-40:19 ::Hash[::Symbol, ::K]
+        40:13-40:24 ::K
+        40:20-40:23 ::Symbol
+        40:27-40:30 nil
+        43:2-45:5 ::Symbol
+        43:16-43:19 ::Symbol
+        43:21-43:26 ::K
+        44:4-44:20 ::Hash[::Symbol, ::K]
+        44:4-44:33 ::K
+        44:5-44:12 ::Hash[::Symbol, ::K]
+        44:5-44:19 ::Hash[::Symbol, ::K]
+        44:17-44:19 ::Hash[::Symbol, ::K]
+        44:21-44:24 ::Symbol
+        44:28-44:33 ::K
+        48:0-57:3 nil
+        48:6-48:19 singleton(::EnteredLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:18-49:21 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 (::K | nil)
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-68:3 nil
+        59:6-59:16 singleton(::HereLocals)
+        60:2-63:5 ::Symbol
+        60:2-67:5 ::Symbol
+        60:15-60:18 ::Symbol
+        61:4-61:20 (::Hash[::Symbol, ::K] | nil)
+        61:4-62:30 (::K | nil)
+        61:13-61:20 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:10 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:30 (::K | nil)
+        62:13-62:19 ::Hash[::Symbol, ::K]
+        62:13-62:24 ::K
+        62:20-62:23 ::Symbol
+        62:27-62:30 nil
+        65:2-67:5 ::Symbol
+        65:15-65:18 ::Symbol
+        65:20-65:25 ::K
+        66:4-66:20 ::Hash[::Symbol, ::K]
+        66:4-66:33 ::K
+        66:5-66:12 ::Hash[::Symbol, ::K]
+        66:5-66:19 ::Hash[::Symbol, ::K]
+        66:17-66:19 ::Hash[::Symbol, ::K]
+        66:21-66:24 ::Symbol
+        66:28-66:33 ::K
+        70:0-72:3 nil
+        70:7-70:11 singleton(::Here)
+        71:2-71:52 ::Symbol
+        71:6-71:10 self
+        71:20-71:28 ::HereLocals
+        71:20-71:52 ::HereLocals
+        71:33-71:43 singleton(::HereLocals)
+        71:33-71:52 ::HereLocals
+        74:0-77:3 nil
+        74:7-74:15 singleton(::Uncalled)
+        75:2-75:56 ::Symbol
+        75:2-76:49 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::UncalledLocals
+        75:20-75:56 ::UncalledLocals
+        75:33-75:47 singleton(::UncalledLocals)
+        75:33-75:56 ::UncalledLocals
+        76:2-76:49 ::Symbol
+        76:6-76:10 self
+        76:19-76:25 ::UncalledLocals
+        76:19-76:49 ::K
+        76:39-76:41 :k
+        76:43-76:44 singleton(::K)
+        76:43-76:48 ::K
+        79:0-82:3 nil
+        79:7-79:13 singleton(::Called)
+        80:2-80:54 ::Symbol
+        80:2-81:47 ::Symbol
+        80:6-80:10 self
+        80:20-80:28 ::CalledLocals
+        80:20-80:54 ::CalledLocals
+        80:33-80:45 singleton(::CalledLocals)
+        80:33-80:54 ::CalledLocals
+        81:2-81:47 ::Symbol
+        81:6-81:10 self
+        81:19-81:25 ::CalledLocals
+        81:19-81:47 ::K
+        81:37-81:39 :k
+        81:41-81:42 singleton(::K)
+        81:41-81:46 ::K
+        84:0-88:3 nil
+        84:7-84:14 singleton(::Through)
+        85:2-85:55 ::Symbol
+        85:2-87:48 ::Symbol
+        85:6-85:10 self
+        85:20-85:28 ::ThroughLocals
+        85:20-85:55 ::ThroughLocals
+        85:33-85:46 singleton(::ThroughLocals)
+        85:33-85:55 ::ThroughLocals
+        86:2-86:24 ::Symbol
+        86:6-86:10 self
+        86:19-86:24 ::K
+        87:2-87:48 ::Symbol
+        87:6-87:10 self
+        87:19-87:25 ::ThroughLocals
+        87:19-87:48 ::K
+        87:38-87:40 :k
+        87:42-87:43 singleton(::K)
+        87:42-87:47 ::K
+        90:0-93:3 nil
+        90:7-90:12 singleton(::Cycle)
+        91:2-91:53 ::Symbol
+        91:2-92:77 ::Symbol
+        91:6-91:10 self
+        91:20-91:28 ::CycleLocals
+        91:20-91:53 ::CycleLocals
+        91:33-91:44 singleton(::CycleLocals)
+        91:33-91:53 ::CycleLocals
+        92:2-92:77 ::Symbol
+        92:6-92:10 self
+        92:16-92:26 true
+        92:22-92:26 true
+        92:30-92:33 bool
+        92:30-92:77 ::K
+        92:36-92:47 ::K
+        92:41-92:46 false
+        92:50-92:56 ::CycleLocals
+        92:50-92:77 ::K
+        92:67-92:69 :k
+        92:71-92:72 singleton(::K)
+        92:71-92:76 ::K
+        95:0-99:3 nil
+        95:7-95:14 singleton(::Entered)
+        96:2-96:55 ::Symbol
+        96:2-98:28 ::Symbol
+        96:6-96:10 self
+        96:20-96:28 ::EnteredLocals
+        96:20-96:55 ::EnteredLocals
+        96:33-96:46 singleton(::EnteredLocals)
+        96:33-96:55 ::EnteredLocals
+        97:2-97:72 ::Symbol
+        97:6-97:10 self
+        97:16-97:17 ::Integer
+        97:21-97:22 ::Integer
+        97:21-97:26 bool
+        97:21-97:72 ::K
+        97:25-97:26 0
+        97:29-97:40 ::K
+        97:34-97:35 ::Integer
+        97:34-97:39 ::Integer
+        97:38-97:39 1
+        97:43-97:49 ::EnteredLocals
+        97:43-97:72 ::K
+        97:62-97:64 :k
+        97:66-97:67 singleton(::K)
+        97:66-97:71 ::K
+        98:2-98:28 ::Symbol
+        98:6-98:10 self
+        98:16-98:17 ::Integer
+        98:21-98:28 ::K
+        98:26-98:27 ::Integer
+        101:0-118:3 nil
+        101:6-101:7 singleton(::P)
+        102:2-105:5 ::Symbol
+        102:2-117:5 ::Symbol
+        103:4-103:8 singleton(::Here)
+        103:4-103:15 ::HereLocals
+        103:4-103:35 ::K
+        103:4-104:28 (::K | nil)
+        103:25-103:27 :k
+        103:29-103:30 singleton(::K)
+        103:29-103:34 ::K
+        104:4-104:8 singleton(::Here)
+        104:4-104:15 ::HereLocals
+        104:4-104:28 (::K | nil)
+        104:25-104:27 :k
+        107:2-107:49 ::Symbol
+        107:17-107:25 singleton(::Uncalled)
+        107:17-107:32 ::UncalledLocals
+        107:17-107:49 nil
+        107:46-107:48 :k
+        108:2-108:43 ::Symbol
+        108:15-108:21 singleton(::Called)
+        108:15-108:28 ::CalledLocals
+        108:15-108:43 (::K | nil)
+        108:40-108:42 :k
+        109:2-109:46 ::Symbol
+        109:16-109:23 singleton(::Through)
+        109:16-109:30 ::ThroughLocals
+        109:16-109:46 (::K | nil)
+        109:43-109:45 :k
+        110:2-110:40 ::Symbol
+        110:14-110:19 singleton(::Cycle)
+        110:14-110:26 ::CycleLocals
+        110:14-110:40 nil
+        110:37-110:39 :k
+        111:2-111:46 ::Symbol
+        111:16-111:23 singleton(::Entered)
+        111:16-111:30 ::EnteredLocals
+        111:16-111:46 (::K | nil)
+        111:43-111:45 :k
+        113:2-117:5 ::Symbol
+        114:4-114:10 singleton(::Called)
+        114:4-114:16 ::K
+        114:4-116:19 ::K
+        115:4-115:11 singleton(::Through)
+        115:4-115:17 ::K
+        116:4-116:11 singleton(::Entered)
+        116:4-116:19 ::K
+        116:17-116:18 1
+        120:0-120:1 singleton(::P)
+        120:0-120:5 ::P
+        120:0-120:11 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[59, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:20 definition "::UncalledLocals"
+      5:6-5:18 definition "::UncalledLocals#get_uncalled"
+      10:6-10:18 definition "::UncalledLocals#put_uncalled"
+      15:6-15:18 definition "::CalledLocals"
+      16:6-16:16 definition "::CalledLocals#get_called"
+      21:6-21:16 definition "::CalledLocals#put_called"
+      26:6-26:19 definition "::ThroughLocals"
+      27:6-27:17 definition "::ThroughLocals#get_through"
+      32:6-32:17 definition "::ThroughLocals#put_through"
+      37:6-37:17 definition "::CycleLocals"
+      38:6-38:15 definition "::CycleLocals#get_cycle"
+      43:6-43:15 definition "::CycleLocals#put_cycle"
+      48:6-48:19 definition "::EnteredLocals"
+      49:6-49:17 definition "::EnteredLocals#get_entered"
+      54:6-54:17 definition "::EnteredLocals#put_entered"
+      59:6-59:16 definition "::HereLocals"
+      60:6-60:14 definition "::HereLocals#get_here"
+      65:6-65:14 definition "::HereLocals#put_here"
+      70:7-70:11 definition "::Here"
+      71:11-71:17 definition "::Here.locals"
+      74:7-74:15 definition "::Uncalled"
+      75:11-75:17 definition "::Uncalled.locals"
+      76:11-76:16 definition "::Uncalled.clear"
+      79:7-79:13 definition "::Called"
+      80:11-80:17 definition "::Called.locals"
+      81:11-81:16 definition "::Called.reset"
+      84:7-84:14 definition "::Through"
+      85:11-85:17 definition "::Through.locals"
+      86:11-86:16 definition "::Through.outer"
+      87:11-87:16 definition "::Through.inner"
+      90:7-90:12 definition "::Cycle"
+      91:11-91:17 definition "::Cycle.locals"
+      92:11-92:15 definition "::Cycle.wipe"
+      95:7-95:14 definition "::Entered"
+      96:11-96:17 definition "::Entered.locals"
+      97:11-97:15 definition "::Entered.ping"
+      98:11-98:15 definition "::Entered.pong"
+      101:6-101:7 definition "::P"
+      102:6-102:10 definition "::P#here"
+      107:6-107:14 definition "::P#uncalled"
+      108:6-108:12 definition "::P#called"
+      109:6-109:13 definition "::P#through"
+      110:6-110:11 definition "::P#cycle"
+      111:6-111:13 definition "::P#entered"
+      113:6-113:11 definition "::P#calls"
+- test: a_call_inside_methods_that_call_each_other_writes_once_a_running_call_enters_them
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class UncalledLocals
+        def get_uncalled(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_uncalled(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CalledLocals
+        def get_called(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_called(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class ThroughLocals
+        def get_through(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_through(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class CycleLocals
+        def get_cycle(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_cycle(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class EnteredLocals
+        def get_entered(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_entered(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      class HereLocals
+        def get_here(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_here(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module Here
+        def self.locals = @@locals ||= HereLocals.allocate
+      end
+
+      module Uncalled
+        def self.locals = @@locals ||= UncalledLocals.allocate
+        def self.clear = locals.put_uncalled(:k, K.new)
+      end
+
+      module Called
+        def self.locals = @@locals ||= CalledLocals.allocate
+        def self.reset = locals.put_called(:k, K.new)
+      end
+
+      module Through
+        def self.locals = @@locals ||= ThroughLocals.allocate
+        def self.outer = inner
+        def self.inner = locals.put_through(:k, K.new)
+      end
+
+      module Cycle
+        def self.locals = @@locals ||= CycleLocals.allocate
+        def self.wipe(all = true) = all ? wipe(false) : locals.put_cycle(:k, K.new)
+      end
+
+      module Entered
+        def self.locals = @@locals ||= EnteredLocals.allocate
+        def self.ping(n) = n > 0 ? pong(n - 1) : locals.put_entered(:k, K.new)
+        def self.pong(n) = ping(n)
+      end
+
+      class P
+        def here
+          Here.locals.put_here(:k, K.new)
+          Here.locals.get_here(:k)
+        end
+
+        def uncalled = Uncalled.locals.get_uncalled(:k)
+        def called = Called.locals.get_called(:k)
+        def through = Through.locals.get_through(:k)
+        def cycle = Cycle.locals.get_cycle(:k)
+        def entered = Entered.locals.get_entered(:k)
+
+        def calls
+          Called.reset
+          Through.outer
+          Entered.ping(1)
+        end
+      end
+
+      P.new.calls
+    sig/p.rbs: |
+      class K
+      end
+      class UncalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_uncalled: (Symbol key) -> K?
+        def put_uncalled: (Symbol key, K value) -> K
+      end
+      class CalledLocals
+        @locals: Hash[Symbol, K]?
+        def get_called: (Symbol key) -> K?
+        def put_called: (Symbol key, K value) -> K
+      end
+      class ThroughLocals
+        @locals: Hash[Symbol, K]?
+        def get_through: (Symbol key) -> K?
+        def put_through: (Symbol key, K value) -> K
+      end
+      module Uncalled
+        @@locals: UncalledLocals?
+        def self.locals: () -> UncalledLocals
+        def self.clear: () -> K
+      end
+      module Called
+        @@locals: CalledLocals?
+        def self.locals: () -> CalledLocals
+        def self.reset: () -> K
+      end
+      module Through
+        @@locals: ThroughLocals?
+        def self.locals: () -> ThroughLocals
+        def self.outer: () -> K
+        def self.inner: () -> K
+      end
+      class CycleLocals
+        @locals: Hash[Symbol, K]?
+        def get_cycle: (Symbol key) -> K?
+        def put_cycle: (Symbol key, K value) -> K
+      end
+      class EnteredLocals
+        @locals: Hash[Symbol, K]?
+        def get_entered: (Symbol key) -> K?
+        def put_entered: (Symbol key, K value) -> K
+      end
+      module Cycle
+        @@locals: CycleLocals?
+        def self.locals: () -> CycleLocals
+        def self.wipe: (?bool all) -> K
+      end
+      module Entered
+        @@locals: EnteredLocals?
+        def self.locals: () -> EnteredLocals
+        def self.ping: (Integer n) -> K
+        def self.pong: (Integer n) -> K
+      end
+      class HereLocals
+        @locals: Hash[Symbol, K]?
+        def get_here: (Symbol key) -> K?
+        def put_here: (Symbol key, K value) -> K
+      end
+      module Here
+        @@locals: HereLocals?
+        def self.locals: () -> HereLocals
+      end
+      class P
+        def here: () -> untyped
+        def uncalled: () -> untyped
+        def called: () -> untyped
+        def through: () -> untyped
+        def cycle: () -> untyped
+        def entered: () -> untyped
+        def calls: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: CalledLocals
+        method: put_called
+        effects:
+          may_write:
+          - "@locals"
+      - class: CycleLocals
+        method: put_cycle
+        effects:
+          may_write:
+          - "@locals"
+      - class: EnteredLocals
+        method: put_entered
+        effects:
+          may_write:
+          - "@locals"
+      - class: HereLocals
+        method: put_here
+        effects:
+          may_write:
+          - "@locals"
+      - class: ThroughLocals
+        method: put_through
+        effects:
+          may_write:
+          - "@locals"
+      - class: UncalledLocals
+        method: put_uncalled
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        CycleLocals#get_cycle: nil
+        UncalledLocals#get_uncalled: nil
+      receivers:
+        app/p.rb:103:16:
+        - "::HereLocals"
+        app/p.rb:103:9:
+        - singleton(::Here)
+        app/p.rb:104:16:
+        - "::HereLocals"
+        app/p.rb:104:9:
+        - singleton(::Here)
+        app/p.rb:107:26:
+        - singleton(::Uncalled)
+        app/p.rb:107:33:
+        - "::UncalledLocals"
+        app/p.rb:108:22:
+        - singleton(::Called)
+        app/p.rb:108:29:
+        - "::CalledLocals"
+        app/p.rb:109:24:
+        - singleton(::Through)
+        app/p.rb:109:31:
+        - "::ThroughLocals"
+        app/p.rb:110:20:
+        - singleton(::Cycle)
+        app/p.rb:110:27:
+        - "::CycleLocals"
+        app/p.rb:111:24:
+        - singleton(::Entered)
+        app/p.rb:111:31:
+        - "::EnteredLocals"
+        app/p.rb:114:11:
+        - singleton(::Called)
+        app/p.rb:115:12:
+        - singleton(::Through)
+        app/p.rb:116:12:
+        - singleton(::Entered)
+        app/p.rb:120:6:
+        - "::P"
+        app/p.rb:76:19:
+        - singleton(::Uncalled)
+        app/p.rb:76:26:
+        - "::UncalledLocals"
+        app/p.rb:81:19:
+        - singleton(::Called)
+        app/p.rb:81:26:
+        - "::CalledLocals"
+        app/p.rb:86:19:
+        - singleton(::Through)
+        app/p.rb:87:19:
+        - singleton(::Through)
+        app/p.rb:87:26:
+        - "::ThroughLocals"
+        app/p.rb:92:36:
+        - singleton(::Cycle)
+        app/p.rb:92:50:
+        - singleton(::Cycle)
+        app/p.rb:92:57:
+        - "::CycleLocals"
+        app/p.rb:97:29:
+        - singleton(::Entered)
+        app/p.rb:97:43:
+        - singleton(::Entered)
+        app/p.rb:97:50:
+        - "::EnteredLocals"
+        app/p.rb:98:21:
+        - singleton(::Entered)
+      exits:
+        CycleLocals#get_cycle:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        UncalledLocals#get_uncalled:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      CalledLocals#put_called []
+      CycleLocals#put_cycle []
+      EnteredLocals#put_entered []
+      HereLocals#put_here []
+      ThroughLocals#put_through []
+      UncalledLocals#put_uncalled []
+    found by specializations
+      evals []
+      tuples ["CycleLocals#get_cycle(:k) with {@locals: nil}", "UncalledLocals#get_uncalled(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-120:11 untyped
+        1:6-1:7 singleton(::K)
+        4:0-13:3 nil
+        4:6-4:20 singleton(::UncalledLocals)
+        5:2-8:5 ::Symbol
+        5:2-12:5 ::Symbol
+        5:19-5:22 ::Symbol
+        6:4-6:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-7:30 nil
+        6:13-6:20 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:10 (::Hash[::Symbol, ::K] | nil)
+        7:4-7:30 (::K | nil)
+        7:13-7:19 ::Hash[::Symbol, ::K]
+        7:13-7:24 ::K
+        7:20-7:23 ::Symbol
+        7:27-7:30 nil
+        10:2-12:5 ::Symbol
+        10:19-10:22 ::Symbol
+        10:24-10:29 ::K
+        11:4-11:20 ::Hash[::Symbol, ::K]
+        11:4-11:33 ::K
+        11:5-11:12 ::Hash[::Symbol, ::K]
+        11:5-11:19 ::Hash[::Symbol, ::K]
+        11:17-11:19 ::Hash[::Symbol, ::K]
+        11:21-11:24 ::Symbol
+        11:28-11:33 ::K
+        15:0-24:3 nil
+        15:6-15:18 singleton(::CalledLocals)
+        16:2-19:5 ::Symbol
+        16:2-23:5 ::Symbol
+        16:17-16:20 ::Symbol
+        17:4-17:20 (::Hash[::Symbol, ::K] | nil)
+        17:4-18:30 (::K | nil)
+        17:13-17:20 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:10 (::Hash[::Symbol, ::K] | nil)
+        18:4-18:30 (::K | nil)
+        18:13-18:19 ::Hash[::Symbol, ::K]
+        18:13-18:24 ::K
+        18:20-18:23 ::Symbol
+        18:27-18:30 nil
+        21:2-23:5 ::Symbol
+        21:17-21:20 ::Symbol
+        21:22-21:27 ::K
+        22:4-22:20 ::Hash[::Symbol, ::K]
+        22:4-22:33 ::K
+        22:5-22:12 ::Hash[::Symbol, ::K]
+        22:5-22:19 ::Hash[::Symbol, ::K]
+        22:17-22:19 ::Hash[::Symbol, ::K]
+        22:21-22:24 ::Symbol
+        22:28-22:33 ::K
+        26:0-35:3 nil
+        26:6-26:19 singleton(::ThroughLocals)
+        27:2-30:5 ::Symbol
+        27:2-34:5 ::Symbol
+        27:18-27:21 ::Symbol
+        28:4-28:20 (::Hash[::Symbol, ::K] | nil)
+        28:4-29:30 (::K | nil)
+        28:13-28:20 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:10 (::Hash[::Symbol, ::K] | nil)
+        29:4-29:30 (::K | nil)
+        29:13-29:19 ::Hash[::Symbol, ::K]
+        29:13-29:24 ::K
+        29:20-29:23 ::Symbol
+        29:27-29:30 nil
+        32:2-34:5 ::Symbol
+        32:18-32:21 ::Symbol
+        32:23-32:28 ::K
+        33:4-33:20 ::Hash[::Symbol, ::K]
+        33:4-33:33 ::K
+        33:5-33:12 ::Hash[::Symbol, ::K]
+        33:5-33:19 ::Hash[::Symbol, ::K]
+        33:17-33:19 ::Hash[::Symbol, ::K]
+        33:21-33:24 ::Symbol
+        33:28-33:33 ::K
+        37:0-46:3 nil
+        37:6-37:17 singleton(::CycleLocals)
+        38:2-41:5 ::Symbol
+        38:2-45:5 ::Symbol
+        38:16-38:19 ::Symbol
+        39:4-39:20 (::Hash[::Symbol, ::K] | nil)
+        39:4-40:30 nil
+        39:13-39:20 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:10 (::Hash[::Symbol, ::K] | nil)
+        40:4-40:30 (::K | nil)
+        40:13-40:19 ::Hash[::Symbol, ::K]
+        40:13-40:24 ::K
+        40:20-40:23 ::Symbol
+        40:27-40:30 nil
+        43:2-45:5 ::Symbol
+        43:16-43:19 ::Symbol
+        43:21-43:26 ::K
+        44:4-44:20 ::Hash[::Symbol, ::K]
+        44:4-44:33 ::K
+        44:5-44:12 ::Hash[::Symbol, ::K]
+        44:5-44:19 ::Hash[::Symbol, ::K]
+        44:17-44:19 ::Hash[::Symbol, ::K]
+        44:21-44:24 ::Symbol
+        44:28-44:33 ::K
+        48:0-57:3 nil
+        48:6-48:19 singleton(::EnteredLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:18-49:21 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 (::K | nil)
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-68:3 nil
+        59:6-59:16 singleton(::HereLocals)
+        60:2-63:5 ::Symbol
+        60:2-67:5 ::Symbol
+        60:15-60:18 ::Symbol
+        61:4-61:20 (::Hash[::Symbol, ::K] | nil)
+        61:4-62:30 (::K | nil)
+        61:13-61:20 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:10 (::Hash[::Symbol, ::K] | nil)
+        62:4-62:30 (::K | nil)
+        62:13-62:19 ::Hash[::Symbol, ::K]
+        62:13-62:24 ::K
+        62:20-62:23 ::Symbol
+        62:27-62:30 nil
+        65:2-67:5 ::Symbol
+        65:15-65:18 ::Symbol
+        65:20-65:25 ::K
+        66:4-66:20 ::Hash[::Symbol, ::K]
+        66:4-66:33 ::K
+        66:5-66:12 ::Hash[::Symbol, ::K]
+        66:5-66:19 ::Hash[::Symbol, ::K]
+        66:17-66:19 ::Hash[::Symbol, ::K]
+        66:21-66:24 ::Symbol
+        66:28-66:33 ::K
+        70:0-72:3 nil
+        70:7-70:11 singleton(::Here)
+        71:2-71:52 ::Symbol
+        71:6-71:10 self
+        71:20-71:28 ::HereLocals
+        71:20-71:52 ::HereLocals
+        71:33-71:43 singleton(::HereLocals)
+        71:33-71:52 ::HereLocals
+        74:0-77:3 nil
+        74:7-74:15 singleton(::Uncalled)
+        75:2-75:56 ::Symbol
+        75:2-76:49 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::UncalledLocals
+        75:20-75:56 ::UncalledLocals
+        75:33-75:47 singleton(::UncalledLocals)
+        75:33-75:56 ::UncalledLocals
+        76:2-76:49 ::Symbol
+        76:6-76:10 self
+        76:19-76:25 ::UncalledLocals
+        76:19-76:49 ::K
+        76:39-76:41 :k
+        76:43-76:44 singleton(::K)
+        76:43-76:48 ::K
+        79:0-82:3 nil
+        79:7-79:13 singleton(::Called)
+        80:2-80:54 ::Symbol
+        80:2-81:47 ::Symbol
+        80:6-80:10 self
+        80:20-80:28 ::CalledLocals
+        80:20-80:54 ::CalledLocals
+        80:33-80:45 singleton(::CalledLocals)
+        80:33-80:54 ::CalledLocals
+        81:2-81:47 ::Symbol
+        81:6-81:10 self
+        81:19-81:25 ::CalledLocals
+        81:19-81:47 ::K
+        81:37-81:39 :k
+        81:41-81:42 singleton(::K)
+        81:41-81:46 ::K
+        84:0-88:3 nil
+        84:7-84:14 singleton(::Through)
+        85:2-85:55 ::Symbol
+        85:2-87:48 ::Symbol
+        85:6-85:10 self
+        85:20-85:28 ::ThroughLocals
+        85:20-85:55 ::ThroughLocals
+        85:33-85:46 singleton(::ThroughLocals)
+        85:33-85:55 ::ThroughLocals
+        86:2-86:24 ::Symbol
+        86:6-86:10 self
+        86:19-86:24 ::K
+        87:2-87:48 ::Symbol
+        87:6-87:10 self
+        87:19-87:25 ::ThroughLocals
+        87:19-87:48 ::K
+        87:38-87:40 :k
+        87:42-87:43 singleton(::K)
+        87:42-87:47 ::K
+        90:0-93:3 nil
+        90:7-90:12 singleton(::Cycle)
+        91:2-91:53 ::Symbol
+        91:2-92:77 ::Symbol
+        91:6-91:10 self
+        91:20-91:28 ::CycleLocals
+        91:20-91:53 ::CycleLocals
+        91:33-91:44 singleton(::CycleLocals)
+        91:33-91:53 ::CycleLocals
+        92:2-92:77 ::Symbol
+        92:6-92:10 self
+        92:16-92:26 true
+        92:22-92:26 true
+        92:30-92:33 bool
+        92:30-92:77 ::K
+        92:36-92:47 ::K
+        92:41-92:46 false
+        92:50-92:56 ::CycleLocals
+        92:50-92:77 ::K
+        92:67-92:69 :k
+        92:71-92:72 singleton(::K)
+        92:71-92:76 ::K
+        95:0-99:3 nil
+        95:7-95:14 singleton(::Entered)
+        96:2-96:55 ::Symbol
+        96:2-98:28 ::Symbol
+        96:6-96:10 self
+        96:20-96:28 ::EnteredLocals
+        96:20-96:55 ::EnteredLocals
+        96:33-96:46 singleton(::EnteredLocals)
+        96:33-96:55 ::EnteredLocals
+        97:2-97:72 ::Symbol
+        97:6-97:10 self
+        97:16-97:17 ::Integer
+        97:21-97:22 ::Integer
+        97:21-97:26 bool
+        97:21-97:72 ::K
+        97:25-97:26 0
+        97:29-97:40 ::K
+        97:34-97:35 ::Integer
+        97:34-97:39 ::Integer
+        97:38-97:39 1
+        97:43-97:49 ::EnteredLocals
+        97:43-97:72 ::K
+        97:62-97:64 :k
+        97:66-97:67 singleton(::K)
+        97:66-97:71 ::K
+        98:2-98:28 ::Symbol
+        98:6-98:10 self
+        98:16-98:17 ::Integer
+        98:21-98:28 ::K
+        98:26-98:27 ::Integer
+        101:0-118:3 nil
+        101:6-101:7 singleton(::P)
+        102:2-105:5 ::Symbol
+        102:2-117:5 ::Symbol
+        103:4-103:8 singleton(::Here)
+        103:4-103:15 ::HereLocals
+        103:4-103:35 ::K
+        103:4-104:28 (::K | nil)
+        103:25-103:27 :k
+        103:29-103:30 singleton(::K)
+        103:29-103:34 ::K
+        104:4-104:8 singleton(::Here)
+        104:4-104:15 ::HereLocals
+        104:4-104:28 (::K | nil)
+        104:25-104:27 :k
+        107:2-107:49 ::Symbol
+        107:17-107:25 singleton(::Uncalled)
+        107:17-107:32 ::UncalledLocals
+        107:17-107:49 nil
+        107:46-107:48 :k
+        108:2-108:43 ::Symbol
+        108:15-108:21 singleton(::Called)
+        108:15-108:28 ::CalledLocals
+        108:15-108:43 (::K | nil)
+        108:40-108:42 :k
+        109:2-109:46 ::Symbol
+        109:16-109:23 singleton(::Through)
+        109:16-109:30 ::ThroughLocals
+        109:16-109:46 (::K | nil)
+        109:43-109:45 :k
+        110:2-110:40 ::Symbol
+        110:14-110:19 singleton(::Cycle)
+        110:14-110:26 ::CycleLocals
+        110:14-110:40 nil
+        110:37-110:39 :k
+        111:2-111:46 ::Symbol
+        111:16-111:23 singleton(::Entered)
+        111:16-111:30 ::EnteredLocals
+        111:16-111:46 (::K | nil)
+        111:43-111:45 :k
+        113:2-117:5 ::Symbol
+        114:4-114:10 singleton(::Called)
+        114:4-114:16 ::K
+        114:4-116:19 ::K
+        115:4-115:11 singleton(::Through)
+        115:4-115:17 ::K
+        116:4-116:11 singleton(::Entered)
+        116:4-116:19 ::K
+        116:17-116:18 1
+        120:0-120:1 singleton(::P)
+        120:0-120:5 ::P
+        120:0-120:11 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[59, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:20 definition "::UncalledLocals"
+      5:6-5:18 definition "::UncalledLocals#get_uncalled"
+      10:6-10:18 definition "::UncalledLocals#put_uncalled"
+      15:6-15:18 definition "::CalledLocals"
+      16:6-16:16 definition "::CalledLocals#get_called"
+      21:6-21:16 definition "::CalledLocals#put_called"
+      26:6-26:19 definition "::ThroughLocals"
+      27:6-27:17 definition "::ThroughLocals#get_through"
+      32:6-32:17 definition "::ThroughLocals#put_through"
+      37:6-37:17 definition "::CycleLocals"
+      38:6-38:15 definition "::CycleLocals#get_cycle"
+      43:6-43:15 definition "::CycleLocals#put_cycle"
+      48:6-48:19 definition "::EnteredLocals"
+      49:6-49:17 definition "::EnteredLocals#get_entered"
+      54:6-54:17 definition "::EnteredLocals#put_entered"
+      59:6-59:16 definition "::HereLocals"
+      60:6-60:14 definition "::HereLocals#get_here"
+      65:6-65:14 definition "::HereLocals#put_here"
+      70:7-70:11 definition "::Here"
+      71:11-71:17 definition "::Here.locals"
+      74:7-74:15 definition "::Uncalled"
+      75:11-75:17 definition "::Uncalled.locals"
+      76:11-76:16 definition "::Uncalled.clear"
+      79:7-79:13 definition "::Called"
+      80:11-80:17 definition "::Called.locals"
+      81:11-81:16 definition "::Called.reset"
+      84:7-84:14 definition "::Through"
+      85:11-85:17 definition "::Through.locals"
+      86:11-86:16 definition "::Through.outer"
+      87:11-87:16 definition "::Through.inner"
+      90:7-90:12 definition "::Cycle"
+      91:11-91:17 definition "::Cycle.locals"
+      92:11-92:15 definition "::Cycle.wipe"
+      95:7-95:14 definition "::Entered"
+      96:11-96:17 definition "::Entered.locals"
+      97:11-97:15 definition "::Entered.ping"
+      98:11-98:15 definition "::Entered.pong"
+      101:6-101:7 definition "::P"
+      102:6-102:10 definition "::P#here"
+      107:6-107:14 definition "::P#uncalled"
+      108:6-108:12 definition "::P#called"
+      109:6-109:13 definition "::P#through"
+      110:6-110:11 definition "::P#cycle"
+      111:6-111:13 definition "::P#entered"
+      113:6-113:11 definition "::P#calls"

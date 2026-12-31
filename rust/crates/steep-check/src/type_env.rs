@@ -533,8 +533,11 @@ impl TypeEnv {
                 .class_states
                 .iter()
                 .filter(|(name, ivars)| {
-                    envs.iter()
-                        .all(|env| env.class_states.get(*name) == Some(ivars))
+                    envs.iter().all(|env| {
+                        env.class_states
+                            .get(*name)
+                            .is_some_and(|other| crate::arguments::same_ivars(ivars, other, steep))
+                    })
                 })
                 .map(|(name, ivars)| (name.clone(), ivars.clone()))
                 .collect(),

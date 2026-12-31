@@ -1,0 +1,91 @@
+---
+- test: an_ivar_a_block_may_run_any_number_of_times_changes_keeps_what_it_held_before_or_after
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Runner
+        def initialize: () -> void
+        def maybe: () { () -> void } -> void
+      end
+      class Counter
+        @x: String?
+        @n: Integer?
+        def joined: (Array[Integer] items) -> Integer
+        def summed: (Array[Integer] items) -> Integer
+        def maybe: () -> untyped
+      end
+    app/test.rb: |
+      class Counter
+        def joined(items)
+          @x = "b"
+          items.each { |i| @x = i.to_s }
+          @x.size
+        end
+
+        def summed(items)
+          @n = 0
+          items.each { |i| @n = @n + i }
+          @n
+        end
+
+        def maybe
+          @x = "b"
+          Runner.new.maybe { @x = "a" }
+          @x
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-19:3 nil
+        1:6-1:13 singleton(::Counter)
+        2:2-6:5 ::Symbol
+        2:2-18:5 ::Symbol
+        2:13-2:18 ::Array[::Integer]
+        3:4-3:12 "b"
+        3:4-5:11 ::Integer
+        3:9-3:12 "b"
+        4:4-4:9 ::Array[::Integer]
+        4:4-4:34 ::Array[::Integer]
+        4:18-4:19 ::Integer
+        4:21-4:32 ::String
+        4:26-4:27 ::Integer
+        4:26-4:32 ::String
+        5:4-5:6 ("b" | ::String)
+        5:4-5:11 ::Integer
+        8:2-12:5 ::Symbol
+        8:13-8:18 ::Array[::Integer]
+        9:4-9:10 0
+        9:4-11:6 (0 | ::Integer)
+        9:9-9:10 0
+        10:4-10:9 ::Array[::Integer]
+        10:4-10:34 ::Array[::Integer]
+        10:18-10:19 ::Integer
+        10:21-10:32 ::Integer
+        10:26-10:28 0
+        10:26-10:32 ::Integer
+        10:31-10:32 ::Integer
+        11:4-11:6 (0 | ::Integer)
+        14:2-18:5 ::Symbol
+        15:4-15:12 "b"
+        15:4-17:6 ("b" | ::String)
+        15:9-15:12 "b"
+        16:4-16:10 singleton(::Runner)
+        16:4-16:14 ::Runner
+        16:4-16:33 void
+        16:23-16:31 ::String
+        16:28-16:31 ::String
+        17:4-17:6 ("b" | ::String)
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[7, 0, 0]"
+      1:6-1:13 definition "::Counter"
+      2:6-2:12 definition "::Counter#joined"
+      8:6-8:12 definition "::Counter#summed"
+      14:6-14:11 definition "::Counter#maybe"

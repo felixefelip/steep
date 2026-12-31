@@ -1,0 +1,65 @@
+---
+- test: an_explicit_super_is_written_as_its_own_zsuper_among_supers_alike
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/child.rb: |
+      class Base
+        def first(key) = key
+        def second(key) = key
+      end
+
+      class Child < Base
+        def first(key)
+          super
+        end
+
+        def second(key)
+          super
+        end
+      end
+    sig/app.rbs: |
+      class Base
+        def first: (Integer key) -> Integer
+        def second: (Integer key) -> Integer
+      end
+
+      class Child < Base
+      end
+  expected: |
+    types
+      app/child.rb
+        1:0-4:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:22 ::Symbol
+        2:2-3:23 ::Symbol
+        2:12-2:15 ::Integer
+        2:19-2:22 ::Integer
+        3:2-3:23 ::Symbol
+        3:13-3:16 ::Integer
+        3:20-3:23 ::Integer
+        6:0-14:3 nil
+        6:6-6:11 singleton(::Child)
+        6:14-6:18 singleton(::Base)
+        7:2-9:5 ::Symbol
+        7:2-13:5 ::Symbol
+        7:12-7:15 ::Integer
+        8:4-8:9 ::Integer
+        8:4-8:9 nil
+        11:2-13:5 ::Symbol
+        11:13-11:16 ::Integer
+        12:4-12:9 ::Integer
+        12:4-12:9 nil
+    checked: sig/app.rbs app
+    checked: app/child.rb
+      calls "[2, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:6-2:11 definition "::Base#first"
+      3:6-3:12 definition "::Base#second"
+      6:6-6:11 definition "::Child"
+      7:6-7:11 definition "::Base#first"
+      11:6-11:12 definition "::Base#second"

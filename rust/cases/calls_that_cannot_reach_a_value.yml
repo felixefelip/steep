@@ -1,0 +1,3501 @@
+---
+- test: an_alias_written_in_a_subclass_may_run_on_a_value_of_this_class
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+      class SelfLocals
+        def read_put_self(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_self(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldSelfLocals
+        def self.locals = @@locals ||= SelfLocals.allocate
+      end
+
+      class VarLocals
+        def read_put_var(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_var(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldVarLocals
+        def self.locals = @@locals ||= VarLocals.allocate
+      end
+
+      class AliasedLocals
+        def read_put_aliased(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_aliased(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldAliasedLocals
+        def self.locals = @@locals ||= AliasedLocals.allocate
+      end
+
+      class KeywordLocals
+        def read_put_keyword(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_keyword(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldKeywordLocals
+        def self.locals = @@locals ||= KeywordLocals.allocate
+      end
+
+      class HeirLocals
+        def read_put_heir(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_heir(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldHeirLocals
+        def self.locals = @@locals ||= HeirLocals.allocate
+      end
+
+      class ForeignLocals
+        def read_put_foreign(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_foreign(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldForeignLocals
+        def self.locals = @@locals ||= ForeignLocals.allocate
+      end
+
+
+      class Filled
+        def put_self(key, value) = value
+
+        def fill(hash)
+          hash.each_pair { |key, value| self.put_self(key, value) }
+          self
+        end
+      end
+
+      class Passing
+        def pass(target, value) = target.put_var(:k, value)
+      end
+
+      class Copying
+        def put_aliased(key, value) = value
+        alias_method :stored, :put_aliased
+
+        def put_keyword(key, value) = value
+        alias kept put_keyword
+      end
+
+      class Heir < HeirLocals
+        alias_method :stored_by_heir, :put_heir
+      end
+
+      class Foreign
+      end
+      Foreign.alias_method :stored_by_foreign, :put_foreign
+
+      class P
+        def on_generic_self = HoldSelfLocals.locals.read_put_self(:k)
+        def on_type_variable = HoldVarLocals.locals.read_put_var(:k)
+        def alias_method_elsewhere = HoldAliasedLocals.locals.read_put_aliased(:k)
+        def alias_elsewhere = HoldKeywordLocals.locals.read_put_keyword(:k)
+        def alias_in_a_subclass = HoldHeirLocals.locals.read_put_heir(:k)
+        def alias_on_another_receiver = HoldForeignLocals.locals.read_put_foreign(:k)
+      end
+
+      Filled.new.fill({ k: K.new })
+      Passing.new.pass(HoldVarLocals.locals, K.new)
+    sig/p.rbs: |
+      class K
+      end
+      class SelfLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_self: (Symbol key) -> K?
+        def put_self: (Symbol key, K value) -> K
+      end
+      module HoldSelfLocals
+        @@locals: SelfLocals?
+        def self.locals: () -> SelfLocals
+      end
+
+      class VarLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_var: (Symbol key) -> K?
+        def put_var: (Symbol key, K value) -> K
+      end
+      module HoldVarLocals
+        @@locals: VarLocals?
+        def self.locals: () -> VarLocals
+      end
+
+      class AliasedLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_aliased: (Symbol key) -> K?
+        def put_aliased: (Symbol key, K value) -> K
+      end
+      module HoldAliasedLocals
+        @@locals: AliasedLocals?
+        def self.locals: () -> AliasedLocals
+      end
+
+      class KeywordLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_keyword: (Symbol key) -> K?
+        def put_keyword: (Symbol key, K value) -> K
+      end
+      module HoldKeywordLocals
+        @@locals: KeywordLocals?
+        def self.locals: () -> KeywordLocals
+      end
+
+      class HeirLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_heir: (Symbol key) -> K?
+        def put_heir: (Symbol key, K value) -> K
+      end
+      module HoldHeirLocals
+        @@locals: HeirLocals?
+        def self.locals: () -> HeirLocals
+      end
+
+      class ForeignLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_foreign: (Symbol key) -> K?
+        def put_foreign: (Symbol key, K value) -> K
+      end
+      module HoldForeignLocals
+        @@locals: ForeignLocals?
+        def self.locals: () -> ForeignLocals
+      end
+
+      class Filled[T]
+        def put_self: (Symbol key, T value) -> T
+        def fill: (Hash[Symbol, T] hash) -> self
+      end
+      class Passing[T]
+        def pass: (T target, K value) -> untyped
+      end
+      class Copying
+        def put_aliased: (Symbol key, K value) -> K
+        def stored: (Symbol key, K value) -> K
+        def put_keyword: (Symbol key, K value) -> K
+        def kept: (Symbol key, K value) -> K
+      end
+      class Heir < HeirLocals
+        def stored_by_heir: (Symbol key, K value) -> K
+      end
+      class Foreign
+      end
+      class P
+        def on_generic_self: () -> untyped
+        def on_type_variable: () -> untyped
+        def alias_method_elsewhere: () -> untyped
+        def alias_elsewhere: () -> untyped
+        def alias_in_a_subclass: () -> untyped
+        def alias_on_another_receiver: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: AliasedLocals
+        method: put_aliased
+        effects:
+          may_write:
+          - "@locals"
+      - class: ForeignLocals
+        method: put_foreign
+        effects:
+          may_write:
+          - "@locals"
+      - class: HeirLocals
+        method: put_heir
+        effects:
+          may_write:
+          - "@locals"
+      - class: KeywordLocals
+        method: put_keyword
+        effects:
+          may_write:
+          - "@locals"
+      - class: SelfLocals
+        method: put_self
+        effects:
+          may_write:
+          - "@locals"
+      - class: VarLocals
+        method: put_var
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        AliasedLocals#read_put_aliased: nil
+        KeywordLocals#read_put_keyword: nil
+        Passing#pass: "::K"
+        SelfLocals#read_put_self: nil
+      selves:
+        Filled#fill:
+        - "::Filled[untyped]"
+        Passing#pass:
+        - "::Passing[untyped]"
+      receivers:
+        app/p.rb:104:35:
+        - "::BasicObject"
+        app/p.rb:124:39:
+        - singleton(::HoldSelfLocals)
+        app/p.rb:124:46:
+        - "::SelfLocals"
+        app/p.rb:125:39:
+        - singleton(::HoldVarLocals)
+        app/p.rb:125:46:
+        - "::VarLocals"
+        app/p.rb:126:49:
+        - singleton(::HoldAliasedLocals)
+        app/p.rb:126:56:
+        - "::AliasedLocals"
+        app/p.rb:127:42:
+        - singleton(::HoldKeywordLocals)
+        app/p.rb:127:49:
+        - "::KeywordLocals"
+        app/p.rb:128:43:
+        - singleton(::HoldHeirLocals)
+        app/p.rb:128:50:
+        - "::HeirLocals"
+        app/p.rb:129:52:
+        - singleton(::HoldForeignLocals)
+        app/p.rb:129:59:
+        - "::ForeignLocals"
+        app/p.rb:132:11:
+        - "::Filled[untyped]"
+        app/p.rb:133:12:
+        - "::Passing[untyped]"
+        app/p.rb:133:31:
+        - singleton(::HoldVarLocals)
+        app/p.rb:98:39:
+        - "::Filled[untyped]"
+        app/p.rb:98:9:
+        - "::Hash[::Symbol, untyped]"
+      exits:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      AliasedLocals#put_aliased []
+      ForeignLocals#put_foreign []
+      HeirLocals#put_heir []
+      KeywordLocals#put_keyword []
+      SelfLocals#put_self []
+      VarLocals#put_var []
+    found by specializations
+      evals []
+      tuples ["AliasedLocals#read_put_aliased(:k) with {@locals: nil}", "KeywordLocals#read_put_keyword(:k) with {@locals: nil}", "SelfLocals#read_put_self(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-133:45 untyped
+        1:6-1:7 singleton(::K)
+        3:0-12:3 nil
+        3:6-3:16 singleton(::SelfLocals)
+        4:2-7:5 ::Symbol
+        4:2-11:5 ::Symbol
+        4:20-4:23 ::Symbol
+        5:4-5:20 (::Hash[::Symbol, ::K] | nil)
+        5:4-6:30 nil
+        5:13-5:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:10 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:30 (::K | nil)
+        6:13-6:19 ::Hash[::Symbol, ::K]
+        6:13-6:24 ::K
+        6:20-6:23 ::Symbol
+        6:27-6:30 nil
+        9:2-11:5 ::Symbol
+        9:15-9:18 ::Symbol
+        9:20-9:25 ::K
+        10:4-10:20 ::Hash[::Symbol, ::K]
+        10:4-10:33 ::K
+        10:5-10:12 ::Hash[::Symbol, ::K]
+        10:5-10:19 ::Hash[::Symbol, ::K]
+        10:17-10:19 ::Hash[::Symbol, ::K]
+        10:21-10:24 ::Symbol
+        10:28-10:33 ::K
+        14:0-16:3 nil
+        14:7-14:21 singleton(::HoldSelfLocals)
+        15:2-15:52 ::Symbol
+        15:6-15:10 self
+        15:20-15:28 ::SelfLocals
+        15:20-15:52 ::SelfLocals
+        15:33-15:43 singleton(::SelfLocals)
+        15:33-15:52 ::SelfLocals
+        18:0-27:3 nil
+        18:6-18:15 singleton(::VarLocals)
+        19:2-22:5 ::Symbol
+        19:2-26:5 ::Symbol
+        19:19-19:22 ::Symbol
+        20:4-20:20 (::Hash[::Symbol, ::K] | nil)
+        20:4-21:30 (::K | nil)
+        20:13-20:20 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:10 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:30 (::K | nil)
+        21:13-21:19 ::Hash[::Symbol, ::K]
+        21:13-21:24 ::K
+        21:20-21:23 ::Symbol
+        21:27-21:30 nil
+        24:2-26:5 ::Symbol
+        24:14-24:17 ::Symbol
+        24:19-24:24 ::K
+        25:4-25:20 ::Hash[::Symbol, ::K]
+        25:4-25:33 ::K
+        25:5-25:12 ::Hash[::Symbol, ::K]
+        25:5-25:19 ::Hash[::Symbol, ::K]
+        25:17-25:19 ::Hash[::Symbol, ::K]
+        25:21-25:24 ::Symbol
+        25:28-25:33 ::K
+        29:0-31:3 nil
+        29:7-29:20 singleton(::HoldVarLocals)
+        30:2-30:51 ::Symbol
+        30:6-30:10 self
+        30:20-30:28 ::VarLocals
+        30:20-30:51 ::VarLocals
+        30:33-30:42 singleton(::VarLocals)
+        30:33-30:51 ::VarLocals
+        33:0-42:3 nil
+        33:6-33:19 singleton(::AliasedLocals)
+        34:2-37:5 ::Symbol
+        34:2-41:5 ::Symbol
+        34:23-34:26 ::Symbol
+        35:4-35:20 (::Hash[::Symbol, ::K] | nil)
+        35:4-36:30 nil
+        35:13-35:20 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:10 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:30 (::K | nil)
+        36:13-36:19 ::Hash[::Symbol, ::K]
+        36:13-36:24 ::K
+        36:20-36:23 ::Symbol
+        36:27-36:30 nil
+        39:2-41:5 ::Symbol
+        39:18-39:21 ::Symbol
+        39:23-39:28 ::K
+        40:4-40:20 ::Hash[::Symbol, ::K]
+        40:4-40:33 ::K
+        40:5-40:12 ::Hash[::Symbol, ::K]
+        40:5-40:19 ::Hash[::Symbol, ::K]
+        40:17-40:19 ::Hash[::Symbol, ::K]
+        40:21-40:24 ::Symbol
+        40:28-40:33 ::K
+        44:0-46:3 nil
+        44:7-44:24 singleton(::HoldAliasedLocals)
+        45:2-45:55 ::Symbol
+        45:6-45:10 self
+        45:20-45:28 ::AliasedLocals
+        45:20-45:55 ::AliasedLocals
+        45:33-45:46 singleton(::AliasedLocals)
+        45:33-45:55 ::AliasedLocals
+        48:0-57:3 nil
+        48:6-48:19 singleton(::KeywordLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:23-49:26 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 nil
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-61:3 nil
+        59:7-59:24 singleton(::HoldKeywordLocals)
+        60:2-60:55 ::Symbol
+        60:6-60:10 self
+        60:20-60:28 ::KeywordLocals
+        60:20-60:55 ::KeywordLocals
+        60:33-60:46 singleton(::KeywordLocals)
+        60:33-60:55 ::KeywordLocals
+        63:0-72:3 nil
+        63:6-63:16 singleton(::HeirLocals)
+        64:2-67:5 ::Symbol
+        64:2-71:5 ::Symbol
+        64:20-64:23 ::Symbol
+        65:4-65:20 (::Hash[::Symbol, ::K] | nil)
+        65:4-66:30 (::K | nil)
+        65:13-65:20 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:10 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:30 (::K | nil)
+        66:13-66:19 ::Hash[::Symbol, ::K]
+        66:13-66:24 ::K
+        66:20-66:23 ::Symbol
+        66:27-66:30 nil
+        69:2-71:5 ::Symbol
+        69:15-69:18 ::Symbol
+        69:20-69:25 ::K
+        70:4-70:20 ::Hash[::Symbol, ::K]
+        70:4-70:33 ::K
+        70:5-70:12 ::Hash[::Symbol, ::K]
+        70:5-70:19 ::Hash[::Symbol, ::K]
+        70:17-70:19 ::Hash[::Symbol, ::K]
+        70:21-70:24 ::Symbol
+        70:28-70:33 ::K
+        74:0-76:3 nil
+        74:7-74:21 singleton(::HoldHeirLocals)
+        75:2-75:52 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::HeirLocals
+        75:20-75:52 ::HeirLocals
+        75:33-75:43 singleton(::HeirLocals)
+        75:33-75:52 ::HeirLocals
+        78:0-87:3 nil
+        78:6-78:19 singleton(::ForeignLocals)
+        79:2-82:5 ::Symbol
+        79:2-86:5 ::Symbol
+        79:23-79:26 ::Symbol
+        80:4-80:20 (::Hash[::Symbol, ::K] | nil)
+        80:4-81:30 (::K | nil)
+        80:13-80:20 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:10 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:30 (::K | nil)
+        81:13-81:19 ::Hash[::Symbol, ::K]
+        81:13-81:24 ::K
+        81:20-81:23 ::Symbol
+        81:27-81:30 nil
+        84:2-86:5 ::Symbol
+        84:18-84:21 ::Symbol
+        84:23-84:28 ::K
+        85:4-85:20 ::Hash[::Symbol, ::K]
+        85:4-85:33 ::K
+        85:5-85:12 ::Hash[::Symbol, ::K]
+        85:5-85:19 ::Hash[::Symbol, ::K]
+        85:17-85:19 ::Hash[::Symbol, ::K]
+        85:21-85:24 ::Symbol
+        85:28-85:33 ::K
+        89:0-91:3 nil
+        89:7-89:24 singleton(::HoldForeignLocals)
+        90:2-90:55 ::Symbol
+        90:6-90:10 self
+        90:20-90:28 ::ForeignLocals
+        90:20-90:55 ::ForeignLocals
+        90:33-90:46 singleton(::ForeignLocals)
+        90:33-90:55 ::ForeignLocals
+        94:0-101:3 nil
+        94:6-94:12 singleton(::Filled)
+        95:2-95:34 ::Symbol
+        95:2-100:5 ::Symbol
+        95:15-95:18 ::Symbol
+        95:20-95:25 untyped
+        95:29-95:34 untyped
+        97:2-100:5 ::Symbol
+        97:11-97:15 ::Hash[::Symbol, untyped]
+        98:4-98:8 ::Hash[::Symbol, untyped]
+        98:4-98:61 ::Hash[::Symbol, untyped]
+        98:4-99:8 self
+        98:22-98:25 ::Symbol
+        98:27-98:32 untyped
+        98:34-98:38 self
+        98:34-98:59 untyped
+        98:48-98:51 ::Symbol
+        98:53-98:58 untyped
+        99:4-99:8 self
+        103:0-105:3 nil
+        103:6-103:13 singleton(::Passing)
+        104:2-104:53 ::Symbol
+        104:11-104:17 untyped
+        104:19-104:24 ::K
+        104:28-104:34 untyped
+        104:28-104:53 ::K
+        104:43-104:45 ::Symbol
+        104:47-104:52 ::K
+        107:0-113:3 nil
+        107:6-107:13 singleton(::Copying)
+        108:2-108:37 ::Symbol
+        108:2-112:24 nil
+        108:18-108:21 ::Symbol
+        108:23-108:28 ::K
+        108:32-108:37 ::K
+        109:2-109:36 ::Symbol
+        109:15-109:22 :stored
+        109:24-109:36 :put_aliased
+        111:2-111:37 ::Symbol
+        111:18-111:21 ::Symbol
+        111:23-111:28 ::K
+        111:32-111:37 ::K
+        112:2-112:24 nil
+        115:0-117:3 nil
+        115:6-115:10 singleton(::Heir)
+        115:13-115:23 singleton(::HeirLocals)
+        116:2-116:41 ::Symbol
+        116:15-116:30 :stored_by_heir
+        116:32-116:41 :put_heir
+        119:0-120:3 nil
+        119:6-119:13 singleton(::Foreign)
+        121:0-121:7 singleton(::Foreign)
+        121:0-121:53 ::Symbol
+        121:21-121:39 :stored_by_foreign
+        121:41-121:53 :put_foreign
+        123:0-130:3 nil
+        123:6-123:7 singleton(::P)
+        124:2-124:63 ::Symbol
+        124:2-129:79 ::Symbol
+        124:24-124:38 singleton(::HoldSelfLocals)
+        124:24-124:45 ::SelfLocals
+        124:24-124:63 nil
+        124:60-124:62 :k
+        125:2-125:62 ::Symbol
+        125:25-125:38 singleton(::HoldVarLocals)
+        125:25-125:45 ::VarLocals
+        125:25-125:62 (::K | nil)
+        125:59-125:61 :k
+        126:2-126:76 ::Symbol
+        126:31-126:48 singleton(::HoldAliasedLocals)
+        126:31-126:55 ::AliasedLocals
+        126:31-126:76 nil
+        126:73-126:75 :k
+        127:2-127:69 ::Symbol
+        127:24-127:41 singleton(::HoldKeywordLocals)
+        127:24-127:48 ::KeywordLocals
+        127:24-127:69 nil
+        127:66-127:68 :k
+        128:2-128:67 ::Symbol
+        128:28-128:42 singleton(::HoldHeirLocals)
+        128:28-128:49 ::HeirLocals
+        128:28-128:67 (::K | nil)
+        128:64-128:66 :k
+        129:2-129:79 ::Symbol
+        129:34-129:51 singleton(::HoldForeignLocals)
+        129:34-129:58 ::ForeignLocals
+        129:34-129:79 (::K | nil)
+        129:76-129:78 :k
+        132:0-132:6 singleton(::Filled)
+        132:0-132:10 ::Filled[untyped]
+        132:0-132:29 ::Filled[untyped]
+        132:16-132:28 ::Hash[:k, ::K]
+        132:18-132:19 :k
+        132:21-132:22 singleton(::K)
+        132:21-132:26 ::K
+        133:0-133:7 singleton(::Passing)
+        133:0-133:11 ::Passing[untyped]
+        133:0-133:45 untyped
+        133:17-133:30 singleton(::HoldVarLocals)
+        133:17-133:37 ::VarLocals
+        133:39-133:40 singleton(::K)
+        133:39-133:44 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[42, 0, 1]"
+      1:6-1:7 definition "::K"
+      3:6-3:16 definition "::SelfLocals"
+      4:6-4:19 definition "::SelfLocals#read_put_self"
+      9:6-9:14 definition "::SelfLocals#put_self"
+      14:7-14:21 definition "::HoldSelfLocals"
+      15:11-15:17 definition "::HoldSelfLocals.locals"
+      18:6-18:15 definition "::VarLocals"
+      19:6-19:18 definition "::VarLocals#read_put_var"
+      24:6-24:13 definition "::VarLocals#put_var"
+      29:7-29:20 definition "::HoldVarLocals"
+      30:11-30:17 definition "::HoldVarLocals.locals"
+      33:6-33:19 definition "::AliasedLocals"
+      34:6-34:22 definition "::AliasedLocals#read_put_aliased"
+      39:6-39:17 definition "::AliasedLocals#put_aliased"
+      44:7-44:24 definition "::HoldAliasedLocals"
+      45:11-45:17 definition "::HoldAliasedLocals.locals"
+      48:6-48:19 definition "::KeywordLocals"
+      49:6-49:22 definition "::KeywordLocals#read_put_keyword"
+      54:6-54:17 definition "::KeywordLocals#put_keyword"
+      59:7-59:24 definition "::HoldKeywordLocals"
+      60:11-60:17 definition "::HoldKeywordLocals.locals"
+      63:6-63:16 definition "::HeirLocals"
+      64:6-64:19 definition "::HeirLocals#read_put_heir"
+      69:6-69:14 definition "::HeirLocals#put_heir"
+      74:7-74:21 definition "::HoldHeirLocals"
+      75:11-75:17 definition "::HoldHeirLocals.locals"
+      78:6-78:19 definition "::ForeignLocals"
+      79:6-79:22 definition "::ForeignLocals#read_put_foreign"
+      84:6-84:17 definition "::ForeignLocals#put_foreign"
+      89:7-89:24 definition "::HoldForeignLocals"
+      90:11-90:17 definition "::HoldForeignLocals.locals"
+      94:6-94:12 definition "::Filled"
+      95:6-95:14 definition "::Filled#put_self"
+      97:6-97:10 definition "::Filled#fill"
+      103:6-103:13 definition "::Passing"
+      104:6-104:10 definition "::Passing#pass"
+      104:35-104:42 Ruby::NoMethod "Type `T` does not have method `put_var`"
+      107:6-107:13 definition "::Copying"
+      108:6-108:17 definition "::Copying#put_aliased"
+      111:6-111:17 definition "::Copying#put_keyword"
+      115:6-115:10 definition "::Heir"
+      119:6-119:13 definition "::Foreign"
+      123:6-123:7 definition "::P"
+      124:6-124:21 definition "::P#on_generic_self"
+      125:6-125:22 definition "::P#on_type_variable"
+      126:6-126:28 definition "::P#alias_method_elsewhere"
+      127:6-127:21 definition "::P#alias_elsewhere"
+      128:6-128:25 definition "::P#alias_in_a_subclass"
+      129:6-129:31 definition "::P#alias_on_another_receiver"
+- test: an_alias_written_in_another_class_reaches_no_value_of_this_one
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+      class SelfLocals
+        def read_put_self(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_self(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldSelfLocals
+        def self.locals = @@locals ||= SelfLocals.allocate
+      end
+
+      class VarLocals
+        def read_put_var(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_var(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldVarLocals
+        def self.locals = @@locals ||= VarLocals.allocate
+      end
+
+      class AliasedLocals
+        def read_put_aliased(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_aliased(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldAliasedLocals
+        def self.locals = @@locals ||= AliasedLocals.allocate
+      end
+
+      class KeywordLocals
+        def read_put_keyword(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_keyword(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldKeywordLocals
+        def self.locals = @@locals ||= KeywordLocals.allocate
+      end
+
+      class HeirLocals
+        def read_put_heir(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_heir(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldHeirLocals
+        def self.locals = @@locals ||= HeirLocals.allocate
+      end
+
+      class ForeignLocals
+        def read_put_foreign(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_foreign(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldForeignLocals
+        def self.locals = @@locals ||= ForeignLocals.allocate
+      end
+
+
+      class Filled
+        def put_self(key, value) = value
+
+        def fill(hash)
+          hash.each_pair { |key, value| self.put_self(key, value) }
+          self
+        end
+      end
+
+      class Passing
+        def pass(target, value) = target.put_var(:k, value)
+      end
+
+      class Copying
+        def put_aliased(key, value) = value
+        alias_method :stored, :put_aliased
+
+        def put_keyword(key, value) = value
+        alias kept put_keyword
+      end
+
+      class Heir < HeirLocals
+        alias_method :stored_by_heir, :put_heir
+      end
+
+      class Foreign
+      end
+      Foreign.alias_method :stored_by_foreign, :put_foreign
+
+      class P
+        def on_generic_self = HoldSelfLocals.locals.read_put_self(:k)
+        def on_type_variable = HoldVarLocals.locals.read_put_var(:k)
+        def alias_method_elsewhere = HoldAliasedLocals.locals.read_put_aliased(:k)
+        def alias_elsewhere = HoldKeywordLocals.locals.read_put_keyword(:k)
+        def alias_in_a_subclass = HoldHeirLocals.locals.read_put_heir(:k)
+        def alias_on_another_receiver = HoldForeignLocals.locals.read_put_foreign(:k)
+      end
+
+      Filled.new.fill({ k: K.new })
+      Passing.new.pass(HoldVarLocals.locals, K.new)
+    sig/p.rbs: |
+      class K
+      end
+      class SelfLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_self: (Symbol key) -> K?
+        def put_self: (Symbol key, K value) -> K
+      end
+      module HoldSelfLocals
+        @@locals: SelfLocals?
+        def self.locals: () -> SelfLocals
+      end
+
+      class VarLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_var: (Symbol key) -> K?
+        def put_var: (Symbol key, K value) -> K
+      end
+      module HoldVarLocals
+        @@locals: VarLocals?
+        def self.locals: () -> VarLocals
+      end
+
+      class AliasedLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_aliased: (Symbol key) -> K?
+        def put_aliased: (Symbol key, K value) -> K
+      end
+      module HoldAliasedLocals
+        @@locals: AliasedLocals?
+        def self.locals: () -> AliasedLocals
+      end
+
+      class KeywordLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_keyword: (Symbol key) -> K?
+        def put_keyword: (Symbol key, K value) -> K
+      end
+      module HoldKeywordLocals
+        @@locals: KeywordLocals?
+        def self.locals: () -> KeywordLocals
+      end
+
+      class HeirLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_heir: (Symbol key) -> K?
+        def put_heir: (Symbol key, K value) -> K
+      end
+      module HoldHeirLocals
+        @@locals: HeirLocals?
+        def self.locals: () -> HeirLocals
+      end
+
+      class ForeignLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_foreign: (Symbol key) -> K?
+        def put_foreign: (Symbol key, K value) -> K
+      end
+      module HoldForeignLocals
+        @@locals: ForeignLocals?
+        def self.locals: () -> ForeignLocals
+      end
+
+      class Filled[T]
+        def put_self: (Symbol key, T value) -> T
+        def fill: (Hash[Symbol, T] hash) -> self
+      end
+      class Passing[T]
+        def pass: (T target, K value) -> untyped
+      end
+      class Copying
+        def put_aliased: (Symbol key, K value) -> K
+        def stored: (Symbol key, K value) -> K
+        def put_keyword: (Symbol key, K value) -> K
+        def kept: (Symbol key, K value) -> K
+      end
+      class Heir < HeirLocals
+        def stored_by_heir: (Symbol key, K value) -> K
+      end
+      class Foreign
+      end
+      class P
+        def on_generic_self: () -> untyped
+        def on_type_variable: () -> untyped
+        def alias_method_elsewhere: () -> untyped
+        def alias_elsewhere: () -> untyped
+        def alias_in_a_subclass: () -> untyped
+        def alias_on_another_receiver: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: AliasedLocals
+        method: put_aliased
+        effects:
+          may_write:
+          - "@locals"
+      - class: ForeignLocals
+        method: put_foreign
+        effects:
+          may_write:
+          - "@locals"
+      - class: HeirLocals
+        method: put_heir
+        effects:
+          may_write:
+          - "@locals"
+      - class: KeywordLocals
+        method: put_keyword
+        effects:
+          may_write:
+          - "@locals"
+      - class: SelfLocals
+        method: put_self
+        effects:
+          may_write:
+          - "@locals"
+      - class: VarLocals
+        method: put_var
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        AliasedLocals#read_put_aliased: nil
+        KeywordLocals#read_put_keyword: nil
+        Passing#pass: "::K"
+        SelfLocals#read_put_self: nil
+      selves:
+        Filled#fill:
+        - "::Filled[untyped]"
+        Passing#pass:
+        - "::Passing[untyped]"
+      receivers:
+        app/p.rb:104:35:
+        - "::BasicObject"
+        app/p.rb:124:39:
+        - singleton(::HoldSelfLocals)
+        app/p.rb:124:46:
+        - "::SelfLocals"
+        app/p.rb:125:39:
+        - singleton(::HoldVarLocals)
+        app/p.rb:125:46:
+        - "::VarLocals"
+        app/p.rb:126:49:
+        - singleton(::HoldAliasedLocals)
+        app/p.rb:126:56:
+        - "::AliasedLocals"
+        app/p.rb:127:42:
+        - singleton(::HoldKeywordLocals)
+        app/p.rb:127:49:
+        - "::KeywordLocals"
+        app/p.rb:128:43:
+        - singleton(::HoldHeirLocals)
+        app/p.rb:128:50:
+        - "::HeirLocals"
+        app/p.rb:129:52:
+        - singleton(::HoldForeignLocals)
+        app/p.rb:129:59:
+        - "::ForeignLocals"
+        app/p.rb:132:11:
+        - "::Filled[untyped]"
+        app/p.rb:133:12:
+        - "::Passing[untyped]"
+        app/p.rb:133:31:
+        - singleton(::HoldVarLocals)
+        app/p.rb:98:39:
+        - "::Filled[untyped]"
+        app/p.rb:98:9:
+        - "::Hash[::Symbol, untyped]"
+      exits:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      AliasedLocals#put_aliased []
+      ForeignLocals#put_foreign []
+      HeirLocals#put_heir []
+      KeywordLocals#put_keyword []
+      SelfLocals#put_self []
+      VarLocals#put_var []
+    found by specializations
+      evals []
+      tuples ["AliasedLocals#read_put_aliased(:k) with {@locals: nil}", "KeywordLocals#read_put_keyword(:k) with {@locals: nil}", "SelfLocals#read_put_self(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-133:45 untyped
+        1:6-1:7 singleton(::K)
+        3:0-12:3 nil
+        3:6-3:16 singleton(::SelfLocals)
+        4:2-7:5 ::Symbol
+        4:2-11:5 ::Symbol
+        4:20-4:23 ::Symbol
+        5:4-5:20 (::Hash[::Symbol, ::K] | nil)
+        5:4-6:30 nil
+        5:13-5:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:10 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:30 (::K | nil)
+        6:13-6:19 ::Hash[::Symbol, ::K]
+        6:13-6:24 ::K
+        6:20-6:23 ::Symbol
+        6:27-6:30 nil
+        9:2-11:5 ::Symbol
+        9:15-9:18 ::Symbol
+        9:20-9:25 ::K
+        10:4-10:20 ::Hash[::Symbol, ::K]
+        10:4-10:33 ::K
+        10:5-10:12 ::Hash[::Symbol, ::K]
+        10:5-10:19 ::Hash[::Symbol, ::K]
+        10:17-10:19 ::Hash[::Symbol, ::K]
+        10:21-10:24 ::Symbol
+        10:28-10:33 ::K
+        14:0-16:3 nil
+        14:7-14:21 singleton(::HoldSelfLocals)
+        15:2-15:52 ::Symbol
+        15:6-15:10 self
+        15:20-15:28 ::SelfLocals
+        15:20-15:52 ::SelfLocals
+        15:33-15:43 singleton(::SelfLocals)
+        15:33-15:52 ::SelfLocals
+        18:0-27:3 nil
+        18:6-18:15 singleton(::VarLocals)
+        19:2-22:5 ::Symbol
+        19:2-26:5 ::Symbol
+        19:19-19:22 ::Symbol
+        20:4-20:20 (::Hash[::Symbol, ::K] | nil)
+        20:4-21:30 (::K | nil)
+        20:13-20:20 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:10 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:30 (::K | nil)
+        21:13-21:19 ::Hash[::Symbol, ::K]
+        21:13-21:24 ::K
+        21:20-21:23 ::Symbol
+        21:27-21:30 nil
+        24:2-26:5 ::Symbol
+        24:14-24:17 ::Symbol
+        24:19-24:24 ::K
+        25:4-25:20 ::Hash[::Symbol, ::K]
+        25:4-25:33 ::K
+        25:5-25:12 ::Hash[::Symbol, ::K]
+        25:5-25:19 ::Hash[::Symbol, ::K]
+        25:17-25:19 ::Hash[::Symbol, ::K]
+        25:21-25:24 ::Symbol
+        25:28-25:33 ::K
+        29:0-31:3 nil
+        29:7-29:20 singleton(::HoldVarLocals)
+        30:2-30:51 ::Symbol
+        30:6-30:10 self
+        30:20-30:28 ::VarLocals
+        30:20-30:51 ::VarLocals
+        30:33-30:42 singleton(::VarLocals)
+        30:33-30:51 ::VarLocals
+        33:0-42:3 nil
+        33:6-33:19 singleton(::AliasedLocals)
+        34:2-37:5 ::Symbol
+        34:2-41:5 ::Symbol
+        34:23-34:26 ::Symbol
+        35:4-35:20 (::Hash[::Symbol, ::K] | nil)
+        35:4-36:30 nil
+        35:13-35:20 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:10 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:30 (::K | nil)
+        36:13-36:19 ::Hash[::Symbol, ::K]
+        36:13-36:24 ::K
+        36:20-36:23 ::Symbol
+        36:27-36:30 nil
+        39:2-41:5 ::Symbol
+        39:18-39:21 ::Symbol
+        39:23-39:28 ::K
+        40:4-40:20 ::Hash[::Symbol, ::K]
+        40:4-40:33 ::K
+        40:5-40:12 ::Hash[::Symbol, ::K]
+        40:5-40:19 ::Hash[::Symbol, ::K]
+        40:17-40:19 ::Hash[::Symbol, ::K]
+        40:21-40:24 ::Symbol
+        40:28-40:33 ::K
+        44:0-46:3 nil
+        44:7-44:24 singleton(::HoldAliasedLocals)
+        45:2-45:55 ::Symbol
+        45:6-45:10 self
+        45:20-45:28 ::AliasedLocals
+        45:20-45:55 ::AliasedLocals
+        45:33-45:46 singleton(::AliasedLocals)
+        45:33-45:55 ::AliasedLocals
+        48:0-57:3 nil
+        48:6-48:19 singleton(::KeywordLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:23-49:26 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 nil
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-61:3 nil
+        59:7-59:24 singleton(::HoldKeywordLocals)
+        60:2-60:55 ::Symbol
+        60:6-60:10 self
+        60:20-60:28 ::KeywordLocals
+        60:20-60:55 ::KeywordLocals
+        60:33-60:46 singleton(::KeywordLocals)
+        60:33-60:55 ::KeywordLocals
+        63:0-72:3 nil
+        63:6-63:16 singleton(::HeirLocals)
+        64:2-67:5 ::Symbol
+        64:2-71:5 ::Symbol
+        64:20-64:23 ::Symbol
+        65:4-65:20 (::Hash[::Symbol, ::K] | nil)
+        65:4-66:30 (::K | nil)
+        65:13-65:20 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:10 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:30 (::K | nil)
+        66:13-66:19 ::Hash[::Symbol, ::K]
+        66:13-66:24 ::K
+        66:20-66:23 ::Symbol
+        66:27-66:30 nil
+        69:2-71:5 ::Symbol
+        69:15-69:18 ::Symbol
+        69:20-69:25 ::K
+        70:4-70:20 ::Hash[::Symbol, ::K]
+        70:4-70:33 ::K
+        70:5-70:12 ::Hash[::Symbol, ::K]
+        70:5-70:19 ::Hash[::Symbol, ::K]
+        70:17-70:19 ::Hash[::Symbol, ::K]
+        70:21-70:24 ::Symbol
+        70:28-70:33 ::K
+        74:0-76:3 nil
+        74:7-74:21 singleton(::HoldHeirLocals)
+        75:2-75:52 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::HeirLocals
+        75:20-75:52 ::HeirLocals
+        75:33-75:43 singleton(::HeirLocals)
+        75:33-75:52 ::HeirLocals
+        78:0-87:3 nil
+        78:6-78:19 singleton(::ForeignLocals)
+        79:2-82:5 ::Symbol
+        79:2-86:5 ::Symbol
+        79:23-79:26 ::Symbol
+        80:4-80:20 (::Hash[::Symbol, ::K] | nil)
+        80:4-81:30 (::K | nil)
+        80:13-80:20 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:10 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:30 (::K | nil)
+        81:13-81:19 ::Hash[::Symbol, ::K]
+        81:13-81:24 ::K
+        81:20-81:23 ::Symbol
+        81:27-81:30 nil
+        84:2-86:5 ::Symbol
+        84:18-84:21 ::Symbol
+        84:23-84:28 ::K
+        85:4-85:20 ::Hash[::Symbol, ::K]
+        85:4-85:33 ::K
+        85:5-85:12 ::Hash[::Symbol, ::K]
+        85:5-85:19 ::Hash[::Symbol, ::K]
+        85:17-85:19 ::Hash[::Symbol, ::K]
+        85:21-85:24 ::Symbol
+        85:28-85:33 ::K
+        89:0-91:3 nil
+        89:7-89:24 singleton(::HoldForeignLocals)
+        90:2-90:55 ::Symbol
+        90:6-90:10 self
+        90:20-90:28 ::ForeignLocals
+        90:20-90:55 ::ForeignLocals
+        90:33-90:46 singleton(::ForeignLocals)
+        90:33-90:55 ::ForeignLocals
+        94:0-101:3 nil
+        94:6-94:12 singleton(::Filled)
+        95:2-95:34 ::Symbol
+        95:2-100:5 ::Symbol
+        95:15-95:18 ::Symbol
+        95:20-95:25 untyped
+        95:29-95:34 untyped
+        97:2-100:5 ::Symbol
+        97:11-97:15 ::Hash[::Symbol, untyped]
+        98:4-98:8 ::Hash[::Symbol, untyped]
+        98:4-98:61 ::Hash[::Symbol, untyped]
+        98:4-99:8 self
+        98:22-98:25 ::Symbol
+        98:27-98:32 untyped
+        98:34-98:38 self
+        98:34-98:59 untyped
+        98:48-98:51 ::Symbol
+        98:53-98:58 untyped
+        99:4-99:8 self
+        103:0-105:3 nil
+        103:6-103:13 singleton(::Passing)
+        104:2-104:53 ::Symbol
+        104:11-104:17 untyped
+        104:19-104:24 ::K
+        104:28-104:34 untyped
+        104:28-104:53 ::K
+        104:43-104:45 ::Symbol
+        104:47-104:52 ::K
+        107:0-113:3 nil
+        107:6-107:13 singleton(::Copying)
+        108:2-108:37 ::Symbol
+        108:2-112:24 nil
+        108:18-108:21 ::Symbol
+        108:23-108:28 ::K
+        108:32-108:37 ::K
+        109:2-109:36 ::Symbol
+        109:15-109:22 :stored
+        109:24-109:36 :put_aliased
+        111:2-111:37 ::Symbol
+        111:18-111:21 ::Symbol
+        111:23-111:28 ::K
+        111:32-111:37 ::K
+        112:2-112:24 nil
+        115:0-117:3 nil
+        115:6-115:10 singleton(::Heir)
+        115:13-115:23 singleton(::HeirLocals)
+        116:2-116:41 ::Symbol
+        116:15-116:30 :stored_by_heir
+        116:32-116:41 :put_heir
+        119:0-120:3 nil
+        119:6-119:13 singleton(::Foreign)
+        121:0-121:7 singleton(::Foreign)
+        121:0-121:53 ::Symbol
+        121:21-121:39 :stored_by_foreign
+        121:41-121:53 :put_foreign
+        123:0-130:3 nil
+        123:6-123:7 singleton(::P)
+        124:2-124:63 ::Symbol
+        124:2-129:79 ::Symbol
+        124:24-124:38 singleton(::HoldSelfLocals)
+        124:24-124:45 ::SelfLocals
+        124:24-124:63 nil
+        124:60-124:62 :k
+        125:2-125:62 ::Symbol
+        125:25-125:38 singleton(::HoldVarLocals)
+        125:25-125:45 ::VarLocals
+        125:25-125:62 (::K | nil)
+        125:59-125:61 :k
+        126:2-126:76 ::Symbol
+        126:31-126:48 singleton(::HoldAliasedLocals)
+        126:31-126:55 ::AliasedLocals
+        126:31-126:76 nil
+        126:73-126:75 :k
+        127:2-127:69 ::Symbol
+        127:24-127:41 singleton(::HoldKeywordLocals)
+        127:24-127:48 ::KeywordLocals
+        127:24-127:69 nil
+        127:66-127:68 :k
+        128:2-128:67 ::Symbol
+        128:28-128:42 singleton(::HoldHeirLocals)
+        128:28-128:49 ::HeirLocals
+        128:28-128:67 (::K | nil)
+        128:64-128:66 :k
+        129:2-129:79 ::Symbol
+        129:34-129:51 singleton(::HoldForeignLocals)
+        129:34-129:58 ::ForeignLocals
+        129:34-129:79 (::K | nil)
+        129:76-129:78 :k
+        132:0-132:6 singleton(::Filled)
+        132:0-132:10 ::Filled[untyped]
+        132:0-132:29 ::Filled[untyped]
+        132:16-132:28 ::Hash[:k, ::K]
+        132:18-132:19 :k
+        132:21-132:22 singleton(::K)
+        132:21-132:26 ::K
+        133:0-133:7 singleton(::Passing)
+        133:0-133:11 ::Passing[untyped]
+        133:0-133:45 untyped
+        133:17-133:30 singleton(::HoldVarLocals)
+        133:17-133:37 ::VarLocals
+        133:39-133:40 singleton(::K)
+        133:39-133:44 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[42, 0, 1]"
+      1:6-1:7 definition "::K"
+      3:6-3:16 definition "::SelfLocals"
+      4:6-4:19 definition "::SelfLocals#read_put_self"
+      9:6-9:14 definition "::SelfLocals#put_self"
+      14:7-14:21 definition "::HoldSelfLocals"
+      15:11-15:17 definition "::HoldSelfLocals.locals"
+      18:6-18:15 definition "::VarLocals"
+      19:6-19:18 definition "::VarLocals#read_put_var"
+      24:6-24:13 definition "::VarLocals#put_var"
+      29:7-29:20 definition "::HoldVarLocals"
+      30:11-30:17 definition "::HoldVarLocals.locals"
+      33:6-33:19 definition "::AliasedLocals"
+      34:6-34:22 definition "::AliasedLocals#read_put_aliased"
+      39:6-39:17 definition "::AliasedLocals#put_aliased"
+      44:7-44:24 definition "::HoldAliasedLocals"
+      45:11-45:17 definition "::HoldAliasedLocals.locals"
+      48:6-48:19 definition "::KeywordLocals"
+      49:6-49:22 definition "::KeywordLocals#read_put_keyword"
+      54:6-54:17 definition "::KeywordLocals#put_keyword"
+      59:7-59:24 definition "::HoldKeywordLocals"
+      60:11-60:17 definition "::HoldKeywordLocals.locals"
+      63:6-63:16 definition "::HeirLocals"
+      64:6-64:19 definition "::HeirLocals#read_put_heir"
+      69:6-69:14 definition "::HeirLocals#put_heir"
+      74:7-74:21 definition "::HoldHeirLocals"
+      75:11-75:17 definition "::HoldHeirLocals.locals"
+      78:6-78:19 definition "::ForeignLocals"
+      79:6-79:22 definition "::ForeignLocals#read_put_foreign"
+      84:6-84:17 definition "::ForeignLocals#put_foreign"
+      89:7-89:24 definition "::HoldForeignLocals"
+      90:11-90:17 definition "::HoldForeignLocals.locals"
+      94:6-94:12 definition "::Filled"
+      95:6-95:14 definition "::Filled#put_self"
+      97:6-97:10 definition "::Filled#fill"
+      103:6-103:13 definition "::Passing"
+      104:6-104:10 definition "::Passing#pass"
+      104:35-104:42 Ruby::NoMethod "Type `T` does not have method `put_var`"
+      107:6-107:13 definition "::Copying"
+      108:6-108:17 definition "::Copying#put_aliased"
+      111:6-111:17 definition "::Copying#put_keyword"
+      115:6-115:10 definition "::Heir"
+      119:6-119:13 definition "::Foreign"
+      123:6-123:7 definition "::P"
+      124:6-124:21 definition "::P#on_generic_self"
+      125:6-125:22 definition "::P#on_type_variable"
+      126:6-126:28 definition "::P#alias_method_elsewhere"
+      127:6-127:21 definition "::P#alias_elsewhere"
+      128:6-128:25 definition "::P#alias_in_a_subclass"
+      129:6-129:31 definition "::P#alias_on_another_receiver"
+- test: a_call_on_a_type_variable_may_reach_a_value_of_any_class
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+      class SelfLocals
+        def read_put_self(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_self(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldSelfLocals
+        def self.locals = @@locals ||= SelfLocals.allocate
+      end
+
+      class VarLocals
+        def read_put_var(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_var(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldVarLocals
+        def self.locals = @@locals ||= VarLocals.allocate
+      end
+
+      class AliasedLocals
+        def read_put_aliased(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_aliased(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldAliasedLocals
+        def self.locals = @@locals ||= AliasedLocals.allocate
+      end
+
+      class KeywordLocals
+        def read_put_keyword(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_keyword(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldKeywordLocals
+        def self.locals = @@locals ||= KeywordLocals.allocate
+      end
+
+      class HeirLocals
+        def read_put_heir(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_heir(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldHeirLocals
+        def self.locals = @@locals ||= HeirLocals.allocate
+      end
+
+      class ForeignLocals
+        def read_put_foreign(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_foreign(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldForeignLocals
+        def self.locals = @@locals ||= ForeignLocals.allocate
+      end
+
+
+      class Filled
+        def put_self(key, value) = value
+
+        def fill(hash)
+          hash.each_pair { |key, value| self.put_self(key, value) }
+          self
+        end
+      end
+
+      class Passing
+        def pass(target, value) = target.put_var(:k, value)
+      end
+
+      class Copying
+        def put_aliased(key, value) = value
+        alias_method :stored, :put_aliased
+
+        def put_keyword(key, value) = value
+        alias kept put_keyword
+      end
+
+      class Heir < HeirLocals
+        alias_method :stored_by_heir, :put_heir
+      end
+
+      class Foreign
+      end
+      Foreign.alias_method :stored_by_foreign, :put_foreign
+
+      class P
+        def on_generic_self = HoldSelfLocals.locals.read_put_self(:k)
+        def on_type_variable = HoldVarLocals.locals.read_put_var(:k)
+        def alias_method_elsewhere = HoldAliasedLocals.locals.read_put_aliased(:k)
+        def alias_elsewhere = HoldKeywordLocals.locals.read_put_keyword(:k)
+        def alias_in_a_subclass = HoldHeirLocals.locals.read_put_heir(:k)
+        def alias_on_another_receiver = HoldForeignLocals.locals.read_put_foreign(:k)
+      end
+
+      Filled.new.fill({ k: K.new })
+      Passing.new.pass(HoldVarLocals.locals, K.new)
+    sig/p.rbs: |
+      class K
+      end
+      class SelfLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_self: (Symbol key) -> K?
+        def put_self: (Symbol key, K value) -> K
+      end
+      module HoldSelfLocals
+        @@locals: SelfLocals?
+        def self.locals: () -> SelfLocals
+      end
+
+      class VarLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_var: (Symbol key) -> K?
+        def put_var: (Symbol key, K value) -> K
+      end
+      module HoldVarLocals
+        @@locals: VarLocals?
+        def self.locals: () -> VarLocals
+      end
+
+      class AliasedLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_aliased: (Symbol key) -> K?
+        def put_aliased: (Symbol key, K value) -> K
+      end
+      module HoldAliasedLocals
+        @@locals: AliasedLocals?
+        def self.locals: () -> AliasedLocals
+      end
+
+      class KeywordLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_keyword: (Symbol key) -> K?
+        def put_keyword: (Symbol key, K value) -> K
+      end
+      module HoldKeywordLocals
+        @@locals: KeywordLocals?
+        def self.locals: () -> KeywordLocals
+      end
+
+      class HeirLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_heir: (Symbol key) -> K?
+        def put_heir: (Symbol key, K value) -> K
+      end
+      module HoldHeirLocals
+        @@locals: HeirLocals?
+        def self.locals: () -> HeirLocals
+      end
+
+      class ForeignLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_foreign: (Symbol key) -> K?
+        def put_foreign: (Symbol key, K value) -> K
+      end
+      module HoldForeignLocals
+        @@locals: ForeignLocals?
+        def self.locals: () -> ForeignLocals
+      end
+
+      class Filled[T]
+        def put_self: (Symbol key, T value) -> T
+        def fill: (Hash[Symbol, T] hash) -> self
+      end
+      class Passing[T]
+        def pass: (T target, K value) -> untyped
+      end
+      class Copying
+        def put_aliased: (Symbol key, K value) -> K
+        def stored: (Symbol key, K value) -> K
+        def put_keyword: (Symbol key, K value) -> K
+        def kept: (Symbol key, K value) -> K
+      end
+      class Heir < HeirLocals
+        def stored_by_heir: (Symbol key, K value) -> K
+      end
+      class Foreign
+      end
+      class P
+        def on_generic_self: () -> untyped
+        def on_type_variable: () -> untyped
+        def alias_method_elsewhere: () -> untyped
+        def alias_elsewhere: () -> untyped
+        def alias_in_a_subclass: () -> untyped
+        def alias_on_another_receiver: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: AliasedLocals
+        method: put_aliased
+        effects:
+          may_write:
+          - "@locals"
+      - class: ForeignLocals
+        method: put_foreign
+        effects:
+          may_write:
+          - "@locals"
+      - class: HeirLocals
+        method: put_heir
+        effects:
+          may_write:
+          - "@locals"
+      - class: KeywordLocals
+        method: put_keyword
+        effects:
+          may_write:
+          - "@locals"
+      - class: SelfLocals
+        method: put_self
+        effects:
+          may_write:
+          - "@locals"
+      - class: VarLocals
+        method: put_var
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        AliasedLocals#read_put_aliased: nil
+        KeywordLocals#read_put_keyword: nil
+        Passing#pass: "::K"
+        SelfLocals#read_put_self: nil
+      selves:
+        Filled#fill:
+        - "::Filled[untyped]"
+        Passing#pass:
+        - "::Passing[untyped]"
+      receivers:
+        app/p.rb:104:35:
+        - "::BasicObject"
+        app/p.rb:124:39:
+        - singleton(::HoldSelfLocals)
+        app/p.rb:124:46:
+        - "::SelfLocals"
+        app/p.rb:125:39:
+        - singleton(::HoldVarLocals)
+        app/p.rb:125:46:
+        - "::VarLocals"
+        app/p.rb:126:49:
+        - singleton(::HoldAliasedLocals)
+        app/p.rb:126:56:
+        - "::AliasedLocals"
+        app/p.rb:127:42:
+        - singleton(::HoldKeywordLocals)
+        app/p.rb:127:49:
+        - "::KeywordLocals"
+        app/p.rb:128:43:
+        - singleton(::HoldHeirLocals)
+        app/p.rb:128:50:
+        - "::HeirLocals"
+        app/p.rb:129:52:
+        - singleton(::HoldForeignLocals)
+        app/p.rb:129:59:
+        - "::ForeignLocals"
+        app/p.rb:132:11:
+        - "::Filled[untyped]"
+        app/p.rb:133:12:
+        - "::Passing[untyped]"
+        app/p.rb:133:31:
+        - singleton(::HoldVarLocals)
+        app/p.rb:98:39:
+        - "::Filled[untyped]"
+        app/p.rb:98:9:
+        - "::Hash[::Symbol, untyped]"
+      exits:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      AliasedLocals#put_aliased []
+      ForeignLocals#put_foreign []
+      HeirLocals#put_heir []
+      KeywordLocals#put_keyword []
+      SelfLocals#put_self []
+      VarLocals#put_var []
+    found by specializations
+      evals []
+      tuples ["AliasedLocals#read_put_aliased(:k) with {@locals: nil}", "KeywordLocals#read_put_keyword(:k) with {@locals: nil}", "SelfLocals#read_put_self(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-133:45 untyped
+        1:6-1:7 singleton(::K)
+        3:0-12:3 nil
+        3:6-3:16 singleton(::SelfLocals)
+        4:2-7:5 ::Symbol
+        4:2-11:5 ::Symbol
+        4:20-4:23 ::Symbol
+        5:4-5:20 (::Hash[::Symbol, ::K] | nil)
+        5:4-6:30 nil
+        5:13-5:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:10 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:30 (::K | nil)
+        6:13-6:19 ::Hash[::Symbol, ::K]
+        6:13-6:24 ::K
+        6:20-6:23 ::Symbol
+        6:27-6:30 nil
+        9:2-11:5 ::Symbol
+        9:15-9:18 ::Symbol
+        9:20-9:25 ::K
+        10:4-10:20 ::Hash[::Symbol, ::K]
+        10:4-10:33 ::K
+        10:5-10:12 ::Hash[::Symbol, ::K]
+        10:5-10:19 ::Hash[::Symbol, ::K]
+        10:17-10:19 ::Hash[::Symbol, ::K]
+        10:21-10:24 ::Symbol
+        10:28-10:33 ::K
+        14:0-16:3 nil
+        14:7-14:21 singleton(::HoldSelfLocals)
+        15:2-15:52 ::Symbol
+        15:6-15:10 self
+        15:20-15:28 ::SelfLocals
+        15:20-15:52 ::SelfLocals
+        15:33-15:43 singleton(::SelfLocals)
+        15:33-15:52 ::SelfLocals
+        18:0-27:3 nil
+        18:6-18:15 singleton(::VarLocals)
+        19:2-22:5 ::Symbol
+        19:2-26:5 ::Symbol
+        19:19-19:22 ::Symbol
+        20:4-20:20 (::Hash[::Symbol, ::K] | nil)
+        20:4-21:30 (::K | nil)
+        20:13-20:20 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:10 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:30 (::K | nil)
+        21:13-21:19 ::Hash[::Symbol, ::K]
+        21:13-21:24 ::K
+        21:20-21:23 ::Symbol
+        21:27-21:30 nil
+        24:2-26:5 ::Symbol
+        24:14-24:17 ::Symbol
+        24:19-24:24 ::K
+        25:4-25:20 ::Hash[::Symbol, ::K]
+        25:4-25:33 ::K
+        25:5-25:12 ::Hash[::Symbol, ::K]
+        25:5-25:19 ::Hash[::Symbol, ::K]
+        25:17-25:19 ::Hash[::Symbol, ::K]
+        25:21-25:24 ::Symbol
+        25:28-25:33 ::K
+        29:0-31:3 nil
+        29:7-29:20 singleton(::HoldVarLocals)
+        30:2-30:51 ::Symbol
+        30:6-30:10 self
+        30:20-30:28 ::VarLocals
+        30:20-30:51 ::VarLocals
+        30:33-30:42 singleton(::VarLocals)
+        30:33-30:51 ::VarLocals
+        33:0-42:3 nil
+        33:6-33:19 singleton(::AliasedLocals)
+        34:2-37:5 ::Symbol
+        34:2-41:5 ::Symbol
+        34:23-34:26 ::Symbol
+        35:4-35:20 (::Hash[::Symbol, ::K] | nil)
+        35:4-36:30 nil
+        35:13-35:20 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:10 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:30 (::K | nil)
+        36:13-36:19 ::Hash[::Symbol, ::K]
+        36:13-36:24 ::K
+        36:20-36:23 ::Symbol
+        36:27-36:30 nil
+        39:2-41:5 ::Symbol
+        39:18-39:21 ::Symbol
+        39:23-39:28 ::K
+        40:4-40:20 ::Hash[::Symbol, ::K]
+        40:4-40:33 ::K
+        40:5-40:12 ::Hash[::Symbol, ::K]
+        40:5-40:19 ::Hash[::Symbol, ::K]
+        40:17-40:19 ::Hash[::Symbol, ::K]
+        40:21-40:24 ::Symbol
+        40:28-40:33 ::K
+        44:0-46:3 nil
+        44:7-44:24 singleton(::HoldAliasedLocals)
+        45:2-45:55 ::Symbol
+        45:6-45:10 self
+        45:20-45:28 ::AliasedLocals
+        45:20-45:55 ::AliasedLocals
+        45:33-45:46 singleton(::AliasedLocals)
+        45:33-45:55 ::AliasedLocals
+        48:0-57:3 nil
+        48:6-48:19 singleton(::KeywordLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:23-49:26 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 nil
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-61:3 nil
+        59:7-59:24 singleton(::HoldKeywordLocals)
+        60:2-60:55 ::Symbol
+        60:6-60:10 self
+        60:20-60:28 ::KeywordLocals
+        60:20-60:55 ::KeywordLocals
+        60:33-60:46 singleton(::KeywordLocals)
+        60:33-60:55 ::KeywordLocals
+        63:0-72:3 nil
+        63:6-63:16 singleton(::HeirLocals)
+        64:2-67:5 ::Symbol
+        64:2-71:5 ::Symbol
+        64:20-64:23 ::Symbol
+        65:4-65:20 (::Hash[::Symbol, ::K] | nil)
+        65:4-66:30 (::K | nil)
+        65:13-65:20 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:10 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:30 (::K | nil)
+        66:13-66:19 ::Hash[::Symbol, ::K]
+        66:13-66:24 ::K
+        66:20-66:23 ::Symbol
+        66:27-66:30 nil
+        69:2-71:5 ::Symbol
+        69:15-69:18 ::Symbol
+        69:20-69:25 ::K
+        70:4-70:20 ::Hash[::Symbol, ::K]
+        70:4-70:33 ::K
+        70:5-70:12 ::Hash[::Symbol, ::K]
+        70:5-70:19 ::Hash[::Symbol, ::K]
+        70:17-70:19 ::Hash[::Symbol, ::K]
+        70:21-70:24 ::Symbol
+        70:28-70:33 ::K
+        74:0-76:3 nil
+        74:7-74:21 singleton(::HoldHeirLocals)
+        75:2-75:52 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::HeirLocals
+        75:20-75:52 ::HeirLocals
+        75:33-75:43 singleton(::HeirLocals)
+        75:33-75:52 ::HeirLocals
+        78:0-87:3 nil
+        78:6-78:19 singleton(::ForeignLocals)
+        79:2-82:5 ::Symbol
+        79:2-86:5 ::Symbol
+        79:23-79:26 ::Symbol
+        80:4-80:20 (::Hash[::Symbol, ::K] | nil)
+        80:4-81:30 (::K | nil)
+        80:13-80:20 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:10 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:30 (::K | nil)
+        81:13-81:19 ::Hash[::Symbol, ::K]
+        81:13-81:24 ::K
+        81:20-81:23 ::Symbol
+        81:27-81:30 nil
+        84:2-86:5 ::Symbol
+        84:18-84:21 ::Symbol
+        84:23-84:28 ::K
+        85:4-85:20 ::Hash[::Symbol, ::K]
+        85:4-85:33 ::K
+        85:5-85:12 ::Hash[::Symbol, ::K]
+        85:5-85:19 ::Hash[::Symbol, ::K]
+        85:17-85:19 ::Hash[::Symbol, ::K]
+        85:21-85:24 ::Symbol
+        85:28-85:33 ::K
+        89:0-91:3 nil
+        89:7-89:24 singleton(::HoldForeignLocals)
+        90:2-90:55 ::Symbol
+        90:6-90:10 self
+        90:20-90:28 ::ForeignLocals
+        90:20-90:55 ::ForeignLocals
+        90:33-90:46 singleton(::ForeignLocals)
+        90:33-90:55 ::ForeignLocals
+        94:0-101:3 nil
+        94:6-94:12 singleton(::Filled)
+        95:2-95:34 ::Symbol
+        95:2-100:5 ::Symbol
+        95:15-95:18 ::Symbol
+        95:20-95:25 untyped
+        95:29-95:34 untyped
+        97:2-100:5 ::Symbol
+        97:11-97:15 ::Hash[::Symbol, untyped]
+        98:4-98:8 ::Hash[::Symbol, untyped]
+        98:4-98:61 ::Hash[::Symbol, untyped]
+        98:4-99:8 self
+        98:22-98:25 ::Symbol
+        98:27-98:32 untyped
+        98:34-98:38 self
+        98:34-98:59 untyped
+        98:48-98:51 ::Symbol
+        98:53-98:58 untyped
+        99:4-99:8 self
+        103:0-105:3 nil
+        103:6-103:13 singleton(::Passing)
+        104:2-104:53 ::Symbol
+        104:11-104:17 untyped
+        104:19-104:24 ::K
+        104:28-104:34 untyped
+        104:28-104:53 ::K
+        104:43-104:45 ::Symbol
+        104:47-104:52 ::K
+        107:0-113:3 nil
+        107:6-107:13 singleton(::Copying)
+        108:2-108:37 ::Symbol
+        108:2-112:24 nil
+        108:18-108:21 ::Symbol
+        108:23-108:28 ::K
+        108:32-108:37 ::K
+        109:2-109:36 ::Symbol
+        109:15-109:22 :stored
+        109:24-109:36 :put_aliased
+        111:2-111:37 ::Symbol
+        111:18-111:21 ::Symbol
+        111:23-111:28 ::K
+        111:32-111:37 ::K
+        112:2-112:24 nil
+        115:0-117:3 nil
+        115:6-115:10 singleton(::Heir)
+        115:13-115:23 singleton(::HeirLocals)
+        116:2-116:41 ::Symbol
+        116:15-116:30 :stored_by_heir
+        116:32-116:41 :put_heir
+        119:0-120:3 nil
+        119:6-119:13 singleton(::Foreign)
+        121:0-121:7 singleton(::Foreign)
+        121:0-121:53 ::Symbol
+        121:21-121:39 :stored_by_foreign
+        121:41-121:53 :put_foreign
+        123:0-130:3 nil
+        123:6-123:7 singleton(::P)
+        124:2-124:63 ::Symbol
+        124:2-129:79 ::Symbol
+        124:24-124:38 singleton(::HoldSelfLocals)
+        124:24-124:45 ::SelfLocals
+        124:24-124:63 nil
+        124:60-124:62 :k
+        125:2-125:62 ::Symbol
+        125:25-125:38 singleton(::HoldVarLocals)
+        125:25-125:45 ::VarLocals
+        125:25-125:62 (::K | nil)
+        125:59-125:61 :k
+        126:2-126:76 ::Symbol
+        126:31-126:48 singleton(::HoldAliasedLocals)
+        126:31-126:55 ::AliasedLocals
+        126:31-126:76 nil
+        126:73-126:75 :k
+        127:2-127:69 ::Symbol
+        127:24-127:41 singleton(::HoldKeywordLocals)
+        127:24-127:48 ::KeywordLocals
+        127:24-127:69 nil
+        127:66-127:68 :k
+        128:2-128:67 ::Symbol
+        128:28-128:42 singleton(::HoldHeirLocals)
+        128:28-128:49 ::HeirLocals
+        128:28-128:67 (::K | nil)
+        128:64-128:66 :k
+        129:2-129:79 ::Symbol
+        129:34-129:51 singleton(::HoldForeignLocals)
+        129:34-129:58 ::ForeignLocals
+        129:34-129:79 (::K | nil)
+        129:76-129:78 :k
+        132:0-132:6 singleton(::Filled)
+        132:0-132:10 ::Filled[untyped]
+        132:0-132:29 ::Filled[untyped]
+        132:16-132:28 ::Hash[:k, ::K]
+        132:18-132:19 :k
+        132:21-132:22 singleton(::K)
+        132:21-132:26 ::K
+        133:0-133:7 singleton(::Passing)
+        133:0-133:11 ::Passing[untyped]
+        133:0-133:45 untyped
+        133:17-133:30 singleton(::HoldVarLocals)
+        133:17-133:37 ::VarLocals
+        133:39-133:40 singleton(::K)
+        133:39-133:44 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[42, 0, 1]"
+      1:6-1:7 definition "::K"
+      3:6-3:16 definition "::SelfLocals"
+      4:6-4:19 definition "::SelfLocals#read_put_self"
+      9:6-9:14 definition "::SelfLocals#put_self"
+      14:7-14:21 definition "::HoldSelfLocals"
+      15:11-15:17 definition "::HoldSelfLocals.locals"
+      18:6-18:15 definition "::VarLocals"
+      19:6-19:18 definition "::VarLocals#read_put_var"
+      24:6-24:13 definition "::VarLocals#put_var"
+      29:7-29:20 definition "::HoldVarLocals"
+      30:11-30:17 definition "::HoldVarLocals.locals"
+      33:6-33:19 definition "::AliasedLocals"
+      34:6-34:22 definition "::AliasedLocals#read_put_aliased"
+      39:6-39:17 definition "::AliasedLocals#put_aliased"
+      44:7-44:24 definition "::HoldAliasedLocals"
+      45:11-45:17 definition "::HoldAliasedLocals.locals"
+      48:6-48:19 definition "::KeywordLocals"
+      49:6-49:22 definition "::KeywordLocals#read_put_keyword"
+      54:6-54:17 definition "::KeywordLocals#put_keyword"
+      59:7-59:24 definition "::HoldKeywordLocals"
+      60:11-60:17 definition "::HoldKeywordLocals.locals"
+      63:6-63:16 definition "::HeirLocals"
+      64:6-64:19 definition "::HeirLocals#read_put_heir"
+      69:6-69:14 definition "::HeirLocals#put_heir"
+      74:7-74:21 definition "::HoldHeirLocals"
+      75:11-75:17 definition "::HoldHeirLocals.locals"
+      78:6-78:19 definition "::ForeignLocals"
+      79:6-79:22 definition "::ForeignLocals#read_put_foreign"
+      84:6-84:17 definition "::ForeignLocals#put_foreign"
+      89:7-89:24 definition "::HoldForeignLocals"
+      90:11-90:17 definition "::HoldForeignLocals.locals"
+      94:6-94:12 definition "::Filled"
+      95:6-95:14 definition "::Filled#put_self"
+      97:6-97:10 definition "::Filled#fill"
+      103:6-103:13 definition "::Passing"
+      104:6-104:10 definition "::Passing#pass"
+      104:35-104:42 Ruby::NoMethod "Type `T` does not have method `put_var`"
+      107:6-107:13 definition "::Copying"
+      108:6-108:17 definition "::Copying#put_aliased"
+      111:6-111:17 definition "::Copying#put_keyword"
+      115:6-115:10 definition "::Heir"
+      119:6-119:13 definition "::Foreign"
+      123:6-123:7 definition "::P"
+      124:6-124:21 definition "::P#on_generic_self"
+      125:6-125:22 definition "::P#on_type_variable"
+      126:6-126:28 definition "::P#alias_method_elsewhere"
+      127:6-127:21 definition "::P#alias_elsewhere"
+      128:6-128:25 definition "::P#alias_in_a_subclass"
+      129:6-129:31 definition "::P#alias_on_another_receiver"
+- test: an_alias_made_on_another_receiver_is_still_taken_to_reach_any_value
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+      class SelfLocals
+        def read_put_self(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_self(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldSelfLocals
+        def self.locals = @@locals ||= SelfLocals.allocate
+      end
+
+      class VarLocals
+        def read_put_var(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_var(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldVarLocals
+        def self.locals = @@locals ||= VarLocals.allocate
+      end
+
+      class AliasedLocals
+        def read_put_aliased(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_aliased(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldAliasedLocals
+        def self.locals = @@locals ||= AliasedLocals.allocate
+      end
+
+      class KeywordLocals
+        def read_put_keyword(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_keyword(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldKeywordLocals
+        def self.locals = @@locals ||= KeywordLocals.allocate
+      end
+
+      class HeirLocals
+        def read_put_heir(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_heir(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldHeirLocals
+        def self.locals = @@locals ||= HeirLocals.allocate
+      end
+
+      class ForeignLocals
+        def read_put_foreign(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_foreign(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldForeignLocals
+        def self.locals = @@locals ||= ForeignLocals.allocate
+      end
+
+
+      class Filled
+        def put_self(key, value) = value
+
+        def fill(hash)
+          hash.each_pair { |key, value| self.put_self(key, value) }
+          self
+        end
+      end
+
+      class Passing
+        def pass(target, value) = target.put_var(:k, value)
+      end
+
+      class Copying
+        def put_aliased(key, value) = value
+        alias_method :stored, :put_aliased
+
+        def put_keyword(key, value) = value
+        alias kept put_keyword
+      end
+
+      class Heir < HeirLocals
+        alias_method :stored_by_heir, :put_heir
+      end
+
+      class Foreign
+      end
+      Foreign.alias_method :stored_by_foreign, :put_foreign
+
+      class P
+        def on_generic_self = HoldSelfLocals.locals.read_put_self(:k)
+        def on_type_variable = HoldVarLocals.locals.read_put_var(:k)
+        def alias_method_elsewhere = HoldAliasedLocals.locals.read_put_aliased(:k)
+        def alias_elsewhere = HoldKeywordLocals.locals.read_put_keyword(:k)
+        def alias_in_a_subclass = HoldHeirLocals.locals.read_put_heir(:k)
+        def alias_on_another_receiver = HoldForeignLocals.locals.read_put_foreign(:k)
+      end
+
+      Filled.new.fill({ k: K.new })
+      Passing.new.pass(HoldVarLocals.locals, K.new)
+    sig/p.rbs: |
+      class K
+      end
+      class SelfLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_self: (Symbol key) -> K?
+        def put_self: (Symbol key, K value) -> K
+      end
+      module HoldSelfLocals
+        @@locals: SelfLocals?
+        def self.locals: () -> SelfLocals
+      end
+
+      class VarLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_var: (Symbol key) -> K?
+        def put_var: (Symbol key, K value) -> K
+      end
+      module HoldVarLocals
+        @@locals: VarLocals?
+        def self.locals: () -> VarLocals
+      end
+
+      class AliasedLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_aliased: (Symbol key) -> K?
+        def put_aliased: (Symbol key, K value) -> K
+      end
+      module HoldAliasedLocals
+        @@locals: AliasedLocals?
+        def self.locals: () -> AliasedLocals
+      end
+
+      class KeywordLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_keyword: (Symbol key) -> K?
+        def put_keyword: (Symbol key, K value) -> K
+      end
+      module HoldKeywordLocals
+        @@locals: KeywordLocals?
+        def self.locals: () -> KeywordLocals
+      end
+
+      class HeirLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_heir: (Symbol key) -> K?
+        def put_heir: (Symbol key, K value) -> K
+      end
+      module HoldHeirLocals
+        @@locals: HeirLocals?
+        def self.locals: () -> HeirLocals
+      end
+
+      class ForeignLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_foreign: (Symbol key) -> K?
+        def put_foreign: (Symbol key, K value) -> K
+      end
+      module HoldForeignLocals
+        @@locals: ForeignLocals?
+        def self.locals: () -> ForeignLocals
+      end
+
+      class Filled[T]
+        def put_self: (Symbol key, T value) -> T
+        def fill: (Hash[Symbol, T] hash) -> self
+      end
+      class Passing[T]
+        def pass: (T target, K value) -> untyped
+      end
+      class Copying
+        def put_aliased: (Symbol key, K value) -> K
+        def stored: (Symbol key, K value) -> K
+        def put_keyword: (Symbol key, K value) -> K
+        def kept: (Symbol key, K value) -> K
+      end
+      class Heir < HeirLocals
+        def stored_by_heir: (Symbol key, K value) -> K
+      end
+      class Foreign
+      end
+      class P
+        def on_generic_self: () -> untyped
+        def on_type_variable: () -> untyped
+        def alias_method_elsewhere: () -> untyped
+        def alias_elsewhere: () -> untyped
+        def alias_in_a_subclass: () -> untyped
+        def alias_on_another_receiver: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: AliasedLocals
+        method: put_aliased
+        effects:
+          may_write:
+          - "@locals"
+      - class: ForeignLocals
+        method: put_foreign
+        effects:
+          may_write:
+          - "@locals"
+      - class: HeirLocals
+        method: put_heir
+        effects:
+          may_write:
+          - "@locals"
+      - class: KeywordLocals
+        method: put_keyword
+        effects:
+          may_write:
+          - "@locals"
+      - class: SelfLocals
+        method: put_self
+        effects:
+          may_write:
+          - "@locals"
+      - class: VarLocals
+        method: put_var
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        AliasedLocals#read_put_aliased: nil
+        KeywordLocals#read_put_keyword: nil
+        Passing#pass: "::K"
+        SelfLocals#read_put_self: nil
+      selves:
+        Filled#fill:
+        - "::Filled[untyped]"
+        Passing#pass:
+        - "::Passing[untyped]"
+      receivers:
+        app/p.rb:104:35:
+        - "::BasicObject"
+        app/p.rb:124:39:
+        - singleton(::HoldSelfLocals)
+        app/p.rb:124:46:
+        - "::SelfLocals"
+        app/p.rb:125:39:
+        - singleton(::HoldVarLocals)
+        app/p.rb:125:46:
+        - "::VarLocals"
+        app/p.rb:126:49:
+        - singleton(::HoldAliasedLocals)
+        app/p.rb:126:56:
+        - "::AliasedLocals"
+        app/p.rb:127:42:
+        - singleton(::HoldKeywordLocals)
+        app/p.rb:127:49:
+        - "::KeywordLocals"
+        app/p.rb:128:43:
+        - singleton(::HoldHeirLocals)
+        app/p.rb:128:50:
+        - "::HeirLocals"
+        app/p.rb:129:52:
+        - singleton(::HoldForeignLocals)
+        app/p.rb:129:59:
+        - "::ForeignLocals"
+        app/p.rb:132:11:
+        - "::Filled[untyped]"
+        app/p.rb:133:12:
+        - "::Passing[untyped]"
+        app/p.rb:133:31:
+        - singleton(::HoldVarLocals)
+        app/p.rb:98:39:
+        - "::Filled[untyped]"
+        app/p.rb:98:9:
+        - "::Hash[::Symbol, untyped]"
+      exits:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      AliasedLocals#put_aliased []
+      ForeignLocals#put_foreign []
+      HeirLocals#put_heir []
+      KeywordLocals#put_keyword []
+      SelfLocals#put_self []
+      VarLocals#put_var []
+    found by specializations
+      evals []
+      tuples ["AliasedLocals#read_put_aliased(:k) with {@locals: nil}", "KeywordLocals#read_put_keyword(:k) with {@locals: nil}", "SelfLocals#read_put_self(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-133:45 untyped
+        1:6-1:7 singleton(::K)
+        3:0-12:3 nil
+        3:6-3:16 singleton(::SelfLocals)
+        4:2-7:5 ::Symbol
+        4:2-11:5 ::Symbol
+        4:20-4:23 ::Symbol
+        5:4-5:20 (::Hash[::Symbol, ::K] | nil)
+        5:4-6:30 nil
+        5:13-5:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:10 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:30 (::K | nil)
+        6:13-6:19 ::Hash[::Symbol, ::K]
+        6:13-6:24 ::K
+        6:20-6:23 ::Symbol
+        6:27-6:30 nil
+        9:2-11:5 ::Symbol
+        9:15-9:18 ::Symbol
+        9:20-9:25 ::K
+        10:4-10:20 ::Hash[::Symbol, ::K]
+        10:4-10:33 ::K
+        10:5-10:12 ::Hash[::Symbol, ::K]
+        10:5-10:19 ::Hash[::Symbol, ::K]
+        10:17-10:19 ::Hash[::Symbol, ::K]
+        10:21-10:24 ::Symbol
+        10:28-10:33 ::K
+        14:0-16:3 nil
+        14:7-14:21 singleton(::HoldSelfLocals)
+        15:2-15:52 ::Symbol
+        15:6-15:10 self
+        15:20-15:28 ::SelfLocals
+        15:20-15:52 ::SelfLocals
+        15:33-15:43 singleton(::SelfLocals)
+        15:33-15:52 ::SelfLocals
+        18:0-27:3 nil
+        18:6-18:15 singleton(::VarLocals)
+        19:2-22:5 ::Symbol
+        19:2-26:5 ::Symbol
+        19:19-19:22 ::Symbol
+        20:4-20:20 (::Hash[::Symbol, ::K] | nil)
+        20:4-21:30 (::K | nil)
+        20:13-20:20 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:10 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:30 (::K | nil)
+        21:13-21:19 ::Hash[::Symbol, ::K]
+        21:13-21:24 ::K
+        21:20-21:23 ::Symbol
+        21:27-21:30 nil
+        24:2-26:5 ::Symbol
+        24:14-24:17 ::Symbol
+        24:19-24:24 ::K
+        25:4-25:20 ::Hash[::Symbol, ::K]
+        25:4-25:33 ::K
+        25:5-25:12 ::Hash[::Symbol, ::K]
+        25:5-25:19 ::Hash[::Symbol, ::K]
+        25:17-25:19 ::Hash[::Symbol, ::K]
+        25:21-25:24 ::Symbol
+        25:28-25:33 ::K
+        29:0-31:3 nil
+        29:7-29:20 singleton(::HoldVarLocals)
+        30:2-30:51 ::Symbol
+        30:6-30:10 self
+        30:20-30:28 ::VarLocals
+        30:20-30:51 ::VarLocals
+        30:33-30:42 singleton(::VarLocals)
+        30:33-30:51 ::VarLocals
+        33:0-42:3 nil
+        33:6-33:19 singleton(::AliasedLocals)
+        34:2-37:5 ::Symbol
+        34:2-41:5 ::Symbol
+        34:23-34:26 ::Symbol
+        35:4-35:20 (::Hash[::Symbol, ::K] | nil)
+        35:4-36:30 nil
+        35:13-35:20 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:10 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:30 (::K | nil)
+        36:13-36:19 ::Hash[::Symbol, ::K]
+        36:13-36:24 ::K
+        36:20-36:23 ::Symbol
+        36:27-36:30 nil
+        39:2-41:5 ::Symbol
+        39:18-39:21 ::Symbol
+        39:23-39:28 ::K
+        40:4-40:20 ::Hash[::Symbol, ::K]
+        40:4-40:33 ::K
+        40:5-40:12 ::Hash[::Symbol, ::K]
+        40:5-40:19 ::Hash[::Symbol, ::K]
+        40:17-40:19 ::Hash[::Symbol, ::K]
+        40:21-40:24 ::Symbol
+        40:28-40:33 ::K
+        44:0-46:3 nil
+        44:7-44:24 singleton(::HoldAliasedLocals)
+        45:2-45:55 ::Symbol
+        45:6-45:10 self
+        45:20-45:28 ::AliasedLocals
+        45:20-45:55 ::AliasedLocals
+        45:33-45:46 singleton(::AliasedLocals)
+        45:33-45:55 ::AliasedLocals
+        48:0-57:3 nil
+        48:6-48:19 singleton(::KeywordLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:23-49:26 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 nil
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-61:3 nil
+        59:7-59:24 singleton(::HoldKeywordLocals)
+        60:2-60:55 ::Symbol
+        60:6-60:10 self
+        60:20-60:28 ::KeywordLocals
+        60:20-60:55 ::KeywordLocals
+        60:33-60:46 singleton(::KeywordLocals)
+        60:33-60:55 ::KeywordLocals
+        63:0-72:3 nil
+        63:6-63:16 singleton(::HeirLocals)
+        64:2-67:5 ::Symbol
+        64:2-71:5 ::Symbol
+        64:20-64:23 ::Symbol
+        65:4-65:20 (::Hash[::Symbol, ::K] | nil)
+        65:4-66:30 (::K | nil)
+        65:13-65:20 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:10 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:30 (::K | nil)
+        66:13-66:19 ::Hash[::Symbol, ::K]
+        66:13-66:24 ::K
+        66:20-66:23 ::Symbol
+        66:27-66:30 nil
+        69:2-71:5 ::Symbol
+        69:15-69:18 ::Symbol
+        69:20-69:25 ::K
+        70:4-70:20 ::Hash[::Symbol, ::K]
+        70:4-70:33 ::K
+        70:5-70:12 ::Hash[::Symbol, ::K]
+        70:5-70:19 ::Hash[::Symbol, ::K]
+        70:17-70:19 ::Hash[::Symbol, ::K]
+        70:21-70:24 ::Symbol
+        70:28-70:33 ::K
+        74:0-76:3 nil
+        74:7-74:21 singleton(::HoldHeirLocals)
+        75:2-75:52 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::HeirLocals
+        75:20-75:52 ::HeirLocals
+        75:33-75:43 singleton(::HeirLocals)
+        75:33-75:52 ::HeirLocals
+        78:0-87:3 nil
+        78:6-78:19 singleton(::ForeignLocals)
+        79:2-82:5 ::Symbol
+        79:2-86:5 ::Symbol
+        79:23-79:26 ::Symbol
+        80:4-80:20 (::Hash[::Symbol, ::K] | nil)
+        80:4-81:30 (::K | nil)
+        80:13-80:20 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:10 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:30 (::K | nil)
+        81:13-81:19 ::Hash[::Symbol, ::K]
+        81:13-81:24 ::K
+        81:20-81:23 ::Symbol
+        81:27-81:30 nil
+        84:2-86:5 ::Symbol
+        84:18-84:21 ::Symbol
+        84:23-84:28 ::K
+        85:4-85:20 ::Hash[::Symbol, ::K]
+        85:4-85:33 ::K
+        85:5-85:12 ::Hash[::Symbol, ::K]
+        85:5-85:19 ::Hash[::Symbol, ::K]
+        85:17-85:19 ::Hash[::Symbol, ::K]
+        85:21-85:24 ::Symbol
+        85:28-85:33 ::K
+        89:0-91:3 nil
+        89:7-89:24 singleton(::HoldForeignLocals)
+        90:2-90:55 ::Symbol
+        90:6-90:10 self
+        90:20-90:28 ::ForeignLocals
+        90:20-90:55 ::ForeignLocals
+        90:33-90:46 singleton(::ForeignLocals)
+        90:33-90:55 ::ForeignLocals
+        94:0-101:3 nil
+        94:6-94:12 singleton(::Filled)
+        95:2-95:34 ::Symbol
+        95:2-100:5 ::Symbol
+        95:15-95:18 ::Symbol
+        95:20-95:25 untyped
+        95:29-95:34 untyped
+        97:2-100:5 ::Symbol
+        97:11-97:15 ::Hash[::Symbol, untyped]
+        98:4-98:8 ::Hash[::Symbol, untyped]
+        98:4-98:61 ::Hash[::Symbol, untyped]
+        98:4-99:8 self
+        98:22-98:25 ::Symbol
+        98:27-98:32 untyped
+        98:34-98:38 self
+        98:34-98:59 untyped
+        98:48-98:51 ::Symbol
+        98:53-98:58 untyped
+        99:4-99:8 self
+        103:0-105:3 nil
+        103:6-103:13 singleton(::Passing)
+        104:2-104:53 ::Symbol
+        104:11-104:17 untyped
+        104:19-104:24 ::K
+        104:28-104:34 untyped
+        104:28-104:53 ::K
+        104:43-104:45 ::Symbol
+        104:47-104:52 ::K
+        107:0-113:3 nil
+        107:6-107:13 singleton(::Copying)
+        108:2-108:37 ::Symbol
+        108:2-112:24 nil
+        108:18-108:21 ::Symbol
+        108:23-108:28 ::K
+        108:32-108:37 ::K
+        109:2-109:36 ::Symbol
+        109:15-109:22 :stored
+        109:24-109:36 :put_aliased
+        111:2-111:37 ::Symbol
+        111:18-111:21 ::Symbol
+        111:23-111:28 ::K
+        111:32-111:37 ::K
+        112:2-112:24 nil
+        115:0-117:3 nil
+        115:6-115:10 singleton(::Heir)
+        115:13-115:23 singleton(::HeirLocals)
+        116:2-116:41 ::Symbol
+        116:15-116:30 :stored_by_heir
+        116:32-116:41 :put_heir
+        119:0-120:3 nil
+        119:6-119:13 singleton(::Foreign)
+        121:0-121:7 singleton(::Foreign)
+        121:0-121:53 ::Symbol
+        121:21-121:39 :stored_by_foreign
+        121:41-121:53 :put_foreign
+        123:0-130:3 nil
+        123:6-123:7 singleton(::P)
+        124:2-124:63 ::Symbol
+        124:2-129:79 ::Symbol
+        124:24-124:38 singleton(::HoldSelfLocals)
+        124:24-124:45 ::SelfLocals
+        124:24-124:63 nil
+        124:60-124:62 :k
+        125:2-125:62 ::Symbol
+        125:25-125:38 singleton(::HoldVarLocals)
+        125:25-125:45 ::VarLocals
+        125:25-125:62 (::K | nil)
+        125:59-125:61 :k
+        126:2-126:76 ::Symbol
+        126:31-126:48 singleton(::HoldAliasedLocals)
+        126:31-126:55 ::AliasedLocals
+        126:31-126:76 nil
+        126:73-126:75 :k
+        127:2-127:69 ::Symbol
+        127:24-127:41 singleton(::HoldKeywordLocals)
+        127:24-127:48 ::KeywordLocals
+        127:24-127:69 nil
+        127:66-127:68 :k
+        128:2-128:67 ::Symbol
+        128:28-128:42 singleton(::HoldHeirLocals)
+        128:28-128:49 ::HeirLocals
+        128:28-128:67 (::K | nil)
+        128:64-128:66 :k
+        129:2-129:79 ::Symbol
+        129:34-129:51 singleton(::HoldForeignLocals)
+        129:34-129:58 ::ForeignLocals
+        129:34-129:79 (::K | nil)
+        129:76-129:78 :k
+        132:0-132:6 singleton(::Filled)
+        132:0-132:10 ::Filled[untyped]
+        132:0-132:29 ::Filled[untyped]
+        132:16-132:28 ::Hash[:k, ::K]
+        132:18-132:19 :k
+        132:21-132:22 singleton(::K)
+        132:21-132:26 ::K
+        133:0-133:7 singleton(::Passing)
+        133:0-133:11 ::Passing[untyped]
+        133:0-133:45 untyped
+        133:17-133:30 singleton(::HoldVarLocals)
+        133:17-133:37 ::VarLocals
+        133:39-133:40 singleton(::K)
+        133:39-133:44 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[42, 0, 1]"
+      1:6-1:7 definition "::K"
+      3:6-3:16 definition "::SelfLocals"
+      4:6-4:19 definition "::SelfLocals#read_put_self"
+      9:6-9:14 definition "::SelfLocals#put_self"
+      14:7-14:21 definition "::HoldSelfLocals"
+      15:11-15:17 definition "::HoldSelfLocals.locals"
+      18:6-18:15 definition "::VarLocals"
+      19:6-19:18 definition "::VarLocals#read_put_var"
+      24:6-24:13 definition "::VarLocals#put_var"
+      29:7-29:20 definition "::HoldVarLocals"
+      30:11-30:17 definition "::HoldVarLocals.locals"
+      33:6-33:19 definition "::AliasedLocals"
+      34:6-34:22 definition "::AliasedLocals#read_put_aliased"
+      39:6-39:17 definition "::AliasedLocals#put_aliased"
+      44:7-44:24 definition "::HoldAliasedLocals"
+      45:11-45:17 definition "::HoldAliasedLocals.locals"
+      48:6-48:19 definition "::KeywordLocals"
+      49:6-49:22 definition "::KeywordLocals#read_put_keyword"
+      54:6-54:17 definition "::KeywordLocals#put_keyword"
+      59:7-59:24 definition "::HoldKeywordLocals"
+      60:11-60:17 definition "::HoldKeywordLocals.locals"
+      63:6-63:16 definition "::HeirLocals"
+      64:6-64:19 definition "::HeirLocals#read_put_heir"
+      69:6-69:14 definition "::HeirLocals#put_heir"
+      74:7-74:21 definition "::HoldHeirLocals"
+      75:11-75:17 definition "::HoldHeirLocals.locals"
+      78:6-78:19 definition "::ForeignLocals"
+      79:6-79:22 definition "::ForeignLocals#read_put_foreign"
+      84:6-84:17 definition "::ForeignLocals#put_foreign"
+      89:7-89:24 definition "::HoldForeignLocals"
+      90:11-90:17 definition "::HoldForeignLocals.locals"
+      94:6-94:12 definition "::Filled"
+      95:6-95:14 definition "::Filled#put_self"
+      97:6-97:10 definition "::Filled#fill"
+      103:6-103:13 definition "::Passing"
+      104:6-104:10 definition "::Passing#pass"
+      104:35-104:42 Ruby::NoMethod "Type `T` does not have method `put_var`"
+      107:6-107:13 definition "::Copying"
+      108:6-108:17 definition "::Copying#put_aliased"
+      111:6-111:17 definition "::Copying#put_keyword"
+      115:6-115:10 definition "::Heir"
+      119:6-119:13 definition "::Foreign"
+      123:6-123:7 definition "::P"
+      124:6-124:21 definition "::P#on_generic_self"
+      125:6-125:22 definition "::P#on_type_variable"
+      126:6-126:28 definition "::P#alias_method_elsewhere"
+      127:6-127:21 definition "::P#alias_elsewhere"
+      128:6-128:25 definition "::P#alias_in_a_subclass"
+      129:6-129:31 definition "::P#alias_on_another_receiver"
+- test: a_call_on_a_generic_self_reaches_no_value_of_another_class
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+      class SelfLocals
+        def read_put_self(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_self(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldSelfLocals
+        def self.locals = @@locals ||= SelfLocals.allocate
+      end
+
+      class VarLocals
+        def read_put_var(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_var(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldVarLocals
+        def self.locals = @@locals ||= VarLocals.allocate
+      end
+
+      class AliasedLocals
+        def read_put_aliased(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_aliased(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldAliasedLocals
+        def self.locals = @@locals ||= AliasedLocals.allocate
+      end
+
+      class KeywordLocals
+        def read_put_keyword(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_keyword(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldKeywordLocals
+        def self.locals = @@locals ||= KeywordLocals.allocate
+      end
+
+      class HeirLocals
+        def read_put_heir(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_heir(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldHeirLocals
+        def self.locals = @@locals ||= HeirLocals.allocate
+      end
+
+      class ForeignLocals
+        def read_put_foreign(key)
+          locals = @locals
+          locals ? locals[key] : nil
+        end
+
+        def put_foreign(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module HoldForeignLocals
+        def self.locals = @@locals ||= ForeignLocals.allocate
+      end
+
+
+      class Filled
+        def put_self(key, value) = value
+
+        def fill(hash)
+          hash.each_pair { |key, value| self.put_self(key, value) }
+          self
+        end
+      end
+
+      class Passing
+        def pass(target, value) = target.put_var(:k, value)
+      end
+
+      class Copying
+        def put_aliased(key, value) = value
+        alias_method :stored, :put_aliased
+
+        def put_keyword(key, value) = value
+        alias kept put_keyword
+      end
+
+      class Heir < HeirLocals
+        alias_method :stored_by_heir, :put_heir
+      end
+
+      class Foreign
+      end
+      Foreign.alias_method :stored_by_foreign, :put_foreign
+
+      class P
+        def on_generic_self = HoldSelfLocals.locals.read_put_self(:k)
+        def on_type_variable = HoldVarLocals.locals.read_put_var(:k)
+        def alias_method_elsewhere = HoldAliasedLocals.locals.read_put_aliased(:k)
+        def alias_elsewhere = HoldKeywordLocals.locals.read_put_keyword(:k)
+        def alias_in_a_subclass = HoldHeirLocals.locals.read_put_heir(:k)
+        def alias_on_another_receiver = HoldForeignLocals.locals.read_put_foreign(:k)
+      end
+
+      Filled.new.fill({ k: K.new })
+      Passing.new.pass(HoldVarLocals.locals, K.new)
+    sig/p.rbs: |
+      class K
+      end
+      class SelfLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_self: (Symbol key) -> K?
+        def put_self: (Symbol key, K value) -> K
+      end
+      module HoldSelfLocals
+        @@locals: SelfLocals?
+        def self.locals: () -> SelfLocals
+      end
+
+      class VarLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_var: (Symbol key) -> K?
+        def put_var: (Symbol key, K value) -> K
+      end
+      module HoldVarLocals
+        @@locals: VarLocals?
+        def self.locals: () -> VarLocals
+      end
+
+      class AliasedLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_aliased: (Symbol key) -> K?
+        def put_aliased: (Symbol key, K value) -> K
+      end
+      module HoldAliasedLocals
+        @@locals: AliasedLocals?
+        def self.locals: () -> AliasedLocals
+      end
+
+      class KeywordLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_keyword: (Symbol key) -> K?
+        def put_keyword: (Symbol key, K value) -> K
+      end
+      module HoldKeywordLocals
+        @@locals: KeywordLocals?
+        def self.locals: () -> KeywordLocals
+      end
+
+      class HeirLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_heir: (Symbol key) -> K?
+        def put_heir: (Symbol key, K value) -> K
+      end
+      module HoldHeirLocals
+        @@locals: HeirLocals?
+        def self.locals: () -> HeirLocals
+      end
+
+      class ForeignLocals
+        @locals: Hash[Symbol, K]?
+        def read_put_foreign: (Symbol key) -> K?
+        def put_foreign: (Symbol key, K value) -> K
+      end
+      module HoldForeignLocals
+        @@locals: ForeignLocals?
+        def self.locals: () -> ForeignLocals
+      end
+
+      class Filled[T]
+        def put_self: (Symbol key, T value) -> T
+        def fill: (Hash[Symbol, T] hash) -> self
+      end
+      class Passing[T]
+        def pass: (T target, K value) -> untyped
+      end
+      class Copying
+        def put_aliased: (Symbol key, K value) -> K
+        def stored: (Symbol key, K value) -> K
+        def put_keyword: (Symbol key, K value) -> K
+        def kept: (Symbol key, K value) -> K
+      end
+      class Heir < HeirLocals
+        def stored_by_heir: (Symbol key, K value) -> K
+      end
+      class Foreign
+      end
+      class P
+        def on_generic_self: () -> untyped
+        def on_type_variable: () -> untyped
+        def alias_method_elsewhere: () -> untyped
+        def alias_elsewhere: () -> untyped
+        def alias_in_a_subclass: () -> untyped
+        def alias_on_another_receiver: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: AliasedLocals
+        method: put_aliased
+        effects:
+          may_write:
+          - "@locals"
+      - class: ForeignLocals
+        method: put_foreign
+        effects:
+          may_write:
+          - "@locals"
+      - class: HeirLocals
+        method: put_heir
+        effects:
+          may_write:
+          - "@locals"
+      - class: KeywordLocals
+        method: put_keyword
+        effects:
+          may_write:
+          - "@locals"
+      - class: SelfLocals
+        method: put_self
+        effects:
+          may_write:
+          - "@locals"
+      - class: VarLocals
+        method: put_var
+        effects:
+          may_write:
+          - "@locals"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}": nil
+      declarations:
+        AliasedLocals#read_put_aliased: nil
+        KeywordLocals#read_put_keyword: nil
+        Passing#pass: "::K"
+        SelfLocals#read_put_self: nil
+      selves:
+        Filled#fill:
+        - "::Filled[untyped]"
+        Passing#pass:
+        - "::Passing[untyped]"
+      receivers:
+        app/p.rb:104:35:
+        - "::BasicObject"
+        app/p.rb:124:39:
+        - singleton(::HoldSelfLocals)
+        app/p.rb:124:46:
+        - "::SelfLocals"
+        app/p.rb:125:39:
+        - singleton(::HoldVarLocals)
+        app/p.rb:125:46:
+        - "::VarLocals"
+        app/p.rb:126:49:
+        - singleton(::HoldAliasedLocals)
+        app/p.rb:126:56:
+        - "::AliasedLocals"
+        app/p.rb:127:42:
+        - singleton(::HoldKeywordLocals)
+        app/p.rb:127:49:
+        - "::KeywordLocals"
+        app/p.rb:128:43:
+        - singleton(::HoldHeirLocals)
+        app/p.rb:128:50:
+        - "::HeirLocals"
+        app/p.rb:129:52:
+        - singleton(::HoldForeignLocals)
+        app/p.rb:129:59:
+        - "::ForeignLocals"
+        app/p.rb:132:11:
+        - "::Filled[untyped]"
+        app/p.rb:133:12:
+        - "::Passing[untyped]"
+        app/p.rb:133:31:
+        - singleton(::HoldVarLocals)
+        app/p.rb:98:39:
+        - "::Filled[untyped]"
+        app/p.rb:98:9:
+        - "::Hash[::Symbol, untyped]"
+      exits:
+        AliasedLocals#read_put_aliased:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        KeywordLocals#read_put_keyword:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        SelfLocals#read_put_self:
+          "(:k) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+    found by postconditions
+      AliasedLocals#put_aliased []
+      ForeignLocals#put_foreign []
+      HeirLocals#put_heir []
+      KeywordLocals#put_keyword []
+      SelfLocals#put_self []
+      VarLocals#put_var []
+    found by specializations
+      evals []
+      tuples ["AliasedLocals#read_put_aliased(:k) with {@locals: nil}", "KeywordLocals#read_put_keyword(:k) with {@locals: nil}", "SelfLocals#read_put_self(:k) with {@locals: nil}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-133:45 untyped
+        1:6-1:7 singleton(::K)
+        3:0-12:3 nil
+        3:6-3:16 singleton(::SelfLocals)
+        4:2-7:5 ::Symbol
+        4:2-11:5 ::Symbol
+        4:20-4:23 ::Symbol
+        5:4-5:20 (::Hash[::Symbol, ::K] | nil)
+        5:4-6:30 nil
+        5:13-5:20 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:10 (::Hash[::Symbol, ::K] | nil)
+        6:4-6:30 (::K | nil)
+        6:13-6:19 ::Hash[::Symbol, ::K]
+        6:13-6:24 ::K
+        6:20-6:23 ::Symbol
+        6:27-6:30 nil
+        9:2-11:5 ::Symbol
+        9:15-9:18 ::Symbol
+        9:20-9:25 ::K
+        10:4-10:20 ::Hash[::Symbol, ::K]
+        10:4-10:33 ::K
+        10:5-10:12 ::Hash[::Symbol, ::K]
+        10:5-10:19 ::Hash[::Symbol, ::K]
+        10:17-10:19 ::Hash[::Symbol, ::K]
+        10:21-10:24 ::Symbol
+        10:28-10:33 ::K
+        14:0-16:3 nil
+        14:7-14:21 singleton(::HoldSelfLocals)
+        15:2-15:52 ::Symbol
+        15:6-15:10 self
+        15:20-15:28 ::SelfLocals
+        15:20-15:52 ::SelfLocals
+        15:33-15:43 singleton(::SelfLocals)
+        15:33-15:52 ::SelfLocals
+        18:0-27:3 nil
+        18:6-18:15 singleton(::VarLocals)
+        19:2-22:5 ::Symbol
+        19:2-26:5 ::Symbol
+        19:19-19:22 ::Symbol
+        20:4-20:20 (::Hash[::Symbol, ::K] | nil)
+        20:4-21:30 (::K | nil)
+        20:13-20:20 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:10 (::Hash[::Symbol, ::K] | nil)
+        21:4-21:30 (::K | nil)
+        21:13-21:19 ::Hash[::Symbol, ::K]
+        21:13-21:24 ::K
+        21:20-21:23 ::Symbol
+        21:27-21:30 nil
+        24:2-26:5 ::Symbol
+        24:14-24:17 ::Symbol
+        24:19-24:24 ::K
+        25:4-25:20 ::Hash[::Symbol, ::K]
+        25:4-25:33 ::K
+        25:5-25:12 ::Hash[::Symbol, ::K]
+        25:5-25:19 ::Hash[::Symbol, ::K]
+        25:17-25:19 ::Hash[::Symbol, ::K]
+        25:21-25:24 ::Symbol
+        25:28-25:33 ::K
+        29:0-31:3 nil
+        29:7-29:20 singleton(::HoldVarLocals)
+        30:2-30:51 ::Symbol
+        30:6-30:10 self
+        30:20-30:28 ::VarLocals
+        30:20-30:51 ::VarLocals
+        30:33-30:42 singleton(::VarLocals)
+        30:33-30:51 ::VarLocals
+        33:0-42:3 nil
+        33:6-33:19 singleton(::AliasedLocals)
+        34:2-37:5 ::Symbol
+        34:2-41:5 ::Symbol
+        34:23-34:26 ::Symbol
+        35:4-35:20 (::Hash[::Symbol, ::K] | nil)
+        35:4-36:30 nil
+        35:13-35:20 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:10 (::Hash[::Symbol, ::K] | nil)
+        36:4-36:30 (::K | nil)
+        36:13-36:19 ::Hash[::Symbol, ::K]
+        36:13-36:24 ::K
+        36:20-36:23 ::Symbol
+        36:27-36:30 nil
+        39:2-41:5 ::Symbol
+        39:18-39:21 ::Symbol
+        39:23-39:28 ::K
+        40:4-40:20 ::Hash[::Symbol, ::K]
+        40:4-40:33 ::K
+        40:5-40:12 ::Hash[::Symbol, ::K]
+        40:5-40:19 ::Hash[::Symbol, ::K]
+        40:17-40:19 ::Hash[::Symbol, ::K]
+        40:21-40:24 ::Symbol
+        40:28-40:33 ::K
+        44:0-46:3 nil
+        44:7-44:24 singleton(::HoldAliasedLocals)
+        45:2-45:55 ::Symbol
+        45:6-45:10 self
+        45:20-45:28 ::AliasedLocals
+        45:20-45:55 ::AliasedLocals
+        45:33-45:46 singleton(::AliasedLocals)
+        45:33-45:55 ::AliasedLocals
+        48:0-57:3 nil
+        48:6-48:19 singleton(::KeywordLocals)
+        49:2-52:5 ::Symbol
+        49:2-56:5 ::Symbol
+        49:23-49:26 ::Symbol
+        50:4-50:20 (::Hash[::Symbol, ::K] | nil)
+        50:4-51:30 nil
+        50:13-50:20 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:10 (::Hash[::Symbol, ::K] | nil)
+        51:4-51:30 (::K | nil)
+        51:13-51:19 ::Hash[::Symbol, ::K]
+        51:13-51:24 ::K
+        51:20-51:23 ::Symbol
+        51:27-51:30 nil
+        54:2-56:5 ::Symbol
+        54:18-54:21 ::Symbol
+        54:23-54:28 ::K
+        55:4-55:20 ::Hash[::Symbol, ::K]
+        55:4-55:33 ::K
+        55:5-55:12 ::Hash[::Symbol, ::K]
+        55:5-55:19 ::Hash[::Symbol, ::K]
+        55:17-55:19 ::Hash[::Symbol, ::K]
+        55:21-55:24 ::Symbol
+        55:28-55:33 ::K
+        59:0-61:3 nil
+        59:7-59:24 singleton(::HoldKeywordLocals)
+        60:2-60:55 ::Symbol
+        60:6-60:10 self
+        60:20-60:28 ::KeywordLocals
+        60:20-60:55 ::KeywordLocals
+        60:33-60:46 singleton(::KeywordLocals)
+        60:33-60:55 ::KeywordLocals
+        63:0-72:3 nil
+        63:6-63:16 singleton(::HeirLocals)
+        64:2-67:5 ::Symbol
+        64:2-71:5 ::Symbol
+        64:20-64:23 ::Symbol
+        65:4-65:20 (::Hash[::Symbol, ::K] | nil)
+        65:4-66:30 (::K | nil)
+        65:13-65:20 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:10 (::Hash[::Symbol, ::K] | nil)
+        66:4-66:30 (::K | nil)
+        66:13-66:19 ::Hash[::Symbol, ::K]
+        66:13-66:24 ::K
+        66:20-66:23 ::Symbol
+        66:27-66:30 nil
+        69:2-71:5 ::Symbol
+        69:15-69:18 ::Symbol
+        69:20-69:25 ::K
+        70:4-70:20 ::Hash[::Symbol, ::K]
+        70:4-70:33 ::K
+        70:5-70:12 ::Hash[::Symbol, ::K]
+        70:5-70:19 ::Hash[::Symbol, ::K]
+        70:17-70:19 ::Hash[::Symbol, ::K]
+        70:21-70:24 ::Symbol
+        70:28-70:33 ::K
+        74:0-76:3 nil
+        74:7-74:21 singleton(::HoldHeirLocals)
+        75:2-75:52 ::Symbol
+        75:6-75:10 self
+        75:20-75:28 ::HeirLocals
+        75:20-75:52 ::HeirLocals
+        75:33-75:43 singleton(::HeirLocals)
+        75:33-75:52 ::HeirLocals
+        78:0-87:3 nil
+        78:6-78:19 singleton(::ForeignLocals)
+        79:2-82:5 ::Symbol
+        79:2-86:5 ::Symbol
+        79:23-79:26 ::Symbol
+        80:4-80:20 (::Hash[::Symbol, ::K] | nil)
+        80:4-81:30 (::K | nil)
+        80:13-80:20 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:10 (::Hash[::Symbol, ::K] | nil)
+        81:4-81:30 (::K | nil)
+        81:13-81:19 ::Hash[::Symbol, ::K]
+        81:13-81:24 ::K
+        81:20-81:23 ::Symbol
+        81:27-81:30 nil
+        84:2-86:5 ::Symbol
+        84:18-84:21 ::Symbol
+        84:23-84:28 ::K
+        85:4-85:20 ::Hash[::Symbol, ::K]
+        85:4-85:33 ::K
+        85:5-85:12 ::Hash[::Symbol, ::K]
+        85:5-85:19 ::Hash[::Symbol, ::K]
+        85:17-85:19 ::Hash[::Symbol, ::K]
+        85:21-85:24 ::Symbol
+        85:28-85:33 ::K
+        89:0-91:3 nil
+        89:7-89:24 singleton(::HoldForeignLocals)
+        90:2-90:55 ::Symbol
+        90:6-90:10 self
+        90:20-90:28 ::ForeignLocals
+        90:20-90:55 ::ForeignLocals
+        90:33-90:46 singleton(::ForeignLocals)
+        90:33-90:55 ::ForeignLocals
+        94:0-101:3 nil
+        94:6-94:12 singleton(::Filled)
+        95:2-95:34 ::Symbol
+        95:2-100:5 ::Symbol
+        95:15-95:18 ::Symbol
+        95:20-95:25 untyped
+        95:29-95:34 untyped
+        97:2-100:5 ::Symbol
+        97:11-97:15 ::Hash[::Symbol, untyped]
+        98:4-98:8 ::Hash[::Symbol, untyped]
+        98:4-98:61 ::Hash[::Symbol, untyped]
+        98:4-99:8 self
+        98:22-98:25 ::Symbol
+        98:27-98:32 untyped
+        98:34-98:38 self
+        98:34-98:59 untyped
+        98:48-98:51 ::Symbol
+        98:53-98:58 untyped
+        99:4-99:8 self
+        103:0-105:3 nil
+        103:6-103:13 singleton(::Passing)
+        104:2-104:53 ::Symbol
+        104:11-104:17 untyped
+        104:19-104:24 ::K
+        104:28-104:34 untyped
+        104:28-104:53 ::K
+        104:43-104:45 ::Symbol
+        104:47-104:52 ::K
+        107:0-113:3 nil
+        107:6-107:13 singleton(::Copying)
+        108:2-108:37 ::Symbol
+        108:2-112:24 nil
+        108:18-108:21 ::Symbol
+        108:23-108:28 ::K
+        108:32-108:37 ::K
+        109:2-109:36 ::Symbol
+        109:15-109:22 :stored
+        109:24-109:36 :put_aliased
+        111:2-111:37 ::Symbol
+        111:18-111:21 ::Symbol
+        111:23-111:28 ::K
+        111:32-111:37 ::K
+        112:2-112:24 nil
+        115:0-117:3 nil
+        115:6-115:10 singleton(::Heir)
+        115:13-115:23 singleton(::HeirLocals)
+        116:2-116:41 ::Symbol
+        116:15-116:30 :stored_by_heir
+        116:32-116:41 :put_heir
+        119:0-120:3 nil
+        119:6-119:13 singleton(::Foreign)
+        121:0-121:7 singleton(::Foreign)
+        121:0-121:53 ::Symbol
+        121:21-121:39 :stored_by_foreign
+        121:41-121:53 :put_foreign
+        123:0-130:3 nil
+        123:6-123:7 singleton(::P)
+        124:2-124:63 ::Symbol
+        124:2-129:79 ::Symbol
+        124:24-124:38 singleton(::HoldSelfLocals)
+        124:24-124:45 ::SelfLocals
+        124:24-124:63 nil
+        124:60-124:62 :k
+        125:2-125:62 ::Symbol
+        125:25-125:38 singleton(::HoldVarLocals)
+        125:25-125:45 ::VarLocals
+        125:25-125:62 (::K | nil)
+        125:59-125:61 :k
+        126:2-126:76 ::Symbol
+        126:31-126:48 singleton(::HoldAliasedLocals)
+        126:31-126:55 ::AliasedLocals
+        126:31-126:76 nil
+        126:73-126:75 :k
+        127:2-127:69 ::Symbol
+        127:24-127:41 singleton(::HoldKeywordLocals)
+        127:24-127:48 ::KeywordLocals
+        127:24-127:69 nil
+        127:66-127:68 :k
+        128:2-128:67 ::Symbol
+        128:28-128:42 singleton(::HoldHeirLocals)
+        128:28-128:49 ::HeirLocals
+        128:28-128:67 (::K | nil)
+        128:64-128:66 :k
+        129:2-129:79 ::Symbol
+        129:34-129:51 singleton(::HoldForeignLocals)
+        129:34-129:58 ::ForeignLocals
+        129:34-129:79 (::K | nil)
+        129:76-129:78 :k
+        132:0-132:6 singleton(::Filled)
+        132:0-132:10 ::Filled[untyped]
+        132:0-132:29 ::Filled[untyped]
+        132:16-132:28 ::Hash[:k, ::K]
+        132:18-132:19 :k
+        132:21-132:22 singleton(::K)
+        132:21-132:26 ::K
+        133:0-133:7 singleton(::Passing)
+        133:0-133:11 ::Passing[untyped]
+        133:0-133:45 untyped
+        133:17-133:30 singleton(::HoldVarLocals)
+        133:17-133:37 ::VarLocals
+        133:39-133:40 singleton(::K)
+        133:39-133:44 ::K
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[42, 0, 1]"
+      1:6-1:7 definition "::K"
+      3:6-3:16 definition "::SelfLocals"
+      4:6-4:19 definition "::SelfLocals#read_put_self"
+      9:6-9:14 definition "::SelfLocals#put_self"
+      14:7-14:21 definition "::HoldSelfLocals"
+      15:11-15:17 definition "::HoldSelfLocals.locals"
+      18:6-18:15 definition "::VarLocals"
+      19:6-19:18 definition "::VarLocals#read_put_var"
+      24:6-24:13 definition "::VarLocals#put_var"
+      29:7-29:20 definition "::HoldVarLocals"
+      30:11-30:17 definition "::HoldVarLocals.locals"
+      33:6-33:19 definition "::AliasedLocals"
+      34:6-34:22 definition "::AliasedLocals#read_put_aliased"
+      39:6-39:17 definition "::AliasedLocals#put_aliased"
+      44:7-44:24 definition "::HoldAliasedLocals"
+      45:11-45:17 definition "::HoldAliasedLocals.locals"
+      48:6-48:19 definition "::KeywordLocals"
+      49:6-49:22 definition "::KeywordLocals#read_put_keyword"
+      54:6-54:17 definition "::KeywordLocals#put_keyword"
+      59:7-59:24 definition "::HoldKeywordLocals"
+      60:11-60:17 definition "::HoldKeywordLocals.locals"
+      63:6-63:16 definition "::HeirLocals"
+      64:6-64:19 definition "::HeirLocals#read_put_heir"
+      69:6-69:14 definition "::HeirLocals#put_heir"
+      74:7-74:21 definition "::HoldHeirLocals"
+      75:11-75:17 definition "::HoldHeirLocals.locals"
+      78:6-78:19 definition "::ForeignLocals"
+      79:6-79:22 definition "::ForeignLocals#read_put_foreign"
+      84:6-84:17 definition "::ForeignLocals#put_foreign"
+      89:7-89:24 definition "::HoldForeignLocals"
+      90:11-90:17 definition "::HoldForeignLocals.locals"
+      94:6-94:12 definition "::Filled"
+      95:6-95:14 definition "::Filled#put_self"
+      97:6-97:10 definition "::Filled#fill"
+      103:6-103:13 definition "::Passing"
+      104:6-104:10 definition "::Passing#pass"
+      104:35-104:42 Ruby::NoMethod "Type `T` does not have method `put_var`"
+      107:6-107:13 definition "::Copying"
+      108:6-108:17 definition "::Copying#put_aliased"
+      111:6-111:17 definition "::Copying#put_keyword"
+      115:6-115:10 definition "::Heir"
+      119:6-119:13 definition "::Foreign"
+      123:6-123:7 definition "::P"
+      124:6-124:21 definition "::P#on_generic_self"
+      125:6-125:22 definition "::P#on_type_variable"
+      126:6-126:28 definition "::P#alias_method_elsewhere"
+      127:6-127:21 definition "::P#alias_elsewhere"
+      128:6-128:25 definition "::P#alias_in_a_subclass"
+      129:6-129:31 definition "::P#alias_on_another_receiver"

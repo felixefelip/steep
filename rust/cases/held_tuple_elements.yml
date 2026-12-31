@@ -1,0 +1,727 @@
+---
+- test: an_array_holding_the_receiver_folds_through_operations_that_move_elements
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class D
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def selves = [self]
+        def joined = [self].concat([])
+        def count = [self, tag].concat([]).length
+        def listed = [self].include?(D.new(:fr))
+        def unique = [self].uniq
+        def wrapped = [D.new(tag)]
+      end
+
+      class P
+        def selves(locale) = D.new(locale).selves
+        def joined(locale) = D.new(locale).joined
+        def tags(locale) = D.new(locale).joined.map { |d| d.tag }
+        def count(locale) = D.new(locale).count
+        def listed(locale) = D.new(locale).listed
+        def unique(locale) = D.new(locale).unique
+        def wrapped(locale) = D.new(locale).wrapped
+      end
+    sig/p.rbs: |
+      class D
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def selves: () -> Array[D]
+        def joined: () -> Array[D]
+        def count: () -> Integer
+        def listed: () -> bool
+        def unique: () -> Array[D]
+        def wrapped: () -> Array[D]
+      end
+      class P
+        def selves: (:fr locale) -> untyped
+        def joined: (:fr locale) -> untyped
+        def tags: (:fr locale) -> untyped
+        def count: (:fr locale) -> untyped
+        def listed: (:fr locale) -> untyped
+        def unique: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: D
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        D#count:
+          "() with {@tag: :fr}": '2'
+        D#joined:
+          "() with {@tag: :fr}": "[self]"
+        D#selves:
+          "() with {@tag: :fr}": "[self]"
+        D#unique:
+          "() with {@tag: :fr}": "::Array[self]"
+        D#wrapped:
+          "() with {@tag: :fr}":
+          - class: "::D"
+            ivars:
+              "@tag": ":fr"
+        D.new:
+          "(:fr)":
+            class: "::D"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        D#count: '2'
+        D#wrapped: "[::D]"
+      receivers:
+        app/p.rb:10:21:
+        - "::D"
+        app/p.rb:13:23:
+        - "::D"
+        app/p.rb:19:42:
+        - "::Array[::D]"
+        app/p.rb:19:54:
+        - "::D"
+      exits:
+        D#count:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#joined:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#listed:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#selves:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#unique:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      D#initialize []
+    found by specializations
+      evals []
+      tuples ["D#count() with {@tag: :fr}", "D#joined() with {@tag: :fr}", "D#selves() with {@tag: :fr}", "D#unique() with {@tag: :fr}", "D#wrapped() with {@tag: :fr}", "D.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-14:3 nil
+        1:0-24:3 nil
+        1:6-1:7 singleton(::D)
+        2:2-4:5 ::Symbol
+        2:2-13:28 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:21 ::Symbol
+        8:15-8:21 [self]
+        8:16-8:20 self
+        9:2-9:32 ::Symbol
+        9:15-9:21 ::Array[self]
+        9:15-9:32 [self]
+        9:16-9:20 self
+        9:29-9:31 (::Array[self] | ::_ToAry[self])
+        10:2-10:43 ::Symbol
+        10:14-10:25 ::Array[(self | ::Symbol)]
+        10:14-10:36 ::Array[(self | ::Symbol)]
+        10:14-10:43 2
+        10:15-10:19 self
+        10:21-10:24 ::Symbol
+        10:33-10:35 (::Array[(self | ::Symbol)] | ::_ToAry[(self | ::Symbol)])
+        11:2-11:42 ::Symbol
+        11:15-11:21 ::Array[self]
+        11:15-11:42 bool
+        11:16-11:20 self
+        11:31-11:32 singleton(::D)
+        11:31-11:41 ::D
+        11:37-11:40 :fr
+        12:2-12:26 ::Symbol
+        12:15-12:21 ::Array[self]
+        12:15-12:26 ::Array[self]
+        12:16-12:20 self
+        13:2-13:28 ::Symbol
+        13:16-13:28 [::D]
+        13:17-13:18 singleton(::D)
+        13:17-13:27 ::D
+        13:23-13:26 ::Symbol
+        16:0-24:3 nil
+        16:6-16:7 singleton(::P)
+        17:2-17:43 ::Symbol
+        17:2-23:45 ::Symbol
+        17:13-17:19 :fr
+        17:23-17:24 singleton(::D)
+        17:23-17:36 ::D
+        17:23-17:43 [::D]
+        17:29-17:35 :fr
+        18:2-18:43 ::Symbol
+        18:13-18:19 :fr
+        18:23-18:24 singleton(::D)
+        18:23-18:36 ::D
+        18:23-18:43 [::D]
+        18:29-18:35 :fr
+        19:2-19:59 ::Symbol
+        19:11-19:17 :fr
+        19:21-19:22 singleton(::D)
+        19:21-19:34 ::D
+        19:21-19:41 [::D]
+        19:21-19:59 [:fr]
+        19:27-19:33 :fr
+        19:49-19:50 ::D
+        19:52-19:53 ::D
+        19:52-19:57 :fr
+        20:2-20:41 ::Symbol
+        20:12-20:18 :fr
+        20:22-20:23 singleton(::D)
+        20:22-20:35 ::D
+        20:22-20:41 2
+        20:28-20:34 :fr
+        21:2-21:43 ::Symbol
+        21:13-21:19 :fr
+        21:23-21:24 singleton(::D)
+        21:23-21:36 ::D
+        21:23-21:43 bool
+        21:29-21:35 :fr
+        22:2-22:43 ::Symbol
+        22:13-22:19 :fr
+        22:23-22:24 singleton(::D)
+        22:23-22:36 ::D
+        22:23-22:43 ::Array[::D]
+        22:29-22:35 :fr
+        23:2-23:45 ::Symbol
+        23:14-23:20 :fr
+        23:24-23:25 singleton(::D)
+        23:24-23:37 ::D
+        23:24-23:45 [::D]
+        23:30-23:36 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:7 definition "::D"
+      2:6-2:16 definition "::D#initialize"
+      8:6-8:12 definition "::D#selves"
+      9:6-9:12 definition "::D#joined"
+      10:6-10:11 definition "::D#count"
+      11:6-11:12 definition "::D#listed"
+      12:6-12:12 definition "::D#unique"
+      13:6-13:13 definition "::D#wrapped"
+      16:6-16:7 definition "::P"
+      17:6-17:12 definition "::P#selves"
+      18:6-18:12 definition "::P#joined"
+      19:6-19:10 definition "::P#tags"
+      20:6-20:11 definition "::P#count"
+      21:6-21:12 definition "::P#listed"
+      22:6-22:12 definition "::P#unique"
+      23:6-23:13 definition "::P#wrapped"
+- test: an_array_written_around_an_object_with_state_is_a_tuple_of_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class D
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def selves = [self]
+        def joined = [self].concat([])
+        def count = [self, tag].concat([]).length
+        def listed = [self].include?(D.new(:fr))
+        def unique = [self].uniq
+        def wrapped = [D.new(tag)]
+      end
+
+      class P
+        def selves(locale) = D.new(locale).selves
+        def joined(locale) = D.new(locale).joined
+        def tags(locale) = D.new(locale).joined.map { |d| d.tag }
+        def count(locale) = D.new(locale).count
+        def listed(locale) = D.new(locale).listed
+        def unique(locale) = D.new(locale).unique
+        def wrapped(locale) = D.new(locale).wrapped
+      end
+    sig/p.rbs: |
+      class D
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def selves: () -> Array[D]
+        def joined: () -> Array[D]
+        def count: () -> Integer
+        def listed: () -> bool
+        def unique: () -> Array[D]
+        def wrapped: () -> Array[D]
+      end
+      class P
+        def selves: (:fr locale) -> untyped
+        def joined: (:fr locale) -> untyped
+        def tags: (:fr locale) -> untyped
+        def count: (:fr locale) -> untyped
+        def listed: (:fr locale) -> untyped
+        def unique: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: D
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        D#count:
+          "() with {@tag: :fr}": '2'
+        D#joined:
+          "() with {@tag: :fr}": "[self]"
+        D#selves:
+          "() with {@tag: :fr}": "[self]"
+        D#unique:
+          "() with {@tag: :fr}": "::Array[self]"
+        D#wrapped:
+          "() with {@tag: :fr}":
+          - class: "::D"
+            ivars:
+              "@tag": ":fr"
+        D.new:
+          "(:fr)":
+            class: "::D"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        D#count: '2'
+        D#wrapped: "[::D]"
+      receivers:
+        app/p.rb:10:21:
+        - "::D"
+        app/p.rb:13:23:
+        - "::D"
+        app/p.rb:19:42:
+        - "::Array[::D]"
+        app/p.rb:19:54:
+        - "::D"
+      exits:
+        D#count:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#joined:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#listed:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#selves:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#unique:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      D#initialize []
+    found by specializations
+      evals []
+      tuples ["D#count() with {@tag: :fr}", "D#joined() with {@tag: :fr}", "D#selves() with {@tag: :fr}", "D#unique() with {@tag: :fr}", "D#wrapped() with {@tag: :fr}", "D.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-14:3 nil
+        1:0-24:3 nil
+        1:6-1:7 singleton(::D)
+        2:2-4:5 ::Symbol
+        2:2-13:28 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:21 ::Symbol
+        8:15-8:21 [self]
+        8:16-8:20 self
+        9:2-9:32 ::Symbol
+        9:15-9:21 ::Array[self]
+        9:15-9:32 [self]
+        9:16-9:20 self
+        9:29-9:31 (::Array[self] | ::_ToAry[self])
+        10:2-10:43 ::Symbol
+        10:14-10:25 ::Array[(self | ::Symbol)]
+        10:14-10:36 ::Array[(self | ::Symbol)]
+        10:14-10:43 2
+        10:15-10:19 self
+        10:21-10:24 ::Symbol
+        10:33-10:35 (::Array[(self | ::Symbol)] | ::_ToAry[(self | ::Symbol)])
+        11:2-11:42 ::Symbol
+        11:15-11:21 ::Array[self]
+        11:15-11:42 bool
+        11:16-11:20 self
+        11:31-11:32 singleton(::D)
+        11:31-11:41 ::D
+        11:37-11:40 :fr
+        12:2-12:26 ::Symbol
+        12:15-12:21 ::Array[self]
+        12:15-12:26 ::Array[self]
+        12:16-12:20 self
+        13:2-13:28 ::Symbol
+        13:16-13:28 [::D]
+        13:17-13:18 singleton(::D)
+        13:17-13:27 ::D
+        13:23-13:26 ::Symbol
+        16:0-24:3 nil
+        16:6-16:7 singleton(::P)
+        17:2-17:43 ::Symbol
+        17:2-23:45 ::Symbol
+        17:13-17:19 :fr
+        17:23-17:24 singleton(::D)
+        17:23-17:36 ::D
+        17:23-17:43 [::D]
+        17:29-17:35 :fr
+        18:2-18:43 ::Symbol
+        18:13-18:19 :fr
+        18:23-18:24 singleton(::D)
+        18:23-18:36 ::D
+        18:23-18:43 [::D]
+        18:29-18:35 :fr
+        19:2-19:59 ::Symbol
+        19:11-19:17 :fr
+        19:21-19:22 singleton(::D)
+        19:21-19:34 ::D
+        19:21-19:41 [::D]
+        19:21-19:59 [:fr]
+        19:27-19:33 :fr
+        19:49-19:50 ::D
+        19:52-19:53 ::D
+        19:52-19:57 :fr
+        20:2-20:41 ::Symbol
+        20:12-20:18 :fr
+        20:22-20:23 singleton(::D)
+        20:22-20:35 ::D
+        20:22-20:41 2
+        20:28-20:34 :fr
+        21:2-21:43 ::Symbol
+        21:13-21:19 :fr
+        21:23-21:24 singleton(::D)
+        21:23-21:36 ::D
+        21:23-21:43 bool
+        21:29-21:35 :fr
+        22:2-22:43 ::Symbol
+        22:13-22:19 :fr
+        22:23-22:24 singleton(::D)
+        22:23-22:36 ::D
+        22:23-22:43 ::Array[::D]
+        22:29-22:35 :fr
+        23:2-23:45 ::Symbol
+        23:14-23:20 :fr
+        23:24-23:25 singleton(::D)
+        23:24-23:37 ::D
+        23:24-23:45 [::D]
+        23:30-23:36 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:7 definition "::D"
+      2:6-2:16 definition "::D#initialize"
+      8:6-8:12 definition "::D#selves"
+      9:6-9:12 definition "::D#joined"
+      10:6-10:11 definition "::D#count"
+      11:6-11:12 definition "::D#listed"
+      12:6-12:12 definition "::D#unique"
+      13:6-13:13 definition "::D#wrapped"
+      16:6-16:7 definition "::P"
+      17:6-17:12 definition "::P#selves"
+      18:6-18:12 definition "::P#joined"
+      19:6-19:10 definition "::P#tags"
+      20:6-20:11 definition "::P#count"
+      21:6-21:12 definition "::P#listed"
+      22:6-22:12 definition "::P#unique"
+      23:6-23:13 definition "::P#wrapped"
+- test: declines_operations_that_compare_or_hash_elements
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class D
+        def initialize(tag)
+          @tag = tag
+        end
+
+        attr_reader :tag
+
+        def selves = [self]
+        def joined = [self].concat([])
+        def count = [self, tag].concat([]).length
+        def listed = [self].include?(D.new(:fr))
+        def unique = [self].uniq
+        def wrapped = [D.new(tag)]
+      end
+
+      class P
+        def selves(locale) = D.new(locale).selves
+        def joined(locale) = D.new(locale).joined
+        def tags(locale) = D.new(locale).joined.map { |d| d.tag }
+        def count(locale) = D.new(locale).count
+        def listed(locale) = D.new(locale).listed
+        def unique(locale) = D.new(locale).unique
+        def wrapped(locale) = D.new(locale).wrapped
+      end
+    sig/p.rbs: |
+      class D
+        @tag: Symbol
+        def initialize: (Symbol tag) -> void
+        attr_reader tag: Symbol
+        def selves: () -> Array[D]
+        def joined: () -> Array[D]
+        def count: () -> Integer
+        def listed: () -> bool
+        def unique: () -> Array[D]
+        def wrapped: () -> Array[D]
+      end
+      class P
+        def selves: (:fr locale) -> untyped
+        def joined: (:fr locale) -> untyped
+        def tags: (:fr locale) -> untyped
+        def count: (:fr locale) -> untyped
+        def listed: (:fr locale) -> untyped
+        def unique: (:fr locale) -> untyped
+        def wrapped: (:fr locale) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: D
+        method: initialize
+        effects:
+          may_write:
+          - "@tag"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        D#count:
+          "() with {@tag: :fr}": '2'
+        D#joined:
+          "() with {@tag: :fr}": "[self]"
+        D#selves:
+          "() with {@tag: :fr}": "[self]"
+        D#unique:
+          "() with {@tag: :fr}": "::Array[self]"
+        D#wrapped:
+          "() with {@tag: :fr}":
+          - class: "::D"
+            ivars:
+              "@tag": ":fr"
+        D.new:
+          "(:fr)":
+            class: "::D"
+            ivars:
+              "@tag": ":fr"
+      declarations:
+        D#count: '2'
+        D#wrapped: "[::D]"
+      receivers:
+        app/p.rb:10:21:
+        - "::D"
+        app/p.rb:13:23:
+        - "::D"
+        app/p.rb:19:42:
+        - "::Array[::D]"
+        app/p.rb:19:54:
+        - "::D"
+      exits:
+        D#count:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#joined:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#listed:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#selves:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#unique:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+        D#wrapped:
+          "() with {@tag: :fr}":
+            ivars:
+              "@tag": ":fr"
+    found by postconditions
+      D#initialize []
+    found by specializations
+      evals []
+      tuples ["D#count() with {@tag: :fr}", "D#joined() with {@tag: :fr}", "D#selves() with {@tag: :fr}", "D#unique() with {@tag: :fr}", "D#wrapped() with {@tag: :fr}", "D.new(:fr)"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-14:3 nil
+        1:0-24:3 nil
+        1:6-1:7 singleton(::D)
+        2:2-4:5 ::Symbol
+        2:2-13:28 ::Symbol
+        2:17-2:20 ::Symbol
+        3:4-3:14 ::Symbol
+        3:11-3:14 ::Symbol
+        6:2-6:18 ::Array[::Symbol]
+        6:14-6:18 :tag
+        8:2-8:21 ::Symbol
+        8:15-8:21 [self]
+        8:16-8:20 self
+        9:2-9:32 ::Symbol
+        9:15-9:21 ::Array[self]
+        9:15-9:32 [self]
+        9:16-9:20 self
+        9:29-9:31 (::Array[self] | ::_ToAry[self])
+        10:2-10:43 ::Symbol
+        10:14-10:25 ::Array[(self | ::Symbol)]
+        10:14-10:36 ::Array[(self | ::Symbol)]
+        10:14-10:43 2
+        10:15-10:19 self
+        10:21-10:24 ::Symbol
+        10:33-10:35 (::Array[(self | ::Symbol)] | ::_ToAry[(self | ::Symbol)])
+        11:2-11:42 ::Symbol
+        11:15-11:21 ::Array[self]
+        11:15-11:42 bool
+        11:16-11:20 self
+        11:31-11:32 singleton(::D)
+        11:31-11:41 ::D
+        11:37-11:40 :fr
+        12:2-12:26 ::Symbol
+        12:15-12:21 ::Array[self]
+        12:15-12:26 ::Array[self]
+        12:16-12:20 self
+        13:2-13:28 ::Symbol
+        13:16-13:28 [::D]
+        13:17-13:18 singleton(::D)
+        13:17-13:27 ::D
+        13:23-13:26 ::Symbol
+        16:0-24:3 nil
+        16:6-16:7 singleton(::P)
+        17:2-17:43 ::Symbol
+        17:2-23:45 ::Symbol
+        17:13-17:19 :fr
+        17:23-17:24 singleton(::D)
+        17:23-17:36 ::D
+        17:23-17:43 [::D]
+        17:29-17:35 :fr
+        18:2-18:43 ::Symbol
+        18:13-18:19 :fr
+        18:23-18:24 singleton(::D)
+        18:23-18:36 ::D
+        18:23-18:43 [::D]
+        18:29-18:35 :fr
+        19:2-19:59 ::Symbol
+        19:11-19:17 :fr
+        19:21-19:22 singleton(::D)
+        19:21-19:34 ::D
+        19:21-19:41 [::D]
+        19:21-19:59 [:fr]
+        19:27-19:33 :fr
+        19:49-19:50 ::D
+        19:52-19:53 ::D
+        19:52-19:57 :fr
+        20:2-20:41 ::Symbol
+        20:12-20:18 :fr
+        20:22-20:23 singleton(::D)
+        20:22-20:35 ::D
+        20:22-20:41 2
+        20:28-20:34 :fr
+        21:2-21:43 ::Symbol
+        21:13-21:19 :fr
+        21:23-21:24 singleton(::D)
+        21:23-21:36 ::D
+        21:23-21:43 bool
+        21:29-21:35 :fr
+        22:2-22:43 ::Symbol
+        22:13-22:19 :fr
+        22:23-22:24 singleton(::D)
+        22:23-22:36 ::D
+        22:23-22:43 ::Array[::D]
+        22:29-22:35 :fr
+        23:2-23:45 ::Symbol
+        23:14-23:20 :fr
+        23:24-23:25 singleton(::D)
+        23:24-23:37 ::D
+        23:24-23:45 [::D]
+        23:30-23:36 :fr
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 0, 0]"
+      1:6-1:7 definition "::D"
+      2:6-2:16 definition "::D#initialize"
+      8:6-8:12 definition "::D#selves"
+      9:6-9:12 definition "::D#joined"
+      10:6-10:11 definition "::D#count"
+      11:6-11:12 definition "::D#listed"
+      12:6-12:12 definition "::D#unique"
+      13:6-13:13 definition "::D#wrapped"
+      16:6-16:7 definition "::P"
+      17:6-17:12 definition "::P#selves"
+      18:6-18:12 definition "::P#joined"
+      19:6-19:10 definition "::P#tags"
+      20:6-20:11 definition "::P#count"
+      21:6-21:12 definition "::P#listed"
+      22:6-22:12 definition "::P#unique"
+      23:6-23:13 definition "::P#wrapped"

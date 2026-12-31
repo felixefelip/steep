@@ -1,0 +1,761 @@
+---
+- test: a_writer_a_call_may_run_on_the_object_still_writes_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class Locals
+        def initialize
+          @name = :main
+          @locals = {}
+        end
+
+        def [](key) = @locals[key]
+
+        def []=(key, value)
+          @locals[key] = value
+        end
+      end
+
+      class Written
+        def initialize
+          @name = :main
+          @locals = {}
+        end
+
+        def [](key) = @locals[key]
+
+        def []=(key, value)
+          @locals[key] = value
+        end
+      end
+
+      class OrWritten
+        def initialize
+          @name = :main
+          @locals = {}
+        end
+
+        def [](key) = @locals[key]
+
+        def []=(key, value)
+          @locals[key] = value
+        end
+      end
+
+      class P
+        def or_written = or_held[:k]
+
+        def write_by_or
+          or_held[:k] ||= K.new
+        end
+
+        def or_held = @or_held ||= OrWritten.new
+
+        def unwritten = Locals.new[:k]
+        def written = held[:k]
+
+        def write
+          held[:k] = K.new
+        end
+
+        def held = @held ||= Written.new
+      end
+
+      P.new.write
+      P.new.write_by_or
+    sig/p.rbs: |
+      class K
+      end
+      class Locals
+        @name: Symbol
+        @locals: Hash[Symbol, K]
+        def initialize: () -> void
+        def []: (Symbol key) -> K?
+        def []=: (Symbol key, K value) -> K
+      end
+      class Written
+        @name: Symbol
+        @locals: Hash[Symbol, K]
+        def initialize: () -> void
+        def []: (Symbol key) -> K?
+        def []=: (Symbol key, K value) -> K
+      end
+      class OrWritten
+        @name: Symbol
+        @locals: Hash[Symbol, K]
+        def initialize: () -> void
+        def []: (Symbol key) -> K?
+        def []=: (Symbol key, K value) -> K
+      end
+      class P
+        def or_written: () -> untyped
+        def write_by_or: () -> untyped
+        def unwritten: () -> untyped
+        def written: () -> untyped
+        def write: () -> untyped
+        def held: () -> Written
+        def or_held: () -> OrWritten
+        @held: Written?
+        @or_held: OrWritten?
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locals
+        method: initialize
+        effects:
+          may_write:
+          - "@locals"
+          - "@name"
+      - class: OrWritten
+        method: initialize
+        effects:
+          may_write:
+          - "@locals"
+          - "@name"
+      - class: P
+        method: held
+        effects:
+          may_write:
+          - "@held"
+      - class: P
+        method: or_held
+        effects:
+          may_write:
+          - "@or_held"
+      - class: P
+        method: or_written
+        effects:
+          may_write:
+          - "@or_held"
+      - class: P
+        method: write
+        effects:
+          may_write:
+          - "@held"
+      - class: P
+        method: write_by_or
+        effects:
+          may_write:
+          - "@or_held"
+      - class: P
+        method: written
+        effects:
+          may_write:
+          - "@held"
+      - class: Written
+        method: initialize
+        effects:
+          may_write:
+          - "@locals"
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Locals#[]:
+          "(:k) with {@locals: {  }, @name: :main}": nil
+        Locals.new:
+          "()":
+            class: "::Locals"
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+        OrWritten.new:
+          "()":
+            class: "::OrWritten"
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+        Written.new:
+          "()":
+            class: "::Written"
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+      declarations:
+        Locals#[]: nil
+      receivers:
+        app/p.rb:10:23:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:13:11:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:23:23:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:26:11:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:36:23:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:39:11:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:44:19:
+        - "::P"
+        app/p.rb:44:26:
+        - "::OrWritten"
+        app/p.rb:47:11:
+        - "::OrWritten"
+        app/p.rb:47:4:
+        - "::P"
+        app/p.rb:52:28:
+        - "::Locals"
+        app/p.rb:53:16:
+        - "::P"
+        app/p.rb:53:20:
+        - "::Written"
+        app/p.rb:56:4:
+        - "::P"
+        app/p.rb:56:8:
+        - "::Written"
+        app/p.rb:62:6:
+        - "::P"
+        app/p.rb:63:6:
+        - "::P"
+      exits:
+        Locals#[]:
+          "(:k) with {@locals: {  }, @name: :main}":
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+    found by postconditions
+      Locals#initialize []
+      OrWritten#initialize []
+      P#held []
+      P#or_held []
+      P#or_written []
+      P#write []
+      P#write_by_or []
+      P#written []
+      Written#initialize []
+    found by specializations
+      evals []
+      tuples ["Locals#[](:k) with {@locals: {  }, @name: :main}", "Locals.new()", "OrWritten.new()", "Written.new()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-63:17 untyped
+        1:6-1:7 singleton(::K)
+        4:0-15:3 nil
+        4:6-4:12 singleton(::Locals)
+        5:2-8:5 ::Symbol
+        5:2-14:5 ::Symbol
+        6:4-6:17 :main
+        6:4-7:16 ::Hash[::Symbol, ::K]
+        6:12-6:17 :main
+        7:4-7:16 ::Hash[::Symbol, ::K]
+        7:14-7:16 ::Hash[::Symbol, ::K]
+        10:2-10:28 ::Symbol
+        10:9-10:12 ::Symbol
+        10:16-10:23 ::Hash[::Symbol, ::K]
+        10:16-10:28 nil
+        10:24-10:27 ::Symbol
+        12:2-14:5 ::Symbol
+        12:10-12:13 ::Symbol
+        12:15-12:20 ::K
+        13:4-13:11 ::Hash[::Symbol, ::K]
+        13:4-13:24 ::K
+        13:12-13:15 ::Symbol
+        13:19-13:24 ::K
+        17:0-28:3 nil
+        17:6-17:13 singleton(::Written)
+        18:2-21:5 ::Symbol
+        18:2-27:5 ::Symbol
+        19:4-19:17 :main
+        19:4-20:16 ::Hash[::Symbol, ::K]
+        19:12-19:17 :main
+        20:4-20:16 ::Hash[::Symbol, ::K]
+        20:14-20:16 ::Hash[::Symbol, ::K]
+        23:2-23:28 ::Symbol
+        23:9-23:12 ::Symbol
+        23:16-23:23 ::Hash[::Symbol, ::K]
+        23:16-23:28 ::K
+        23:24-23:27 ::Symbol
+        25:2-27:5 ::Symbol
+        25:10-25:13 ::Symbol
+        25:15-25:20 ::K
+        26:4-26:11 ::Hash[::Symbol, ::K]
+        26:4-26:24 ::K
+        26:12-26:15 ::Symbol
+        26:19-26:24 ::K
+        30:0-41:3 nil
+        30:6-30:15 singleton(::OrWritten)
+        31:2-34:5 ::Symbol
+        31:2-40:5 ::Symbol
+        32:4-32:17 :main
+        32:4-33:16 ::Hash[::Symbol, ::K]
+        32:12-32:17 :main
+        33:4-33:16 ::Hash[::Symbol, ::K]
+        33:14-33:16 ::Hash[::Symbol, ::K]
+        36:2-36:28 ::Symbol
+        36:9-36:12 ::Symbol
+        36:16-36:23 ::Hash[::Symbol, ::K]
+        36:16-36:28 ::K
+        36:24-36:27 ::Symbol
+        38:2-40:5 ::Symbol
+        38:10-38:13 ::Symbol
+        38:15-38:20 ::K
+        39:4-39:11 ::Hash[::Symbol, ::K]
+        39:4-39:24 ::K
+        39:12-39:15 ::Symbol
+        39:19-39:24 ::K
+        43:0-60:3 nil
+        43:6-43:7 singleton(::P)
+        44:2-44:30 ::Symbol
+        44:2-59:34 ::Symbol
+        44:19-44:26 ::OrWritten
+        44:19-44:30 (::K | nil)
+        44:27-44:29 :k
+        46:2-48:5 ::Symbol
+        47:4-47:11 ::OrWritten
+        47:4-47:15 (::K | nil)
+        47:4-47:25 ::K
+        47:12-47:14 :k
+        47:20-47:21 singleton(::K)
+        47:20-47:25 ::K
+        50:2-50:42 ::Symbol
+        50:16-50:24 ::OrWritten
+        50:16-50:42 ::OrWritten
+        50:29-50:38 singleton(::OrWritten)
+        50:29-50:42 ::OrWritten
+        52:2-52:32 ::Symbol
+        52:18-52:24 singleton(::Locals)
+        52:18-52:28 ::Locals
+        52:18-52:32 nil
+        52:29-52:31 :k
+        53:2-53:24 ::Symbol
+        53:16-53:20 ::Written
+        53:16-53:24 (::K | nil)
+        53:21-53:23 :k
+        55:2-57:5 ::Symbol
+        56:4-56:8 ::Written
+        56:4-56:20 ::K
+        56:9-56:11 :k
+        56:15-56:16 singleton(::K)
+        56:15-56:20 ::K
+        59:2-59:34 ::Symbol
+        59:13-59:18 ::Written
+        59:13-59:34 ::Written
+        59:23-59:30 singleton(::Written)
+        59:23-59:34 ::Written
+        62:0-62:1 singleton(::P)
+        62:0-62:5 ::P
+        62:0-62:11 untyped
+        63:0-63:1 singleton(::P)
+        63:0-63:5 ::P
+        63:0-63:17 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[25, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:12 definition "::Locals"
+      5:6-5:16 definition "::Locals#initialize"
+      10:6-10:8 definition "::Locals#[]"
+      12:6-12:9 definition "::Locals#[]="
+      17:6-17:13 definition "::Written"
+      18:6-18:16 definition "::Written#initialize"
+      23:6-23:8 definition "::Written#[]"
+      25:6-25:9 definition "::Written#[]="
+      30:6-30:15 definition "::OrWritten"
+      31:6-31:16 definition "::OrWritten#initialize"
+      36:6-36:8 definition "::OrWritten#[]"
+      38:6-38:9 definition "::OrWritten#[]="
+      43:6-43:7 definition "::P"
+      44:6-44:16 definition "::P#or_written"
+      46:6-46:17 definition "::P#write_by_or"
+      50:6-50:13 definition "::P#or_held"
+      52:6-52:15 definition "::P#unwritten"
+      53:6-53:13 definition "::P#written"
+      55:6-55:11 definition "::P#write"
+      59:6-59:10 definition "::P#held"
+- test: a_writer_whose_every_call_is_on_another_class_writes_nothing_on_the_object
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class K
+      end
+
+      class Locals
+        def initialize
+          @name = :main
+          @locals = {}
+        end
+
+        def [](key) = @locals[key]
+
+        def []=(key, value)
+          @locals[key] = value
+        end
+      end
+
+      class Written
+        def initialize
+          @name = :main
+          @locals = {}
+        end
+
+        def [](key) = @locals[key]
+
+        def []=(key, value)
+          @locals[key] = value
+        end
+      end
+
+      class OrWritten
+        def initialize
+          @name = :main
+          @locals = {}
+        end
+
+        def [](key) = @locals[key]
+
+        def []=(key, value)
+          @locals[key] = value
+        end
+      end
+
+      class P
+        def or_written = or_held[:k]
+
+        def write_by_or
+          or_held[:k] ||= K.new
+        end
+
+        def or_held = @or_held ||= OrWritten.new
+
+        def unwritten = Locals.new[:k]
+        def written = held[:k]
+
+        def write
+          held[:k] = K.new
+        end
+
+        def held = @held ||= Written.new
+      end
+
+      P.new.write
+      P.new.write_by_or
+    sig/p.rbs: |
+      class K
+      end
+      class Locals
+        @name: Symbol
+        @locals: Hash[Symbol, K]
+        def initialize: () -> void
+        def []: (Symbol key) -> K?
+        def []=: (Symbol key, K value) -> K
+      end
+      class Written
+        @name: Symbol
+        @locals: Hash[Symbol, K]
+        def initialize: () -> void
+        def []: (Symbol key) -> K?
+        def []=: (Symbol key, K value) -> K
+      end
+      class OrWritten
+        @name: Symbol
+        @locals: Hash[Symbol, K]
+        def initialize: () -> void
+        def []: (Symbol key) -> K?
+        def []=: (Symbol key, K value) -> K
+      end
+      class P
+        def or_written: () -> untyped
+        def write_by_or: () -> untyped
+        def unwritten: () -> untyped
+        def written: () -> untyped
+        def write: () -> untyped
+        def held: () -> Written
+        def or_held: () -> OrWritten
+        @held: Written?
+        @or_held: OrWritten?
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locals
+        method: initialize
+        effects:
+          may_write:
+          - "@locals"
+          - "@name"
+      - class: OrWritten
+        method: initialize
+        effects:
+          may_write:
+          - "@locals"
+          - "@name"
+      - class: P
+        method: held
+        effects:
+          may_write:
+          - "@held"
+      - class: P
+        method: or_held
+        effects:
+          may_write:
+          - "@or_held"
+      - class: P
+        method: or_written
+        effects:
+          may_write:
+          - "@or_held"
+      - class: P
+        method: write
+        effects:
+          may_write:
+          - "@held"
+      - class: P
+        method: write_by_or
+        effects:
+          may_write:
+          - "@or_held"
+      - class: P
+        method: written
+        effects:
+          may_write:
+          - "@held"
+      - class: Written
+        method: initialize
+        effects:
+          may_write:
+          - "@locals"
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Locals#[]:
+          "(:k) with {@locals: {  }, @name: :main}": nil
+        Locals.new:
+          "()":
+            class: "::Locals"
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+        OrWritten.new:
+          "()":
+            class: "::OrWritten"
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+        Written.new:
+          "()":
+            class: "::Written"
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+      declarations:
+        Locals#[]: nil
+      receivers:
+        app/p.rb:10:23:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:13:11:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:23:23:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:26:11:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:36:23:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:39:11:
+        - "::Hash[::Symbol, ::K]"
+        app/p.rb:44:19:
+        - "::P"
+        app/p.rb:44:26:
+        - "::OrWritten"
+        app/p.rb:47:11:
+        - "::OrWritten"
+        app/p.rb:47:4:
+        - "::P"
+        app/p.rb:52:28:
+        - "::Locals"
+        app/p.rb:53:16:
+        - "::P"
+        app/p.rb:53:20:
+        - "::Written"
+        app/p.rb:56:4:
+        - "::P"
+        app/p.rb:56:8:
+        - "::Written"
+        app/p.rb:62:6:
+        - "::P"
+        app/p.rb:63:6:
+        - "::P"
+      exits:
+        Locals#[]:
+          "(:k) with {@locals: {  }, @name: :main}":
+            ivars:
+              "@locals": "{  }"
+              "@name": ":main"
+    found by postconditions
+      Locals#initialize []
+      OrWritten#initialize []
+      P#held []
+      P#or_held []
+      P#or_written []
+      P#write []
+      P#write_by_or []
+      P#written []
+      Written#initialize []
+    found by specializations
+      evals []
+      tuples ["Locals#[](:k) with {@locals: {  }, @name: :main}", "Locals.new()", "OrWritten.new()", "Written.new()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-2:3 nil
+        1:0-63:17 untyped
+        1:6-1:7 singleton(::K)
+        4:0-15:3 nil
+        4:6-4:12 singleton(::Locals)
+        5:2-8:5 ::Symbol
+        5:2-14:5 ::Symbol
+        6:4-6:17 :main
+        6:4-7:16 ::Hash[::Symbol, ::K]
+        6:12-6:17 :main
+        7:4-7:16 ::Hash[::Symbol, ::K]
+        7:14-7:16 ::Hash[::Symbol, ::K]
+        10:2-10:28 ::Symbol
+        10:9-10:12 ::Symbol
+        10:16-10:23 ::Hash[::Symbol, ::K]
+        10:16-10:28 nil
+        10:24-10:27 ::Symbol
+        12:2-14:5 ::Symbol
+        12:10-12:13 ::Symbol
+        12:15-12:20 ::K
+        13:4-13:11 ::Hash[::Symbol, ::K]
+        13:4-13:24 ::K
+        13:12-13:15 ::Symbol
+        13:19-13:24 ::K
+        17:0-28:3 nil
+        17:6-17:13 singleton(::Written)
+        18:2-21:5 ::Symbol
+        18:2-27:5 ::Symbol
+        19:4-19:17 :main
+        19:4-20:16 ::Hash[::Symbol, ::K]
+        19:12-19:17 :main
+        20:4-20:16 ::Hash[::Symbol, ::K]
+        20:14-20:16 ::Hash[::Symbol, ::K]
+        23:2-23:28 ::Symbol
+        23:9-23:12 ::Symbol
+        23:16-23:23 ::Hash[::Symbol, ::K]
+        23:16-23:28 ::K
+        23:24-23:27 ::Symbol
+        25:2-27:5 ::Symbol
+        25:10-25:13 ::Symbol
+        25:15-25:20 ::K
+        26:4-26:11 ::Hash[::Symbol, ::K]
+        26:4-26:24 ::K
+        26:12-26:15 ::Symbol
+        26:19-26:24 ::K
+        30:0-41:3 nil
+        30:6-30:15 singleton(::OrWritten)
+        31:2-34:5 ::Symbol
+        31:2-40:5 ::Symbol
+        32:4-32:17 :main
+        32:4-33:16 ::Hash[::Symbol, ::K]
+        32:12-32:17 :main
+        33:4-33:16 ::Hash[::Symbol, ::K]
+        33:14-33:16 ::Hash[::Symbol, ::K]
+        36:2-36:28 ::Symbol
+        36:9-36:12 ::Symbol
+        36:16-36:23 ::Hash[::Symbol, ::K]
+        36:16-36:28 ::K
+        36:24-36:27 ::Symbol
+        38:2-40:5 ::Symbol
+        38:10-38:13 ::Symbol
+        38:15-38:20 ::K
+        39:4-39:11 ::Hash[::Symbol, ::K]
+        39:4-39:24 ::K
+        39:12-39:15 ::Symbol
+        39:19-39:24 ::K
+        43:0-60:3 nil
+        43:6-43:7 singleton(::P)
+        44:2-44:30 ::Symbol
+        44:2-59:34 ::Symbol
+        44:19-44:26 ::OrWritten
+        44:19-44:30 (::K | nil)
+        44:27-44:29 :k
+        46:2-48:5 ::Symbol
+        47:4-47:11 ::OrWritten
+        47:4-47:15 (::K | nil)
+        47:4-47:25 ::K
+        47:12-47:14 :k
+        47:20-47:21 singleton(::K)
+        47:20-47:25 ::K
+        50:2-50:42 ::Symbol
+        50:16-50:24 ::OrWritten
+        50:16-50:42 ::OrWritten
+        50:29-50:38 singleton(::OrWritten)
+        50:29-50:42 ::OrWritten
+        52:2-52:32 ::Symbol
+        52:18-52:24 singleton(::Locals)
+        52:18-52:28 ::Locals
+        52:18-52:32 nil
+        52:29-52:31 :k
+        53:2-53:24 ::Symbol
+        53:16-53:20 ::Written
+        53:16-53:24 (::K | nil)
+        53:21-53:23 :k
+        55:2-57:5 ::Symbol
+        56:4-56:8 ::Written
+        56:4-56:20 ::K
+        56:9-56:11 :k
+        56:15-56:16 singleton(::K)
+        56:15-56:20 ::K
+        59:2-59:34 ::Symbol
+        59:13-59:18 ::Written
+        59:13-59:34 ::Written
+        59:23-59:30 singleton(::Written)
+        59:23-59:34 ::Written
+        62:0-62:1 singleton(::P)
+        62:0-62:5 ::P
+        62:0-62:11 untyped
+        63:0-63:1 singleton(::P)
+        63:0-63:5 ::P
+        63:0-63:17 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[25, 0, 0]"
+      1:6-1:7 definition "::K"
+      4:6-4:12 definition "::Locals"
+      5:6-5:16 definition "::Locals#initialize"
+      10:6-10:8 definition "::Locals#[]"
+      12:6-12:9 definition "::Locals#[]="
+      17:6-17:13 definition "::Written"
+      18:6-18:16 definition "::Written#initialize"
+      23:6-23:8 definition "::Written#[]"
+      25:6-25:9 definition "::Written#[]="
+      30:6-30:15 definition "::OrWritten"
+      31:6-31:16 definition "::OrWritten#initialize"
+      36:6-36:8 definition "::OrWritten#[]"
+      38:6-38:9 definition "::OrWritten#[]="
+      43:6-43:7 definition "::P"
+      44:6-44:16 definition "::P#or_written"
+      46:6-46:17 definition "::P#write_by_or"
+      50:6-50:13 definition "::P#or_held"
+      52:6-52:15 definition "::P#unwritten"
+      53:6-53:13 definition "::P#written"
+      55:6-55:11 definition "::P#write"
+      59:6-59:10 definition "::P#held"

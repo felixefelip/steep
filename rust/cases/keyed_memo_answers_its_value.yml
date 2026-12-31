@@ -1,0 +1,1928 @@
+---
+- test: a_keyed_memo_reads_an_array_the_constructor_left_and_answers_its_literal_value
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Locales < Hash
+        def initialize(*mappings)
+          @map = {}
+          map(mappings.pop) if mappings.last.is_a?(Hash)
+          self.defaults = []
+        end
+
+        def map(mappings)
+          @map[:pt] = mappings
+          @map.map(&mappings)
+        end
+
+        def defaults=(defaults)
+          @defaults = defaults.flat_map { |default| [default] }
+        end
+        attr_reader :defaults
+
+        def [](locale)
+          super || store(locale, compute(locale))
+        end
+
+        def compute(locale)
+          result = [locale]
+          result.push(@map[locale]) if @map[locale]
+          result.push(*defaults)
+          result
+        end
+      end
+
+      module Holder
+        def self.locales = @@locales ||= Locales.new
+      end
+
+      class Other
+        def initialize
+          @map = Integer("1")
+        end
+
+        def map = @map
+      end
+      Other.new.map
+
+      class P
+        def en = Holder.locales[:en]
+      end
+      P.new.en
+    sig/p.rbs: |
+      class Locales < Hash[Symbol, Array[untyped]]
+        @defaults: Array[untyped]
+        @map: Hash[Symbol, untyped]
+        def initialize: (*untyped mappings) -> void
+        def map: (untyped mappings) -> untyped
+        def defaults=: (Array[untyped] defaults) -> Array[untyped]
+        attr_reader defaults: Array[untyped]
+        def []: (Symbol locale) -> Array[untyped]
+        def compute: (Symbol locale) -> Array[untyped]
+      end
+      module Holder
+        @@locales: Locales?
+        def self.locales: () -> Locales
+      end
+      class Other
+        @map: Integer
+        def initialize: () -> void
+        def map: () -> Integer
+      end
+      class P
+        def en: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locales
+        method: defaults=
+        effects:
+          may_write:
+          - "@defaults"
+      - class: Locales
+        method: initialize
+        effects:
+          may_write:
+          - "@defaults"
+          - "@map"
+      - class: Other
+        method: initialize
+        effects:
+          may_write:
+          - "@map"
+      - class: Other
+        method: map
+        effects:
+          returns_ivar: "@map"
+      method_entry_facts:
+      - class: Locales
+        method: map
+        ivars:
+          "@map": "::Hash[::Symbol, untyped]"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Locales#[]:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#compute:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#defaults=:
+          "([])": "[]"
+          "([]) with {@defaults: nil, @map: {  }}": "[]"
+        Locales.new:
+          "()":
+            class: "::Locales"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+      declarations:
+        Locales#[]: "(::Array[untyped] | [:en])"
+        Locales#compute: "(::Array[::Symbol] | [:en])"
+        Locales#defaults=: "[]"
+        P#en: "[:en]"
+      selves:
+        Locales#map:
+        - "::Hash[::Symbol, untyped]"
+        - "::Locales"
+      receivers:
+        app/p.rb:10:9:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:19:27:
+        - "::Locales"
+        app/p.rb:24:20:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:24:37:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:25:17:
+        - "::Locales"
+        app/p.rb:31:43:
+        - singleton(::Locales)
+        app/p.rb:36:11:
+        - "::Other"
+        app/p.rb:41:10:
+        - "::Other"
+        app/p.rb:41:6:
+        - singleton(::Other)
+        app/p.rb:44:18:
+        - singleton(::Holder)
+        app/p.rb:44:25:
+        - "::Locales"
+        app/p.rb:46:2:
+        - singleton(::P)
+        app/p.rb:46:6:
+        - "::P"
+        app/p.rb:4:4:
+        - "::Locales"
+        app/p.rb:5:9:
+        - "::Locales"
+      exits:
+        Locales#[]:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#compute:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "([]) with {@map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        Locales#map:
+          "((untyped | nil)) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": nil
+              "@map": "{ :pt => (untyped | nil) }"
+          "((untyped | nil)) with {@map: {  }}":
+            ivars:
+              "@map": "{ :pt => (untyped | nil) }"
+        Locales.new:
+          "()":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+    found by postconditions
+      Locales#defaults= []
+      Locales#initialize []
+      Other#initialize []
+      Other#map []
+    found by specializations
+      evals []
+      tuples ["Locales#[](:en)", "Locales#[](:en) with {@defaults: [], @map: {  }}", "Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-28:3 nil
+        1:0-46:8 untyped
+        1:6-1:13 singleton(::Locales)
+        1:16-1:20 singleton(::Hash)
+        2:2-6:5 ::Symbol
+        2:2-27:5 ::Symbol
+        2:17-2:26 ::Array[untyped]
+        3:4-3:13 ::Hash[::Symbol, untyped]
+        3:4-5:22 ::Array[untyped]
+        3:11-3:13 ::Hash[::Symbol, untyped]
+        4:4-4:21 untyped
+        4:4-4:50 (untyped | nil)
+        4:8-4:16 ::Array[untyped]
+        4:8-4:20 (untyped | nil)
+        4:25-4:33 ::Array[untyped]
+        4:25-4:38 untyped
+        4:25-4:50 untyped
+        4:45-4:49 singleton(::Hash)
+        5:4-5:8 self
+        5:4-5:22 ::Array[untyped]
+        5:20-5:22 ::Array[untyped]
+        8:2-11:5 ::Symbol
+        8:10-8:18 untyped
+        9:4-9:8 ::Hash[::Symbol, untyped]
+        9:4-9:24 untyped
+        9:4-10:23 ::Array[untyped]
+        9:9-9:12 :pt
+        9:16-9:24 untyped
+        10:4-10:8 ::Hash[::Symbol, untyped]
+        10:4-10:23 ::Array[untyped]
+        10:13-10:22 untyped
+        10:14-10:22 untyped
+        13:2-15:5 ::Symbol
+        13:16-13:24 ::Array[untyped]
+        14:4-14:57 []
+        14:16-14:24 ::Array[untyped]
+        14:16-14:57 ::Array[untyped]
+        14:37-14:44 untyped
+        14:46-14:55 ::Array[untyped]
+        14:47-14:54 untyped
+        16:2-16:23 ::Array[::Symbol]
+        16:14-16:23 :defaults
+        18:2-20:5 ::Symbol
+        18:9-18:15 ::Symbol
+        19:4-19:9 ::Array[untyped]
+        19:4-19:9 ::Symbol
+        19:4-19:9 nil
+        19:4-19:43 (::Array[untyped] | [:en])
+        19:13-19:43 ::Array[untyped]
+        19:19-19:25 ::Symbol
+        19:27-19:42 ::Array[untyped]
+        19:35-19:41 ::Symbol
+        22:2-27:5 ::Symbol
+        22:14-22:20 ::Symbol
+        23:4-23:21 ::Array[::Symbol]
+        23:4-26:10 (::Array[::Symbol] | [:en])
+        23:13-23:21 ::Array[::Symbol]
+        23:14-23:20 ::Symbol
+        24:4-24:10 ::Array[::Symbol]
+        24:4-24:29 ::Array[::Symbol]
+        24:4-24:45 (::Array[::Symbol] | nil)
+        24:16-24:20 ::Hash[::Symbol, untyped]
+        24:16-24:28 untyped
+        24:21-24:27 ::Symbol
+        24:33-24:37 ::Hash[::Symbol, untyped]
+        24:33-24:45 untyped
+        24:38-24:44 ::Symbol
+        25:4-25:10 ::Array[::Symbol]
+        25:4-25:26 ::Array[::Symbol]
+        25:16-25:25 ::Array[untyped]
+        25:17-25:25 ::Array[untyped]
+        26:4-26:10 ::Array[::Symbol]
+        30:0-32:3 nil
+        30:7-30:13 singleton(::Holder)
+        31:2-31:46 ::Symbol
+        31:6-31:10 self
+        31:21-31:30 ::Locales
+        31:21-31:46 ::Locales
+        31:35-31:42 singleton(::Locales)
+        31:35-31:46 ::Locales
+        34:0-40:3 nil
+        34:6-34:11 singleton(::Other)
+        35:2-37:5 ::Symbol
+        35:2-39:16 ::Symbol
+        36:4-36:23 ::Integer
+        36:11-36:23 ::Integer
+        36:19-36:22 "1"
+        39:2-39:16 ::Symbol
+        39:12-39:16 ::Integer
+        41:0-41:5 singleton(::Other)
+        41:0-41:9 ::Other
+        41:0-41:13 ::Integer
+        43:0-45:3 nil
+        43:6-43:7 singleton(::P)
+        44:2-44:30 ::Symbol
+        44:11-44:17 singleton(::Holder)
+        44:11-44:25 ::Locales
+        44:11-44:30 [:en]
+        44:26-44:29 :en
+        46:0-46:1 singleton(::P)
+        46:0-46:5 ::P
+        46:0-46:8 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[24, 1, 0]"
+      1:6-1:13 definition "::Locales"
+      2:6-2:16 definition "::Locales#initialize"
+      8:6-8:9 definition "::Locales#map"
+      13:6-13:15 definition "::Locales#defaults="
+      18:6-18:8 definition "::Locales#[]"
+      22:6-22:13 definition "::Locales#compute"
+      30:7-30:13 definition "::Holder"
+      31:11-31:18 definition "::Holder.locales"
+      34:6-34:11 definition "::Other"
+      35:6-35:16 definition "::Other#initialize"
+      39:6-39:9 definition "::Other#map"
+      43:6-43:7 definition "::P"
+      44:6-44:8 definition "::P#en"
+- test: a_new_on_an_untyped_receiver_builds_none_of_the_memo_s_objects
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Locales < Hash
+        def initialize(*mappings)
+          @map = {}
+          map(mappings.pop) if mappings.last.is_a?(Hash)
+          self.defaults = []
+        end
+
+        def map(mappings)
+          @map[:pt] = mappings
+          @map.map(&mappings)
+        end
+
+        def defaults=(defaults)
+          @defaults = defaults.flat_map { |default| [default] }
+        end
+        attr_reader :defaults
+
+        def [](locale)
+          super || store(locale, compute(locale))
+        end
+
+        def compute(locale)
+          result = [locale]
+          result.push(@map[locale]) if @map[locale]
+          result.push(*defaults)
+          result
+        end
+      end
+
+      module Holder
+        def self.locales = @@locales ||= Locales.new
+      end
+
+      class Other
+        def initialize
+          @map = Integer("1")
+        end
+
+        def map = @map
+      end
+      Other.new.map
+
+      class P
+        def en = Holder.locales[:en]
+      end
+      P.new.en
+      module Factory
+        def build(klass) = klass.new
+      end
+
+      class Maker
+        extend Factory
+      end
+      Maker.build(Other)
+    sig/p.rbs: |
+      class Locales < Hash[Symbol, Array[untyped]]
+        @defaults: Array[untyped]
+        @map: Hash[Symbol, untyped]
+        def initialize: (*untyped mappings) -> void
+        def map: (untyped mappings) -> untyped
+        def defaults=: (Array[untyped] defaults) -> Array[untyped]
+        attr_reader defaults: Array[untyped]
+        def []: (Symbol locale) -> Array[untyped]
+        def compute: (Symbol locale) -> Array[untyped]
+      end
+      module Holder
+        @@locales: Locales?
+        def self.locales: () -> Locales
+      end
+      class Other
+        @map: Integer
+        def initialize: () -> void
+        def map: () -> Integer
+      end
+      class P
+        def en: () -> untyped
+      end
+      module Factory
+        def build: (untyped klass) -> untyped
+      end
+      class Maker
+        extend Factory
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locales
+        method: defaults=
+        effects:
+          may_write:
+          - "@defaults"
+      - class: Locales
+        method: initialize
+        effects:
+          may_write:
+          - "@defaults"
+          - "@map"
+      - class: Other
+        method: initialize
+        effects:
+          may_write:
+          - "@map"
+      - class: Other
+        method: map
+        effects:
+          returns_ivar: "@map"
+      method_entry_facts:
+      - class: Locales
+        method: map
+        ivars:
+          "@map": "::Hash[::Symbol, untyped]"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Locales#[]:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#compute:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#defaults=:
+          "([])": "[]"
+          "([]) with {@defaults: nil, @map: {  }}": "[]"
+        Locales.new:
+          "()":
+            class: "::Locales"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+      declarations:
+        Factory#build: "::Other"
+        Locales#[]: "(::Array[untyped] | [:en])"
+        Locales#compute: "(::Array[::Symbol] | [:en])"
+        Locales#defaults=: "[]"
+        P#en: "[:en]"
+      selves:
+        Factory#build:
+        - singleton(::Maker)
+        Locales#map:
+        - "::Hash[::Symbol, untyped]"
+        - "::Locales"
+      receivers:
+        app/p.rb:10:9:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:19:27:
+        - "::Locales"
+        app/p.rb:24:20:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:24:37:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:25:17:
+        - "::Locales"
+        app/p.rb:31:43:
+        - singleton(::Locales)
+        app/p.rb:36:11:
+        - "::Other"
+        app/p.rb:41:10:
+        - "::Other"
+        app/p.rb:41:6:
+        - singleton(::Other)
+        app/p.rb:44:18:
+        - singleton(::Holder)
+        app/p.rb:44:25:
+        - "::Locales"
+        app/p.rb:46:2:
+        - singleton(::P)
+        app/p.rb:46:6:
+        - "::P"
+        app/p.rb:48:27:
+        - untyped
+        app/p.rb:4:4:
+        - "::Locales"
+        app/p.rb:54:6:
+        - singleton(::Maker)
+        app/p.rb:5:9:
+        - "::Locales"
+      exits:
+        Locales#[]:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#compute:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "([]) with {@map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        Locales#map:
+          "((untyped | nil)) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": nil
+              "@map": "{ :pt => (untyped | nil) }"
+          "((untyped | nil)) with {@map: {  }}":
+            ivars:
+              "@map": "{ :pt => (untyped | nil) }"
+        Locales.new:
+          "()":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+    found by postconditions
+      Locales#defaults= []
+      Locales#initialize []
+      Other#initialize []
+      Other#map []
+    found by specializations
+      evals []
+      tuples ["Locales#[](:en)", "Locales#[](:en) with {@defaults: [], @map: {  }}", "Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-28:3 nil
+        1:0-54:18 untyped
+        1:6-1:13 singleton(::Locales)
+        1:16-1:20 singleton(::Hash)
+        2:2-6:5 ::Symbol
+        2:2-27:5 ::Symbol
+        2:17-2:26 ::Array[untyped]
+        3:4-3:13 ::Hash[::Symbol, untyped]
+        3:4-5:22 ::Array[untyped]
+        3:11-3:13 ::Hash[::Symbol, untyped]
+        4:4-4:21 untyped
+        4:4-4:50 (untyped | nil)
+        4:8-4:16 ::Array[untyped]
+        4:8-4:20 (untyped | nil)
+        4:25-4:33 ::Array[untyped]
+        4:25-4:38 untyped
+        4:25-4:50 untyped
+        4:45-4:49 singleton(::Hash)
+        5:4-5:8 self
+        5:4-5:22 ::Array[untyped]
+        5:20-5:22 ::Array[untyped]
+        8:2-11:5 ::Symbol
+        8:10-8:18 untyped
+        9:4-9:8 ::Hash[::Symbol, untyped]
+        9:4-9:24 untyped
+        9:4-10:23 ::Array[untyped]
+        9:9-9:12 :pt
+        9:16-9:24 untyped
+        10:4-10:8 ::Hash[::Symbol, untyped]
+        10:4-10:23 ::Array[untyped]
+        10:13-10:22 untyped
+        10:14-10:22 untyped
+        13:2-15:5 ::Symbol
+        13:16-13:24 ::Array[untyped]
+        14:4-14:57 []
+        14:16-14:24 ::Array[untyped]
+        14:16-14:57 ::Array[untyped]
+        14:37-14:44 untyped
+        14:46-14:55 ::Array[untyped]
+        14:47-14:54 untyped
+        16:2-16:23 ::Array[::Symbol]
+        16:14-16:23 :defaults
+        18:2-20:5 ::Symbol
+        18:9-18:15 ::Symbol
+        19:4-19:9 ::Array[untyped]
+        19:4-19:9 ::Symbol
+        19:4-19:9 nil
+        19:4-19:43 (::Array[untyped] | [:en])
+        19:13-19:43 ::Array[untyped]
+        19:19-19:25 ::Symbol
+        19:27-19:42 ::Array[untyped]
+        19:35-19:41 ::Symbol
+        22:2-27:5 ::Symbol
+        22:14-22:20 ::Symbol
+        23:4-23:21 ::Array[::Symbol]
+        23:4-26:10 (::Array[::Symbol] | [:en])
+        23:13-23:21 ::Array[::Symbol]
+        23:14-23:20 ::Symbol
+        24:4-24:10 ::Array[::Symbol]
+        24:4-24:29 ::Array[::Symbol]
+        24:4-24:45 (::Array[::Symbol] | nil)
+        24:16-24:20 ::Hash[::Symbol, untyped]
+        24:16-24:28 untyped
+        24:21-24:27 ::Symbol
+        24:33-24:37 ::Hash[::Symbol, untyped]
+        24:33-24:45 untyped
+        24:38-24:44 ::Symbol
+        25:4-25:10 ::Array[::Symbol]
+        25:4-25:26 ::Array[::Symbol]
+        25:16-25:25 ::Array[untyped]
+        25:17-25:25 ::Array[untyped]
+        26:4-26:10 ::Array[::Symbol]
+        30:0-32:3 nil
+        30:7-30:13 singleton(::Holder)
+        31:2-31:46 ::Symbol
+        31:6-31:10 self
+        31:21-31:30 ::Locales
+        31:21-31:46 ::Locales
+        31:35-31:42 singleton(::Locales)
+        31:35-31:46 ::Locales
+        34:0-40:3 nil
+        34:6-34:11 singleton(::Other)
+        35:2-37:5 ::Symbol
+        35:2-39:16 ::Symbol
+        36:4-36:23 ::Integer
+        36:11-36:23 ::Integer
+        36:19-36:22 "1"
+        39:2-39:16 ::Symbol
+        39:12-39:16 ::Integer
+        41:0-41:5 singleton(::Other)
+        41:0-41:9 ::Other
+        41:0-41:13 ::Integer
+        43:0-45:3 nil
+        43:6-43:7 singleton(::P)
+        44:2-44:30 ::Symbol
+        44:11-44:17 singleton(::Holder)
+        44:11-44:25 ::Locales
+        44:11-44:30 [:en]
+        44:26-44:29 :en
+        46:0-46:1 singleton(::P)
+        46:0-46:5 ::P
+        46:0-46:8 untyped
+        47:0-49:3 nil
+        47:7-47:14 singleton(::Factory)
+        48:2-48:30 ::Symbol
+        48:12-48:17 untyped
+        48:21-48:26 untyped
+        48:21-48:30 ::Other
+        51:0-53:3 nil
+        51:6-51:11 singleton(::Maker)
+        52:2-52:16 self
+        52:9-52:16 singleton(::Factory)
+        54:0-54:5 singleton(::Maker)
+        54:0-54:18 untyped
+        54:12-54:17 singleton(::Other)
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[26, 2, 0]"
+      1:6-1:13 definition "::Locales"
+      2:6-2:16 definition "::Locales#initialize"
+      8:6-8:9 definition "::Locales#map"
+      13:6-13:15 definition "::Locales#defaults="
+      18:6-18:8 definition "::Locales#[]"
+      22:6-22:13 definition "::Locales#compute"
+      30:7-30:13 definition "::Holder"
+      31:11-31:18 definition "::Holder.locales"
+      34:6-34:11 definition "::Other"
+      35:6-35:16 definition "::Other#initialize"
+      39:6-39:9 definition "::Other#map"
+      43:6-43:7 definition "::P"
+      44:6-44:8 definition "::P#en"
+      47:7-47:14 definition "::Factory"
+      48:6-48:11 definition "::Factory#build"
+      51:6-51:11 definition "::Maker"
+- test: a_keyed_memo_behind_a_local_of_the_current_thread_answers_its_literal_value
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Locals
+        def self.current = @main ||= allocate
+
+        def [](key)
+          locals = @locals
+          return nil unless locals
+
+          locals[key]
+        end
+
+        def []=(key, value)
+          (@locals ||= {})[key] = value
+        end
+      end
+
+      module Holder
+        module Tag
+          def self.tag(locale) = [locale]
+        end
+      end
+      class Locales < Hash
+        def initialize(*mappings)
+          @map = {}
+          map(mappings.pop) if mappings.last.is_a?(Hash)
+          self.defaults = []
+        end
+
+        def map(mappings)
+          @map[:pt] = mappings
+          @map.map(&mappings)
+        end
+
+        def defaults=(defaults)
+          @defaults = defaults.flat_map { |default| [default] }
+        end
+        attr_reader :defaults
+
+        def [](locale)
+          super || store(locale, compute(locale))
+        end
+
+        def compute(locale)
+          result = Holder::Tag.tag(locale)
+          result.push(@map[locale]) if @map[locale]
+          result.push(*defaults)
+          result
+        end
+      end
+
+      module Holder
+        @@locales = nil
+
+        def self.locales
+          @@locales ||= Locales.new
+          Locals.current[:locales] || @@locales
+        end
+      end
+
+      class Other
+        def initialize
+          @map = Integer("1")
+        end
+
+        def map = @map
+      end
+      Other.new.map
+
+      class P
+        def en = Holder.locales[:en]
+      end
+      P.new.en
+    sig/p.rbs: |
+      class Locales < Hash[Symbol, Array[untyped]]
+        @defaults: Array[untyped]
+        @map: Hash[Symbol, untyped]
+        def initialize: (*untyped mappings) -> void
+        def map: (untyped mappings) -> untyped
+        def defaults=: (Array[untyped] defaults) -> Array[untyped]
+        attr_reader defaults: Array[untyped]
+        def []: (Symbol locale) -> Array[untyped]
+        def compute: (Symbol locale) -> Array[untyped]
+      end
+      module Holder
+        @@locales: Locales?
+        def self.locales: () -> Locales
+      end
+      class Other
+        @map: Integer
+        def initialize: () -> void
+        def map: () -> Integer
+      end
+      class P
+        def en: () -> untyped
+      end
+      class Locals
+        self.@main: Locals?
+        @locals: Hash[Symbol, untyped]?
+        def self.current: () -> Locals
+        def []: (Symbol key) -> untyped
+        def []=: (Symbol key, untyped value) -> untyped
+      end
+      module Holder
+        module Tag
+          def self.tag: (Symbol locale) -> Array[Symbol]
+        end
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locales
+        method: defaults=
+        effects:
+          may_write:
+          - "@defaults"
+      - class: Locales
+        method: initialize
+        effects:
+          may_write:
+          - "@defaults"
+          - "@map"
+      - class: Locals
+        method: "[]="
+        effects:
+          may_write:
+          - "@locals"
+      - class: Locals
+        method: current
+        effects:
+          may_write:
+          - "@main"
+      - class: Other
+        method: initialize
+        effects:
+          may_write:
+          - "@map"
+      - class: Other
+        method: map
+        effects:
+          returns_ivar: "@map"
+      method_entry_facts:
+      - class: Locales
+        method: map
+        ivars:
+          "@map": "::Hash[::Symbol, untyped]"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Holder.locales:
+          "() with {::Locals{@main: nil}}":
+            class: "::Locales"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Holder::Tag.tag:
+          "(:en)": "[:en]"
+        Locales#[]:
+          "(:en)": "[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#compute:
+          "(:en)": "[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#defaults=:
+          "([])": "[]"
+          "([]) with {@defaults: nil, @map: {  }}": "[]"
+        Locales.new:
+          "()":
+            class: "::Locales"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locals#[]:
+          "(:locales) with {@locals: nil, ::Locals{@main: nil}}": nil
+        P#en:
+          "() with {::Locals{@main: nil}}": "[:en]"
+      declarations:
+        Holder.locales: "::Locales"
+        Locales#[]: "(::Array[untyped] | [:en])"
+        Locales#defaults=: "[]"
+        Locals#[]: nil
+        P#en: "[:en]"
+      selves:
+        Locales#map:
+        - "::Hash[::Symbol, untyped]"
+        - "::Locales"
+      receivers:
+        app/p.rb:12:20:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:24:4:
+        - "::Locales"
+        app/p.rb:25:9:
+        - "::Locales"
+        app/p.rb:29:8:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:2:31:
+        - singleton(::Locals)
+        app/p.rb:30:9:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:39:27:
+        - "::Locales"
+        app/p.rb:44:20:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:44:37:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:45:17:
+        - "::Locales"
+        app/p.rb:54:26:
+        - singleton(::Locales)
+        app/p.rb:55:11:
+        - singleton(::Locals)
+        app/p.rb:55:18:
+        - "::Locals"
+        app/p.rb:61:11:
+        - "::Other"
+        app/p.rb:66:10:
+        - "::Other"
+        app/p.rb:66:6:
+        - singleton(::Other)
+        app/p.rb:69:18:
+        - singleton(::Holder)
+        app/p.rb:69:25:
+        - "::Locales"
+        app/p.rb:71:2:
+        - singleton(::P)
+        app/p.rb:71:6:
+        - "::P"
+        app/p.rb:8:10:
+        - "::Hash[::Symbol, untyped]"
+      exits:
+        Holder.locales:
+          "() with {::Locals{@main: nil}}":
+            ivars:
+              "@@locales":
+                class: "::Locales"
+                ivars:
+                  "@defaults": "[]"
+                  "@map": "{  }"
+            classes:
+              "::Locals":
+                "@main": nil
+        Locales#[]:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#compute:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "([]) with {@map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        Locales#map:
+          "((untyped | nil)) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": nil
+              "@map": "{ :pt => (untyped | nil) }"
+          "((untyped | nil)) with {@map: {  }}":
+            ivars:
+              "@map": "{ :pt => (untyped | nil) }"
+        Locales.new:
+          "()":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        Locals#[]:
+          "(:locales) with {@locals: nil, ::Locals{@main: nil}}":
+            ivars:
+              "@locals": nil
+            classes:
+              "::Locals":
+                "@main": nil
+          "(:locales) with {@locals: nil}":
+            ivars:
+              "@locals": nil
+        Locals.current:
+          "() on singleton(::Locals) with {@main: nil}":
+            ivars: {}
+          "() with {@main: nil}":
+            ivars: {}
+        P#en:
+          "() with {::Locals{@main: nil}}":
+            ivars: {}
+            classes:
+              "::Locals":
+                "@main": nil
+      loaded:
+        "::Locals":
+          "@main": nil
+    found by postconditions
+      Locales#defaults= []
+      Locales#initialize []
+      Locals#[]= []
+      Locals.current []
+      Other#initialize []
+      Other#map []
+    found by specializations
+      evals []
+      tuples ["Holder.locales() with {::Locals{@main: nil}}", "Holder::Tag.tag(:en)", "Locales#[](:en)", "Locales#[](:en) with {@defaults: [], @map: {  }}", "Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()", "Locals#[](:locales) with {@locals: nil, ::Locals{@main: nil}}", "P#en() with {::Locals{@main: nil}}"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-14:3 nil
+        1:0-71:8 [:en]
+        1:6-1:12 singleton(::Locals)
+        2:2-2:39 ::Symbol
+        2:2-13:5 ::Symbol
+        2:6-2:10 self
+        2:21-2:26 ::Locals
+        2:21-2:39 ::Locals
+        2:31-2:39 ::Locals
+        4:2-9:5 ::Symbol
+        4:9-4:12 ::Symbol
+        5:4-5:20 (::Hash[::Symbol, untyped] | nil)
+        5:4-8:15 nil
+        5:13-5:20 (::Hash[::Symbol, untyped] | nil)
+        6:4-6:14 bot
+        6:4-6:28 nil
+        6:11-6:14 nil
+        6:22-6:28 (::Hash[::Symbol, untyped] | nil)
+        8:4-8:10 ::Hash[::Symbol, untyped]
+        8:4-8:15 untyped
+        8:11-8:14 ::Symbol
+        11:2-13:5 ::Symbol
+        11:10-11:13 ::Symbol
+        11:15-11:20 untyped
+        12:4-12:20 ::Hash[::Symbol, untyped]
+        12:4-12:33 untyped
+        12:5-12:12 ::Hash[::Symbol, untyped]
+        12:5-12:19 ::Hash[::Symbol, untyped]
+        12:17-12:19 ::Hash[::Symbol, untyped]
+        12:21-12:24 ::Symbol
+        12:28-12:33 untyped
+        16:0-20:3 nil
+        16:7-16:13 singleton(::Holder)
+        17:2-19:5 nil
+        17:9-17:12 singleton(::Holder::Tag)
+        18:4-18:35 ::Symbol
+        18:8-18:12 self
+        18:17-18:23 ::Symbol
+        18:27-18:35 ::Array[::Symbol]
+        18:28-18:34 ::Symbol
+        21:0-48:3 nil
+        21:6-21:13 singleton(::Locales)
+        21:16-21:20 singleton(::Hash)
+        22:2-26:5 ::Symbol
+        22:2-47:5 ::Symbol
+        22:17-22:26 ::Array[untyped]
+        23:4-23:13 ::Hash[::Symbol, untyped]
+        23:4-25:22 ::Array[untyped]
+        23:11-23:13 ::Hash[::Symbol, untyped]
+        24:4-24:21 untyped
+        24:4-24:50 (untyped | nil)
+        24:8-24:16 ::Array[untyped]
+        24:8-24:20 (untyped | nil)
+        24:25-24:33 ::Array[untyped]
+        24:25-24:38 untyped
+        24:25-24:50 untyped
+        24:45-24:49 singleton(::Hash)
+        25:4-25:8 self
+        25:4-25:22 ::Array[untyped]
+        25:20-25:22 ::Array[untyped]
+        28:2-31:5 ::Symbol
+        28:10-28:18 untyped
+        29:4-29:8 ::Hash[::Symbol, untyped]
+        29:4-29:24 untyped
+        29:4-30:23 ::Array[untyped]
+        29:9-29:12 :pt
+        29:16-29:24 untyped
+        30:4-30:8 ::Hash[::Symbol, untyped]
+        30:4-30:23 ::Array[untyped]
+        30:13-30:22 untyped
+        30:14-30:22 untyped
+        33:2-35:5 ::Symbol
+        33:16-33:24 ::Array[untyped]
+        34:4-34:57 []
+        34:16-34:24 ::Array[untyped]
+        34:16-34:57 ::Array[untyped]
+        34:37-34:44 untyped
+        34:46-34:55 ::Array[untyped]
+        34:47-34:54 untyped
+        36:2-36:23 ::Array[::Symbol]
+        36:14-36:23 :defaults
+        38:2-40:5 ::Symbol
+        38:9-38:15 ::Symbol
+        39:4-39:9 ::Array[untyped]
+        39:4-39:9 ::Symbol
+        39:4-39:9 nil
+        39:4-39:43 (::Array[untyped] | [:en])
+        39:13-39:43 ::Array[untyped]
+        39:19-39:25 ::Symbol
+        39:27-39:42 ::Array[untyped]
+        39:35-39:41 ::Symbol
+        42:2-47:5 ::Symbol
+        42:14-42:20 ::Symbol
+        43:4-43:36 ::Array[::Symbol]
+        43:4-46:10 ::Array[::Symbol]
+        43:13-43:19 singleton(::Holder)
+        43:13-43:24 singleton(::Holder::Tag)
+        43:13-43:36 ::Array[::Symbol]
+        43:29-43:35 ::Symbol
+        44:4-44:10 ::Array[::Symbol]
+        44:4-44:29 ::Array[::Symbol]
+        44:4-44:45 (::Array[::Symbol] | nil)
+        44:16-44:20 ::Hash[::Symbol, untyped]
+        44:16-44:28 untyped
+        44:21-44:27 ::Symbol
+        44:33-44:37 ::Hash[::Symbol, untyped]
+        44:33-44:45 untyped
+        44:38-44:44 ::Symbol
+        45:4-45:10 ::Array[::Symbol]
+        45:4-45:26 ::Array[::Symbol]
+        45:16-45:25 ::Array[untyped]
+        45:17-45:25 ::Array[untyped]
+        46:4-46:10 ::Array[::Symbol]
+        50:0-57:3 nil
+        50:7-50:13 singleton(::Holder)
+        51:2-51:17 nil
+        51:2-56:5 ::Symbol
+        51:14-51:17 nil
+        53:2-56:5 ::Symbol
+        53:6-53:10 self
+        54:4-54:13 ::Locales
+        54:4-54:29 ::Locales
+        54:4-55:41 ::Locales
+        54:18-54:25 singleton(::Locales)
+        54:18-54:29 ::Locales
+        55:4-55:10 singleton(::Locals)
+        55:4-55:18 ::Locals
+        55:4-55:28 nil
+        55:4-55:41 ::Locales
+        55:19-55:27 :locales
+        55:32-55:41 ::Locales
+        59:0-65:3 nil
+        59:6-59:11 singleton(::Other)
+        60:2-62:5 ::Symbol
+        60:2-64:16 ::Symbol
+        61:4-61:23 ::Integer
+        61:11-61:23 ::Integer
+        61:19-61:22 "1"
+        64:2-64:16 ::Symbol
+        64:12-64:16 ::Integer
+        66:0-66:5 singleton(::Other)
+        66:0-66:9 ::Other
+        66:0-66:13 ::Integer
+        68:0-70:3 nil
+        68:6-68:7 singleton(::P)
+        69:2-69:30 ::Symbol
+        69:11-69:17 singleton(::Holder)
+        69:11-69:25 ::Locales
+        69:11-69:30 [:en]
+        69:26-69:29 :en
+        71:0-71:1 singleton(::P)
+        71:0-71:5 ::P
+        71:0-71:8 [:en]
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[30, 1, 0]"
+      1:6-1:12 definition "::Locals"
+      2:11-2:18 definition "::Locals.current"
+      4:6-4:8 definition "::Locals#[]"
+      11:6-11:9 definition "::Locals#[]="
+      16:7-16:13 definition "::Holder"
+      17:9-17:12 definition "::Holder::Tag"
+      18:13-18:16 definition "::Holder::Tag.tag"
+      21:6-21:13 definition "::Locales"
+      22:6-22:16 definition "::Locales#initialize"
+      28:6-28:9 definition "::Locales#map"
+      33:6-33:15 definition "::Locales#defaults="
+      38:6-38:8 definition "::Locales#[]"
+      42:6-42:13 definition "::Locales#compute"
+      50:7-50:13 definition "::Holder"
+      53:11-53:18 definition "::Holder.locales"
+      59:6-59:11 definition "::Other"
+      60:6-60:16 definition "::Other#initialize"
+      64:6-64:9 definition "::Other#map"
+      68:6-68:7 definition "::P"
+      69:6-69:8 definition "::P#en"
+- test: a_keyed_memo_whose_class_answers_a_default_answers_no_literal_value
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Hash
+        def initialize(ifnone = nil)
+          @ifnone = ifnone
+        end
+
+        def default(key = nil) = @ifnone
+      end
+      class Locales < Hash
+        def initialize(*mappings)
+          @map = {}
+          map(mappings.pop) if mappings.last.is_a?(Hash)
+          self.defaults = []
+        end
+
+        def map(mappings)
+          @map[:pt] = mappings
+          @map.map(&mappings)
+        end
+
+        def defaults=(defaults)
+          @defaults = defaults.flat_map { |default| [default] }
+        end
+        attr_reader :defaults
+
+        def default(key = nil) = [key]
+
+        def [](locale)
+          super || store(locale, compute(locale))
+        end
+
+        def compute(locale)
+          result = [locale]
+          result.push(@map[locale]) if @map[locale]
+          result.push(*defaults)
+          result
+        end
+      end
+
+      module Holder
+        def self.locales = @@locales ||= Locales.new
+      end
+
+      class Other
+        def initialize
+          @map = Integer("1")
+        end
+
+        def map = @map
+      end
+      Other.new.map
+
+      class P
+        def en = Holder.locales[:en]
+      end
+      P.new.en
+    sig/p.rbs: |
+      class Locales < Hash[Symbol, Array[untyped]]
+        @defaults: Array[untyped]
+        @map: Hash[Symbol, untyped]
+        def initialize: (*untyped mappings) -> void
+        def map: (untyped mappings) -> untyped
+        def defaults=: (Array[untyped] defaults) -> Array[untyped]
+        attr_reader defaults: Array[untyped]
+        def []: (Symbol locale) -> Array[untyped]
+        def compute: (Symbol locale) -> Array[untyped]
+      end
+      module Holder
+        @@locales: Locales?
+        def self.locales: () -> Locales
+      end
+      class Other
+        @map: Integer
+        def initialize: () -> void
+        def map: () -> Integer
+      end
+      class P
+        def en: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locales
+        method: defaults=
+        effects:
+          may_write:
+          - "@defaults"
+      - class: Locales
+        method: initialize
+        effects:
+          may_write:
+          - "@defaults"
+          - "@map"
+      - class: Other
+        method: initialize
+        effects:
+          may_write:
+          - "@map"
+      - class: Other
+        method: map
+        effects:
+          returns_ivar: "@map"
+      method_entry_facts:
+      - class: Locales
+        method: map
+        ivars:
+          "@map": "::Hash[::Symbol, untyped]"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Locales#compute:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#defaults=:
+          "([])": "[]"
+          "([]) with {@defaults: nil, @map: {  }}": "[]"
+        Locales.new:
+          "()":
+            class: "::Locales"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+      declarations:
+        Locales#compute: "(::Array[::Symbol] | [:en])"
+        Locales#defaults=: "[]"
+      selves:
+        Locales#map:
+        - "::Hash[::Symbol, untyped]"
+        - "::Locales"
+      receivers:
+        app/p.rb:11:4:
+        - "::Locales"
+        app/p.rb:12:9:
+        - "::Locales"
+        app/p.rb:17:9:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:28:27:
+        - "::Locales"
+        app/p.rb:33:20:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:33:37:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:34:17:
+        - "::Locales"
+        app/p.rb:40:43:
+        - singleton(::Locales)
+        app/p.rb:45:11:
+        - "::Other"
+        app/p.rb:50:10:
+        - "::Other"
+        app/p.rb:50:6:
+        - singleton(::Other)
+        app/p.rb:53:18:
+        - singleton(::Holder)
+        app/p.rb:53:25:
+        - "::Locales"
+        app/p.rb:55:2:
+        - singleton(::P)
+        app/p.rb:55:6:
+        - "::P"
+      exits:
+        Locales#[]:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#compute:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "([]) with {@map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        Locales#map:
+          "((untyped | nil)) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": nil
+              "@map": "{ :pt => (untyped | nil) }"
+          "((untyped | nil)) with {@map: {  }}":
+            ivars:
+              "@map": "{ :pt => (untyped | nil) }"
+        Locales.new:
+          "()":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+    found by postconditions
+      Locales#defaults= []
+      Locales#initialize []
+      Other#initialize []
+      Other#map []
+    found by specializations
+      evals []
+      tuples ["Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-7:3 nil
+        1:0-55:8 untyped
+        1:6-1:10 singleton(::Hash)
+        2:2-4:5 ::Symbol
+        2:2-6:34 ::Symbol
+        2:17-2:29 untyped
+        2:26-2:29 nil
+        3:4-3:20 untyped
+        3:14-3:20 untyped
+        6:2-6:34 ::Symbol
+        6:14-6:23 nil
+        6:20-6:23 nil
+        6:27-6:34 untyped
+        8:0-37:3 nil
+        8:6-8:13 singleton(::Locales)
+        8:16-8:20 singleton(::Hash)
+        9:2-13:5 ::Symbol
+        9:2-36:5 ::Symbol
+        9:17-9:26 ::Array[untyped]
+        10:4-10:13 ::Hash[::Symbol, untyped]
+        10:4-12:22 ::Array[untyped]
+        10:11-10:13 ::Hash[::Symbol, untyped]
+        11:4-11:21 untyped
+        11:4-11:50 (untyped | nil)
+        11:8-11:16 ::Array[untyped]
+        11:8-11:20 (untyped | nil)
+        11:25-11:33 ::Array[untyped]
+        11:25-11:38 untyped
+        11:25-11:50 untyped
+        11:45-11:49 singleton(::Hash)
+        12:4-12:8 self
+        12:4-12:22 ::Array[untyped]
+        12:20-12:22 ::Array[untyped]
+        15:2-18:5 ::Symbol
+        15:10-15:18 untyped
+        16:4-16:8 ::Hash[::Symbol, untyped]
+        16:4-16:24 untyped
+        16:4-17:23 ::Array[untyped]
+        16:9-16:12 :pt
+        16:16-16:24 untyped
+        17:4-17:8 ::Hash[::Symbol, untyped]
+        17:4-17:23 ::Array[untyped]
+        17:13-17:22 untyped
+        17:14-17:22 untyped
+        20:2-22:5 ::Symbol
+        20:16-20:24 ::Array[untyped]
+        21:4-21:57 []
+        21:16-21:24 ::Array[untyped]
+        21:16-21:57 ::Array[untyped]
+        21:37-21:44 untyped
+        21:46-21:55 ::Array[untyped]
+        21:47-21:54 untyped
+        23:2-23:23 ::Array[::Symbol]
+        23:14-23:23 :defaults
+        25:2-25:32 ::Symbol
+        25:14-25:23 nil
+        25:20-25:23 nil
+        25:27-25:32 ::Array[::Hash::_Key]
+        25:28-25:31 ::Hash::_Key
+        27:2-29:5 ::Symbol
+        27:9-27:15 ::Symbol
+        28:4-28:9 ::Array[untyped]
+        28:4-28:9 ::Symbol
+        28:4-28:9 nil
+        28:4-28:43 ::Array[untyped]
+        28:13-28:43 ::Array[untyped]
+        28:19-28:25 ::Symbol
+        28:27-28:42 ::Array[untyped]
+        28:35-28:41 ::Symbol
+        31:2-36:5 ::Symbol
+        31:14-31:20 ::Symbol
+        32:4-32:21 ::Array[::Symbol]
+        32:4-35:10 (::Array[::Symbol] | [:en])
+        32:13-32:21 ::Array[::Symbol]
+        32:14-32:20 ::Symbol
+        33:4-33:10 ::Array[::Symbol]
+        33:4-33:29 ::Array[::Symbol]
+        33:4-33:45 (::Array[::Symbol] | nil)
+        33:16-33:20 ::Hash[::Symbol, untyped]
+        33:16-33:28 untyped
+        33:21-33:27 ::Symbol
+        33:33-33:37 ::Hash[::Symbol, untyped]
+        33:33-33:45 untyped
+        33:38-33:44 ::Symbol
+        34:4-34:10 ::Array[::Symbol]
+        34:4-34:26 ::Array[::Symbol]
+        34:16-34:25 ::Array[untyped]
+        34:17-34:25 ::Array[untyped]
+        35:4-35:10 ::Array[::Symbol]
+        39:0-41:3 nil
+        39:7-39:13 singleton(::Holder)
+        40:2-40:46 ::Symbol
+        40:6-40:10 self
+        40:21-40:30 ::Locales
+        40:21-40:46 ::Locales
+        40:35-40:42 singleton(::Locales)
+        40:35-40:46 ::Locales
+        43:0-49:3 nil
+        43:6-43:11 singleton(::Other)
+        44:2-46:5 ::Symbol
+        44:2-48:16 ::Symbol
+        45:4-45:23 ::Integer
+        45:11-45:23 ::Integer
+        45:19-45:22 "1"
+        48:2-48:16 ::Symbol
+        48:12-48:16 ::Integer
+        50:0-50:5 singleton(::Other)
+        50:0-50:9 ::Other
+        50:0-50:13 ::Integer
+        52:0-54:3 nil
+        52:6-52:7 singleton(::P)
+        53:2-53:30 ::Symbol
+        53:11-53:17 singleton(::Holder)
+        53:11-53:25 ::Locales
+        53:11-53:30 ::Array[untyped]
+        53:26-53:29 :en
+        55:0-55:1 singleton(::P)
+        55:0-55:5 ::P
+        55:0-55:8 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[24, 1, 0]"
+      1:6-1:10 definition "::Hash"
+      2:6-2:16 definition "::Hash#initialize"
+      2:16-2:30 Ruby::MethodArityMismatch "Method parameters are incompatible with declaration `(?V, ?capacity: ::int) ?{ (instance, ::Hash::_Key) -> V } -> void`"
+      2:17-2:29 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to an expression of type `V`\n  nil <: V"
+      3:4-3:11 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@ifnone`"
+      6:6-6:13 definition "::Hash#default"
+      6:27-6:34 Ruby::FallbackAny "Cannot detect the type of the expression"
+      8:6-8:13 definition "::Locales"
+      9:6-9:16 definition "::Locales#initialize"
+      15:6-15:9 definition "::Locales#map"
+      20:6-20:15 definition "::Locales#defaults="
+      25:6-25:13 definition "::Hash#default"
+      27:6-27:8 definition "::Locales#[]"
+      31:6-31:13 definition "::Locales#compute"
+      39:7-39:13 definition "::Holder"
+      40:11-40:18 definition "::Holder.locales"
+      43:6-43:11 definition "::Other"
+      44:6-44:16 definition "::Other#initialize"
+      48:6-48:9 definition "::Other#map"
+      52:6-52:7 definition "::P"
+      53:6-53:8 definition "::P#en"
+- test: a_keyed_memo_answers_its_value_past_the_runtime_s_own_hash_default
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Hash
+        def initialize(ifnone = nil)
+          @ifnone = ifnone
+        end
+
+        def default(key = nil) = @ifnone
+      end
+      class Locales < Hash
+        def initialize(*mappings)
+          @map = {}
+          map(mappings.pop) if mappings.last.is_a?(Hash)
+          self.defaults = []
+        end
+
+        def map(mappings)
+          @map[:pt] = mappings
+          @map.map(&mappings)
+        end
+
+        def defaults=(defaults)
+          @defaults = defaults.flat_map { |default| [default] }
+        end
+        attr_reader :defaults
+
+        def [](locale)
+          super || store(locale, compute(locale))
+        end
+
+        def compute(locale)
+          result = [locale]
+          result.push(@map[locale]) if @map[locale]
+          result.push(*defaults)
+          result
+        end
+      end
+
+      module Holder
+        def self.locales = @@locales ||= Locales.new
+      end
+
+      class Other
+        def initialize
+          @map = Integer("1")
+        end
+
+        def map = @map
+      end
+      Other.new.map
+
+      class P
+        def en = Holder.locales[:en]
+      end
+      P.new.en
+    sig/p.rbs: |
+      class Locales < Hash[Symbol, Array[untyped]]
+        @defaults: Array[untyped]
+        @map: Hash[Symbol, untyped]
+        def initialize: (*untyped mappings) -> void
+        def map: (untyped mappings) -> untyped
+        def defaults=: (Array[untyped] defaults) -> Array[untyped]
+        attr_reader defaults: Array[untyped]
+        def []: (Symbol locale) -> Array[untyped]
+        def compute: (Symbol locale) -> Array[untyped]
+      end
+      module Holder
+        @@locales: Locales?
+        def self.locales: () -> Locales
+      end
+      class Other
+        @map: Integer
+        def initialize: () -> void
+        def map: () -> Integer
+      end
+      class P
+        def en: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Locales
+        method: defaults=
+        effects:
+          may_write:
+          - "@defaults"
+      - class: Locales
+        method: initialize
+        effects:
+          may_write:
+          - "@defaults"
+          - "@map"
+      - class: Other
+        method: initialize
+        effects:
+          may_write:
+          - "@map"
+      - class: Other
+        method: map
+        effects:
+          returns_ivar: "@map"
+      method_entry_facts:
+      - class: Locales
+        method: map
+        ivars:
+          "@map": "::Hash[::Symbol, untyped]"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Locales#[]:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#compute:
+          "(:en)": "::Array[:en]"
+          "(:en) with {@defaults: [], @map: {  }}": "[:en]"
+        Locales#defaults=:
+          "([])": "[]"
+          "([]) with {@defaults: nil, @map: {  }}": "[]"
+        Locales.new:
+          "()":
+            class: "::Locales"
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+      declarations:
+        Locales#[]: "(::Array[untyped] | [:en])"
+        Locales#compute: "(::Array[::Symbol] | [:en])"
+        Locales#defaults=: "[]"
+        P#en: "[:en]"
+      selves:
+        Locales#map:
+        - "::Hash[::Symbol, untyped]"
+        - "::Locales"
+      receivers:
+        app/p.rb:11:4:
+        - "::Locales"
+        app/p.rb:12:9:
+        - "::Locales"
+        app/p.rb:17:9:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:26:27:
+        - "::Locales"
+        app/p.rb:31:20:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:31:37:
+        - "::Hash[::Symbol, untyped]"
+        app/p.rb:32:17:
+        - "::Locales"
+        app/p.rb:38:43:
+        - singleton(::Locales)
+        app/p.rb:43:11:
+        - "::Other"
+        app/p.rb:48:10:
+        - "::Other"
+        app/p.rb:48:6:
+        - singleton(::Other)
+        app/p.rb:51:18:
+        - singleton(::Holder)
+        app/p.rb:51:25:
+        - "::Locales"
+        app/p.rb:53:2:
+        - singleton(::P)
+        app/p.rb:53:6:
+        - "::P"
+      exits:
+        Locales#[]:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars: {}
+        Locales#compute:
+          "(:en) with {@defaults: [], @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+        Locales#defaults=:
+          "([]) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+          "([]) with {@map: {  }}":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+        Locales#map:
+          "((untyped | nil)) with {@defaults: nil, @map: {  }}":
+            ivars:
+              "@defaults": nil
+              "@map": "{ :pt => (untyped | nil) }"
+          "((untyped | nil)) with {@map: {  }}":
+            ivars:
+              "@map": "{ :pt => (untyped | nil) }"
+        Locales.new:
+          "()":
+            ivars:
+              "@defaults": "[]"
+              "@map": "{  }"
+            keeps_self: true
+    found by postconditions
+      Locales#defaults= []
+      Locales#initialize []
+      Other#initialize []
+      Other#map []
+    found by specializations
+      evals []
+      tuples ["Locales#[](:en)", "Locales#[](:en) with {@defaults: [], @map: {  }}", "Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-7:3 nil
+        1:0-53:8 untyped
+        1:6-1:10 singleton(::Hash)
+        2:2-4:5 ::Symbol
+        2:2-6:34 ::Symbol
+        2:17-2:29 untyped
+        2:26-2:29 nil
+        3:4-3:20 untyped
+        3:14-3:20 untyped
+        6:2-6:34 ::Symbol
+        6:14-6:23 nil
+        6:20-6:23 nil
+        6:27-6:34 untyped
+        8:0-35:3 nil
+        8:6-8:13 singleton(::Locales)
+        8:16-8:20 singleton(::Hash)
+        9:2-13:5 ::Symbol
+        9:2-34:5 ::Symbol
+        9:17-9:26 ::Array[untyped]
+        10:4-10:13 ::Hash[::Symbol, untyped]
+        10:4-12:22 ::Array[untyped]
+        10:11-10:13 ::Hash[::Symbol, untyped]
+        11:4-11:21 untyped
+        11:4-11:50 (untyped | nil)
+        11:8-11:16 ::Array[untyped]
+        11:8-11:20 (untyped | nil)
+        11:25-11:33 ::Array[untyped]
+        11:25-11:38 untyped
+        11:25-11:50 untyped
+        11:45-11:49 singleton(::Hash)
+        12:4-12:8 self
+        12:4-12:22 ::Array[untyped]
+        12:20-12:22 ::Array[untyped]
+        15:2-18:5 ::Symbol
+        15:10-15:18 untyped
+        16:4-16:8 ::Hash[::Symbol, untyped]
+        16:4-16:24 untyped
+        16:4-17:23 ::Array[untyped]
+        16:9-16:12 :pt
+        16:16-16:24 untyped
+        17:4-17:8 ::Hash[::Symbol, untyped]
+        17:4-17:23 ::Array[untyped]
+        17:13-17:22 untyped
+        17:14-17:22 untyped
+        20:2-22:5 ::Symbol
+        20:16-20:24 ::Array[untyped]
+        21:4-21:57 []
+        21:16-21:24 ::Array[untyped]
+        21:16-21:57 ::Array[untyped]
+        21:37-21:44 untyped
+        21:46-21:55 ::Array[untyped]
+        21:47-21:54 untyped
+        23:2-23:23 ::Array[::Symbol]
+        23:14-23:23 :defaults
+        25:2-27:5 ::Symbol
+        25:9-25:15 ::Symbol
+        26:4-26:9 ::Array[untyped]
+        26:4-26:9 ::Symbol
+        26:4-26:9 nil
+        26:4-26:43 (::Array[untyped] | [:en])
+        26:13-26:43 ::Array[untyped]
+        26:19-26:25 ::Symbol
+        26:27-26:42 ::Array[untyped]
+        26:35-26:41 ::Symbol
+        29:2-34:5 ::Symbol
+        29:14-29:20 ::Symbol
+        30:4-30:21 ::Array[::Symbol]
+        30:4-33:10 (::Array[::Symbol] | [:en])
+        30:13-30:21 ::Array[::Symbol]
+        30:14-30:20 ::Symbol
+        31:4-31:10 ::Array[::Symbol]
+        31:4-31:29 ::Array[::Symbol]
+        31:4-31:45 (::Array[::Symbol] | nil)
+        31:16-31:20 ::Hash[::Symbol, untyped]
+        31:16-31:28 untyped
+        31:21-31:27 ::Symbol
+        31:33-31:37 ::Hash[::Symbol, untyped]
+        31:33-31:45 untyped
+        31:38-31:44 ::Symbol
+        32:4-32:10 ::Array[::Symbol]
+        32:4-32:26 ::Array[::Symbol]
+        32:16-32:25 ::Array[untyped]
+        32:17-32:25 ::Array[untyped]
+        33:4-33:10 ::Array[::Symbol]
+        37:0-39:3 nil
+        37:7-37:13 singleton(::Holder)
+        38:2-38:46 ::Symbol
+        38:6-38:10 self
+        38:21-38:30 ::Locales
+        38:21-38:46 ::Locales
+        38:35-38:42 singleton(::Locales)
+        38:35-38:46 ::Locales
+        41:0-47:3 nil
+        41:6-41:11 singleton(::Other)
+        42:2-44:5 ::Symbol
+        42:2-46:16 ::Symbol
+        43:4-43:23 ::Integer
+        43:11-43:23 ::Integer
+        43:19-43:22 "1"
+        46:2-46:16 ::Symbol
+        46:12-46:16 ::Integer
+        48:0-48:5 singleton(::Other)
+        48:0-48:9 ::Other
+        48:0-48:13 ::Integer
+        50:0-52:3 nil
+        50:6-50:7 singleton(::P)
+        51:2-51:30 ::Symbol
+        51:11-51:17 singleton(::Holder)
+        51:11-51:25 ::Locales
+        51:11-51:30 [:en]
+        51:26-51:29 :en
+        53:0-53:1 singleton(::P)
+        53:0-53:5 ::P
+        53:0-53:8 untyped
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[24, 1, 0]"
+      1:6-1:10 definition "::Hash"
+      2:6-2:16 definition "::Hash#initialize"
+      2:16-2:30 Ruby::MethodArityMismatch "Method parameters are incompatible with declaration `(?V, ?capacity: ::int) ?{ (instance, ::Hash::_Key) -> V } -> void`"
+      2:17-2:29 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to an expression of type `V`\n  nil <: V"
+      3:4-3:11 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@ifnone`"
+      6:6-6:13 definition "::Hash#default"
+      6:27-6:34 Ruby::FallbackAny "Cannot detect the type of the expression"
+      8:6-8:13 definition "::Locales"
+      9:6-9:16 definition "::Locales#initialize"
+      15:6-15:9 definition "::Locales#map"
+      20:6-20:15 definition "::Locales#defaults="
+      25:6-25:8 definition "::Locales#[]"
+      29:6-29:13 definition "::Locales#compute"
+      37:7-37:13 definition "::Holder"
+      38:11-38:18 definition "::Holder.locales"
+      41:6-41:11 definition "::Other"
+      42:6-42:16 definition "::Other#initialize"
+      46:6-46:9 definition "::Other#map"
+      50:6-50:7 definition "::P"
+      51:6-51:8 definition "::P#en"

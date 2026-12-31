@@ -1,0 +1,1751 @@
+---
+- test: a_mutable_value_in_the_record_is_held_as_its_class
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      reflection = Options.new({ through: { name: :taggings }, list: [:a], class_name: "Post", kind: :plain })
+      reflection.options[:through].clear
+      through = reflection.options[:through]
+      kind = reflection.options[:kind]
+  expected: |
+    types
+      app/test.rb
+        1:0-1:104 ::Options
+        1:0-4:32 (untyped | nil)
+        1:13-1:20 singleton(::Options)
+        1:13-1:104 ::Options
+        1:25-1:103 ::Hash[(:through | :list | :class_name | :kind), (::Hash[::Symbol, ::Symbol] | ::Array[::Symbol] | ::String | ::Symbol)]
+        1:27-1:34 :through
+        1:36-1:55 ::Hash[::Symbol, ::Symbol]
+        1:38-1:42 ::Symbol
+        1:44-1:53 ::Symbol
+        1:57-1:61 :list
+        1:63-1:67 ::Array[::Symbol]
+        1:64-1:66 ::Symbol
+        1:69-1:79 :class_name
+        1:81-1:87 ::String
+        1:89-1:93 :kind
+        1:95-1:101 ::Symbol
+        2:0-2:10 ::Options
+        2:0-2:18 ::Hash[::Symbol, untyped]
+        2:0-2:28 (untyped | nil)
+        2:0-2:34 untyped
+        2:19-2:27 :through
+        3:0-3:38 (untyped | nil)
+        3:10-3:20 ::Options
+        3:10-3:28 ::Hash[::Symbol, untyped]
+        3:10-3:38 (untyped | nil)
+        3:29-3:37 :through
+        4:0-4:32 (untyped | nil)
+        4:7-4:17 ::Options
+        4:7-4:25 ::Hash[::Symbol, untyped]
+        4:7-4:32 (untyped | nil)
+        4:26-4:31 :kind
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[7, 1, 0]"
+- test: a_read_the_project_replaced_does_not_keep_the_record
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      fetched = Fetched.new({ through: :taggings })
+  expected: |
+    types
+      app/test.rb
+        1:0-1:45 ::Fetched
+        1:10-1:17 singleton(::Fetched)
+        1:10-1:45 ::Fetched
+        1:22-1:44 ::Hash[:through, ::Symbol]
+        1:24-1:31 :through
+        1:33-1:42 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_hash_the_project_writes_by_literal_key_is_held_with_what_the_writes_may_leave
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      autosaved = Autosaved.new({ through: :taggings })
+      tweaked = Tweaked.new({ through: :taggings })
+      pruned = Pruned.new({ through: :taggings, dependent: :nullify })
+  expected: |
+    types
+      app/test.rb
+        1:0-1:49 ::Autosaved
+        1:0-3:64 ::Pruned
+        1:12-1:21 singleton(::Autosaved)
+        1:12-1:49 ::Autosaved
+        1:26-1:48 ::Hash[:through, ::Symbol]
+        1:28-1:35 :through
+        1:37-1:46 ::Symbol
+        2:0-2:45 ::Tweaked
+        2:10-2:17 singleton(::Tweaked)
+        2:10-2:45 ::Tweaked
+        2:22-2:44 ::Hash[:through, ::Symbol]
+        2:24-2:31 :through
+        2:33-2:42 ::Symbol
+        3:0-3:64 ::Pruned
+        3:9-3:15 singleton(::Pruned)
+        3:9-3:64 ::Pruned
+        3:20-3:63 ::Hash[(:through | :dependent), ::Symbol]
+        3:22-3:29 :through
+        3:31-3:40 ::Symbol
+        3:42-3:51 :dependent
+        3:53-3:61 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: the_reader_answers_the_record_and_a_key_read_answers_its_value
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      reflection = Options.new({ through: :taggings })
+      through = reflection.options[:through]
+      dependent = reflection.options[:dependent]
+  expected: |
+    types
+      app/test.rb
+        1:0-1:48 ::Options
+        1:0-3:42 (untyped | nil)
+        1:13-1:20 singleton(::Options)
+        1:13-1:48 ::Options
+        1:25-1:47 ::Hash[:through, ::Symbol]
+        1:27-1:34 :through
+        1:36-1:45 ::Symbol
+        2:0-2:38 (untyped | nil)
+        2:10-2:20 ::Options
+        2:10-2:28 ::Hash[::Symbol, untyped]
+        2:10-2:38 (untyped | nil)
+        2:29-2:37 :through
+        3:0-3:42 (untyped | nil)
+        3:12-3:22 ::Options
+        3:12-3:30 ::Hash[::Symbol, untyped]
+        3:12-3:42 (untyped | nil)
+        3:31-3:41 :dependent
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[5, 0, 0]"
+- test: a_reader_forwarded_into_a_local_that_only_reads_keeps_the_record
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      aliased = Aliased.new({ through: :taggings })
+      leaked = Leaked.new({ through: :taggings })
+  expected: |
+    types
+      app/test.rb
+        1:0-1:45 ::Aliased
+        1:0-2:43 ::Leaked
+        1:10-1:17 singleton(::Aliased)
+        1:10-1:45 ::Aliased
+        1:22-1:44 ::Hash[:through, ::Symbol]
+        1:24-1:31 :through
+        1:33-1:42 ::Symbol
+        2:0-2:43 ::Leaked
+        2:9-2:15 singleton(::Leaked)
+        2:9-2:43 ::Leaked
+        2:20-2:42 ::Hash[:through, ::Symbol]
+        2:22-2:29 :through
+        2:31-2:40 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: any_other_change_to_a_record_local_leaves_a_hash
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      # @type var options: { through: :taggings }
+      options = _ = nil
+      options.merge!({ autosave: true })
+      merged = options
+      # @type var keyed: { through: :taggings }
+      keyed = _ = nil
+      # @type var key: Symbol
+      key = _ = :x
+      keyed[key] = true
+      after_open_key = keyed
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-10:22 ::Hash[untyped, untyped]
+        2:10-2:17 untyped
+        2:14-2:17 nil
+        3:0-3:7 { :through => :taggings }
+        3:0-3:34 ::Hash[untyped, untyped]
+        3:15-3:33 ::Hash[::Symbol, bool]
+        3:17-3:25 ::Symbol
+        3:27-3:31 bool
+        4:0-4:16 ::Hash[untyped, untyped]
+        4:9-4:16 ::Hash[untyped, untyped]
+        6:0-6:15 untyped
+        6:8-6:15 untyped
+        6:12-6:15 nil
+        8:0-8:12 untyped
+        8:6-8:12 untyped
+        8:10-8:12 ::Symbol
+        9:0-9:5 { :through => :taggings }
+        9:0-9:17 true
+        9:6-9:9 ::Symbol
+        9:13-9:17 bool
+        10:0-10:22 ::Hash[untyped, untyped]
+        10:17-10:22 ::Hash[untyped, untyped]
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_reader_used_only_by_reads_and_copies_keeps_the_record
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      fetched = Fetched.new({ through: :taggings })
+  expected: |
+    types
+      app/test.rb
+        1:0-1:45 ::Fetched
+        1:10-1:17 singleton(::Fetched)
+        1:10-1:45 ::Fetched
+        1:22-1:44 ::Hash[:through, ::Symbol]
+        1:24-1:31 :through
+        1:33-1:42 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 0]"
+- test: a_literal_key_read_on_a_union_of_records_reads_each_record
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      options = Extended.options
+      through = options[:through]
+      extension = options[:extend]
+  expected: |
+    types
+      app/test.rb
+        1:0-1:26 ({ :extend => ::Array[::Module] } | {  })
+        1:0-3:28 (::Array[::Module] | nil)
+        1:10-1:18 singleton(::Extended)
+        1:10-1:26 ({ :extend => ::Array[::Module] } | {  })
+        2:0-2:27 nil
+        2:10-2:17 ({ :extend => ::Array[::Module] } | {  })
+        2:10-2:27 nil
+        2:18-2:26 :through
+        3:0-3:28 (::Array[::Module] | nil)
+        3:12-3:19 ({ :extend => ::Array[::Module] } | {  })
+        3:12-3:28 (::Array[::Module] | nil)
+        3:20-3:27 :extend
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: a_hash_the_project_hands_on_or_writes_by_another_key_is_not_held
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      handed = Handed.new({ through: :taggings })
+      rekeyed = Rekeyed.new({ through: :taggings })
+  expected: |
+    types
+      app/test.rb
+        1:0-1:43 ::Handed
+        1:0-2:45 ::Rekeyed
+        1:9-1:15 singleton(::Handed)
+        1:9-1:43 ::Handed
+        1:20-1:42 ::Hash[:through, ::Symbol]
+        1:22-1:29 :through
+        1:31-1:40 ::Symbol
+        2:0-2:45 ::Rekeyed
+        2:10-2:17 singleton(::Rekeyed)
+        2:10-2:45 ::Rekeyed
+        2:22-2:44 ::Hash[:through, ::Symbol]
+        2:24-2:31 :through
+        2:33-2:42 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_hash_written_at_new_is_held_as_its_record
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      through = Options.new({ through: :taggings })
+      plain = Options.new({})
+  expected: |
+    types
+      app/test.rb
+        1:0-1:45 ::Options
+        1:0-2:23 ::Options
+        1:10-1:17 singleton(::Options)
+        1:10-1:45 ::Options
+        1:22-1:44 ::Hash[:through, ::Symbol]
+        1:24-1:31 :through
+        1:33-1:42 ::Symbol
+        2:0-2:23 ::Options
+        2:8-2:15 singleton(::Options)
+        2:8-2:23 ::Options
+        2:20-2:22 ::Hash[::Symbol, untyped]
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[2, 0, 0]"
+- test: a_literal_key_written_to_a_record_local_moves_it
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      # @type var options: { through: :taggings, counter_cache: true }
+      options = _ = nil
+      deleted = options.delete(:counter_cache)
+      missing = options.delete(:dependent)
+      after_delete = options
+      options[:autosave] = true
+      after_store = options
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-7:21 { :autosave => true, :through => :taggings }
+        2:10-2:17 untyped
+        2:14-2:17 nil
+        3:0-3:40 true
+        3:10-3:17 { :counter_cache => true, :through => :taggings }
+        3:10-3:40 true
+        3:25-3:39 :counter_cache
+        4:0-4:36 nil
+        4:10-4:17 { :through => :taggings }
+        4:10-4:36 nil
+        4:25-4:35 :dependent
+        5:0-5:22 { :through => :taggings }
+        5:15-5:22 { :through => :taggings }
+        6:0-6:7 { :through => :taggings }
+        6:0-6:25 true
+        6:8-6:17 ::Symbol
+        6:21-6:25 bool
+        7:0-7:21 { :autosave => true, :through => :taggings }
+        7:14-7:21 { :autosave => true, :through => :taggings }
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[3, 0, 0]"
+- test: a_read_or_a_copy_of_a_record_local_leaves_it
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class Extended
+        def self.options: () -> ({ extend: Array[Module] } | {  })
+      end
+      class Options
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Autosaved
+        @options: Hash[Symbol, untyped]
+        attr_reader options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def autosave!: () -> void
+      end
+      class Tweaked
+        @settings: Hash[Symbol, untyped]
+        attr_reader settings: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] settings) -> void
+      end
+      class Tweaker
+        def self.tweak: (Tweaked tweaked) -> void
+      end
+      class Handed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def share: () -> void
+      end
+      class Pruned
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def prune!: () -> void
+      end
+      class Rekeyed
+        @options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+        def set: (Symbol key, untyped value) -> void
+      end
+      class Fetched
+        @fetched_options: Hash[Symbol, untyped]
+        attr_reader fetched_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class FetchedReader
+        def self.read: (Fetched fetched) -> void
+      end
+      class Aliased
+        @aliased_options: Hash[Symbol, untyped]
+        attr_reader aliased_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Leaked
+        @leaked_options: Hash[Symbol, untyped]
+        attr_reader leaked_options: Hash[Symbol, untyped]
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Through
+        def source: () -> untyped
+        def source_options: () -> untyped
+        def source_leaked: () -> untyped
+        def self.read: (Through through) -> void
+      end
+    sig/generated/.steep_postconditions.yml: |
+      ---
+      postconditions:
+      - class: Options
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Autosaved
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Tweaked
+        method: initialize
+        effects:
+          may_write:
+          - "@settings"
+      - class: Handed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Pruned
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Rekeyed
+        method: initialize
+        effects:
+          may_write:
+          - "@options"
+      - class: Fetched
+        method: initialize
+        effects:
+          may_write:
+          - "@fetched_options"
+      - class: Aliased
+        method: initialize
+        effects:
+          may_write:
+          - "@aliased_options"
+      - class: Leaked
+        method: initialize
+        effects:
+          may_write:
+          - "@leaked_options"
+    app/test.rb: |
+      # @type var options: { through: :taggings }
+      options = _ = nil
+      options.fetch(:through)
+      options.merge(autosave: true)
+      options.select { |key, _value| :through == key }
+      read = options
+  expected: |
+    types
+      app/test.rb
+        2:0-2:17 untyped
+        2:0-6:14 { :through => :taggings }
+        2:10-2:17 untyped
+        2:14-2:17 nil
+        3:0-3:7 { :through => :taggings }
+        3:0-3:23 :taggings
+        3:14-3:22 :through
+        4:0-4:7 { :through => :taggings }
+        4:0-4:29 { :autosave => true, :through => :taggings }
+        4:14-4:22 ::Symbol
+        4:14-4:28 ::Hash[::Symbol, bool]
+        4:24-4:28 bool
+        5:0-5:7 { :through => :taggings }
+        5:0-5:48 ::Hash[::Symbol, :taggings]
+        5:18-5:21 ::Symbol
+        5:23-5:29 :taggings
+        5:31-5:39 ::Symbol
+        5:31-5:46 logic
+        5:43-5:46 ::Symbol
+        6:0-6:14 { :through => :taggings }
+        6:7-6:14 { :through => :taggings }
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[4, 0, 0]"

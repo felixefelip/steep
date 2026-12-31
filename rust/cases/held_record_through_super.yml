@@ -1,0 +1,460 @@
+---
+- test: a_bare_super_hands_on_the_record
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Macro
+        def initialize(options)
+          options.delete(:counter_cache)
+          @klass = options[:anonymous_class]
+        end
+      end
+
+      class Assoc < Macro
+        def initialize(options)
+          super
+        end
+      end
+
+      module Refl
+        def self.create(options)
+          Assoc.new(options)
+          options[:through]
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Refl.create(options)
+        has_records
+      end
+    sig/app.rbs: |
+      class Macro
+        @klass: untyped
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Assoc.new:
+          "({  })":
+            class: "::Assoc"
+            ivars:
+              "@klass": nil
+        Macro#initialize:
+          "({  }) with {@klass: nil}": nil
+        Model.has_records:
+          "(**{  })": nil
+        Refl.create:
+          "({  })": nil
+      declarations:
+        Macro#initialize: nil
+        Model.has_records: nil
+        Refl.create: nil
+      exits:
+        Assoc.new:
+          "({  })":
+            ivars:
+              "@klass": nil
+            params:
+              '0': "{  }"
+        Macro#initialize:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+          "({  }) with {@klass: nil}":
+            ivars:
+              "@klass": nil
+            params:
+              '0': "{  }"
+        Refl.create:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+    found by specializations
+      evals []
+      tuples ["Assoc.new({  })", "Macro#initialize({  }) with {@klass: nil}", "Model.has_records(**{  })", "Refl.create({  })"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-24:3 nil
+        1:6-1:11 singleton(::Macro)
+        2:2-5:5 ::Symbol
+        2:17-2:24 ::Hash[::Symbol, untyped]
+        3:4-3:11 ::Hash[::Symbol, untyped]
+        3:4-3:34 (untyped | nil)
+        3:4-4:38 untyped
+        3:19-3:33 :counter_cache
+        4:4-4:38 untyped
+        4:13-4:20 ::Hash[::Symbol, untyped]
+        4:13-4:38 untyped
+        4:21-4:37 :anonymous_class
+        8:0-12:3 nil
+        8:6-8:11 singleton(::Assoc)
+        8:14-8:19 singleton(::Macro)
+        9:2-11:5 ::Symbol
+        9:17-9:24 ::Hash[::Symbol, untyped]
+        10:4-10:9 ::Hash[::Symbol, untyped]
+        10:4-10:9 nil
+        10:4-10:9 void
+        14:0-19:3 nil
+        14:7-14:11 singleton(::Refl)
+        15:2-18:5 ::Symbol
+        15:6-15:10 self
+        15:18-15:25 ::Hash[::Symbol, untyped]
+        16:4-16:9 singleton(::Assoc)
+        16:4-16:22 ::Assoc
+        16:4-17:21 nil
+        16:14-16:21 ::Hash[::Symbol, untyped]
+        17:4-17:11 ::Hash[::Symbol, untyped]
+        17:4-17:21 untyped
+        17:12-17:20 :through
+        21:0-24:3 nil
+        21:6-21:11 singleton(::Model)
+        22:2-22:56 ::Symbol
+        22:2-23:13 nil
+        22:6-22:10 self
+        22:23-22:32 ::Hash[::Symbol, untyped]
+        22:36-22:40 singleton(::Refl)
+        22:36-22:56 nil
+        22:48-22:55 ::Hash[::Symbol, untyped]
+        23:2-23:13 nil
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:11 definition "::Macro"
+      2:6-2:16 definition "::Macro#initialize"
+      8:6-8:11 definition "::Assoc"
+      9:6-9:16 definition "::Assoc#initialize"
+      14:7-14:11 definition "::Refl"
+      15:11-15:17 definition "::Refl.create"
+      21:6-21:11 definition "::Model"
+      22:11-22:22 definition "::Model.has_records"
+- test: an_explicit_super_hands_on_the_record
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Macro
+        def initialize(options)
+          options.delete(:counter_cache)
+          @klass = options[:anonymous_class]
+        end
+      end
+
+      class Assoc < Macro
+        def initialize(options)
+          super(options)
+        end
+      end
+
+      module Refl
+        def self.create(options)
+          Assoc.new(options)
+          options[:through]
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Refl.create(options)
+        has_records
+      end
+    sig/app.rbs: |
+      class Macro
+        @klass: untyped
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Assoc.new:
+          "({  })":
+            class: "::Assoc"
+            ivars:
+              "@klass": nil
+        Macro#initialize:
+          "({  }) with {@klass: nil}": nil
+        Model.has_records:
+          "(**{  })": nil
+        Refl.create:
+          "({  })": nil
+      declarations:
+        Macro#initialize: nil
+        Model.has_records: nil
+        Refl.create: nil
+      exits:
+        Assoc.new:
+          "({  })":
+            ivars:
+              "@klass": nil
+            params:
+              '0': "{  }"
+        Macro#initialize:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+          "({  }) with {@klass: nil}":
+            ivars:
+              "@klass": nil
+            params:
+              '0': "{  }"
+        Refl.create:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{  }"
+    found by specializations
+      evals []
+      tuples ["Assoc.new({  })", "Macro#initialize({  }) with {@klass: nil}", "Model.has_records(**{  })", "Refl.create({  })"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-24:3 nil
+        1:6-1:11 singleton(::Macro)
+        2:2-5:5 ::Symbol
+        2:17-2:24 ::Hash[::Symbol, untyped]
+        3:4-3:11 ::Hash[::Symbol, untyped]
+        3:4-3:34 (untyped | nil)
+        3:4-4:38 untyped
+        3:19-3:33 :counter_cache
+        4:4-4:38 untyped
+        4:13-4:20 ::Hash[::Symbol, untyped]
+        4:13-4:38 untyped
+        4:21-4:37 :anonymous_class
+        8:0-12:3 nil
+        8:6-8:11 singleton(::Assoc)
+        8:14-8:19 singleton(::Macro)
+        9:2-11:5 ::Symbol
+        9:17-9:24 ::Hash[::Symbol, untyped]
+        10:4-10:18 nil
+        10:4-10:18 void
+        10:10-10:17 ::Hash[::Symbol, untyped]
+        14:0-19:3 nil
+        14:7-14:11 singleton(::Refl)
+        15:2-18:5 ::Symbol
+        15:6-15:10 self
+        15:18-15:25 ::Hash[::Symbol, untyped]
+        16:4-16:9 singleton(::Assoc)
+        16:4-16:22 ::Assoc
+        16:4-17:21 nil
+        16:14-16:21 ::Hash[::Symbol, untyped]
+        17:4-17:11 ::Hash[::Symbol, untyped]
+        17:4-17:21 untyped
+        17:12-17:20 :through
+        21:0-24:3 nil
+        21:6-21:11 singleton(::Model)
+        22:2-22:56 ::Symbol
+        22:2-23:13 nil
+        22:6-22:10 self
+        22:23-22:32 ::Hash[::Symbol, untyped]
+        22:36-22:40 singleton(::Refl)
+        22:36-22:56 nil
+        22:48-22:55 ::Hash[::Symbol, untyped]
+        23:2-23:13 nil
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:11 definition "::Macro"
+      2:6-2:16 definition "::Macro#initialize"
+      8:6-8:11 definition "::Assoc"
+      9:6-9:16 definition "::Assoc#initialize"
+      14:7-14:11 definition "::Refl"
+      15:11-15:17 definition "::Refl.create"
+      21:6-21:11 definition "::Model"
+      22:11-22:22 definition "::Model.has_records"
+- test: a_record_changed_after_super_inside_an_argument_of_a_store_on_it_is_followed_through_super
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Macro
+        def initialize(options)
+          options[:through] = :posts
+          @klass = options[:anonymous_class]
+        end
+      end
+
+      class Assoc < Macro
+        def initialize(options)
+          super
+      options[:query_constraints] = options.delete(:foreign_key)
+        end
+      end
+
+      module Refl
+        def self.create(options)
+          Assoc.new(options)
+          options[:through]
+        end
+      end
+
+      class Model
+        def self.has_records(**options) = Refl.create(options)
+        has_records
+      end
+    sig/app.rbs: |
+      class Macro
+        @klass: untyped
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      class Assoc < Macro
+        def initialize: (Hash[Symbol, untyped] options) -> void
+      end
+      module Refl
+        def self.create: (Hash[Symbol, untyped] options) -> untyped
+      end
+      class Model
+        def self.has_records: (**untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Assoc.new:
+          "({  })":
+            class: "::Assoc"
+            ivars:
+              "@klass": nil
+        Macro#initialize:
+          "({  }) with {@klass: nil}": nil
+        Model.has_records:
+          "(**{  })": ":posts"
+        Refl.create:
+          "({  })": ":posts"
+      declarations:
+        Macro#initialize: nil
+        Model.has_records: ":posts"
+        Refl.create: ":posts"
+      exits:
+        Assoc.new:
+          "({  })":
+            ivars:
+              "@klass": nil
+            params:
+              '0': "{ :query_constraints => nil, :through => :posts }"
+        Macro#initialize:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{ :through => :posts }"
+          "({  }) with {@klass: nil}":
+            ivars:
+              "@klass": nil
+            params:
+              '0': "{ :through => :posts }"
+        Refl.create:
+          "({  })":
+            ivars: {}
+            params:
+              '0': "{ :query_constraints => nil, :through => :posts }"
+    found by specializations
+      evals []
+      tuples ["Assoc.new({  })", "Macro#initialize({  }) with {@klass: nil}", "Model.has_records(**{  })", "Refl.create({  })"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-25:3 nil
+        1:6-1:11 singleton(::Macro)
+        2:2-5:5 ::Symbol
+        2:17-2:24 ::Hash[::Symbol, untyped]
+        3:4-3:11 ::Hash[::Symbol, untyped]
+        3:4-3:30 :posts
+        3:4-4:38 untyped
+        3:12-3:20 :through
+        3:24-3:30 ::Symbol
+        4:4-4:38 untyped
+        4:13-4:20 ::Hash[::Symbol, untyped]
+        4:13-4:38 untyped
+        4:21-4:37 :anonymous_class
+        8:0-13:3 nil
+        8:6-8:11 singleton(::Assoc)
+        8:14-8:19 singleton(::Macro)
+        9:2-12:5 ::Symbol
+        9:17-9:24 ::Hash[::Symbol, untyped]
+        10:4-10:9 ::Hash[::Symbol, untyped]
+        10:4-10:9 nil
+        10:4-10:9 void
+        10:4-11:58 (untyped | nil)
+        11:0-11:7 ::Hash[::Symbol, untyped]
+        11:0-11:58 (untyped | nil)
+        11:8-11:26 :query_constraints
+        11:30-11:37 ::Hash[::Symbol, untyped]
+        11:30-11:58 (untyped | nil)
+        11:45-11:57 :foreign_key
+        15:0-20:3 nil
+        15:7-15:11 singleton(::Refl)
+        16:2-19:5 ::Symbol
+        16:6-16:10 self
+        16:18-16:25 ::Hash[::Symbol, untyped]
+        17:4-17:9 singleton(::Assoc)
+        17:4-17:22 ::Assoc
+        17:4-18:21 :posts
+        17:14-17:21 ::Hash[::Symbol, untyped]
+        18:4-18:11 ::Hash[::Symbol, untyped]
+        18:4-18:21 untyped
+        18:12-18:20 :through
+        22:0-25:3 nil
+        22:6-22:11 singleton(::Model)
+        23:2-23:56 ::Symbol
+        23:2-24:13 :posts
+        23:6-23:10 self
+        23:23-23:32 ::Hash[::Symbol, untyped]
+        23:36-23:40 singleton(::Refl)
+        23:36-23:56 :posts
+        23:48-23:55 ::Hash[::Symbol, untyped]
+        24:2-24:13 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[9, 0, 0]"
+      1:6-1:11 definition "::Macro"
+      2:6-2:16 definition "::Macro#initialize"
+      8:6-8:11 definition "::Assoc"
+      9:6-9:16 definition "::Assoc#initialize"
+      15:7-15:11 definition "::Refl"
+      16:11-16:17 definition "::Refl.create"
+      22:6-22:11 definition "::Model"
+      23:11-23:22 definition "::Model.has_records"

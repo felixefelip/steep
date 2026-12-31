@@ -180,6 +180,10 @@ pub struct Param {
 }
 
 impl Param {
+    pub fn default(&self) -> Option<TypeId> {
+        self.default
+    }
+
     pub fn name(&self) -> Symbol {
         self.name
     }
@@ -260,6 +264,7 @@ enum Member {
         instance: bool,
         new_name: Name,
         old_name: Name,
+        annotations: Rc<[Name]>,
     },
     InstanceVariable(Name, TypeId),
     ClassInstanceVariable(Name, TypeId),
@@ -540,7 +545,9 @@ impl Entries {
                 singleton,
                 new_name,
                 old_name,
+                annotations,
             } => Member::Alias {
+                annotations: annotations.iter().map(|a| names.get(a)).collect(),
                 instance: !singleton,
                 new_name: names.get(types.text(*new_name)),
                 old_name: names.get(types.text(*old_name)),
@@ -1402,6 +1409,7 @@ pub struct TypeDef {
     member: Rc<Member>,
     /// Which of the member's overloads this is.
     overload: usize,
+    member_annotations: Rc<[Name]>,
     overload_annotations: Rc<[Name]>,
 }
 
@@ -1503,13 +1511,11 @@ impl TypeDef {
         }
     }
 
-    /// `TypeDef#each_annotation`: the member's, then the overload's.
+    /// `TypeDef#each_annotation`: the method's, then the overload's.
     pub fn annotations(&self) -> impl Iterator<Item = &Name> {
-        let member: &[Name] = match &*self.member {
-            Member::Def { annotations, .. } | Member::Attr { annotations, .. } => annotations,
-            _ => &[],
-        };
-        member.iter().chain(self.overload_annotations.iter())
+        self.member_annotations
+            .iter()
+            .chain(self.overload_annotations.iter())
     }
 }
 
@@ -1520,6 +1526,8 @@ pub struct Method {
     accessibility: Acc,
     alias_of: Option<Rc<Method>>,
     alias_member: Option<Name>,
+    /// `Definition::Method#annotations`.
+    annotations: Rc<[Name]>,
 }
 
 impl Method {
@@ -1564,6 +1572,7 @@ impl Method {
                     implemented_in: d.implemented_in.clone(),
                     member: d.member.clone(),
                     overload: d.overload,
+                    member_annotations: d.member_annotations.clone(),
                     overload_annotations: d.overload_annotations.clone(),
                 })
                 .collect(),
@@ -1573,6 +1582,7 @@ impl Method {
                 .as_ref()
                 .map(|m| Rc::new(m.sub(subst, kinds, types))),
             alias_member: self.alias_member.clone(),
+            annotations: self.annotations.clone(),
         }
     }
 
@@ -2794,6 +2804,7 @@ impl<'a> Builder<'a> {
                 instance,
                 new_name,
                 old_name,
+                annotations,
             }) => {
                 let original = methods
                     .get(old_name)
@@ -2813,6 +2824,7 @@ impl<'a> Builder<'a> {
                             implemented_in: implemented_in.cloned(),
                             member: d.member.clone(),
                             overload: d.overload,
+                            member_annotations: d.member_annotations.clone(),
                             overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect(),
@@ -2820,6 +2832,7 @@ impl<'a> Builder<'a> {
                         .unwrap_or(original.accessibility),
                     alias_of: Some(original.clone()),
                     alias_member: Some(old_name.clone()),
+                    annotations: annotations.clone(),
                 }
             }
             Some(Member::Def {
@@ -2827,6 +2840,7 @@ impl<'a> Builder<'a> {
                 visibility,
                 overloads,
                 overload_annotations,
+                annotations: member_annotations,
                 ..
             }) => {
                 let is_instance =
@@ -2853,6 +2867,7 @@ impl<'a> Builder<'a> {
                         implemented_in: implemented_in.cloned(),
                         member: member.clone(),
                         overload: index,
+                        member_annotations: Rc::from([]),
                         overload_annotations: annotations.clone(),
                     })
                     .collect();
@@ -2864,12 +2879,14 @@ impl<'a> Builder<'a> {
                         .unwrap_or(mdef.accessibilities[0]),
                     alias_of: None,
                     alias_member: None,
+                    annotations: member_annotations.clone(),
                 }
             }
             Some(Member::Attr {
                 instance,
                 visibility,
                 ty,
+                annotations,
                 ..
             }) => {
                 if let Some(duplicated) = methods.get(name) {
@@ -2895,6 +2912,7 @@ impl<'a> Builder<'a> {
                         implemented_in: implemented_in.cloned(),
                         member: original_member.clone().expect("member"),
                         overload: 0,
+                        member_annotations: Rc::from([]),
                         overload_annotations: Rc::from([]),
                     }],
                     accessibility: visibility
@@ -2902,6 +2920,7 @@ impl<'a> Builder<'a> {
                         .unwrap_or(mdef.accessibilities[0]),
                     alias_of: None,
                     alias_member: None,
+                    annotations: annotations.clone(),
                 }
             }
             None => {
@@ -2923,12 +2942,14 @@ impl<'a> Builder<'a> {
                             implemented_in: implemented_in.cloned(),
                             member: d.member.clone(),
                             overload: d.overload,
+                            member_annotations: d.member_annotations.clone(),
                             overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect(),
                     accessibility: existing.accessibility,
                     alias_of: existing.alias_of.clone(),
                     alias_member: None,
+                    annotations: existing.annotations.clone(),
                 }
             }
             Some(_) => unreachable!(),
@@ -2937,11 +2958,18 @@ impl<'a> Builder<'a> {
             let Member::Def {
                 overloads,
                 overload_annotations,
+                annotations: member_annotations,
                 ..
             } = &**overloading
             else {
                 unreachable!()
             };
+            method.annotations = method
+                .annotations
+                .iter()
+                .chain(member_annotations.iter())
+                .cloned()
+                .collect();
             for (index, (&overload, annotations)) in
                 overloads.iter().zip(overload_annotations).enumerate().rev()
             {
@@ -2960,10 +2988,14 @@ impl<'a> Builder<'a> {
                         implemented_in: implemented_in.cloned(),
                         member: overloading.clone(),
                         overload: index,
+                        member_annotations: Rc::from([]),
                         overload_annotations: annotations.clone(),
                     },
                 );
             }
+        }
+        for def in &mut method.defs {
+            def.member_annotations = method.annotations.clone();
         }
         methods.insert(name.clone(), Rc::new(method));
         Ok(())
@@ -3452,6 +3484,7 @@ impl<'a> Builder<'a> {
                             implemented_in: d.implemented_in.clone(),
                             member: d.member.clone(),
                             overload: d.overload,
+                            member_annotations: Rc::from([]),
                             overload_annotations: d.overload_annotations.clone(),
                         })
                         .collect();
@@ -3461,6 +3494,7 @@ impl<'a> Builder<'a> {
                         accessibility: Acc::Public,
                         alias_of: None,
                         alias_member: None,
+                        annotations: Rc::from([]),
                     });
                     definition
                         .methods
@@ -3479,12 +3513,14 @@ impl<'a> Builder<'a> {
                                     implemented_in: d.implemented_in.clone(),
                                     member: d.member.clone(),
                                     overload: d.overload,
+                                    member_annotations: d.member_annotations.clone(),
                                     overload_annotations: d.overload_annotations.clone(),
                                 })
                                 .collect(),
                             accessibility: old.accessibility,
                             alias_of: Some(typed_new.clone()),
                             alias_member: old.alias_member.clone(),
+                            annotations: old.annotations.clone(),
                         };
                         definition.methods.insert(alias_name, Rc::new(updated));
                     }

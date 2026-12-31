@@ -1,0 +1,1192 @@
+---
+- test: a_block_handed_to_a_module_method_writes_through_a_nested_class_s_memo
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Rules\n  attr_reader :singulars\n\n  def initialize\n    @singulars = []\n  end\n\n  def singular(rule, replacement)\n    @singulars.prepend([rule, replacement])\n  end\nend\n\n\nmodule Inf\n  \n  class Holder\n  def self.instances = @instances ||= {}\n  def self.instance(locale = :en) = (instances[locale] ||= Rules.new)\n\n  def self.singularize(word)\n    result = word.dup\n    instance(:en).singulars.each { |(rule, replacement)| break if result.sub!(rule, replacement) }\n    result\n  end\nend\n\n  def self.inflections(locale = :en)\n  yield Holder.instance(locale) if block_given?\nend\n\nend\n\nmodule Boot\n  Inf.inflections(:en) { |rules| rules.singular(/s\\z/, \"\") }\nend\n\nclass Post\n  def self.m(name) = class_eval(\"def #{Inf::Holder.singularize(name.to_s)}_ids; []; end\")\n  m :posts\nend\n"
+    sig/app.rbs: "class Rules\n  attr_reader singulars: Array[untyped]\n  def initialize: () -> Array[untyped]\n  def singular: (untyped rule, untyped replacement) -> Array[untyped]\nend\n\n\nmodule Inf\n  \n  class Holder\n  self.@instances: Hash[Symbol, Rules]?\n  def self.instances: () -> Hash[Symbol, Rules]\n  def self.instance: (?Symbol locale) -> Rules\n  def self.singularize: (String word) -> String\nend\n\n  def self.inflections: (?Symbol locale) ?{ (Rules) -> void } -> untyped\n\nend\nmodule Boot\nend\nclass Post\n  def self.m: (Symbol name) -> untyped\nend\n"
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Inf
+        method: inflections
+        when_true:
+          block_truthy: true
+      - class: Inf::Holder
+        method: instances
+        effects:
+          may_write:
+          - "@instances"
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@singulars"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Inf.inflections:
+          "(:en) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}": '[[::Regexp,
+            ""]]'
+          "(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}": '[[::Regexp,
+            ""]]'
+        Inf::Holder.instance:
+          '(:en) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+          '(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.instances:
+          '() on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          '() with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.singularize:
+          '("posts") on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}': '"post"'
+          '("posts") with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}': '"post"'
+        Post.m:
+          '(:posts) on singleton(::Post) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}': ":post_ids"
+          '(:posts) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}': ":post_ids"
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@singulars": "[]"
+      declarations:
+        Inf.inflections: '[[::Regexp, ""]]'
+        Inf::Holder.instances: "({ :en => ::Rules } | ::Hash[::Symbol, ::Rules])"
+        Inf::Holder.singularize: '"post"'
+        Post.m: ":post_ids"
+      receivers:
+        app/app.rb:18:37:
+        - singleton(::Inf::Holder)
+        app/app.rb:22:18:
+        - "::Rules"
+        app/app.rb:22:4:
+        - singleton(::Inf::Holder)
+        app/app.rb:28:15:
+        - singleton(::Inf::Holder)
+        app/app.rb:34:39:
+        - "::Rules"
+        app/app.rb:34:6:
+        - singleton(::Inf)
+        app/app.rb:38:51:
+        - singleton(::Inf::Holder)
+        app/app.rb:39:2:
+        - singleton(::Post)
+      exits:
+        Inf.inflections:
+          "(:en) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}":
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}":
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.instance:
+          '(::Symbol) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Inf::Holder) with {@instances: nil}":
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          '(:en) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "(:en) with {@instances: nil}":
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          '(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.instances:
+          "() on singleton(::Inf::Holder) with {@instances: nil}":
+            ivars: {}
+          '() on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "() with {@instances: nil}":
+            ivars: {}
+          '() with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.singularize:
+          '("posts") on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+          '("posts") with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+          '(::String) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+        Post.m:
+          '(:posts) on singleton(::Post) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}':
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+          '(:posts) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}':
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+        Rules#singular:
+          '(/s\z/, "") with {@singulars: []}':
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+      loaded:
+        "::Inf::Holder":
+          "@instances":
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:39:2:
+        - def post_ids; []; end
+      folded:
+      - 'app/app.rb:class_eval("def #{Inf::Holder.singularize(name.to_s)}_ids; []; end")'
+    found by postconditions
+      Inf.inflections []
+      Inf::Holder.instances []
+      Rules#initialize []
+    found by specializations
+      evals ["app/app.rb:39:2"]
+      tuples ["Inf.inflections(:en) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}", "Inf.inflections(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}", "Inf::Holder.instance(:en) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.instance(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.instances() on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.instances() with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.singularize(\"posts\") on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.singularize(\"posts\") with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Post.m(:posts) on singleton(::Post) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Post.m(:posts) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-40:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:24 ::Array[::Symbol]
+        2:2-10:5 ::Symbol
+        2:14-2:24 :singulars
+        4:2-6:5 ::Symbol
+        5:4-5:19 ::Array[untyped]
+        5:17-5:19 ::Array[untyped]
+        8:2-10:5 ::Symbol
+        8:15-8:19 untyped
+        8:21-8:32 untyped
+        9:4-9:14 ::Array[untyped]
+        9:4-9:43 ::Array[untyped]
+        9:23-9:42 ::Array[untyped]
+        9:24-9:28 untyped
+        9:30-9:41 untyped
+        14:0-31:3 nil
+        14:7-14:10 singleton(::Inf)
+        16:2-25:3 nil
+        16:2-29:3 ::Symbol
+        16:8-16:14 singleton(::Inf::Holder)
+        17:2-17:40 ::Symbol
+        17:2-24:5 ::Symbol
+        17:6-17:10 self
+        17:23-17:40 ({ :en => ::Rules } | ::Hash[::Symbol, ::Rules])
+        17:38-17:40 ::Hash[::Symbol, ::Rules]
+        18:2-18:69 ::Symbol
+        18:6-18:10 self
+        18:20-18:32 :en
+        18:29-18:32 :en
+        18:36-18:69 ::Rules
+        18:37-18:46 { :en => ::Rules }
+        18:37-18:54 ::Rules
+        18:37-18:68 ::Rules
+        18:47-18:53 ::Symbol
+        18:59-18:64 singleton(::Rules)
+        18:59-18:68 ::Rules
+        20:2-24:5 ::Symbol
+        20:6-20:10 self
+        20:23-20:27 ::String
+        21:4-21:21 ::String
+        21:4-23:10 "post"
+        21:13-21:17 ::String
+        21:13-21:21 ::String
+        22:4-22:17 ::Rules
+        22:4-22:27 [[::Regexp, ""]]
+        22:4-22:98 [[::Regexp, ""]]
+        22:13-22:16 :en
+        22:36-22:55 [::Regexp, ""]
+        22:37-22:41 ::Regexp
+        22:43-22:54 ""
+        22:57-22:62 bot
+        22:57-22:96 nil
+        22:66-22:72 ::String
+        22:66-22:96 (::String | nil)
+        22:78-22:82 ::Regexp
+        22:84-22:95 ""
+        23:4-23:10 ::String
+        27:2-29:3 ::Symbol
+        27:6-27:10 self
+        27:23-27:35 :en
+        27:32-27:35 :en
+        28:2-28:31 void
+        28:2-28:47 [[::Regexp, ""]]
+        28:8-28:14 singleton(::Inf::Holder)
+        28:8-28:31 ::Rules
+        28:24-28:30 ::Symbol
+        28:35-28:47 bool
+        33:0-35:3 nil
+        33:7-33:11 singleton(::Boot)
+        34:2-34:5 singleton(::Inf)
+        34:2-34:60 [[::Regexp, ""]]
+        34:18-34:21 :en
+        34:26-34:31 ::Rules
+        34:33-34:38 ::Rules
+        34:33-34:58 ::Array[untyped]
+        34:48-34:53 ::Regexp
+        34:49-34:52 ::String
+        34:53-34:53 untyped
+        34:55-34:57 ::String
+        37:0-40:3 nil
+        37:6-37:10 singleton(::Post)
+        38:2-38:89 ::Symbol
+        38:2-39:10 untyped
+        38:6-38:10 self
+        38:13-38:17 ::Symbol
+        38:21-38:89 :post_ids
+        38:32-38:88 ::String
+        38:33-38:37 ::String
+        38:37-38:74 ::String
+        38:39-38:42 singleton(::Inf)
+        38:39-38:50 singleton(::Inf::Holder)
+        38:39-38:73 ::String
+        38:63-38:67 ::Symbol
+        38:63-38:72 ::String
+        38:74-38:87 ::String
+        39:2-39:10 untyped
+        39:4-39:10 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[19, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      8:6-8:14 definition "::Rules#singular"
+      14:7-14:10 definition "::Inf"
+      16:8-16:14 definition "::Inf::Holder"
+      17:11-17:20 definition "::Inf::Holder.instances"
+      18:11-18:19 definition "::Inf::Holder.instance"
+      20:11-20:22 definition "::Inf::Holder.singularize"
+      22:57-22:62 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `[[::Regexp, \"\"]]` is expected\n  nil <: [[::Regexp, \"\"]]"
+      27:11-27:22 definition "::Inf.inflections"
+      33:7-33:11 definition "::Boot"
+      37:6-37:10 definition "::Post"
+      38:11-38:12 definition "::Post.m"
+- test: a_block_handed_to_an_extend_self_method_writes_through_a_top_level_class_s_memo
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Rules\n  attr_reader :singulars\n\n  def initialize\n    @singulars = []\n  end\n\n  def singular(rule, replacement)\n    @singulars.prepend([rule, replacement])\n  end\nend\n\nclass Holder\n  def self.instances = @instances ||= {}\n  def self.instance(locale = :en) = (instances[locale] ||= Rules.new)\n\n  def self.singularize(word)\n    result = word.dup\n    instance(:en).singulars.each { |(rule, replacement)| break if result.sub!(rule, replacement) }\n    result\n  end\nend\n\nmodule Inf\n  extend self\n\n  \n  def inflections(locale = :en)\n  yield Holder.instance(locale) if block_given?\nend\n\nend\n\nmodule Boot\n  Inf.inflections(:en) { |rules| rules.singular(/s\\z/, \"\") }\nend\n\nclass Post\n  def self.m(name) = class_eval(\"def #{Holder.singularize(name.to_s)}_ids; []; end\")\n  m :posts\nend\n"
+    sig/app.rbs: "class Rules\n  attr_reader singulars: Array[untyped]\n  def initialize: () -> Array[untyped]\n  def singular: (untyped rule, untyped replacement) -> Array[untyped]\nend\n\nclass Holder\n  self.@instances: Hash[Symbol, Rules]?\n  def self.instances: () -> Hash[Symbol, Rules]\n  def self.instance: (?Symbol locale) -> Rules\n  def self.singularize: (String word) -> String\nend\n\nmodule Inf\n  extend Inf\n\n  \n  def inflections: (?Symbol locale) ?{ (Rules) -> void } -> untyped\n\nend\nmodule Boot\nend\nclass Post\n  def self.m: (Symbol name) -> untyped\nend\n"
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Holder
+        method: instances
+        effects:
+          may_write:
+          - "@instances"
+      - class: Inf
+        method: inflections
+        when_true:
+          block_truthy: true
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@singulars"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Holder.instance:
+          '(:en) on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+          '(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+        Holder.instances:
+          '() on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          '() with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+        Holder.singularize:
+          '("posts") on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}': '"post"'
+          '("posts") with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}': '"post"'
+        Inf#inflections:
+          "(:en) &{d1969b3eb8e18c8d} with {::Holder{@instances: nil}}": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Holder{@instances: nil}}": '[[::Regexp,
+            ""]]'
+        Post.m:
+          '(:posts) on singleton(::Post) with {::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}': ":post_ids"
+          '(:posts) with {::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}': ":post_ids"
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@singulars": "[]"
+      declarations:
+        Holder.instances: "({ :en => ::Rules } | ::Hash[::Symbol, ::Rules])"
+        Holder.singularize: '"post"'
+        Inf#inflections: '[[::Regexp, ""]]'
+        Post.m: ":post_ids"
+      selves:
+        Inf#inflections:
+        - singleton(::Inf)
+      receivers:
+        app/app.rb:15:37:
+        - singleton(::Holder)
+        app/app.rb:19:18:
+        - "::Rules"
+        app/app.rb:19:4:
+        - singleton(::Holder)
+        app/app.rb:29:15:
+        - singleton(::Holder)
+        app/app.rb:35:39:
+        - "::Rules"
+        app/app.rb:35:6:
+        - singleton(::Inf)
+        app/app.rb:39:46:
+        - singleton(::Holder)
+        app/app.rb:40:2:
+        - singleton(::Post)
+      exits:
+        Holder.instance:
+          '(::Symbol) on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Holder) with {@instances: nil}":
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          '(:en) on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "(:en) with {@instances: nil}":
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          '(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+        Holder.instances:
+          "() on singleton(::Holder) with {@instances: nil}":
+            ivars: {}
+          '() on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "() with {@instances: nil}":
+            ivars: {}
+          '() with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+        Holder.singularize:
+          '("posts") on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+          '("posts") with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+          '(::String) on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+        Inf#inflections:
+          "(:en) &{d1969b3eb8e18c8d} with {::Holder{@instances: nil}}":
+            ivars: {}
+            classes:
+              "::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Holder{@instances: nil}}":
+            ivars: {}
+            classes:
+              "::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+        Post.m:
+          '(:posts) on singleton(::Post) with {::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}':
+            ivars: {}
+            classes:
+              "::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+          '(:posts) with {::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}':
+            ivars: {}
+            classes:
+              "::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+        Rules#singular:
+          '(/s\z/, "") with {@singulars: []}':
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+      loaded:
+        "::Holder":
+          "@instances":
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:40:2:
+        - def post_ids; []; end
+      folded:
+      - 'app/app.rb:class_eval("def #{Holder.singularize(name.to_s)}_ids; []; end")'
+    found by postconditions
+      Holder.instances []
+      Inf#inflections []
+      Rules#initialize []
+    found by specializations
+      evals ["app/app.rb:40:2"]
+      tuples ["Holder.instance(:en) on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Holder.instance(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Holder.instances() on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Holder.instances() with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Holder.singularize(\"posts\") on singleton(::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Holder.singularize(\"posts\") with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf#inflections(:en) &{d1969b3eb8e18c8d} with {::Holder{@instances: nil}}", "Inf#inflections(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Holder{@instances: nil}}", "Post.m(:posts) on singleton(::Post) with {::Holder{@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Post.m(:posts) with {::Holder{@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-41:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:24 ::Array[::Symbol]
+        2:2-10:5 ::Symbol
+        2:14-2:24 :singulars
+        4:2-6:5 ::Symbol
+        5:4-5:19 ::Array[untyped]
+        5:17-5:19 ::Array[untyped]
+        8:2-10:5 ::Symbol
+        8:15-8:19 untyped
+        8:21-8:32 untyped
+        9:4-9:14 ::Array[untyped]
+        9:4-9:43 ::Array[untyped]
+        9:23-9:42 ::Array[untyped]
+        9:24-9:28 untyped
+        9:30-9:41 untyped
+        13:0-22:3 nil
+        13:6-13:12 singleton(::Holder)
+        14:2-14:40 ::Symbol
+        14:2-21:5 ::Symbol
+        14:6-14:10 self
+        14:23-14:40 ({ :en => ::Rules } | ::Hash[::Symbol, ::Rules])
+        14:38-14:40 ::Hash[::Symbol, ::Rules]
+        15:2-15:69 ::Symbol
+        15:6-15:10 self
+        15:20-15:32 :en
+        15:29-15:32 :en
+        15:36-15:69 ::Rules
+        15:37-15:46 { :en => ::Rules }
+        15:37-15:54 ::Rules
+        15:37-15:68 ::Rules
+        15:47-15:53 ::Symbol
+        15:59-15:64 singleton(::Rules)
+        15:59-15:68 ::Rules
+        17:2-21:5 ::Symbol
+        17:6-17:10 self
+        17:23-17:27 ::String
+        18:4-18:21 ::String
+        18:4-20:10 "post"
+        18:13-18:17 ::String
+        18:13-18:21 ::String
+        19:4-19:17 ::Rules
+        19:4-19:27 [[::Regexp, ""]]
+        19:4-19:98 [[::Regexp, ""]]
+        19:13-19:16 :en
+        19:36-19:55 [::Regexp, ""]
+        19:37-19:41 ::Regexp
+        19:43-19:54 ""
+        19:57-19:62 bot
+        19:57-19:96 nil
+        19:66-19:72 ::String
+        19:66-19:96 (::String | nil)
+        19:78-19:82 ::Regexp
+        19:84-19:95 ""
+        20:4-20:10 ::String
+        24:0-32:3 nil
+        24:7-24:10 singleton(::Inf)
+        25:2-25:13 self
+        25:2-30:3 ::Symbol
+        25:9-25:13 self
+        28:2-30:3 ::Symbol
+        28:18-28:30 :en
+        28:27-28:30 :en
+        29:2-29:31 void
+        29:2-29:47 [[::Regexp, ""]]
+        29:8-29:14 singleton(::Holder)
+        29:8-29:31 ::Rules
+        29:24-29:30 ::Symbol
+        29:35-29:47 bool
+        34:0-36:3 nil
+        34:7-34:11 singleton(::Boot)
+        35:2-35:5 singleton(::Inf)
+        35:2-35:60 [[::Regexp, ""]]
+        35:18-35:21 :en
+        35:26-35:31 ::Rules
+        35:33-35:38 ::Rules
+        35:33-35:58 ::Array[untyped]
+        35:48-35:53 ::Regexp
+        35:49-35:52 ::String
+        35:53-35:53 untyped
+        35:55-35:57 ::String
+        38:0-41:3 nil
+        38:6-38:10 singleton(::Post)
+        39:2-39:84 ::Symbol
+        39:2-40:10 untyped
+        39:6-39:10 self
+        39:13-39:17 ::Symbol
+        39:21-39:84 :post_ids
+        39:32-39:83 ::String
+        39:33-39:37 ::String
+        39:37-39:69 ::String
+        39:39-39:45 singleton(::Holder)
+        39:39-39:68 ::String
+        39:58-39:62 ::Symbol
+        39:58-39:67 ::String
+        39:69-39:82 ::String
+        40:2-40:10 untyped
+        40:4-40:10 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[20, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      8:6-8:14 definition "::Rules#singular"
+      13:6-13:12 definition "::Holder"
+      14:11-14:20 definition "::Holder.instances"
+      15:11-15:19 definition "::Holder.instance"
+      17:11-17:22 definition "::Holder.singularize"
+      19:57-19:62 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `[[::Regexp, \"\"]]` is expected\n  nil <: [[::Regexp, \"\"]]"
+      24:7-24:10 definition "::Inf"
+      28:6-28:17 definition "::Inf#inflections"
+      34:7-34:11 definition "::Boot"
+      38:6-38:10 definition "::Post"
+      39:11-39:12 definition "::Post.m"
+- test: a_block_handed_to_an_extend_self_method_writes_through_a_nested_class_s_memo
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Rules
+        attr_reader :singulars
+
+        def initialize
+          @singulars = []
+        end
+
+        def singular(rule, replacement)
+          @singulars.prepend([rule, replacement])
+        end
+      end
+
+
+      module Inf
+        extend self
+
+        class Holder
+        def self.instances = @instances ||= {}
+        def self.instance(locale = :en) = (instances[locale] ||= Rules.new)
+
+        def self.singularize(word)
+          result = word.dup
+          instance(:en).singulars.each { |(rule, replacement)| break if result.sub!(rule, replacement) }
+          result
+        end
+      end
+
+        def inflections(locale = :en)
+        yield Holder.instance(locale) if block_given?
+      end
+
+      end
+
+      module Boot
+        Inf.inflections(:en) { |rules| rules.singular(/s\z/, "") }
+      end
+
+      class Post
+        def self.m(name) = class_eval("def #{Inf::Holder.singularize(name.to_s)}_ids; []; end")
+        m :posts
+      end
+    sig/app.rbs: |
+      class Rules
+        attr_reader singulars: Array[untyped]
+        def initialize: () -> Array[untyped]
+        def singular: (untyped rule, untyped replacement) -> Array[untyped]
+      end
+
+
+      module Inf
+        extend Inf
+
+        class Holder
+        self.@instances: Hash[Symbol, Rules]?
+        def self.instances: () -> Hash[Symbol, Rules]
+        def self.instance: (?Symbol locale) -> Rules
+        def self.singularize: (String word) -> String
+      end
+
+        def inflections: (?Symbol locale) ?{ (Rules) -> void } -> untyped
+
+      end
+      module Boot
+      end
+      class Post
+        def self.m: (Symbol name) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Inf
+        method: inflections
+        when_true:
+          block_truthy: true
+      - class: Inf::Holder
+        method: instances
+        effects:
+          may_write:
+          - "@instances"
+      - class: Rules
+        method: initialize
+        effects:
+          may_write:
+          - "@singulars"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Inf#inflections:
+          "(:en) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}": '[[::Regexp,
+            ""]]'
+          "(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}": '[[::Regexp,
+            ""]]'
+        Inf::Holder.instance:
+          '(:en) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+          '(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            class: "::Rules"
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.instances:
+          '() on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+          '() with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.singularize:
+          '("posts") on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}': '"post"'
+          '("posts") with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}': '"post"'
+        Post.m:
+          '(:posts) on singleton(::Post) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}': ":post_ids"
+          '(:posts) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}': ":post_ids"
+        Rules.new:
+          "()":
+            class: "::Rules"
+            ivars:
+              "@singulars": "[]"
+      declarations:
+        Inf#inflections: '[[::Regexp, ""]]'
+        Inf::Holder.instances: "({ :en => ::Rules } | ::Hash[::Symbol, ::Rules])"
+        Inf::Holder.singularize: '"post"'
+        Post.m: ":post_ids"
+      selves:
+        Inf#inflections:
+        - singleton(::Inf)
+      receivers:
+        app/app.rb:19:37:
+        - singleton(::Inf::Holder)
+        app/app.rb:23:18:
+        - "::Rules"
+        app/app.rb:23:4:
+        - singleton(::Inf::Holder)
+        app/app.rb:29:15:
+        - singleton(::Inf::Holder)
+        app/app.rb:35:39:
+        - "::Rules"
+        app/app.rb:35:6:
+        - singleton(::Inf)
+        app/app.rb:39:51:
+        - singleton(::Inf::Holder)
+        app/app.rb:40:2:
+        - singleton(::Post)
+      exits:
+        Inf#inflections:
+          "(:en) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}":
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}":
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.instance:
+          '(::Symbol) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "(:en) on singleton(::Inf::Holder) with {@instances: nil}":
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          '(:en) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "(:en) with {@instances: nil}":
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": "[]"
+          '(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.instances:
+          "() on singleton(::Inf::Holder) with {@instances: nil}":
+            ivars: {}
+          '() on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+          "() with {@instances: nil}":
+            ivars: {}
+          '() with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+        Inf::Holder.singularize:
+          '("posts") on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+          '("posts") with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+          '(::String) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}':
+            ivars:
+              "@instances":
+                record:
+                  ":en":
+                    class: "::Rules"
+                    ivars:
+                      "@singulars": '[[::Regexp, ""]]'
+            keeps_self: true
+        Post.m:
+          '(:posts) on singleton(::Post) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}':
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+          '(:posts) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\z/, ""]]} }}}':
+            ivars: {}
+            classes:
+              "::Inf::Holder":
+                "@instances":
+                  record:
+                    ":en":
+                      class: "::Rules"
+                      ivars:
+                        "@singulars": '[[::Regexp, ""]]'
+        Rules#singular:
+          '(/s\z/, "") with {@singulars: []}':
+            ivars:
+              "@singulars": '[[::Regexp, ""]]'
+      loaded:
+        "::Inf::Holder":
+          "@instances":
+            record:
+              ":en":
+                class: "::Rules"
+                ivars:
+                  "@singulars": '[[::Regexp, ""]]'
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:40:2:
+        - def post_ids; []; end
+      folded:
+      - 'app/app.rb:class_eval("def #{Inf::Holder.singularize(name.to_s)}_ids; []; end")'
+    found by postconditions
+      Inf#inflections []
+      Inf::Holder.instances []
+      Rules#initialize []
+    found by specializations
+      evals ["app/app.rb:40:2"]
+      tuples ["Inf#inflections(:en) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}", "Inf#inflections(:en) on singleton(::Inf) &{d1969b3eb8e18c8d} with {::Inf::Holder{@instances: nil}}", "Inf::Holder.instance(:en) on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.instance(:en) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.instances() on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.instances() with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.singularize(\"posts\") on singleton(::Inf::Holder) with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inf::Holder.singularize(\"posts\") with {@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Post.m(:posts) on singleton(::Post) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Post.m(:posts) with {::Inf::Holder{@instances: { :en => ::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Rules.new()"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-41:3 nil
+        1:6-1:11 singleton(::Rules)
+        2:2-2:24 ::Array[::Symbol]
+        2:2-10:5 ::Symbol
+        2:14-2:24 :singulars
+        4:2-6:5 ::Symbol
+        5:4-5:19 ::Array[untyped]
+        5:17-5:19 ::Array[untyped]
+        8:2-10:5 ::Symbol
+        8:15-8:19 untyped
+        8:21-8:32 untyped
+        9:4-9:14 ::Array[untyped]
+        9:4-9:43 ::Array[untyped]
+        9:23-9:42 ::Array[untyped]
+        9:24-9:28 untyped
+        9:30-9:41 untyped
+        14:0-32:3 nil
+        14:7-14:10 singleton(::Inf)
+        15:2-15:13 self
+        15:2-30:3 ::Symbol
+        15:9-15:13 self
+        17:2-26:3 nil
+        17:8-17:14 singleton(::Inf::Holder)
+        18:2-18:40 ::Symbol
+        18:2-25:5 ::Symbol
+        18:6-18:10 self
+        18:23-18:40 ({ :en => ::Rules } | ::Hash[::Symbol, ::Rules])
+        18:38-18:40 ::Hash[::Symbol, ::Rules]
+        19:2-19:69 ::Symbol
+        19:6-19:10 self
+        19:20-19:32 :en
+        19:29-19:32 :en
+        19:36-19:69 ::Rules
+        19:37-19:46 { :en => ::Rules }
+        19:37-19:54 ::Rules
+        19:37-19:68 ::Rules
+        19:47-19:53 ::Symbol
+        19:59-19:64 singleton(::Rules)
+        19:59-19:68 ::Rules
+        21:2-25:5 ::Symbol
+        21:6-21:10 self
+        21:23-21:27 ::String
+        22:4-22:21 ::String
+        22:4-24:10 "post"
+        22:13-22:17 ::String
+        22:13-22:21 ::String
+        23:4-23:17 ::Rules
+        23:4-23:27 [[::Regexp, ""]]
+        23:4-23:98 [[::Regexp, ""]]
+        23:13-23:16 :en
+        23:36-23:55 [::Regexp, ""]
+        23:37-23:41 ::Regexp
+        23:43-23:54 ""
+        23:57-23:62 bot
+        23:57-23:96 nil
+        23:66-23:72 ::String
+        23:66-23:96 (::String | nil)
+        23:78-23:82 ::Regexp
+        23:84-23:95 ""
+        24:4-24:10 ::String
+        28:2-30:3 ::Symbol
+        28:18-28:30 :en
+        28:27-28:30 :en
+        29:2-29:31 void
+        29:2-29:47 [[::Regexp, ""]]
+        29:8-29:14 singleton(::Inf::Holder)
+        29:8-29:31 ::Rules
+        29:24-29:30 ::Symbol
+        29:35-29:47 bool
+        34:0-36:3 nil
+        34:7-34:11 singleton(::Boot)
+        35:2-35:5 singleton(::Inf)
+        35:2-35:60 [[::Regexp, ""]]
+        35:18-35:21 :en
+        35:26-35:31 ::Rules
+        35:33-35:38 ::Rules
+        35:33-35:58 ::Array[untyped]
+        35:48-35:53 ::Regexp
+        35:49-35:52 ::String
+        35:53-35:53 untyped
+        35:55-35:57 ::String
+        38:0-41:3 nil
+        38:6-38:10 singleton(::Post)
+        39:2-39:89 ::Symbol
+        39:2-40:10 untyped
+        39:6-39:10 self
+        39:13-39:17 ::Symbol
+        39:21-39:89 :post_ids
+        39:32-39:88 ::String
+        39:33-39:37 ::String
+        39:37-39:74 ::String
+        39:39-39:42 singleton(::Inf)
+        39:39-39:50 singleton(::Inf::Holder)
+        39:39-39:73 ::String
+        39:63-39:67 ::Symbol
+        39:63-39:72 ::String
+        39:74-39:87 ::String
+        40:2-40:10 untyped
+        40:4-40:10 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[20, 0, 0]"
+      1:6-1:11 definition "::Rules"
+      4:6-4:16 definition "::Rules#initialize"
+      8:6-8:14 definition "::Rules#singular"
+      14:7-14:10 definition "::Inf"
+      17:8-17:14 definition "::Inf::Holder"
+      18:11-18:20 definition "::Inf::Holder.instances"
+      19:11-19:19 definition "::Inf::Holder.instance"
+      21:11-21:22 definition "::Inf::Holder.singularize"
+      23:57-23:62 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `[[::Regexp, \"\"]]` is expected\n  nil <: [[::Regexp, \"\"]]"
+      28:6-28:17 definition "::Inf#inflections"
+      34:7-34:11 definition "::Boot"
+      38:6-38:10 definition "::Post"
+      39:11-39:12 definition "::Post.m"

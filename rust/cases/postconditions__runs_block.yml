@@ -1,0 +1,193 @@
+---
+- test: a_method_runs_its_block_once_where_every_way_out_but_a_raise_passes_one_yield
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/app.rbs: |
+      class RBLock
+        @count: Integer?
+        def lock: () -> void
+        def unlock: () -> void
+        def locked?: () -> bool
+        def synchronize: [T] () { () -> T } -> T
+        def maybe: () { () -> untyped } -> untyped
+        def twice: () { () -> untyped } -> untyped
+        def never: () { () -> untyped } -> untyped
+        def looped: () { () -> untyped } -> untyped
+        def early: () { () -> untyped } -> untyped
+        def rescued: () { () -> untyped } -> untyped
+        def guarded: () { () -> untyped } -> untyped
+        def counted: () { () -> untyped } -> untyped
+        def cased: (Symbol k) { () -> untyped } -> untyped
+        def partial: (Symbol k) { () -> untyped } -> untyped
+        def tested: (Symbol k) { () -> untyped } -> untyped
+      end
+    app/test.rb: |
+      class RBLock
+        def synchronize
+          raise ThreadError, "must be called with a block" unless block_given?
+          lock
+          begin
+            yield
+          ensure
+            unlock
+          end
+        end
+
+        def maybe
+          yield if locked?
+        end
+
+        def twice
+          yield
+          yield
+        end
+
+        def never = nil
+
+        def looped
+          3.times { yield }
+        end
+
+        def early
+          return if locked?
+          yield
+        end
+
+        def rescued
+          yield
+        rescue StandardError
+          nil
+        end
+
+        def guarded
+          block_given? ? yield : raise(ArgumentError)
+        end
+
+        def counted
+          @count = 1
+          yield
+        end
+
+        def cased(k)
+          case k
+          when :a then yield
+          when :b then raise ArgumentError
+          else yield
+          end
+        end
+
+        def partial(k)
+          case k
+          when :a then yield
+          end
+        end
+
+        def tested(k)
+          case k
+          when yield then yield
+          else yield
+          end
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-67:3 nil
+        1:6-1:12 singleton(::RBLock)
+        2:2-10:5 ::Symbol
+        2:2-66:5 ::Symbol
+        3:4-3:52 bot
+        3:4-3:72 nil
+        3:4-9:7 untyped
+        3:10-3:21 singleton(::ThreadError)
+        3:23-3:52 "must be called with a block"
+        3:60-3:72 bool
+        4:4-4:8 void
+        5:4-9:7 untyped
+        6:6-6:11 untyped
+        6:6-8:12 untyped
+        8:6-8:12 void
+        12:2-14:5 ::Symbol
+        13:4-13:9 untyped
+        13:4-13:20 (untyped | nil)
+        13:13-13:20 bool
+        16:2-19:5 ::Symbol
+        17:4-17:9 untyped
+        17:4-18:9 untyped
+        18:4-18:9 untyped
+        21:2-21:17 ::Symbol
+        21:14-21:17 nil
+        23:2-25:5 ::Symbol
+        24:4-24:5 ::Integer
+        24:4-24:21 ::Integer
+        24:14-24:19 untyped
+        27:2-30:5 ::Symbol
+        28:4-28:10 bot
+        28:4-28:21 nil
+        28:4-29:9 untyped
+        28:14-28:21 bool
+        29:4-29:9 untyped
+        32:2-36:5 ::Symbol
+        33:4-33:9 untyped
+        33:4-35:7 (untyped | nil)
+        34:9-34:22 singleton(::StandardError)
+        35:4-35:7 nil
+        38:2-40:5 ::Symbol
+        39:4-39:16 bool
+        39:4-39:47 untyped
+        39:19-39:24 untyped
+        39:27-39:47 bot
+        39:33-39:46 singleton(::ArgumentError)
+        42:2-45:5 ::Symbol
+        43:4-43:14 1
+        43:4-44:9 untyped
+        43:13-43:14 1
+        44:4-44:9 untyped
+        47:2-53:5 ::Symbol
+        47:12-47:13 ::Symbol
+        48:4-52:7 untyped
+        48:9-48:10 ::Symbol
+        49:9-49:11 ::Symbol
+        49:9-49:11 logic
+        49:17-49:22 untyped
+        50:9-50:11 ::Symbol
+        50:9-50:11 logic
+        50:17-50:36 bot
+        50:23-50:36 singleton(::ArgumentError)
+        51:9-51:14 untyped
+        55:2-59:5 ::Symbol
+        55:14-55:15 ::Symbol
+        56:4-58:7 (untyped | nil)
+        56:9-56:10 ::Symbol
+        57:9-57:11 ::Symbol
+        57:9-57:11 logic
+        57:17-57:22 untyped
+        61:2-66:5 ::Symbol
+        61:13-61:14 ::Symbol
+        62:4-65:7 untyped
+        62:9-62:10 ::Symbol
+        63:9-63:14 untyped
+        63:20-63:25 untyped
+        64:9-64:14 untyped
+    checked: sig/app.rbs app
+    checked: app/test.rb
+      calls "[13, 1, 0]"
+      1:6-1:12 definition "::RBLock"
+      2:6-2:17 definition "::RBLock#synchronize"
+      12:6-12:11 definition "::RBLock#maybe"
+      16:6-16:11 definition "::RBLock#twice"
+      21:6-21:11 definition "::RBLock#never"
+      23:6-23:12 definition "::RBLock#looped"
+      27:6-27:11 definition "::RBLock#early"
+      32:6-32:13 definition "::RBLock#rescued"
+      38:6-38:13 definition "::RBLock#guarded"
+      42:6-42:13 definition "::RBLock#counted"
+      47:6-47:11 definition "::RBLock#cased"
+      55:6-55:13 definition "::RBLock#partial"
+      61:6-61:12 definition "::RBLock#tested"

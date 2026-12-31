@@ -1,0 +1,709 @@
+---
+- test: an_error_on_a_self_its_calls_run_it_on_is_still_reported
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      selves:
+        Base.register:
+        - singleton(::Post)
+    app/test.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name.unknown, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:33 ::Entry
+        3:14-3:18 ::Symbol
+        3:14-3:26 untyped
+        3:28-3:32 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 2]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      3:19-3:26 Ruby::NoMethod "Type `::Symbol` does not have method `unknown`"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_call_on_the_class_itself_is_among_the_selves
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+      Base.register(:posts)
+    sig/app.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.register:
+        - singleton(::Base)
+        - singleton(::Post)
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-15:21 ::Entry
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+        15:0-15:4 singleton(::Base)
+        15:0-15:21 ::Entry
+        15:14-15:20 :posts
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      3:20-3:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `self` as an argument of type `singleton(::Post)`\n  self <: singleton(::Post)\n    singleton(::Base) <: singleton(::Post)\n      singleton(::Object) <: singleton(::Post)\n        singleton(::BasicObject) <: singleton(::Post)\n          ::Class <: singleton(::Post)\n            ::Module <: singleton(::Post)\n              ::Object <: singleton(::Post)\n                ::BasicObject <: singleton(::Post)"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_method_every_call_of_which_runs_it_on_a_subclass_records_that_self
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+    sig/app.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.register:
+        - singleton(::Post)
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: the_generic_check_reports_handing_on_a_self_no_call_runs_it_on
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+    app/test.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      3:20-3:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `self` as an argument of type `singleton(::Post)`\n  self <: singleton(::Post)\n    singleton(::Base) <: singleton(::Post)\n      singleton(::Object) <: singleton(::Post)\n        singleton(::BasicObject) <: singleton(::Post)\n          ::Class <: singleton(::Post)\n            ::Module <: singleton(::Post)\n              ::Object <: singleton(::Post)\n                ::BasicObject <: singleton(::Post)"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: an_initialize_records_no_self
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(:c, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+      Entry.new(:d, 1)
+    sig/app.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, untyped owner) -> void
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.register:
+        - singleton(::Post)
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-15:16 ::Entry
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:23 ::Entry
+        3:14-3:16 :c
+        3:18-3:22 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 untyped
+        15:0-15:5 singleton(::Entry)
+        15:0-15:16 ::Entry
+        15:10-15:12 :d
+        15:14-15:15 ::Integer
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_body_one_of_whose_calls_runs_it_on_its_own_class_keeps_its_generic_check
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      selves:
+        Base.register:
+        - singleton(::Base)
+        - singleton(::Post)
+    app/test.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      3:20-3:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `self` as an argument of type `singleton(::Post)`\n  self <: singleton(::Post)\n    singleton(::Base) <: singleton(::Post)\n      singleton(::Object) <: singleton(::Post)\n        singleton(::BasicObject) <: singleton(::Post)\n          ::Class <: singleton(::Post)\n            ::Module <: singleton(::Post)\n              ::Object <: singleton(::Post)\n                ::BasicObject <: singleton(::Post)"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_body_keeps_the_types_of_its_generic_check
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      selves:
+        Base.register:
+        - singleton(::Post)
+    app/test.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_method_called_on_its_own_class_records_no_self
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: "class Base\n  def self.register(name)\n    Entry.new(name, self)\n  end\nend\n\nclass Post < Base\n  \nend\n\nclass Entry\n  def initialize(name, owner)\n  end\nend\nBase.register(:comments)\n"
+    sig/app.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+  expected: |
+    found by specializations
+      evals []
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-5:3 nil
+        1:0-15:24 ::Entry
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+        15:0-15:4 singleton(::Base)
+        15:0-15:24 ::Entry
+        15:14-15:23 :comments
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      3:20-3:24 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `self` as an argument of type `singleton(::Post)`\n  self <: singleton(::Post)\n    singleton(::Base) <: singleton(::Post)\n      singleton(::Object) <: singleton(::Post)\n        singleton(::BasicObject) <: singleton(::Post)\n          ::Class <: singleton(::Post)\n            ::Module <: singleton(::Post)\n              ::Object <: singleton(::Post)\n                ::BasicObject <: singleton(::Post)"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_body_checked_on_its_selves_reports_nothing_its_generic_check_does_not
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+        def self.make: () -> untyped
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+      class Post
+        def self.make: (Integer) -> untyped
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      selves:
+        Base.register:
+        - singleton(::Post)
+    app/test.rb: |
+      class Base
+        def self.register(name)
+          make(name)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:14 untyped
+        3:9-3:13 ::Symbol
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
+- test: a_body_is_checked_on_the_selves_its_calls_run_it_on
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+        implicitly_returns_nil!
+        underscore_casts!
+      end
+    sig/0.rbs: |
+      class Base
+        def self.register: (Symbol name) -> Entry
+      end
+      class Post < Base
+      end
+      class Entry
+        def initialize: (Symbol name, singleton(Post) owner) -> void
+      end
+    sig/generated/.steep_specializations.yml: |
+      ---
+      selves:
+        Base.register:
+        - singleton(::Post)
+    app/test.rb: |
+      class Base
+        def self.register(name)
+          Entry.new(name, self)
+        end
+      end
+
+      class Post < Base
+        register :comments
+      end
+
+      class Entry
+        def initialize(name, owner)
+        end
+      end
+  expected: |
+    types
+      app/test.rb
+        1:0-5:3 nil
+        1:0-14:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:24 ::Symbol
+        3:4-3:9 singleton(::Entry)
+        3:4-3:25 ::Entry
+        3:14-3:18 ::Symbol
+        3:20-3:24 self
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Post)
+        7:13-7:17 singleton(::Base)
+        8:2-8:20 ::Entry
+        8:11-8:20 :comments
+        11:0-14:3 nil
+        11:6-11:11 singleton(::Entry)
+        12:2-13:5 ::Symbol
+        12:17-12:21 ::Symbol
+        12:23-12:28 singleton(::Post)
+    checked: sig/0.rbs app
+    checked: app/test.rb
+      calls "[1, 0, 1]"
+      1:6-1:10 definition "::Base"
+      2:11-2:19 definition "::Base.register"
+      7:6-7:10 definition "::Post"
+      11:6-11:11 definition "::Entry"
+      12:6-12:16 definition "::Entry#initialize"
