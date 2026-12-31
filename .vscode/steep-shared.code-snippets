@@ -16,29 +16,6 @@
 	// 	"description": "Log output to console"
 	// }
 
-	"Add type_check_test case": {
-		"scope": "ruby",
-		"body": [
-			"def test_${1:name}",
-			"  run_type_check_test(",
-			"    signatures: {",
-			"      \"a.rbs\" => <<~RBS",
-			"        ${2:rbs}",
-			"      RBS",
-			"    },",
-			"    code: {",
-			"      \"a.rb\" => <<~RUBY",
-      "        ${3:ruby code}",
-			"      RUBY",
-			"    },",
-			"    expectations: <<~YAML",
-			"    YAML",
-			"  )",
-			"end",
-		],
-		"description": "Insert a new test case"
-	},
-
 	"Add diagnostics docs (Ruby)": {
 		"scope": "rbs",
 		"body": [
