@@ -4937,19 +4937,6 @@
         def run: () -> void
       end
   expected: |
-    wrote sig/generated/.steep_postconditions.yml
-      ---
-      version: 1
-      postconditions:
-      - class: PCProxy
-        method: capture
-        unconditional:
-          ivars:
-            "@cached": "::PCUser"
-          self: "::PCProxy & ::PCProxy::AfterCapture"
-        effects:
-          may_write:
-          - "@cached"
     wrote sig/generated/.steep_contracts.yml
       ---
       version: 1
@@ -4964,6 +4951,19 @@
               method: owner
               chain:
               - user
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: PCProxy
+        method: capture
+        unconditional:
+          ivars:
+            "@cached": "::PCUser"
+          self: "::PCProxy & ::PCProxy::AfterCapture"
+        effects:
+          may_write:
+          - "@cached"
     found by contracts
       PCProxy#capture ["not_nil(self.owner.user)"]
     found by postconditions

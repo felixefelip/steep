@@ -47,16 +47,7 @@ require "steep/ast/types/nil"
 require "steep/ast/types/literal"
 require "steep/ast/types/boolean"
 require "steep/ast/types/tuple"
-require "steep/ast/types/not_in_rbs"
-require "steep/ast/types/finite_set"
-require "steep/ast/types/object_state"
-require "steep/ast/types/meta_class"
-require "steep/ast/types/anonymous_class"
-require "steep/ast/types/method_object"
-require "steep/ast/types/regexp_literal"
-require "steep/ast/types/range_literal"
 require "steep/ast/types/proc"
-require "steep/ast/types/closed_proc"
 require "steep/ast/types/record"
 require "steep/ast/types/logic"
 require "steep/ast/annotation"
@@ -76,7 +67,6 @@ require "steep/interface/method_type"
 require "steep/interface/substitution"
 
 require "steep/diagnostic/helper"
-require "steep/diagnostic/result_printer2"
 require "steep/diagnostic/ruby"
 require "steep/diagnostic/signature"
 require "steep/diagnostic/extension_diagnostic"
@@ -306,79 +296,3 @@ module Steep
     result
   end
 end
-
-# klasses = [
-#   # Steep::Interface::MethodType
-# ] #: Array[Class]
-#
-# klasses.each do |klass|
-#   klass.instance_eval do
-#     def self.new(*_a, **_b, &_c)
-#       super
-#     end
-#   end
-# end
-
-module GCCounter
-  module_function
-
-  def count_objects(title, regexp = /^Steep/, skip: false)
-    if ENV["COUNT_GC_OBJECTS"] && !skip
-      unless GC.disable
-        GC.start(immediate_sweep: true, immediate_mark: true, full_mark: true)
-
-        begin
-          yield
-        ensure
-          Steep.logger.fatal "===== #{title} ==============================="
-
-          klasses = [] #: Array[Class]
-
-          ObjectSpace.each_object(Class) do |klass|
-            if (klass.name || "") =~ regexp
-              klasses << klass
-            end
-          end
-
-          before = {} #: Hash[Class, Integer]
-
-          klasses.each do |klass|
-            count = ObjectSpace.each_object(klass).count
-            before[klass] = count
-          end
-
-          GC.start(immediate_sweep: true, immediate_mark: true, full_mark: true)
-
-          gceds = [] #: Array[[Class, Integer]]
-
-          klasses.each do |klass|
-            count = ObjectSpace.each_object(klass).count
-            gced = (before[klass] || 0) - count
-
-            gceds << [klass, gced] if gced > 0
-          end
-
-          gceds.sort_by! {|_, count| -count }
-          gceds.each do |klass, count|
-            Steep.logger.fatal { "#{klass.name} => #{count}"}
-          end
-
-          GC.enable
-        end
-      else
-        yield
-      end
-    else
-      yield
-    end
-  end
-end
-
-# klasses = [Set]
-# klasses.each do |klass|
-#   # steep:ignore:start
-#   def klass.new(...)
-#     super
-#   end
-#   # steep:ignore:end
-# end

@@ -25,21 +25,6 @@ module Steep
           Types::Name::Singleton.new(name: module_name)
         end
 
-        def instance_type?(type, args: nil)
-          if type.is_a?(Types::Name::Instance)
-            if args
-              arity == args.size or raise "Malformed instance type: name=#{module_name}, args=#{args}"
-              if type.name == module_name && type.args == args
-                type
-              end
-            else
-              if type.name == module_name && type.args.size == arity
-                type
-              end
-            end
-          end
-        end
-
         def module_type?(type)
           if type.is_a?(Types::Name::Singleton)
             if type.name == module_name
@@ -54,8 +39,6 @@ module Steep
       Array = Type.new("::Array", arity: 1)
       Range = Type.new("::Range", arity: 1)
       Hash = Type.new("::Hash", arity: 2)
-      # `::Set`, which `AST::Types::FiniteSet` widens to wherever exactness has
-      # to be written down.
       Set = Type.new("::Set", arity: 1)
       Module = Type.new("::Module")
       Class = Type.new("::Class")
@@ -70,8 +53,6 @@ module Steep
       Proc = Type.new("::Proc")
       Kernel = Type.new("::Kernel")
       Method = Type.new("::Method")
-      # The other half of `AST::Types::MethodObject`: a reflection that names
-      # its method widens to one of these wherever the name cannot travel.
       UnboundMethod = Type.new("::UnboundMethod")
 
       def self.nil_type
@@ -82,29 +63,10 @@ module Steep
         AST::Types::Any.instance
       end
 
-      def self.bool_type
-        AST::Types::Boolean.instance
-      end
-
-      def self.bottom_type
-        AST::Types::Bot.instance
-      end
-
-      def self.top_type
-        AST::Types::Top.instance
-      end
-
       def self.optional(type)
         AST::Types::Union.build(types: [type, nil_type])
       end
 
-      def self.true_type
-        AST::Types::Literal.new(value: true)
-      end
-
-      def self.false_type
-        AST::Types::Literal.new(value: false)
-      end
     end
   end
 end

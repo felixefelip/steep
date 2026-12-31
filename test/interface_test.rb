@@ -10,10 +10,6 @@ class InterfaceTest < Minitest::Test
     parse_method_type(source).type.params
   end
 
-  def subtyping
-    @subtyping ||= Subtyping::Check.new(builder: Interface::Builder.new(factory, implicitly_returns_nil: true, underscore_casts: false))
-  end
-
   def test_method_type_params_plus
     with_factory do
       assert_equal method_params("(String | Integer) -> untyped"),
@@ -397,51 +393,6 @@ class InterfaceTest < Minitest::Test
     end
   end
 
-  def test_method_type_union_poly
-    with_factory do
-      assert_nil Interface::MethodType.union(
-        parse_method_type("[A] (Array[A]) -> String"),
-        parse_method_type("[A, B] (Hash[A, B]) -> Symbol"),
-        subtyping
-      )
-    end
-
-    with_factory do
-      assert_method_type(
-        "[B] () { () -> B } -> (void | B)",
-        Interface::MethodType.union(
-          parse_method_type("[B] () { () -> B } -> void"),
-          parse_method_type("[B] () { () -> B } -> B"),
-          subtyping
-        )
-      )
-    end
-
-    with_factory do
-      assert_method_type(
-        "[A] () { () -> A } -> A",
-        Interface::MethodType.union(
-          parse_method_type("[A] () { () -> A } -> A"),
-          parse_method_type("[B] () { () -> B } -> B"),
-          subtyping
-        )
-      )
-    end
-  end
-
-  def test_method_type_union_poly2
-    with_factory do
-      assert_method_type(
-        "[A] () { ((::String | ::Integer)) -> A } -> A",
-        Interface::MethodType.union(
-          parse_method_type("[A] () { (::String) -> A } -> A"),
-          parse_method_type("[X] () { (::Integer) -> X } -> X"),
-          subtyping
-        )
-      )
-    end
-  end
-
   def test_method_strict_block_param_compatibility
     with_factory do
       assert_nil(parse_method_type("() { (::String) -> void } -> void") | parse_method_type("() { () -> void } -> void"))
@@ -468,19 +419,6 @@ class InterfaceTest < Minitest::Test
 
       assert_equal parse_method_type("() ?{ (String & Integer) -> (Integer | Float) } -> (String & Symbol)"),
                    parse_method_type("() ?{ (String) -> Integer } -> String") & parse_method_type("() { (Integer) -> Float } -> Symbol")
-    end
-  end
-
-  def test_method_type_intersection_poly
-    with_factory do
-      assert_method_type(
-        "[A < ::Array[::Integer]] (A) -> ::Integer",
-        Interface::MethodType.intersection(
-          parse_method_type("[A] (A) -> ::Integer"),
-          parse_method_type("[A < ::Array[::Integer]] (A) -> ::Integer"),
-          subtyping
-        )
-      )
     end
   end
 

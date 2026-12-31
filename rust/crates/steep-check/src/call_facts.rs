@@ -8,7 +8,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{CallKind, CallRecord, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::type_env::ClassState;
 
 #[derive(Clone, Debug)]

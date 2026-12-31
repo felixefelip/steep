@@ -616,7 +616,7 @@ impl Construction<'_, '_> {
                 instance,
                 singleton,
                 &callee,
-                &[crate::constructor_bindings::canon::Sym::new(method)],
+                &[crate::constructor_bindings::Sym::new(method)],
             ),
             None => Ok(!self.answers_from_arguments(ctx, owner, singleton, method)?),
         }

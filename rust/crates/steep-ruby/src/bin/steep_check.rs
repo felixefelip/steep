@@ -15,15 +15,11 @@
 //!
 //! With `PROJECT=<path>`, writes there what it read of the project, as
 //! `scripts/steep_project.rb` writes what Steep reads, and checks nothing.
-//! With `POSTCONDITION_ENTRIES=<path>`, also writes there what the
-//! postconditions Runner reads of each file; with
-//! `POSTCONDITIONS_SIDECAR=<path>` and `CONTRACTS_SIDECAR=<path>`, the
-//! sidecars its Runner and `Contracts::Runner` write. With
-//! `SPECIALIZATIONS_TRACE=<path>`, also runs `Specializations::Runner` and
-//! appends there each check it makes and what each generation settles on,
-//! as `scripts/steep_specializations_trace.rb` traces the Ruby one; with
-//! `SPECIALIZATIONS_SIDECAR=<path>`, writes there the sidecar it leaves, and
-//! with `DEFINED_METHODS_SIDECAR=<path>` the methods it found defined.
+//! `POSTCONDITIONS_SIDECAR=<path>`, `CONTRACTS_SIDECAR=<path>`,
+//! `SPECIALIZATIONS_SIDECAR=<path>`, `DEFINED_METHODS_SIDECAR=<path>` and
+//! `STRING_EVALS_SIDECAR=<path>` infer each sidecar and write it there. With
+//! `SPECIALIZATIONS_TRACE=<path>`, appends there each check the
+//! specializations run makes and what each generation settles on.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -34,8 +30,6 @@ use std::time::Instant;
 
 use steep_check::contracts_runner;
 use steep_check::ignores::Located;
-use steep_check::method_entry_inference;
-use steep_check::postcondition_inference;
 use steep_check::project::{Project, Target};
 use steep_check::project_check::{Event, Program};
 use steep_check::reported;
@@ -94,27 +88,12 @@ fn write_postconditions(
     program: &Program<RubyFolder>,
     failures: &mut Vec<String>,
 ) -> Result<(), String> {
-    let mut out = std::env::var("POSTCONDITION_ENTRIES")
-        .ok()
-        .map(|path| std::io::BufWriter::new(fs::File::create(path).expect("the entries out")));
-    let sidecar = std::env::var("POSTCONDITIONS_SIDECAR").ok();
-    if out.is_none() && sidecar.is_none() {
+    let Ok(path) = std::env::var("POSTCONDITIONS_SIDECAR") else {
         return Ok(());
-    }
-    let inferred = program.postconditions(&mut |file| {
-        let Some(out) = out.as_mut() else { return };
-        writeln!(out, "S {}", file.path).expect("the entries out");
-        let (before, after) = method_entry_inference::canon(file.flows);
-        let entries = file
-            .entries
-            .iter()
-            .map(|entry| postcondition_inference::canon(file.steep, entry));
-        for line in before.into_iter().chain(entries).chain(after) {
-            writeln!(out, "{line}").expect("the entries out");
-        }
-    })?;
+    };
+    let inferred = program.postconditions()?;
     failures.extend(inferred.failures);
-    write_sidecar(sidecar, inferred.output.dump());
+    write_sidecar(Some(path), inferred.output.dump());
     Ok(())
 }
 

@@ -597,7 +597,7 @@ enum Translated {
 /// `translate_constructor_requirement`.
 fn translate_constructor_requirement(
     expr: &Expr,
-    bindings: &std::collections::BTreeMap<crate::constructor_bindings::canon::Sym, usize>,
+    bindings: &std::collections::BTreeMap<crate::constructor_bindings::Sym, usize>,
     arguments: &[&Child],
 ) -> Translated {
     let Expr::Send {
@@ -611,8 +611,7 @@ fn translate_constructor_requirement(
     if **receiver != Expr::SelfRef {
         return Translated::Unknown;
     }
-    let Some(&index) = bindings.get(&crate::constructor_bindings::canon::Sym(method.clone()))
-    else {
+    let Some(&index) = bindings.get(&crate::constructor_bindings::Sym(method.clone())) else {
         return Translated::Unknown;
     };
     match arguments.get(index) {

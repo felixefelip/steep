@@ -42,50 +42,6 @@ module Steep
 
       def equals_modulo_type_params?: (MethodType other) -> bool
 
-      # Returns a method type which is a super-type of both `type1` and `type2`.
-      #   `type1` <: union(`type1`, `type2`) && `type2` <: union(`type1`, `type2`)
-      #
-      # Returns `nil` if `type1` and `type2` are incompatible.
-      #
-      # This tries to generate the best result for polymorphic methods, but the support is limited.
-      # It works when:
-      #
-      # * `type1` and `type2` are equal modulo type parameters (`[A] () -> A` | `[B] () -> B` → `[A] () -> A`), or
-      # * The type parameter occurrences are identical (`[A] (::Integer) -> A` | `[B] (::String) -> B` → `[A] (::Integer & ::String) -> A`)
-      #
-      # Otherwise it fails (returns `nil`).
-      #
-      def self.union: (MethodType type1, MethodType type2, Subtyping::Check) -> MethodType?
-
-      # Simplifies the return type, absorbing union members another member covers.
-      def simplify_return_type: (Subtyping::Check check) -> MethodType
-
-      # Returns a method type which is a sub-type of both `type1` and `type2`.
-      #
-      # ```
-      # intersection(type1, type2) <: type1 && intersection(type1, type2) <: type2
-      # ```
-      #
-      # Returns `nil` if `type1` and `type2` are incompatible.
-      #
-      # This tries to generate the best result for polymorphic methods, but the support is limited.
-      # It works when:
-      #
-      # * `type1` and `type2` are equal modulo type parameters (`[A] () -> A` & `[B] () -> B` → `[A] () -> A`), or
-      # * The type parameter occurrences are identical (`[A] (::Integer) -> A` & `[B] (::String) -> B` → `[A] (::Integer | ::String) -> A`)
-      #
-      # Otherwise it fails (returns `nil`).
-      #
-      def self.intersection: (MethodType type1, MethodType type2, Subtyping::Check) -> MethodType?
-
-      def self.try_type_params: (
-        MethodType type1,
-        MethodType type2,
-        Subtyping::Check,
-        ^(MethodType, MethodType) -> MethodType?,
-        ^(MethodType original, MethodType generated) -> Subtyping::Relation[MethodType]
-      )  -> MethodType?
-
       # Returns a method type which is a super-type of both self and other.
       #   self <: (self | other) && other <: (self | other)
       #

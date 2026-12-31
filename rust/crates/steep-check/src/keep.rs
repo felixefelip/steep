@@ -5,8 +5,8 @@ use std::rc::Rc;
 use steep_rbs::definition::Res;
 
 use crate::construction::{Construction, Context};
-use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::registry::StoringClosure;
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::Use;
 use crate::specializations::{Kept, KeptKey};
 

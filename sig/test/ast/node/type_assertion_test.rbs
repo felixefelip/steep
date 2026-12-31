@@ -5,8 +5,6 @@ class AST__Node__TypeAssertionTest < Minitest::Test
 
   include FactoryHelper
 
-  include SubtypingHelper
-
   def buffer: (untyped string) -> untyped
 
   def test_type: () -> untyped

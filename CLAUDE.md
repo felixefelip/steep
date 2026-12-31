@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Steep is a gradual type checker for Ruby that requires explicit type declarations using RBS (Ruby Signature) files. It performs static type checking without type inference and integrates with editors via Language Server Protocol.
+Steep is a gradual type checker for Ruby that reads type declarations from RBS (Ruby Signature) files and integrates with editors via Language Server Protocol.
+
+In this fork the checker is written in Rust, in `rust/`, and loaded as a Ruby extension (`steep_ext`). The Ruby code in `lib/` is everything around it: the CLI, the Steepfile, the worker processes, the language server and the formatting of answers. The checker written in Ruby was removed (felixefelip/steep#929), so changes to it in `soutaro/steep` cannot be merged; they are ported by hand.
 
 ## Common Development Commands
 
@@ -17,7 +19,7 @@ rake test
 rake test:output
 
 # Run a specific test file
-ruby -Itest test/type_check_test.rb
+ruby -Itest test/signature_service_test.rb
 
 # Run current smoke test in a directory
 cd smoke/alias && rake test:output:current
@@ -43,6 +45,9 @@ bin/steep langserver
 # Initial setup
 bin/setup
 
+# Build the Rust extension: once per Ruby version, and whenever rust/ changes
+bundle exec rake compile
+
 # Generate RBS signatures from test files using rbs-inline
 rake rbs:generate
 
@@ -59,21 +64,17 @@ bundle exec rake build
 ## Architecture Overview
 
 ### Core Type Checking Flow
-1. **Parser Phase**: Ruby code is parsed into AST using the parser gem
-2. **Type Construction**: `TypeConstruction` class builds typed AST by:
-   - Reading RBS signatures from sig/ directories
-   - Processing annotations (@type, @dynamic, etc.)
-   - Building type environments
-3. **Subtyping Check**: `Subtyping::Check` validates type relationships
-4. **Diagnostics**: Type errors are collected and formatted
+1. **Ruby side**: `Services::TypeCheckService` keeps the sources and signatures of each target; `Services::ExtensionChecker` hands them to the extension as a `SteepRust::Session`
+2. **Extension**: parses the source (Prism), builds the RBS environment, types every expression and answers with plain data (diagnostics, types, definitions)
+3. **Diagnostics**: `Diagnostic::ExtensionDiagnostic` carries each answer to the formatters; `Diagnostic::Ruby` keeps the severity templates a Steepfile configures
 
 ### Key Components
 
-**Type System Core** (`lib/steep/`):
-- `type_construction.rb`: Main type checking logic that traverses AST
-- `type_inference/`: Components for inferring types in specific contexts
-- `subtyping/`: Subtyping relationship validation
-- `interface/`: Type interface definitions and method resolution
+**The checker** (`rust/crates/`):
+- `steep-types`, `steep-rbs`, `steep-syntax`: the type store, RBS (parser, environment, definitions), the parser gem's tree
+- `steep-check`: typing (`construction.rs`), subtyping (`subtyping.rs`), and the contracts, postconditions and specializations inference
+- `steep-ruby`: the core methods a literal folds through, run by Ruby itself, and the standalone `steep_check`
+- `steep-ext`: the Ruby extension
 
 **Language Server** (`lib/steep/server/`):
 - `master.rb`: Coordinates worker processes
@@ -87,11 +88,12 @@ bundle exec rake build
 
 ### Testing Strategy
 
-1. **Unit Tests**: Traditional tests in `test/` directory
+1. **Unit Tests**: `test/` for the Ruby code, `cargo test --workspace` in `rust/` for the Rust code
 2. **Smoke Tests**: Integration tests in `smoke/` with:
    - Each test case in its own directory
    - `test_expectations.yml` defines expected diagnostics
    - Tests cover Ruby features and edge cases
+3. **Checker cases**: `rust/cases/*.yml` (small projects and what is answered of them) and `rust/fixtures/*/expected/` (larger ones), compared by `rust/scripts/cases.rb` and `rust/scripts/expectations.rb`; `UPDATE_EXPECTATIONS=1` writes the answers instead
 
 ### Configuration
 

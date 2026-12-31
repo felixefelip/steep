@@ -13,7 +13,7 @@ use steep_types::TypeId;
 
 use crate::class_calls::{sole_key, typed};
 use crate::construction::{sym, CallKind, CallRecord, Construction, Context, Typing, UNSUPPORTED};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::supers::super_call;
 use crate::type_env::{ClassState, PureReach};
 

@@ -29,8 +29,6 @@ class TypeFactoryTest < Minitest::Test
 
   def test_bounded_method_type: () -> untyped
 
-  def test_method_type_1: () -> untyped
-
   def test_unfold: () -> untyped
 
   def test_expand_alias: () -> untyped

@@ -30,10 +30,6 @@ module Steep
           [0]
         end
 
-        def back_type
-          Name::Instance.new(name: Builtin::NilClass.module_name,
-                             args: [])
-        end
       end
     end
   end

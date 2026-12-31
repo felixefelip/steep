@@ -21,16 +21,6 @@ module Steep
         def diagnostic_code: () -> ::String
       end
 
-      interface _DiagnosticWithResult
-        def result: () -> Subtyping::Result::Base
-      end
-
-      module ResultPrinter : _DiagnosticWithResult
-        def relation_message: (Subtyping::Relation[untyped] relation) -> String?
-
-        def detail_lines: () -> String?
-      end
-
       # An assignment has a right hand side value that has an incompatible type to the type of the left hand side.
       #
       # ### Ruby code
@@ -55,17 +45,6 @@ module Steep
       # ```
       #
       class IncompatibleAssignment < Base
-        attr_reader lhs_type: AST::Types::t
-
-        attr_reader rhs_type: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Parser::AST::Node, lhs_type: AST::Types::t, rhs_type: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> ::String
       end
 
       # A method call has an extra positional argument.
@@ -95,14 +74,6 @@ module Steep
       # ```
       #
       class UnexpectedPositionalArgument < Base
-        # Node of argument
-        attr_reader node (): Parser::AST::Node
-
-        attr_reader params: Interface::Function::Params
-
-        def initialize: (node: Parser::AST::Node, params: Interface::Function::Params) -> void
-
-        def header_line: () -> String
       end
 
       # An method call needs more positional arguments.
@@ -132,15 +103,6 @@ module Steep
       # ```
       #
       class InsufficientPositionalArguments < Base
-        # Send/csend node for method calls without blocks
-        # block/numblock node for method calls with blocks
-        attr_reader node (): Parser::AST::Node
-
-        attr_reader params: Interface::Function::Params
-
-        def initialize: (node: Parser::AST::Node, params: Interface::Function::Params) -> void
-
-        def header_line: () -> String
       end
 
       # A method call has an extra keyword argument.
@@ -170,14 +132,6 @@ module Steep
       # ```
       #
       class UnexpectedKeywordArgument < Base
-        # pair/kwsplat node
-        attr_reader node (): Parser::AST::Node
-
-        attr_reader params: Interface::Function::Params
-
-        def initialize: (node: Parser::AST::Node, params: Interface::Function::Params) -> void
-
-        def header_line: () -> String
       end
 
       # A method call needs more keyword arguments.
@@ -207,17 +161,7 @@ module Steep
       # ```
       #
       class InsufficientKeywordArguments < Base
-        # Send/csend node for method calls without blocks
-        # block/numblock node for method calls with blocks
-        attr_reader node (): Parser::AST::Node
-
         attr_reader params: Interface::Function::Params
-
-        attr_reader missing_keywords: Array[Symbol]
-
-        def initialize: (node: Parser::AST::Node, params: Interface::Function::Params, missing_keywords: Array[Symbol]) -> void
-
-        def header_line: () -> String
       end
 
       # A method call has type errors, no more specific explanation cannot be reported.
@@ -245,19 +189,6 @@ module Steep
       # ```
       #
       class UnresolvedOverloading < Base
-        attr_reader node (): Parser::AST::Node
-
-        attr_reader receiver_type: AST::Types::t
-
-        attr_reader method_name: Symbol
-
-        attr_reader method_types: Array[Interface::MethodType]
-
-        def initialize: (node: Parser::AST::Node, receiver_type: AST::Types::t, method_name: Symbol, method_types: Array[Interface::MethodType]) -> void
-
-        def header_line: () -> String
-
-        def detail_lines: () -> String
       end
 
       # A method call has an argument that has an incompatible type to the type of the parameter.
@@ -286,19 +217,6 @@ module Steep
       # ```
       #
       class ArgumentTypeMismatch < Base
-        attr_reader node (): Parser::AST::Node
-
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::t
-
-        include ResultPrinter
-
-        def initialize: (node: Parser::AST::Node, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::t) -> void
-
-        def header_line: () -> ::String
       end
 
       # A method call calls a method that is not defined on the receiver.
@@ -320,13 +238,6 @@ module Steep
       # ```
       #
       class NoMethod < Base
-        attr_reader type: AST::Types::t
-
-        attr_reader method: Symbol
-
-        def initialize: (node: Parser::AST::Node, type: AST::Types::t, method: Symbol) -> void
-
-        def header_line: () -> ::String
       end
 
       # A `return` statement has a value that has an incompatible type to the return type of the method.
@@ -364,17 +275,6 @@ module Steep
       # ```
       #
       class ReturnTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Parser::AST::Node, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> String
       end
 
       # Setter method, which has a name ending with `=`, returns different type from the method type.
@@ -412,19 +312,6 @@ module Steep
       # ```
       #
       class SetterReturnTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        attr_reader method_name: Symbol
-
-        include ResultPrinter
-
-        def initialize: (node: Parser::AST::Node, method_name: Symbol, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> String
       end
 
       # A method that doesn't accept block is called with a block.
@@ -454,11 +341,6 @@ module Steep
       # ```
       #
       class UnexpectedBlockGiven < Base
-        attr_reader method_type: Interface::MethodType
-
-        def initialize: (node: Parser::AST::Node, method_type: Interface::MethodType) -> void
-
-        def header_line: () -> String
       end
 
       # A method that requires a block is called without a block.
@@ -488,11 +370,6 @@ module Steep
       # ```
       #
       class RequiredBlockMissing < Base
-        attr_reader method_type: Interface::MethodType
-
-        def initialize: (node: Parser::AST::Node, method_type: Interface::MethodType) -> void
-
-        def header_line: () -> String
       end
 
       # A method call passes an object as a block, but the type is incompatible with the method type.
@@ -518,17 +395,6 @@ module Steep
       # ```
       #
       class BlockTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Node, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> String
       end
 
       # The type of the block body is incompatible with the expected type.
@@ -562,17 +428,6 @@ module Steep
       # ```
       #
       class BlockBodyTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Node, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> String
       end
 
       # A `break` statement has a value that has an incompatible type to the type of the destination.
@@ -598,17 +453,6 @@ module Steep
       # ```
       #
       class BreakTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Node, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> String
       end
 
       # A `break` statement without a value is used to leave from a block that requires non-nil type.
@@ -632,15 +476,6 @@ module Steep
       # ```
       #
       class ImplicitBreakValueMismatch < Base
-        attr_reader jump_type: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Node, jump_type: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> ::String
       end
 
       # Detected a `break` or `next` statement in invalid context.
@@ -662,7 +497,6 @@ module Steep
       # ```
       #
       class UnexpectedJump < Base
-        def header_line: () -> String
       end
 
       # A `break` or `next` statement has a value, but the value will be ignored.
@@ -686,7 +520,6 @@ module Steep
       # ```
       #
       class UnexpectedJumpValue < Base
-        def header_line: () -> String
       end
 
       # A class (or module) definition in Ruby code has a module (or class) in RBS.
@@ -718,11 +551,6 @@ module Steep
       # ```
       #
       class ClassModuleMismatch < Base
-        attr_reader name: RBS::TypeName
-
-        def initialize: (node: Parser::AST::Node, name: RBS::TypeName) -> void
-
-        def header_line: () -> ::String
       end
 
       # The method definition has missing parameters with respect to the RBS definition.
@@ -755,11 +583,6 @@ module Steep
       # ```
       #
       class MethodArityMismatch < Base
-        attr_reader method_type: Interface::MethodType
-
-        def initialize: (node: Node, method_type: Interface::MethodType) -> void
-
-        def header_line: () -> ::String
       end
 
       # The method definition has an extra parameter with respect to the RBS definition.
@@ -792,13 +615,6 @@ module Steep
       # ```
       #
       class MethodParameterMismatch < Base
-        attr_reader method_param: TypeInference::MethodParams::PositionalParameter | TypeInference::MethodParams::KeywordParameter
-
-        attr_reader method_type: Interface::MethodType
-
-        def initialize: (method_param: TypeInference::MethodParams::PositionalParameter | TypeInference::MethodParams::KeywordParameter, method_type: Interface::MethodType) -> void
-
-        def header_line: () -> String
       end
 
       # The method has a parameter with different kind from the RBS definition.
@@ -831,29 +647,11 @@ module Steep
       # ```
       #
       class DifferentMethodParameterKind < Base
-        attr_reader method_param: TypeInference::MethodParams::PositionalParameter | TypeInference::MethodParams::PositionalRestParameter | TypeInference::MethodParams::KeywordParameter | TypeInference::MethodParams::KeywordRestParameter
-
-        attr_reader method_type: Interface::MethodType
-
-        def initialize: (method_param: TypeInference::MethodParams::PositionalParameter | TypeInference::MethodParams::PositionalRestParameter | TypeInference::MethodParams::KeywordParameter | TypeInference::MethodParams::KeywordRestParameter, method_type: Interface::MethodType) -> void
-
-        def header_line: () -> String
       end
 
       # **Deprecated** Related to the `@type method` annotation.
       #
       class MethodReturnTypeAnnotationMismatch < Base
-        attr_reader method_type: untyped
-
-        attr_reader annotation_type: untyped
-
-        attr_reader result: untyped
-
-        include ResultPrinter
-
-        def initialize: (node: untyped, method_type: untyped, annotation_type: untyped, result: untyped) -> void
-
-        def header_line: () -> ::String
       end
 
       # The type of the method body has different type from the RBS definition.
@@ -890,17 +688,6 @@ module Steep
       # ```
       #
       class MethodBodyTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
-        def initialize: (node: Node, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        def header_line: () -> String
       end
 
       # Setter method, which has a name ending with `=`, has different type from the method type.
@@ -935,19 +722,6 @@ module Steep
       # ```
       #
       class SetterBodyTypeMismatch < Base
-        attr_reader expected: AST::Types::t
-
-        attr_reader actual: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        attr_reader method_name: Symbol
-
-        include ResultPrinter
-
-        def initialize: (node: Parser::AST::Node & Parser::AST::_DefNode, expected: AST::Types::t, actual: AST::Types::t, result: Subtyping::Result::Base, method_name: Symbol) -> void
-
-        def header_line: () -> String
       end
 
       # A method definition without block has `yield` syntax.
@@ -981,7 +755,6 @@ module Steep
       # ```
       #
       class UnexpectedYield < Base
-        def header_line: () -> String
       end
 
       # A method definition has `super` syntax while no super method is defined in RBS.
@@ -1013,11 +786,6 @@ module Steep
       # ```
       #
       class UnexpectedSuper < Base
-        attr_reader method: Symbol?
-
-        def initialize: (node: Parser::AST::Node, method: Symbol?) -> void
-
-        def header_line: () -> ::String
       end
 
       # The class/module definition doesn't have a `def` syntax for the method.
@@ -1050,16 +818,6 @@ module Steep
       #
       class MethodDefinitionMissing < Base
         type kind = :instance | :module
-
-        attr_reader module_name: RBS::TypeName
-
-        attr_reader kind: kind
-
-        attr_reader missing_method: Symbol
-
-        def initialize: (node: Node, module_name: RBS::TypeName, kind: kind, missing_method: Symbol) -> void
-
-        def header_line: () -> String
       end
 
       # A `@dynamic` annotation has unknown method name.
@@ -1093,13 +851,6 @@ module Steep
       # ```
       #
       class UnexpectedDynamicMethod < Base
-        attr_reader module_name: untyped
-
-        attr_reader method_name: untyped
-
-        def initialize: (node: untyped, module_name: untyped, method_name: untyped) -> void
-
-        def header_line: () -> ::String
       end
 
       # A constant is not defined in the RBS definition.
@@ -1121,17 +872,6 @@ module Steep
       # ```
       #
       class UnknownConstant < Base
-        attr_reader name: Symbol
-
-        attr_reader kind: :constant | :class | :module
-
-        def initialize: (node: Node, name: Symbol) -> void
-
-        def class!: () -> self
-
-        def module!: () -> self
-
-        def header_line: () -> String
       end
 
       # An instance variable is not defined in RBS definition.
@@ -1157,11 +897,6 @@ module Steep
       # ```
       #
       class UnknownInstanceVariable < Base
-        attr_reader name: Symbol
-
-        def initialize: (node: Parser::AST::Node, name: Symbol) -> void
-
-        def header_line: () -> ::String
       end
 
       # Short explanation ending with `.`
@@ -1183,11 +918,6 @@ module Steep
       # ```
       #
       class UnknownGlobalVariable < Base
-        attr_reader name: Symbol
-
-        def initialize: (node: Node, name: Symbol) -> void
-
-        def header_line: () -> ::String
       end
 
       # Unable to determine the type of an expression for any reason.
@@ -1209,29 +939,11 @@ module Steep
       # ```
       #
       class FallbackAny < Base
-        def initialize: (node: Node) -> void
-
-        def header_line: () -> String
       end
 
       # Failed to solve constraint collected from a method call typing.
       #
       class UnsatisfiableConstraint < Base
-        attr_reader method_type: Interface::MethodType
-
-        attr_reader var: Symbol
-
-        attr_reader sub_type: AST::Types::t
-
-        attr_reader super_type: AST::Types::t
-
-        attr_reader result: Subtyping::Result::Base
-
-        def initialize: (node: Node, method_type: Interface::MethodType, var: Symbol, sub_type: AST::Types::t, super_type: AST::Types::t, result: Subtyping::Result::Base) -> void
-
-        include ResultPrinter
-
-        def header_line: () -> String
       end
 
       # Detected a branch local annotation is incompatible with outer context.
@@ -1262,17 +974,6 @@ module Steep
       # ```
       #
       class IncompatibleAnnotation < Base
-        attr_reader result: Subtyping::Result::Base
-
-        attr_reader relation: Subtyping::Relation[untyped]
-
-        attr_reader var_name: Symbol
-
-        def initialize: (node: Parser::AST::Node, var_name: Symbol, result: Subtyping::Result::Base, relation: Subtyping::Relation[untyped]) -> void
-
-        include ResultPrinter
-
-        def header_line: () -> String
       end
 
       # A conditional always/never hold.
@@ -1296,7 +997,6 @@ module Steep
       # ```
       #
       class UnreachableBranch < Base
-        def header_line: () -> String
       end
 
       # A branch has a type other than `bot`, but unreachable.
@@ -1329,11 +1029,6 @@ module Steep
       # ```
       #
       class UnreachableValueBranch < Base
-        attr_reader type: AST::Types::t
-
-        def initialize: (node: Parser::AST::Node, type: AST::Types::t, ?location: location) -> void
-
-        def header_line: () -> String
       end
 
       # The block parameter has non-proc type.
@@ -1357,11 +1052,6 @@ module Steep
       # ```
       #
       class ProcTypeExpected < Base
-        attr_reader type: AST::Types::t
-
-        def initialize: (node: Node, type: AST::Types::t) -> void
-
-        def header_line: () -> String
       end
 
       # The `#to_ary` of RHS of multiple assignment is called, but returns not tuple nor Array.
@@ -1391,33 +1081,16 @@ module Steep
       # ```
       #
       class MultipleAssignmentConversionError < Base
-        attr_reader original_type: AST::Types::t
-
-        attr_reader returned_type: AST::Types::t
-
-        def initialize: (node: Parser::AST::Node, original_type: AST::Types::t, returned_type: AST::Types::t) -> void
-
-        def header_line: () -> ::String
       end
 
       # The syntax is not currently supported by Steep.
       #
       class UnsupportedSyntax < Base
-        attr_reader message: String?
-
-        def initialize: (node: Node, ?message: String?) -> void
-
-        def header_line: () -> String
       end
 
       # Unexpected error is raised during type checking. Maybe a bug.
       #
       class UnexpectedError < Base
-        attr_reader error: Exception
-
-        def initialize: (node: Parser::AST::Node, error: Exception) -> void
-
-        def header_line: () -> String
       end
 
       # The Ruby code has a syntax error.
@@ -1439,11 +1112,6 @@ module Steep
       # ```
       #
       class SyntaxError < Base
-        attr_reader message: String
-
-        def initialize: (message: String, location: location) -> void
-
-        def header_line: () -> String
       end
 
       # A type annotation has a syntax error.
@@ -1465,13 +1133,7 @@ module Steep
       # ```
       #
       class AnnotationSyntaxError < Base
-        attr_reader message: String
-
         attr_reader node (): nil
-
-        def initialize: (message: String, location: location) -> void
-
-        def header_line: () -> String
       end
 
       # The type assertion cannot hold.
@@ -1494,13 +1156,6 @@ module Steep
       # ```
       #
       class FalseAssertion < Base
-        attr_reader assertion_type: AST::Types::t
-
-        attr_reader node_type: AST::Types::t
-
-        def initialize: (node: Parser::AST::Node, assertion_type: AST::Types::t, node_type: AST::Types::t) -> void
-
-        def header_line: () -> String
       end
 
       # An extra type application is given to a method call.
@@ -1530,15 +1185,7 @@ module Steep
       # ```
       #
       class UnexpectedTypeArgument < Base
-        attr_reader type_arg: AST::Types::t
-
-        attr_reader method_type: Interface::MethodType
-
         def node: () -> nil
-
-        def initialize: (type_arg: AST::Types::t, method_type: Interface::MethodType, location: location) -> void
-
-        def header_line: () -> String
       end
 
       # A type application needs more type arguments.
@@ -1568,13 +1215,6 @@ module Steep
       # ```
       #
       class InsufficientTypeArgument < Base
-        attr_reader type_args: Array[AST::Types::t]
-
-        attr_reader method_type: Interface::MethodType
-
-        def initialize: (node: Parser::AST::Node, type_args: Array[AST::Types::t], method_type: Interface::MethodType) -> void
-
-        def header_line: () -> String
       end
 
       # The type application doesn't satisfy generic constraints.
@@ -1608,19 +1248,7 @@ module Steep
       # ```
       #
       class TypeArgumentMismatchError < Base
-        attr_reader type_argument: AST::Types::t
-
-        attr_reader type_parameter: Interface::TypeParam
-
-        attr_reader result: Subtyping::Result::Base
-
-        include ResultPrinter
-
         def node: () -> nil
-
-        def initialize: (type_arg: AST::Types::t, type_param: Interface::TypeParam, result: Subtyping::Result::Base, location: RBS::Location[untyped, untyped]) -> void
-
-        def header_line: () -> String
       end
 
       # Type hint is given to a proc/lambda but it was ignored.
@@ -1646,9 +1274,6 @@ module Steep
       # ```
       #
       class ProcHintIgnored < Base
-        attr_reader hint_type: AST::Types::t
-
-        def initialize: (hint_type: AST::Types::t, node: Parser::AST::Node) -> void
       end
 
       # RBS embedded in the Ruby code has validation error.
@@ -1670,9 +1295,6 @@ module Steep
       # ```
       #
       class RBSError < Base
-        attr_reader error: Signature::Base
-
-        def initialize: (error: Signature::Base, node: Parser::AST::Node, location: location) -> void
       end
 
       # Type checking failed because of errors in library RBS files.
@@ -1705,9 +1327,6 @@ module Steep
       # ```
       #
       class LibraryRBSError < Base
-        attr_reader error: Signature::Base
-
-        def initialize: (error: Signature::Base, location: location) -> void
       end
 
       # `steep:ignore` comment is invalid.
@@ -1729,9 +1348,6 @@ module Steep
       # ```
       #
       class InvalidIgnoreComment < Base
-        attr_reader comment: Parser::Source::Comment
-
-        def initialize: (comment: Parser::Source::Comment) -> void
       end
 
       # `steep:ignore` comment is redundant.
@@ -1753,9 +1369,6 @@ module Steep
       # ```
       #
       class RedundantIgnoreComment < Base
-        def initialize: (location: location) -> void
-
-        def header_line: () -> String
       end
 
       # Argument forwarding `...` cannot be done safely, because of:
@@ -1801,28 +1414,6 @@ module Steep
       # ```
       #
       class IncompatibleArgumentForwarding < Base
-        attr_reader method_name: Symbol
-
-        attr_reader params_pair: [Interface::Function::Params, Interface::Function::Params]?
-
-        attr_reader block_pair: [Interface::Block?, Interface::Block?]?
-
-        attr_reader result: Subtyping::Result::t
-
-        include ResultPrinter2
-
-        # One of `params_pair:` or `block_pair:` is specified where the first object is of the source method (`#foo`) and the second value is of the target method (`#bar`)
-        #
-        # ```ruby
-        # def foo(...)
-        #   bar(...)
-        # end
-        # ```
-        #
-        def initialize: (node: Parser::AST::Node, method_name: Symbol, params_pair: [Interface::Function::Params, Interface::Function::Params], result: Subtyping::Result::t) -> void
-                      | (node: Parser::AST::Node, method_name: Symbol, block_pair: [Interface::Block?, Interface::Block?], result: Subtyping::Result::t) -> void
-
-        def header_line: () -> String
       end
 
       # An empty array/hash has no type assertion.
@@ -1872,7 +1463,6 @@ module Steep
       # ```
       #
       class UnannotatedEmptyCollection < Base
-        def header_line: () -> String
       end
 
       # An unknown key is given to record type.
@@ -1894,11 +1484,6 @@ module Steep
       # ```
       #
       class UnknownRecordKey < Base
-        attr_reader key: AST::Types::Record::key
-
-        def initialize: (key: AST::Types::Record::key, node: Node) -> void
-
-        def header_line: () -> String
       end
 
       # A `def` syntax doesn't have corresponding RBS method definition.
@@ -1929,15 +1514,7 @@ module Steep
       # ```
       #
       class UndeclaredMethodDefinition < Base
-        attr_reader method_name: Symbol
-
-        attr_reader type_name: RBS::TypeName
-
         attr_reader node (): Node
-
-        def initialize: (method_name: Symbol, type_name: RBS::TypeName, node: Node) -> void
-
-        def header_line: () -> String
       end
 
       # A `def` syntax doesn't have method type because the module/class is undefined in RBS.
@@ -1961,13 +1538,7 @@ module Steep
       # ```
       #
       class MethodDefinitionInUndeclaredModule < Base
-        attr_reader method_name: Symbol
-
         attr_reader node (): Node
-
-        def initialize: (method_name: Symbol, node: Node) -> void
-
-        def header_line: () -> String
       end
 
       # Method call or constant reference is deprecated.
@@ -2007,11 +1578,6 @@ module Steep
       # ```
       #
       class DeprecatedReference < Base
-        attr_reader message: String?
-
-        def initialize: (node: Node, location: location, message: String?) -> void
-
-        def header_line: () -> void
       end
 
       # A `send`, `__send__` or `public_send` written with a literal method name that the
@@ -2035,26 +1601,6 @@ module Steep
       # ```
       #
       class UnresolvedSend < Base
-        attr_reader type: AST::Types::t
-
-        attr_reader method: Symbol
-
-        attr_reader spelling: Symbol
-
-        @private_method: bool
-
-        def initialize: (
-          node: Parser::AST::Node,
-          location: location,
-          type: AST::Types::t,
-          method: Symbol,
-          spelling: Symbol,
-          private_method: bool
-        ) -> void
-
-        def private_method?: () -> bool
-
-        def header_line: () -> ::String
       end
 
       ALL: Array[singleton(Base)]

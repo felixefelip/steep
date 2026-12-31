@@ -71,7 +71,6 @@ impl Expr {
         }
     }
 
-    /// How the construction oracle writes an expression.
     pub fn text(&self) -> String {
         match self {
             Expr::SelfRef => "self".to_string(),

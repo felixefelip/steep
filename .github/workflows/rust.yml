@@ -34,9 +34,10 @@ jobs:
       run: cargo test --workspace
 
   differential:
-    # Checks the Rust ports against what Ruby computes over this repository's
-    # own signatures (sig/, core, and the rbs collection bin/setup installs):
-    # ancestors, definitions, and what the parser reads from each file.
+    # Checks the Rust ports of RBS, of the parser gem and of what Steep still
+    # does in Ruby against what each computes over this repository's own
+    # signatures (sig/, core, and the rbs collection bin/setup installs) and
+    # sources; and `steep_check` against `steep check`.
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -58,6 +59,11 @@ jobs:
         bin/setup
     - name: Build
       run: cargo build --release --workspace
+    - name: Compile the extension
+      working-directory: .
+      env:
+        RB_SYS_CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
+      run: bundle exec rake compile
     - name: Record ancestors and definitions with Ruby
       working-directory: .
       run: |
@@ -93,11 +99,6 @@ jobs:
       run: bundle exec ruby rust/scripts/steep_factory.rb . tmp/differential/factory.tsv 1
     - name: Factory matches
       run: ./target/release/factory_check ../tmp/differential/resolved.tsv ../tmp/differential/factory.tsv 1
-    - name: Record the shape Steep's Interface::Builder builds for every type the definitions hold, and subtyping between union members
-      working-directory: .
-      run: bundle exec ruby rust/scripts/steep_shapes.rb . tmp/differential/shapes.tsv 0
-    - name: Shapes and subtyping match
-      run: ./target/release/shapes_check ../tmp/differential/resolved.tsv ../tmp/differential/shapes.tsv 1 1
     - name: Record the parser gem's tree and source maps of every Ruby file in this repository and its gems, as Steep parses it
       working-directory: .
       env:
@@ -118,49 +119,13 @@ jobs:
     - name: Sources match
       working-directory: .
       run: ./rust/target/release/sources_check tmp/differential/resolved.tsv tmp/differential/sources.tsv 1
-    - name: Record every call LogicTypeInterpreter#eval gets while type checking lib/
-      working-directory: .
-      run: |
-        find lib -name '*.rb' | sort > tmp/differential/logic_files.txt
-        bundle exec ruby rust/scripts/steep_logic.rb . tmp/differential/logic_files.txt tmp/differential/logic.txt
-    - name: Narrowing matches
-      working-directory: .
-      run: ./rust/target/release/logic_check tmp/differential/resolved.tsv tmp/differential/logic.txt 1
-    - name: Record every TypeConstruction#synthesize call over the node kinds the port covers while type checking lib/, with each error's location and message
-      working-directory: .
-      env:
-        MESSAGES: "1"
-      run: bundle exec ruby rust/scripts/steep_construction.rb . tmp/differential/logic_files.txt tmp/differential/construction.txt
-    - name: Synthesized types, envs, errors and messages match, each file's top level in the context the port builds
-      working-directory: .
-      env:
-        ROOT_CONTEXT: "1"
-      run: ./rust/target/release/construction_check tmp/differential/resolved.tsv tmp/differential/construction.txt 1
-    - name: Record what LiteralMethodRegistry blocks, for each registry its tests build and for this repository
-      working-directory: .
-      run: bundle exec ruby rust/scripts/steep_registry.rb tmp/differential/registry.txt $PWD
     - name: The tables and answers embedded in the port are the ones Ruby gives
       working-directory: .
       run: |
-        bundle exec ruby rust/scripts/intrinsic_tables.rb rust/crates/steep-check/src/intrinsic_tables.txt
         bundle exec ruby rust/scripts/yaml_read_cases.rb rust/crates/steep-check/src/yaml_read_cases.txt
         bundle exec ruby rust/scripts/glob_cases.rb rust/crates/steep-check/src/glob_cases.txt
         bundle exec ruby rust/scripts/diagnostic_templates.rb rust/crates/steep-check/src/project/diagnostic_templates.txt
         git diff --exit-code rust/crates/steep-check/src
-    - name: Registry matches
-      working-directory: .
-      run: ./rust/target/release/registry_check tmp/differential/registry.txt
-    - name: Record every TypeConstruction#synthesize call over a project that reopens the core methods the intrinsic tables answer for
-      working-directory: rust/fixtures/literal_method_registry
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/registry_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/registry_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/registry_files.txt ../../../tmp/differential/registry_construction.txt
-    - name: Synthesized types match where the project reopens core methods
-      working-directory: rust/fixtures/literal_method_registry
-      run: ../../target/release/construction_check ../../../tmp/differential/registry_resolved.tsv ../../../tmp/differential/registry_construction.txt 1
     - name: Record the tree Parser::Ruby33's default builder builds of every Ruby file in this repository, as the fork's project indexes parse it
       working-directory: .
       env:
@@ -173,111 +138,23 @@ jobs:
       env:
         LEGACY: "1"
       run: ./rust/target/release/trees_check tmp/differential/legacy_trees.tsv 0
-    - name: Record what ConstructorBindingAnalyzer.scan reads from every file of lib/
-      working-directory: .
-      run: bundle exec ruby rust/scripts/steep_binding_scans.rb tmp/differential/logic_files.txt tmp/differential/binding_scans.txt
-    - name: Scans match
-      working-directory: .
-      run: ./rust/target/release/binding_scans_check tmp/differential/binding_scans.txt
-    - name: Record what ConstructorBindingRegistry builds and answers over a project of class memos
-      working-directory: rust/fixtures/constructor_bindings
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: bundle exec ruby ../../scripts/steep_binding_registry.rb . ../../../tmp/differential/binding_registry.txt
-    - name: Registry tables and answers match
-      working-directory: rust/fixtures/constructor_bindings
-      run: ../../target/release/binding_registry_check . ../../../tmp/differential/binding_registry.txt
-    - name: Record the postconditions store a project's sidecars hold
-      working-directory: rust/fixtures/postconditions
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        bundle exec ruby ../../scripts/steep_postconditions.rb . ../../../tmp/differential/postconditions.txt
-        diff expected/store.txt ../../../tmp/differential/postconditions.txt
-    - name: Postconditions stores match
+    - name: The postconditions store is read as expected
       working-directory: rust/fixtures/postconditions
       run: ../../target/release/postconditions_check . expected/store.txt
-    - name: Record the specializations store a project's sidecar holds, each type parsed
+    - name: Record the signatures the specializations store's types are parsed in
       working-directory: rust/fixtures/specializations
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/specializations_resolved.tsv
-        bundle exec ruby ../../scripts/steep_specializations.rb . ../../../tmp/differential/specializations.txt
-        diff expected/store.txt ../../../tmp/differential/specializations.txt
-    - name: Specializations stores match
+      run: RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/specializations_resolved.tsv
+    - name: The specializations store is read as expected
       working-directory: rust/fixtures/specializations
       run: ../../target/release/specializations_check ../../../tmp/differential/specializations_resolved.tsv expected/store.txt
-    - name: Record every specializations key a check builds, with its arguments, and every type's text
-      working-directory: rust/fixtures/argument_keys
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/argument_keys_files.txt
-        bundle exec ruby ../../scripts/steep_argument_keys.rb . ../../../tmp/differential/argument_keys_files.txt ../../../tmp/differential/argument_keys.txt
-    - name: Specializations keys and type texts match
-      working-directory: rust/fixtures/argument_keys
-      run: ../../target/release/argument_keys_check ../../../tmp/differential/argument_keys.txt
-    - name: Record every TypeConstruction#synthesize call over a project with a specializations sidecar, the store loaded
-      working-directory: rust/fixtures/specialized_calls
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        BINDINGS: "1"
-        POSTCONDITIONS: "1"
-        SPECIALIZATIONS: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/specialized_calls_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/specialized_calls_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/specialized_calls_files.txt ../../../tmp/differential/specialized_calls_construction.txt
-    - name: Construction with the specializations store matches
-      working-directory: rust/fixtures/specialized_calls
-      run: ../../target/release/construction_check ../../../tmp/differential/specialized_calls_resolved.tsv ../../../tmp/differential/specialized_calls_construction.txt 1
-    - name: Record every TypeConstruction#synthesize call over a project with a contracts sidecar, the store and the source registries loaded
-      working-directory: rust/fixtures/contracts
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        BINDINGS: "1"
-        REGISTRIES: "1"
-        CONTRACTS: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/contracts_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/contracts_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/contracts_files.txt ../../../tmp/differential/contracts_construction.txt
-    - name: Construction with the contracts store and the source registries matches
-      working-directory: rust/fixtures/contracts
-      run: ../../target/release/construction_check ../../../tmp/differential/contracts_resolved.tsv ../../../tmp/differential/contracts_construction.txt 1
-    - name: Record every TypeConstruction#synthesize call over a file that reports the diagnostics, with each one's location and message
-      working-directory: rust/fixtures/diagnostics
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        MESSAGES: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/diagnostics_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/diagnostics_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/diagnostics_files.txt ../../../tmp/differential/diagnostics_construction.txt
-    - name: Diagnostics, their locations and messages match
-      working-directory: rust/fixtures/diagnostics
-      run: ../../target/release/construction_check ../../../tmp/differential/diagnostics_resolved.tsv ../../../tmp/differential/diagnostics_construction.txt 1
-    - name: Record every TypeConstruction#synthesize call over `super`s called with a block, with each error's location and message
-      working-directory: rust/fixtures/super_blocks
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        MESSAGES: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/super_blocks_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/super_blocks_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/super_blocks_files.txt ../../../tmp/differential/super_blocks_construction.txt
-    - name: A super called with a block is typed the same
-      working-directory: rust/fixtures/super_blocks
-      env:
-        MESSAGES: "1"
-      run: ../../target/release/construction_check ../../../tmp/differential/super_blocks_resolved.tsv ../../../tmp/differential/super_blocks_construction.txt 1
     - name: Check a project with steep check, saving its diagnostics, and write what Steep reads of it
       working-directory: rust/fixtures/steep_check
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        bundle exec ruby -I ../../../lib ../../scripts/ruby_steep.rb check --jobs 1 --save-expectations=../../../tmp/differential/steep_check.yml
+        bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/steep_check.yml
         bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/steep_check_project.txt
     - name: steep_check reports the diagnostics steep check does
       working-directory: rust/fixtures/steep_check
@@ -293,7 +170,7 @@ jobs:
       env:
         BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
       run: |
-        bundle exec ruby -I ../../../lib ../../scripts/ruby_steep.rb check --jobs 1 --save-expectations=../../../tmp/differential/signature_errors.yml
+        bundle exec ruby -I ../../../lib ../../../exe/steep check --jobs 1 --save-expectations=../../../tmp/differential/signature_errors.yml
         bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/signature_errors_project.txt
     - name: steep_check reports the signature errors steep check does
       working-directory: rust/fixtures/signature_errors
@@ -304,111 +181,6 @@ jobs:
         cmp ../../../tmp/differential/signature_errors_project.txt ../../../tmp/differential/signature_errors_project_rust.txt
         bundle exec ../../target/release/steep_check ../../../tmp/differential/signature_errors.tsv
         ruby ../../scripts/compare_expectations.rb ../../../tmp/differential/signature_errors.yml ../../../tmp/differential/signature_errors.tsv
-    - name: Record what the postconditions Runner reads of each file it checks (definitions reached, Inferrer entries, MethodEntryInferrer sequences, keys and params) and the sidecar it writes, and the contracts sidecar Contracts::Runner writes
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls super_blocks; do
-          (cd fixtures/$fixture &&
-            bundle exec ruby -I ../../../lib ../../scripts/steep_postcondition_entries.rb . ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_postconditions.yml &&
-            bundle exec ruby -I ../../../lib ../../scripts/steep_contracts.rb . ../../../tmp/differential/${fixture}_contracts.yml)
-        done
-    - name: steep_check reads each file as the postconditions Runner does, and writes the same postconditions and contracts sidecars
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        for fixture in postcondition_entries object_states constructor_bindings contracts specialized_calls super_blocks; do
-          (cd fixtures/$fixture &&
-            POSTCONDITION_ENTRIES=../../../tmp/differential/${fixture}_entries_rust.txt POSTCONDITIONS_SIDECAR=../../../tmp/differential/${fixture}_postconditions_rust.yml CONTRACTS_SIDECAR=../../../tmp/differential/${fixture}_contracts_rust.yml bundle exec ../../target/release/steep_check /dev/null &&
-            ruby ../../scripts/compare_postcondition_entries.rb ../../../tmp/differential/${fixture}_entries.txt ../../../tmp/differential/${fixture}_entries_rust.txt &&
-            cmp ../../../tmp/differential/${fixture}_postconditions.yml ../../../tmp/differential/${fixture}_postconditions_rust.yml &&
-            if [ -e ../../../tmp/differential/${fixture}_contracts.yml ] || [ -e ../../../tmp/differential/${fixture}_contracts_rust.yml ]; then
-              cmp ../../../tmp/differential/${fixture}_contracts.yml ../../../tmp/differential/${fixture}_contracts_rust.yml
-            fi)
-        done
-    - name: Trace each check Specializations::Runner makes and what each generation settles on, and what Steep reads of each project
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states keyword_defaults harvested_methods string_evals reflections arrived_contents union_order entered_records passed_self scanned_matches decided_records super_records kept_records range_literals exact_self_memos untyped_call_classes fallback_chain read_through left_self nested_defs state_order super_blocks; do
-          (cd fixtures/$fixture &&
-            bundle exec ruby -I ../../../lib ../../scripts/steep_specializations_trace.rb . ../../../tmp/differential/${fixture}_specializations_trace.txt ../../../tmp/differential/${fixture}_specializations &&
-            bundle exec ruby ../../scripts/steep_project.rb . ../../../tmp/differential/${fixture}_project.txt)
-        done
-    - name: steep_check's specializations Runner makes the same checks, settles on the same entries generation by generation, and writes the same sidecars
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-      run: |
-        for fixture in specialized_calls contracts postcondition_entries literal_method_registry constructor_bindings callbacks object_states keyword_defaults harvested_methods string_evals reflections arrived_contents union_order entered_records passed_self scanned_matches decided_records super_records kept_records range_literals exact_self_memos untyped_call_classes fallback_chain read_through left_self nested_defs state_order super_blocks; do
-          (cd fixtures/$fixture &&
-            PROJECT=../../../tmp/differential/${fixture}_project_rust.txt bundle exec ../../target/release/steep_check /dev/null &&
-            cmp ../../../tmp/differential/${fixture}_project.txt ../../../tmp/differential/${fixture}_project_rust.txt &&
-            rm -f ../../../tmp/differential/${fixture}_specializations_trace_rust.txt ../../../tmp/differential/${fixture}_specializations_rust.yml ../../../tmp/differential/${fixture}_defined_methods_rust.yml ../../../tmp/differential/${fixture}_string_evals_rust.yml &&
-            SPECIALIZATIONS_TRACE=../../../tmp/differential/${fixture}_specializations_trace_rust.txt SPECIALIZATIONS_SIDECAR=../../../tmp/differential/${fixture}_specializations_rust.yml DEFINED_METHODS_SIDECAR=../../../tmp/differential/${fixture}_defined_methods_rust.yml STRING_EVALS_SIDECAR=../../../tmp/differential/${fixture}_string_evals_rust.yml bundle exec ../../target/release/steep_check /dev/null &&
-            diff <(grep -v '^[CASRE.!]' ../../../tmp/differential/${fixture}_specializations_trace.txt) <(grep -v '^[CASRE.!]' ../../../tmp/differential/${fixture}_specializations_trace_rust.txt) &&
-            diff <(grep '^[CA] ' ../../../tmp/differential/${fixture}_specializations_trace.txt) <(grep '^[CA] ' ../../../tmp/differential/${fixture}_specializations_trace_rust.txt) &&
-            if [ -e ../../../tmp/differential/${fixture}_specializations/.steep_specializations.yml ] || [ -e ../../../tmp/differential/${fixture}_specializations_rust.yml ]; then
-              cmp ../../../tmp/differential/${fixture}_specializations/.steep_specializations.yml ../../../tmp/differential/${fixture}_specializations_rust.yml
-            fi &&
-            if [ -e ../../../tmp/differential/${fixture}_specializations/.steep_defined_methods.yml ] || [ -e ../../../tmp/differential/${fixture}_defined_methods_rust.yml ]; then
-              cmp ../../../tmp/differential/${fixture}_specializations/.steep_defined_methods.yml ../../../tmp/differential/${fixture}_defined_methods_rust.yml
-            fi &&
-            if [ -e ../../../tmp/differential/${fixture}_specializations/.steep_string_evals.yml ] || [ -e ../../../tmp/differential/${fixture}_string_evals_rust.yml ]; then
-              cmp ../../../tmp/differential/${fixture}_specializations/.steep_string_evals.yml ../../../tmp/differential/${fixture}_string_evals_rust.yml
-            fi)
-        done
-    - name: Record every TypeConstruction#synthesize call over files whose top level is annotated, with callbacks and entry facts for it
-      working-directory: rust/fixtures/top_level
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        POSTCONDITIONS: "1"
-        CALLBACKS: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/top_level_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/top_level_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/top_level_files.txt ../../../tmp/differential/top_level_construction.txt
-    - name: Each file's top level checked in the context the port builds matches
-      working-directory: rust/fixtures/top_level
-      env:
-        ROOT_CONTEXT: "1"
-      run: ../../target/release/construction_check ../../../tmp/differential/top_level_resolved.tsv ../../../tmp/differential/top_level_construction.txt 1
-    - name: Record every TypeConstruction#synthesize call over a project with callbacks sidecars, the store loaded
-      working-directory: rust/fixtures/callbacks
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        POSTCONDITIONS: "1"
-        CALLBACKS: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/callbacks_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/callbacks_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/callbacks_files.txt ../../../tmp/differential/callbacks_construction.txt
-    - name: Construction with the callbacks store matches
-      working-directory: rust/fixtures/callbacks
-      run: ../../target/release/construction_check ../../../tmp/differential/callbacks_resolved.tsv ../../../tmp/differential/callbacks_construction.txt 1
-    - name: Record every TypeConstruction#synthesize call over a project whose objects are built with known ivars, with its ConstructorBindingRegistry built
-      working-directory: rust/fixtures/object_states
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        BINDINGS: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/object_states_files.txt
-        RESOLVE=1 bundle exec ruby ../../scripts/canonical_signatures.rb . ../../../tmp/differential/object_states_resolved.tsv
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/object_states_files.txt ../../../tmp/differential/object_states_construction.txt
-    - name: Synthesized types match where the registry knows what an object is built with
-      working-directory: rust/fixtures/object_states
-      run: ../../target/release/construction_check ../../../tmp/differential/object_states_resolved.tsv ../../../tmp/differential/object_states_construction.txt 1
-    - name: Record the same project checked with the postconditions store its sidecar holds
-      working-directory: rust/fixtures/object_states
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        BINDINGS: "1"
-        POSTCONDITIONS: "1"
-      run: |
-        find lib -name '*.rb' | sort > ../../../tmp/differential/object_states_p_files.txt
-        bundle exec ruby ../../scripts/steep_construction.rb . ../../../tmp/differential/object_states_p_files.txt ../../../tmp/differential/object_states_p_construction.txt
-    - name: Synthesized types match under the postconditions store
-      working-directory: rust/fixtures/object_states
-      run: ../../target/release/construction_check ../../../tmp/differential/object_states_resolved.tsv ../../../tmp/differential/object_states_p_construction.txt 1
     - name: Extension matches, loaded from Ruby
       working-directory: .
       run: |
@@ -446,16 +218,6 @@ jobs:
           (cd "$(dirname "$steepfile")" && bundle exec ruby -I ../../../lib ../../scripts/expectations.rb) || failed=1
         done
         exit $failed
-    - name: The Ruby checker answers the same
-      env:
-        BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-        CHECKER: ruby
-      run: |
-        failed=0
-        for steepfile in rust/fixtures/*/Steepfile; do
-          (cd "$(dirname "$steepfile")" && bundle exec ruby -I ../../../lib ../../scripts/expectations.rb) || failed=1
-        done
-        exit $failed
     - name: Install the gem
       run: |
         gem build steep.gemspec --output "$RUNNER_TEMP/steep.gem"
@@ -465,13 +227,8 @@ jobs:
       run: ruby "$GITHUB_WORKSPACE/rust/crates/steep-ext/test/session.rb" steep_rust
 
   cases:
-    # The projects taken from the tests of the Ruby checker, in rust/cases,
-    # answered as recorded by the extension and by the Ruby checker.
+    # The small projects in rust/cases, answered as recorded.
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        checker: [rust, ruby]
     env:
       RB_SYS_CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
     defaults:
@@ -488,6 +245,4 @@ jobs:
     - name: Compile in the checkout
       run: bundle exec rake compile
     - name: Each case is answered as recorded
-      env:
-        CHECKER: ${{ matrix.checker }}
       run: bundle exec ruby -Ilib rust/scripts/cases.rb

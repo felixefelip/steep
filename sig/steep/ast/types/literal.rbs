@@ -23,8 +23,6 @@ module Steep
         include Helper::NoChild
 
         def level: () -> Array[Integer]
-
-        def back_type: () -> AST::Types::Name::Instance
       end
     end
   end

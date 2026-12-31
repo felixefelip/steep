@@ -58,19 +58,6 @@ module Steep
       end
 
       class UnsatisfiableTypeApplication < Base
-        attr_reader type_name: RBS::TypeName
-
-        attr_reader type_arg: AST::Types::t
-
-        attr_reader type_param: Interface::TypeParam
-
-        attr_reader result: Subtyping::Result::t
-
-        def initialize: (type_name: RBS::TypeName, type_arg: AST::Types::t, type_param: Interface::TypeParam, result: Subtyping::Result::t, location: location?) -> void
-
-        def header_line: () -> String
-
-        include ResultPrinter2
       end
 
       class InvalidMethodOverload < Base
@@ -148,19 +135,6 @@ module Steep
       end
 
       class ModuleSelfTypeError < Base
-        attr_reader name: RBS::TypeName
-
-        attr_reader ancestor: RBS::Definition::Ancestor::Instance
-
-        attr_reader result: Subtyping::Result::t
-
-        def relation: () -> Subtyping::Relation[AST::Types::t]
-
-        def initialize: (name: RBS::TypeName, ancestor: RBS::Definition::Ancestor::Instance, result: Subtyping::Result::t, location: location?) -> void
-
-        def header_line: () -> String
-
-        include ResultPrinter2
       end
 
       class VariableDuplicationError < Base
@@ -182,25 +156,9 @@ module Steep
       # The error is raised when a class variable is defined in both `class_name` and `other_class_name`
       #
       class ClassVariableDuplicationError < Base
-        attr_reader class_name: RBS::TypeName
-        attr_reader other_class_name: RBS::TypeName
-        attr_reader variable_name: Symbol
-
-        def initialize: (class_name: RBS::TypeName, other_class_name: RBS::TypeName, variable_name: Symbol, location: RBS::Location[untyped, untyped]) -> void
-
-        def header_line: () -> String
       end
 
       class InstanceVariableTypeError < Base
-        attr_reader name: Symbol
-
-        attr_reader var_type: AST::Types::t
-
-        attr_reader parent_type: AST::Types::t
-
-        def initialize: (name: Symbol, location: location?, var_type: AST::Types::t, parent_type: AST::Types::t) -> void
-
-        def header_line: () -> String
       end
 
       class MixinClassError < Base
@@ -287,35 +245,12 @@ module Steep
       end
 
       class UnsatisfiableGenericsDefaultType < Base
-        attr_reader param_name: Symbol
-
-        attr_reader result: Subtyping::Result::t
-
-        def initialize: (Symbol param_name, Subtyping::Result::t result, location: RBS::Location[untyped, untyped]?) -> void
-
-        def header_line: () -> String
-
-        def relation: () -> Subtyping::Relation[AST::Types::t]
-
-        include ResultPrinter2
       end
 
       class DeprecatedTypeName < Base
-        attr_reader type_name: RBS::TypeName
-
-        attr_reader message: String?
-
-        def initialize: (RBS::TypeName type_name, String? message, location: RBS::Location[untyped, untyped]?) -> void
-
-        def header_line: () -> String
       end
 
       class InlineDiagnostic < Base
-        attr_reader diagnostic: RBS::InlineParser::Diagnostic::t
-
-        def initialize: (RBS::InlineParser::Diagnostic::t) -> void
-
-        def header_line: () -> String
       end
 
       def self.from_rbs_error: (RBS::BaseError error, factory: AST::Types::Factory) -> Base

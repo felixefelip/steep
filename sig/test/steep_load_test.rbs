@@ -1,0 +1,13 @@
+# Generated from test/steep_load_test.rb with RBS::Inline
+
+class SteepLoadTest < Minitest::Test
+  include ShellHelper
+
+  include TestHelper
+
+  def dirs: () -> untyped
+
+  SCRIPT: ::String
+
+  def test_language_server_requests_use_no_unknown_name: () -> untyped
+end

@@ -8,11 +8,8 @@ class Asked
 
   attr_reader :service
 
-  # `type_check` replaces the service that asks the extension.
-  def initialize(type_check = nil)
-    project = type_check&.project || service(Steep::Services::TypeCheckService).project
-    @worker = Worker.new(project: project, reader: nil, writer: nil)
-    @worker.instance_variable_set(:@service, type_check) if type_check
+  def initialize
+    @worker = Worker.new(project: Object.new.send(:service).project, reader: nil, writer: nil)
     @service = @worker.service
     @goto = Steep::Services::GotoService.new(type_check: @service, assignment: Steep::Services::PathAssignment.all)
   end
@@ -47,9 +44,7 @@ class Asked
     "#{error.class}: #{error.message.lines.first}"
   end
 
-  # A fresh type variable is numbered by how many the process made before it,
-  # a class's type parameters keep their variance in Ruby's `new`, and the
-  # extension orders a record by its keys.
+  # A fresh type variable is numbered by how many the process made before it.
   def written(answer)
     JSON.generate(answer)
       .gsub(/(?<=[A-Z0-9)])\(\d+\)/, "")

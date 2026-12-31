@@ -119,15 +119,13 @@ impl LiteralEntry {
 }
 
 impl Tables {
-    /// The tables the fork's Ruby declares, as `scripts/intrinsic_tables.rb`
-    /// writes them.
+    /// The tables of `intrinsic_tables.txt`: `T` names one, and the lines
+    /// after it are what it holds.
     pub fn embedded() -> Tables {
         Tables::read(include_str!("intrinsic_tables.txt"))
     }
 
-    /// Reads a line `scripts/intrinsic_tables.rb` or
-    /// `scripts/steep_registry.rb` writes about a table; `false` for any
-    /// other.
+    /// Reads a line about a table; `false` for any other.
     pub fn read_line(&mut self, line: &str) -> bool {
         let (tag, rest) = line.split_once(' ').unwrap_or((line, ""));
         let table = self.tables.last_mut();
@@ -206,8 +204,6 @@ impl Tables {
 
 /// `LiteralIntrinsics`.
 pub const LITERAL: &str = "Steep::LiteralIntrinsics";
-/// `ReflectionIntrinsics`.
-pub const REFLECTION: &str = "Steep::ReflectionIntrinsics";
 /// `IterationIntrinsics`.
 pub const ITERATION: &str = "Steep::IterationIntrinsics";
 

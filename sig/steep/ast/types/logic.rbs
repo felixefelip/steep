@@ -49,29 +49,6 @@ module Steep
         # A type for `Class#<` or `Class#<=` call results.
         class ArgIsAncestor < Base
         end
-
-        # A type with truthy/falsy type environment.
-        class Env < Base
-          attr_reader truthy: TypeInference::TypeEnv
-
-          attr_reader falsy: TypeInference::TypeEnv
-
-          attr_reader type: t
-
-          def self.new: (truthy: TypeInference::TypeEnv, falsy: TypeInference::TypeEnv, type: t) -> Env
-
-          def initialize: (truthy: TypeInference::TypeEnv, falsy: TypeInference::TypeEnv, type: t) -> void
-
-          def ==: (untyped other) -> bool
-
-          alias eql? ==
-
-          def hash: () -> Integer
-
-          def inspect: () -> String
-
-          alias to_s inspect
-        end
       end
     end
   end

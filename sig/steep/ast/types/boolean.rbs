@@ -19,8 +19,6 @@ module Steep
         include Helper::NoChild
 
         def level: () -> Array[Integer]
-
-        def back_type: () -> t
       end
     end
   end

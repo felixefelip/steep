@@ -809,19 +809,6 @@ module Steep
           self.class.new(positional_params: positional_params, keyword_params: keyword_params)
         end
 
-        def first_param
-          positional_params&.head
-        end
-
-        def with_first_param(param)
-          update(
-            positional_params: PositionalParams.new(
-              head: param,
-              tail: positional_params
-            )
-          )
-        end
-
         def has_positional?
           positional_params ? true : false
         end
@@ -840,25 +827,6 @@ module Steep
 
         def hash
           self.class.hash ^ positional_params.hash ^ keyword_params.hash
-        end
-
-        def flat_unnamed_params
-          if positional_params
-            positional_params.each.with_object([]) do |param, types|
-              case param
-              when PositionalParams::Required
-                types << [:required, param.type]
-              when PositionalParams::Optional
-                types << [:optional, param.type]
-              end
-            end
-          else
-            []
-          end
-        end
-
-        def flat_keywords
-          required_keywords.merge(optional_keywords)
         end
 
         def required_keywords

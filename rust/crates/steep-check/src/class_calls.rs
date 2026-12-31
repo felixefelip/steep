@@ -15,10 +15,10 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{CallKind, CallRecord, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::registry::{
     ConstructorBindingRegistry, Owners, Reaching, StoringClosure,
 };
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::{Body, Use};
 use crate::held_records::elsewhere;
 use crate::specializations::KeptKey;

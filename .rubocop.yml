@@ -12,7 +12,6 @@ AllCops:
     - "smoke/**/*"
     - "sample/**/*"
     - ".gem_rbs_collection/**/*"
-    - "lib/steep/parser.rb"
     - "coverage/**/*"
     - "tmp/**/*"
     - "vendor/**/*"
@@ -30,16 +29,8 @@ Project/ClassLengthCeiling:
   CountAsOne: ["array", "hash", "heredoc", "method_call"]
   Max: 400
   Ceilings:
-    "lib/steep/type_construction.rb": 3756
-    "lib/steep/postconditions/inferrer.rb": 1044
-    "lib/steep/subtyping/check.rb": 963
-    "lib/steep/type_inference/logic_type_interpreter.rb": 759
     "lib/steep/server/master.rb": 731
-    "lib/steep/accumulators.rb": 485
-    "lib/steep/interface/builder.rb": 607
-    "lib/steep/source.rb": 564
-    "lib/steep/postconditions/runner.rb": 526
-    "lib/steep/signature/validator.rb": 489
+    "lib/steep/source.rb": 555
     "lib/steep/services/goto_service.rb": 414
 
 # Replaced by Project/ModuleLengthCeiling, which takes the same settings plus a
@@ -48,5 +39,4 @@ Project/ModuleLengthCeiling:
   Enabled: true
   CountAsOne: ["array", "hash", "heredoc", "method_call"]
   Max: 400
-  Ceilings:
-    "lib/steep/accumulators.rb": 502
+  Ceilings: {}

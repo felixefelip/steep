@@ -28,9 +28,9 @@ use crate::factory::Factory;
 use crate::ignores::Located;
 use crate::literal::Folder;
 use crate::literal_method_registry::{LiteralMethodRegistry, Tables};
-use crate::method_entry_inference::{self, FileFlows};
+use crate::method_entry_inference;
 use crate::module_self_types::ModuleSelfTypes;
-use crate::postcondition_inference::{self, InferredEntry};
+use crate::postcondition_inference;
 use crate::postconditions_runner;
 use crate::project::{Project, Target};
 use crate::reflection::DescendantIndex;
@@ -42,7 +42,6 @@ use crate::signature_validation;
 use crate::source;
 use crate::specializations::{Reader, Store as SpecializationsStore};
 use crate::specializations_runner;
-use crate::types::Steep;
 
 /// What the checks of a project read besides its signatures.
 pub struct Program<'p, F> {
@@ -110,14 +109,6 @@ pub enum Event<'v, 'a> {
         diagnostic: Option<Located<String>>,
     },
     Checked(Visit<'v, 'a>),
-}
-
-/// What a file says to the postconditions Runner.
-pub struct FilePostconditions<'f> {
-    pub path: &'f str,
-    pub steep: &'f Steep,
-    pub entries: &'f [InferredEntry],
-    pub flows: &'f FileFlows,
 }
 
 /// What an inference came to, and the files it could not check. A target
@@ -200,12 +191,8 @@ impl<'p, F: Folder + 'static> Program<'p, F> {
         }
     }
 
-    /// `Postconditions::Runner#run`, handing what it reads of each file to
-    /// `read`.
-    pub fn postconditions(
-        &self,
-        read: &mut dyn FnMut(FilePostconditions),
-    ) -> Result<Inferred<postconditions_runner::Output>, String> {
+    /// `Postconditions::Runner#run`.
+    pub fn postconditions(&self) -> Result<Inferred<postconditions_runner::Output>, String> {
         let sources = self.sources(self.folded());
         let mut runner = postconditions_runner::Runner::default();
         let mut failures = Vec::new();
@@ -216,7 +203,6 @@ impl<'p, F: Folder + 'static> Program<'p, F> {
                         return;
                     };
                     let Visit {
-                        path,
                         builder,
                         typing,
                         tree,
@@ -237,12 +223,6 @@ impl<'p, F: Folder + 'static> Program<'p, F> {
                         annotations: &file.annotations,
                     }
                     .read(tree);
-                    read(FilePostconditions {
-                        path,
-                        steep,
-                        entries: &entries,
-                        flows: &flows,
-                    });
                     let entries = entries
                         .iter()
                         .map(|entry| postconditions_runner::Entry::from_inferred(steep, entry))

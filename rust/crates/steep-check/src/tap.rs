@@ -8,7 +8,7 @@ use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::construction::{CallKind, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::Use;
 use crate::local_assignments::{CLOSURES, REPEATS, SCOPES};
 

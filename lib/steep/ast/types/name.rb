@@ -112,9 +112,6 @@ module Steep
         end
 
         class Instance < Applying
-          def to_module
-            Singleton.new(name: name)
-          end
         end
 
         class Interface < Applying

@@ -10,9 +10,9 @@ use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
-use super::canon::Sym;
 use super::helpers::{kids, literal_text, sym_at};
 use super::uses::{Analyzer, ElementNames, Mode};
+use super::Sym;
 use super::{analyzer, Body, Methods, NodeAt, Scan, SourceText, Use};
 
 /// `INITIALIZERS`: what runs only on an object being built.

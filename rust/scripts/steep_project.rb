@@ -22,11 +22,12 @@
 #   TD <diagnostic code> <severity>   `-` where the diagnostic is not reported
 #   F <relative path>                 the sources the registries read
 #   RF <relative path>                the sources the literal method registry read
-#   BE <eval> as `construction_check` reads them
+#   BE <eval>                         the string evals its sidecar holds folded
 #   BA                                no string evals sidecar: the
 #                                     specializations run starts taking every
 #                                     eval as folded
-require "steep/ruby_checker"
+require "steep"
+require "yaml"
 
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")
@@ -36,7 +37,6 @@ project = Probe.new.load_config
 %w[STEEP_ERB_CONVENTION STEEP_MODULE_CONVENTION].each { OUT.write("X #{_1}\n") if ENV[_1] }
 
 files = Steep::Services::FileLoader.new(base_dir: project.base_dir)
-literals = Steep::Project::LiteralMethodRegistry.new
 
 project.targets.each do |target|
   abort "groups are not supported yet" unless target.groups.empty?
@@ -76,16 +76,14 @@ project.targets.each do |target|
   end
 end
 
-project.targets.flat_map { files.each_path_in_target(_1).to_a }.uniq.each { OUT.write("F #{_1}\n") }
+sources, literal_sources = Steep::Services::ExtensionChecker.project_sources(project)
+relative = ->(path) { project.relative_path(Pathname(path)) }
+sources.each { OUT.write("F #{relative.(_1)}\n") }
+literal_sources.each { OUT.write("RF #{relative.(_1)}\n") }
 
-project.targets.each do |target|
-  files.each_path_in_target(target) do |path|
-    next unless literals.send(:source_path?, target, path) && literals.send(:ruby_source_path?, path)
-    OUT.write("RF #{path}\n") if project.absolute_path(path).file?
-  end
-end
-
-project.folded_evals.sort.each { OUT.write("BE #{_1}\n") }
-OUT.write("BA\n") unless Steep::Specializations::Evals::Folds.read(project.base_dir, absent: nil)
+evals = project.base_dir + Steep::Services::SidecarInference::STRING_EVALS_PATH
+folded = YAML.load_file(evals)["folded"] if evals.file?
+Array(folded).sort.each { OUT.write("BE #{_1}\n") }
+OUT.write("BA\n") unless folded
 
 OUT.close

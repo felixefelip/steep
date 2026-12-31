@@ -16,7 +16,7 @@ module Steep
 
         def typecheck: (Project::Target target, path: Pathname, content: String, line: Integer, column: Integer) -> ExtensionTyping?
 
-        def method_name_from_method: (TypeInference::Context::MethodContext | ExtensionTyping::MethodContext context, builder: ::RBS::DefinitionBuilder) -> method_name
+        def method_name_from_method: (ExtensionTyping::MethodContext context, builder: ::RBS::DefinitionBuilder) -> method_name
 
         def content_for: (target: Project::Target, path: Pathname, line: Integer, column: Integer) -> Ruby::content?
 

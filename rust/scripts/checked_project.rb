@@ -1,9 +1,9 @@
 # What a type check service answers of the project in the current directory, as
-# text or data that two of them can be compared by.
-def service(checker)
+# text or data to compare.
+def service
   project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
   Steep::Project::DSL.parse(project, project.steepfile_path.read, filename: "Steepfile")
-  checker.new(project: project)
+  Steep::Services::TypeCheckService.new(project: project)
 end
 
 def load_changes(project)
@@ -23,17 +23,11 @@ def formatted(formatter, diagnostics)
   found&.each { _1[:message] = without_counters(_1[:message]) }&.sort_by(&:to_s)
 end
 
-def defined_names(file)
-  return [] unless file.checked?
-  return file.report.instance_variable_get(:@definitions).map(&:first).uniq.map { |name| [name, name] } if file.report
-
-  index = file.typing&.source_index or return []
-  (index.constant_index.keys + index.method_index.keys).map { [_1.to_s, _1] }
-end
+def defined_names(file) = file.report ? file.report.instance_variable_get(:@definitions).map(&:first).uniq : []
 
 def definitions(file)
-  found = defined_names(file).flat_map do |text, name|
-    file.definitions_of(name).map { { message: text, range: _1.as_lsp_range, code: "definition" } }
+  found = defined_names(file).flat_map do |name|
+    file.definitions_of(name).map { { message: name, range: _1.as_lsp_range, code: "definition" } }
   end
   found.sort_by(&:to_s)
 end

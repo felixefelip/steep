@@ -155,10 +155,6 @@ module Steep
 
         def update: (?positional_params: PositionalParams?, ?keyword_params: KeywordParams) -> Params
 
-        def first_param: () -> PositionalParams::param?
-
-        def with_first_param: (PositionalParams::param) -> Params
-
         def has_positional?: () -> bool
 
         def self.empty: () -> Params
@@ -168,10 +164,6 @@ module Steep
         alias eql? ==
 
         def hash: () -> Integer
-
-        def flat_unnamed_params: () -> Array[[:required | :optional, AST::Types::t]]
-
-        def flat_keywords: () -> Hash[Symbol, AST::Types::t]
 
         def required_keywords: () -> Hash[Symbol, AST::Types::t]
 

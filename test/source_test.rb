@@ -6,7 +6,6 @@ class SourceTest < Minitest::Test
   Namespace = RBS::Namespace
 
   include TestHelper
-  include SubtypingHelper
   include FactoryHelper
 
   def test_foo

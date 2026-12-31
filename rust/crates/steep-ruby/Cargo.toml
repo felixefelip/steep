@@ -16,9 +16,5 @@ default = ["embed"]
 embed = ["magnus/embed"]
 
 [[bin]]
-name = "construction_check"
-required-features = ["embed"]
-
-[[bin]]
 name = "steep_check"
 required-features = ["embed"]

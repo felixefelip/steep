@@ -19,8 +19,6 @@ class Steep::Source::ModuleSelfTypesPathAnchorTest < Minitest::Test
 
   def test_inject_defs_places_a_path_anchor_in_the_module_it_names: () -> untyped
 
-  def test_paths_of_reads_the_module_a_path_anchor_names: () -> untyped
-
   private
 
   def with_sidecar: (untyped table) -> untyped

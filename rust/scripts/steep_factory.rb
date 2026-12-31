@@ -9,7 +9,7 @@
 #   DUMP=<kind>:<name>  also prints that one definition (kind: instance, singleton, interface)
 # out.tsv lines: <kind> <name> <crc32> <bytes>, `failed <name>`, or
 # `alias <canonical alias> <crc32> <bytes>`
-require "steep/ruby_checker"
+require "steep"
 require "zlib"
 require_relative "steep_canon"
 Dir.chdir(ARGV[0])

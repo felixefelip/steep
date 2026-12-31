@@ -4,7 +4,6 @@
 #
 # usage: bundle exec ruby expectations.rb
 #   UPDATE_EXPECTATIONS=1  writes the files instead
-#   CHECKER=ruby           asks the Ruby checker
 require_relative "answers"
 require_relative "asked_positions"
 require "digest"
@@ -57,7 +56,7 @@ end
 def edit(service, path, text) = service.update(changes: { path => [Steep::Services::ContentChange.string(text)] })
 
 def positions_asked(changes)
-  asked = Asked.new(service(SERVICE))
+  asked = Asked.new
   asked.service.update(changes: changes)
   names = changes.values.flat_map { |(change)| change.text.scan(/[@$]*\w+[?!]?/) }.to_set
   random = Random.new(1)
@@ -78,14 +77,14 @@ def sidecars
     copy = Pathname(tmp).realpath + "project"
     FileUtils.cp_r(".", copy)
     ["from its sidecars", "from the ones written"].flat_map do |label|
-      infer(INFERENCE, copy).compact.flat_map do |name, found|
+      infer(copy).compact.flat_map do |name, found|
         section("#{label}: #{name}", found.is_a?(String) ? found.gsub(copy.to_s, ".").lines(chomp: true) : found.map { |key, value| "#{key} #{value.inspect}" })
       end
     end
   end
 end
 
-service = service(SERVICE)
+service = service()
 changes = load_changes(service.project)
 service.update(changes: changes)
 found = { "types" => types(service), "checks" => checks(service, changes), "positions" => positions_asked(changes), "sidecars" => sidecars }
@@ -97,10 +96,10 @@ different = found.reject do |name, lines|
     path.dirname.mkpath
     path.write(text)
   end
-  expected = path.file? ? comparable(path.read) : ""
-  next true if expected == comparable(text)
+  expected = path.file? ? path.read : ""
+  next true if expected == text
 
-  puts difference(name, expected, comparable(text)).first(Integer(ENV.fetch("SHOWN", "60")))
+  puts difference(name, expected, text).first(Integer(ENV.fetch("SHOWN", "60")))
   false
 end
 puts "#{Pathname.pwd.basename}: #{found.map { |name, lines| "#{name}=#{lines.size}" }.join(" ")} different=#{different.keys}"

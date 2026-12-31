@@ -6,7 +6,7 @@
 # lines: the templates' names, then `<diagnostic> <severity>...`, one severity
 # per template, `-` where the diagnostic is not reported.
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
-require "steep/ruby_checker"
+require "steep"
 
 TEMPLATES = %i[all_error default strict lenient silent].freeze
 

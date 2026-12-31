@@ -19,7 +19,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{sym, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::{Builds, DefaultType, Use};
 
 /// What a use of the hash may call without handing an element out.

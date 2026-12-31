@@ -71,13 +71,6 @@ class Steep::Source::ModuleSelfTypesPathAnchorTest < Minitest::Test
     refute_includes result, "@type self: singleton(Base)"
   end
 
-  def test_paths_of_reads_the_module_a_path_anchor_names
-    entry = { "modules" => [{ "anchor" => "Example::Foo", "paths" => { "bazinga" => [{ "when" => { "x" => "A" }, "self" => "B" }] } }] }
-
-    refute_nil M.paths_of(entry, "::Example::Foo", :bazinga)
-    assert_nil M.paths_of(entry, "::Other::Foo", :bazinga)
-  end
-
   private
 
   def with_sidecar(table)

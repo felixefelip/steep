@@ -157,10 +157,6 @@ module Steep
         status.rbs_index
       end
 
-      def latest_constant_resolver
-        status.constant_resolver
-      end
-
       # `nil` while the signatures do not load.
       def current_factory
         if status.is_a?(LoadedStatus)
@@ -421,14 +417,6 @@ module Steep
         end
 
         set
-      end
-
-      def const_decls(paths:, env:)
-        env.constant_decls.filter do |_, entry|
-          if location = entry.decl.location
-            paths.include?(Pathname(location.buffer.name))
-          end
-        end
       end
 
       def global_decls(paths:, env: latest_env)
