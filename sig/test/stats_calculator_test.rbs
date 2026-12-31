@@ -7,8 +7,6 @@ class StatsCalculatorTest < Minitest::Test
 
   include FactoryHelper
 
-  include SubtypingHelper
-
   include Steep
 
   StatsCalculator: untyped

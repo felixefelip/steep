@@ -13,10 +13,10 @@ use steep_types::TypeId;
 use steep_syntax::Tree;
 
 use crate::construction::{Construction, Context, Pair};
-use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::helpers::fresh_object;
 use crate::constructor_bindings::registry::{ClassSideBody, INITIALIZERS};
 use crate::constructor_bindings::Body;
+use crate::constructor_bindings::Sym;
 use crate::object_states::READS;
 use crate::record_fold::STORES as HASH_STORES;
 

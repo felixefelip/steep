@@ -5,7 +5,6 @@
 //! ids are, and hashing one is hashing an integer.
 
 pub mod collections;
-pub mod table;
 
 use crate::collections::HashMap;
 

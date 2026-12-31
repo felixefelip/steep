@@ -299,25 +299,6 @@ class TypeFactoryTest < Minitest::Test
     end
   end
 
-  def test_method_type_1
-    with_factory() do |factory|
-      parse_method_type("[A] (A) { (A, B) -> nil } -> void").tap do |original|
-        type = factory.method_type_1(factory.method_type(original))
-        assert_equal original, type
-      end
-
-      parse_method_type("[A] (A) -> void").tap do |original|
-        type = factory.method_type_1(factory.method_type(original))
-        assert_equal original, type
-      end
-
-      parse_method_type("[A] () ?{ () -> A } -> void").tap do |original|
-        type = factory.method_type_1(factory.method_type(original))
-        assert_equal original, type
-      end
-    end
-  end
-
   def test_unfold
     with_factory({ "foo.rbs" => <<-EOF }) do |factory|
 type name = ::String

@@ -349,11 +349,6 @@ impl Store {
             .find(|((c, m), _)| c == relative(class_name) && m == method_name)
             .map_or(&[], |(_, rows)| rows.as_slice())
     }
-
-    /// The may-write index, `class => ivar => methods`, for the oracle.
-    pub fn may_write_index(&self) -> &BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
-        &self.may_write
-    }
 }
 
 /// `parse_fact_types`: the string-valued entries whose type parses.
@@ -549,8 +544,8 @@ fn put(list: &mut Typed, name: &str, text: &str) {
     }
 }
 
-/// The canonical text `steep_postconditions.rb` writes of a store, one line
-/// per entry, fact row and definition key, for the oracle to compare.
+/// The canonical text of a store, one line per entry, fact row and
+/// definition key, for `postconditions_check` to compare.
 pub fn canon(store: &Store) -> Vec<String> {
     let mut lines = Vec::new();
     for entry in &store.entries {

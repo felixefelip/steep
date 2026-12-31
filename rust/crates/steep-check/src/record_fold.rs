@@ -3,7 +3,7 @@
 //! leaves the variable holding — a read by literal key, a query, `except` and
 //! `merge`, and a literal-key write on a held local or along a path into one,
 //! or into the hash a class memo keeps (`stored_in_memo`). No specialization
-//! runs, as in the oracle.
+//! runs.
 
 use steep_rbs::definition::Res;
 use steep_syntax::{Child, Tree};

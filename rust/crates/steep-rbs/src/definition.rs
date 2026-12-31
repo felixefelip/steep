@@ -1738,11 +1738,6 @@ impl Definition {
         methods
     }
 
-    /// An instance variable's type, and the module that declares it.
-    pub fn instance_variable(&self, name: &str) -> Option<(TypeId, &Name)> {
-        self.ivars.get(name).map(|v| (v.ty, &v.declared_in))
-    }
-
     /// The instance variables written over a parent's: each one's name, type,
     /// the module that declares it and its parent's type.
     pub fn overriding_variables(&self) -> Vec<(Name, TypeId, Name, TypeId)> {
@@ -2292,23 +2287,6 @@ impl<'a> Builder<'a> {
                 Ancestor::Instance(name, args) if &**name == owner => Some(args.clone()),
                 _ => None,
             })
-    }
-
-    /// The instance ancestors among a class's singleton ancestors (`Class`,
-    /// `Module`, `Object`, `Kernel`, …), by name.
-    pub fn singleton_ancestor_instance_names(&mut self, type_name: &str) -> Option<Vec<Name>> {
-        let name = self.env.classes.get_key_value(type_name)?.0.clone();
-        let ancestors = self.singleton_ancestors(&name);
-        Some(
-            ancestors
-                .ancestors
-                .iter()
-                .filter_map(|ancestor| match ancestor {
-                    Ancestor::Instance(name, _) => Some(name.clone()),
-                    Ancestor::Singleton(_) => None,
-                })
-                .collect(),
-        )
     }
 
     /// The methods of every interface the environment declares at the top

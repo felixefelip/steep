@@ -11,7 +11,6 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{Construction, Context};
-use crate::constructor_bindings::canon::Canon;
 use crate::constructor_bindings::Memo;
 
 thread_local! {
@@ -22,7 +21,7 @@ impl Construction<'_, '_> {
     /// `MemoFallbacks.falsy?`.
     pub(crate) fn memo_fallbacks_falsy(&mut self, ctx: &Context, memo: &Memo) -> Res<bool> {
         for (at, node) in memo.fallbacks.iter().zip(&memo.fallback_nodes) {
-            let key = format!("{} {}", memo.ivar.as_str(), at.canon());
+            let key = format!("{} {at}", memo.ivar.as_str());
             if !TYPING.with(|typing| typing.borrow_mut().insert(key.clone())) {
                 return Ok(false);
             }

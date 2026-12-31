@@ -1,13 +1,3 @@
-from its sidecars: sig/generated/.steep_postconditions.yml
-  ---
-  version: 1
-  postconditions:
-  - class: Builder
-    method: build
-    unconditional:
-      returns:
-        establishes:
-        - post
 from its sidecars: sig/generated/.steep_contracts.yml
   ---
   version: 1
@@ -110,6 +100,16 @@ from its sidecars: sig/generated/.steep_contracts.yml
           chain:
           - user
       enforced: false
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Builder
+    method: build
+    unconditional:
+      returns:
+        establishes:
+        - post
 from its sidecars: sig/generated/.steep_specializations.yml
   ---
   version: 1
@@ -144,16 +144,6 @@ from its sidecars: found by specializations
   evals []
   tuples []
   unrecorded []
-from the ones written: sig/generated/.steep_postconditions.yml
-  ---
-  version: 1
-  postconditions:
-  - class: Builder
-    method: build
-    unconditional:
-      returns:
-        establishes:
-        - post
 from the ones written: sig/generated/.steep_contracts.yml
   ---
   version: 1
@@ -256,6 +246,16 @@ from the ones written: sig/generated/.steep_contracts.yml
           chain:
           - user
       enforced: false
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Builder
+    method: build
+    unconditional:
+      returns:
+        establishes:
+        - post
 from the ones written: sig/generated/.steep_specializations.yml
   ---
   version: 1

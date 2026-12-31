@@ -75,25 +75,6 @@ module Steep
           )
         end
 
-        def one_arg?
-          params = type.params
-          if params
-            params.required.size == 1 &&
-              params.optional.empty? &&
-              !params.rest &&
-              params.required_keywords.empty? &&
-              params.optional_keywords.empty? &&
-              !params.rest_keywords
-          else
-            true
-          end
-        end
-
-        def back_type
-          Name::Instance.new(name: Builtin::Proc.module_name,
-                             args: [])
-        end
-
         def block_required?
           if block
             !block.optional?

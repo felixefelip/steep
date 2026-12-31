@@ -23,40 +23,10 @@ module Steep
           end
         end
 
-        def type(context, subtyping, type_vars)
-          if ty = rbs_type(context, subtyping.factory.env, type_vars)
-            validator = Signature::Validator.new(checker: subtyping)
-            validator.rescue_validation_errors do
-              validator.validate_type(ty)
-            end
-
-            unless validator.has_error?
-              subtyping.factory.type(ty)
-            else
-              validator.each_error.to_a
-            end
-          else
-            nil
-          end
-        rescue ::RBS::ParsingError => exn
-          exn
-        end
-
         def type_syntax?
           RBS::Parser.parse_type(type_location.buffer, range: type_location.range, variables: [], require_eof: true)
         rescue ::RBS::ParsingError
           nil
-        end
-
-        def type?(context, subtyping, type_vars)
-          type = type(context, subtyping, type_vars)
-
-          case type
-          when RBS::ParsingError, nil, Array
-            nil
-          else
-            type
-          end
         end
 
         def type_str

@@ -236,7 +236,7 @@ impl Construction<'_, '_> {
     /// The targets typed `untyped`, where the value did not spread.
     fn assign_untyped(&mut self, ctx: &Context, lhs: &Tree) -> Res<Context> {
         let mut nodes = Vec::new();
-        crate::record::preorder(lhs, &mut nodes);
+        crate::constructor_bindings::helpers::each_node(lhs, &mut |node| nodes.push(node));
         let any = self.base_of(|k| k.any);
         let mut constr = ctx.clone();
         for target in nodes.into_iter().skip(1) {

@@ -1,5 +1,5 @@
 //! Compares the postconditions store the Rust loader reads from a project's
-//! sidecars with the expected one, which `steep_postconditions.rb` writes too.
+//! sidecars with the expected one.
 //!
 //! usage: postconditions_check <project dir> <expected.txt>
 

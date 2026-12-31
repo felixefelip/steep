@@ -24,38 +24,6 @@ module Steep
           location.source
         end
 
-        def types(context, subtyping, type_vars)
-          # @type var types: Array[LocatedValue[Types::t]]
-          types = []
-
-          each_rbs_type(context, subtyping.factory.env, type_vars) do |rbs_ty|
-            validator = Signature::Validator.new(checker: subtyping)
-            validator.rescue_validation_errors do
-              validator.validate_type(rbs_ty)
-            end
-
-            if validator.has_error?
-              return validator.each_error
-            end
-
-            ty = subtyping.factory.type(rbs_ty)
-            types << LocatedValue.new(value: ty, location: rbs_ty.location || raise)
-          end
-
-          types
-        rescue ::RBS::ParsingError => exn
-          exn
-        end
-
-        def types?(context, subtyping, type_vars)
-          case types = types(context, subtyping, type_vars)
-          when RBS::ParsingError, Enumerator
-            nil
-          else
-            types
-          end
-        end
-
         def each_rbs_type(context, env, type_vars)
           resolver = RBS::Resolver::TypeNameResolver.build(env)
 

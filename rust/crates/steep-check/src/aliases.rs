@@ -19,7 +19,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::exits::pair_body;
 use crate::local_assignments::{each_node, mentions, sym};
 use crate::method_context::MethodContext;

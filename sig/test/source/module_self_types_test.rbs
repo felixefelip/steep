@@ -20,6 +20,8 @@ class Steep::Source::ModuleSelfTypesTest < Minitest::Test
   # was one line off per annotation (felixefelip/steep#176).
   def test_scope_annotations_reach_the_node_without_moving_a_line: () -> untyped
 
+  def test_scope_annotations_reach_every_opening_of_the_module: () -> untyped
+
   def test_an_annotation_written_by_hand_wins_over_the_sidecar: () -> untyped
 
   def test_inject_into_top_level_module_goes_inside_body: () -> untyped
@@ -156,24 +158,6 @@ class Steep::Source::ModuleSelfTypesTest < Minitest::Test
   # A def whose body shares the signature line has nowhere to put the comment
   # without swallowing the body, so it is skipped rather than shifted.
   def test_inject_defs_skips_a_def_with_an_inline_body: () -> untyped
-
-  # felixefelip/steep#143. Not an annotation: there is no comment that says "when
-  # this parameter is that, `self` is this", which is why it needs a channel of
-  # its own and is read at check time instead of injected.
-  PATHS_ENTRY: ::Hash[::String, ::Array[::Hash[::String, untyped]]]
-
-  def test_paths_of_reads_the_entries_for_one_method: () -> untyped
-
-  def test_paths_of_is_nil_for_another_anchor_or_method: () -> untyped
-
-  def test_paths_of_is_nil_without_a_paths_key: () -> untyped
-
-  # The sidecar is the only untrusted input here, and a shape that is wrong is
-  # answered with nil rather than carried into the checker.
-  def test_paths_of_is_nil_for_a_malformed_entry: () -> untyped
-
-  # A sidecar written before `modules` existed still applies.
-  def test_paths_of_reads_a_top_level_anchor: () -> untyped
 
   # Ruby's own `included` hook: the block is written inside the hook's body and
   # `class_eval`ed on the parameter, so the call has a receiver and the module

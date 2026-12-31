@@ -101,26 +101,7 @@ module Steep
         end
       end
 
-      class UnsatisfiableTypeApplication < Base
-        attr_reader :type_name
-        attr_reader :type_arg
-        attr_reader :type_param
-        attr_reader :result
-
-        include ResultPrinter2
-
-        def initialize(type_name:, type_arg:, type_param:, result:, location:)
-          super(location: location)
-          @type_name = type_name
-          @type_arg = type_arg
-          @type_param = type_param
-          @result = result
-        end
-
-        def header_line
-          "Type application of `#{type_name}` doesn't satisfy the constraints: #{type_arg} <: #{type_param.upper_bound}"
-        end
-      end
+      class UnsatisfiableTypeApplication < Base; end
 
       class InvalidMethodOverload < Base
         attr_reader :class_name
@@ -249,29 +230,7 @@ module Steep
         end
       end
 
-      class ModuleSelfTypeError < Base
-        attr_reader :name
-        attr_reader :ancestor
-        attr_reader :result
-
-        include ResultPrinter2
-
-        def initialize(name:, ancestor:, result:, location:)
-          super(location: location)
-
-          @name = name
-          @ancestor = ancestor
-          @result = result
-        end
-
-        def relation
-          result.relation
-        end
-
-        def header_line
-          "Module self type constraint in type `#{name}` doesn't satisfy: `#{relation}`"
-        end
-      end
+      class ModuleSelfTypeError < Base; end
 
       class VariableDuplicationError < Base
         attr_reader :type_name
@@ -296,41 +255,9 @@ module Steep
         end
       end
 
-      class ClassVariableDuplicationError < Base
-        attr_reader :class_name
-        attr_reader :other_class_name
-        attr_reader :variable_name
+      class ClassVariableDuplicationError < Base; end
 
-        def initialize(class_name:, other_class_name:, variable_name:, location:)
-          super(location: location)
-
-          @class_name = class_name
-          @other_class_name = other_class_name
-          @variable_name = variable_name
-        end
-
-        def header_line
-          "Class variable definition `#{variable_name}` in `#{class_name}` may be overtaken by `#{other_class_name}`"
-        end
-      end
-
-      class InstanceVariableTypeError < Base
-        attr_reader :name
-        attr_reader :var_type
-        attr_reader :parent_type
-
-        def initialize(name:, location:, var_type:, parent_type:)
-          super(location: location)
-
-          @name = name
-          @var_type = var_type
-          @parent_type = parent_type
-        end
-
-        def header_line
-          "Instance variable cannot have different type with parents: #{var_type} <=> #{parent_type}"
-        end
-      end
+      class InstanceVariableTypeError < Base; end
 
       class MixinClassError < Base
         attr_reader :member
@@ -475,58 +402,11 @@ module Steep
         end
       end
 
-      class UnsatisfiableGenericsDefaultType < Base
-        attr_reader :param_name, :result
+      class UnsatisfiableGenericsDefaultType < Base; end
 
-        include ResultPrinter2
+      class DeprecatedTypeName < Base; end
 
-        def initialize(param_name, result, location:)
-          super(location: location)
-          @param_name = param_name
-          @result = result
-        end
-
-        def relation
-          result.relation
-        end
-
-        def header_line
-          "The default type of `#{param_name}` doesn't satisfy upper bound constraint: #{relation}"
-        end
-      end
-
-      class DeprecatedTypeName < Base
-        attr_reader :type_name
-        attr_reader :message
-
-        def initialize(type_name, message, location:)
-          super(location: location)
-          @type_name = type_name
-          @message = message
-        end
-
-        def header_line
-          buffer = "Type `#{type_name}` is deprecated"
-          if message
-            buffer = +buffer
-            buffer << ": " << message
-          end
-          buffer
-        end
-      end
-
-      class InlineDiagnostic < Base
-        attr_reader :diagnostic
-
-        def initialize(diagnostic)
-          super(location: diagnostic.location)
-          @diagnostic = diagnostic
-        end
-
-        def header_line
-          diagnostic.message
-        end
-      end
+      class InlineDiagnostic < Base; end
 
       def self.from_rbs_error(error, factory:)
         case error

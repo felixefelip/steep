@@ -76,7 +76,7 @@ fn with_program<T>(
 
 fn infer_postconditions(ruby: &Ruby, project: ProjectRow) -> Result<Postconditions, Error> {
     with_program(ruby, project, |program| {
-        let inferred = program.postconditions(&mut |_| {})?;
+        let inferred = program.postconditions()?;
         let methods = inferred
             .output
             .entries

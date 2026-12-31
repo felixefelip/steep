@@ -8,7 +8,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::{Body, SuperArgs};
 use crate::literal_method_registry::ITERATION;
 

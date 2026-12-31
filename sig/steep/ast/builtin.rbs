@@ -12,8 +12,6 @@ module Steep
 
         def module_type: () -> Types::Name::Singleton
 
-        def instance_type?: (Types::t `type`, ?args: Array[Types::t]?) -> Types::Name::Instance?
-
         def module_type?: (Types::t `type`) -> Types::Name::Singleton?
       end
 
@@ -57,17 +55,7 @@ module Steep
 
       def self.any_type: () -> Types::Any
 
-      def self.bool_type: () -> Types::Boolean
-
-      def self.bottom_type: () -> Types::Bot
-
-      def self.top_type: () -> Types::Top
-
       def self.optional: (Types::t) -> Types::t
-
-      def self.true_type: () -> Types::Literal
-
-      def self.false_type: () -> Types::Literal
     end
   end
 end

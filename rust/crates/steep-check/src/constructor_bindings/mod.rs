@@ -3,15 +3,27 @@
 //! reads a source: parsed by the default builder (`steep_syntax::legacy`).
 
 pub mod analyzer;
-pub mod canon;
 pub mod helpers;
 pub mod registry;
 pub mod uses;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use canon::{record, Canon, Sym};
 use steep_syntax::Tree;
+
+/// A Ruby symbol.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Sym(pub String);
+
+impl Sym {
+    pub fn new(text: impl Into<String>) -> Sym {
+        Sym(text.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
 
 /// The text of the source a scan reads: its path as `File.expand_path`
 /// writes it, and where each line starts.
@@ -143,9 +155,9 @@ pub struct NodeAt {
     pub column: usize,
 }
 
-impl Canon for NodeAt {
-    fn canon(&self) -> String {
-        format!("@{}:{}:{}", self.kind, self.line, self.column)
+impl std::fmt::Display for NodeAt {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "@{}:{}:{}", self.kind, self.line, self.column)
     }
 }
 
@@ -157,31 +169,6 @@ pub enum DefaultType {
     Literal(String),
     Nil,
     Tuple(Vec<DefaultType>),
-}
-
-impl DefaultType {
-    /// `SteepCanon.type`.
-    fn steep_text(&self) -> String {
-        match self {
-            DefaultType::Literal(atom) => format!("(Literal {atom})"),
-            DefaultType::Nil => "(Nil )".to_string(),
-            DefaultType::Tuple(types) => {
-                let mut out = "(Tuple ".to_string();
-                for ty in types {
-                    out.push(' ');
-                    out.push_str(&ty.steep_text());
-                }
-                out.push(')');
-                out
-            }
-        }
-    }
-}
-
-impl Canon for DefaultType {
-    fn canon(&self) -> String {
-        format!("T{}", canon::escape(&self.steep_text()))
-    }
 }
 
 /// `[name, singleton]`: a method, and whether it is the class's own.
@@ -236,66 +223,11 @@ impl Use {
     }
 }
 
-impl Canon for registry::StoringClosure {
-    fn canon(&self) -> String {
-        record(
-            "StoringClosure",
-            &[
-                ("methods", self.methods.canon()),
-                ("constructs", self.constructs.canon()),
-                ("owners", self.owners.canon()),
-            ],
-        )
-    }
-}
-
-impl Canon for Use {
-    fn canon(&self) -> String {
-        record(
-            "Use",
-            &[
-                ("kind", self.kind.canon()),
-                ("called", self.called.canon()),
-                ("element_calls", self.element_calls.canon()),
-                ("within", self.within.canon()),
-                ("forwarded_by", self.forwarded_by.canon()),
-                ("at", self.at.canon()),
-                ("direct", self.direct.canon()),
-                ("key", self.key.canon()),
-                ("value", self.value.canon()),
-                ("enclosing", self.enclosing.canon()),
-                ("singleton", self.singleton.canon()),
-                ("owner", self.owner.canon()),
-                ("in_class_body", self.in_class_body.canon()),
-                ("on_self", self.on_self.canon()),
-                ("handed_to", self.handed_to.canon()),
-                ("handed", self.handed.canon()),
-                ("self_at", self.self_at.canon()),
-                ("on_ivar", self.on_ivar.canon()),
-                ("blocks", self.blocks.canon()),
-                ("key_local", self.key_local.canon()),
-                ("key_param", self.key_param.canon()),
-                ("on_param", self.on_param.canon()),
-                ("hands_self", self.hands_self.canon()),
-            ],
-        )
-    }
-}
-
 /// `super_args`: nil, `:opaque`, or a call-site position for each argument.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SuperArgs {
     Opaque,
     Positions(Vec<Option<usize>>),
-}
-
-impl Canon for SuperArgs {
-    fn canon(&self) -> String {
-        match self {
-            SuperArgs::Opaque => ":opaque".to_string(),
-            SuperArgs::Positions(positions) => positions.canon(),
-        }
-    }
 }
 
 /// `hands_back_element`'s `builds`: `true`, `false` or `:self`.
@@ -304,16 +236,6 @@ pub enum Builds {
     No,
     Yes,
     BySelf,
-}
-
-impl Canon for Builds {
-    fn canon(&self) -> String {
-        match self {
-            Builds::No => "false".to_string(),
-            Builds::Yes => "true".to_string(),
-            Builds::BySelf => ":self".to_string(),
-        }
-    }
 }
 
 /// `memo`: `[ivar, class names, wrappers, by_self, allocated, fallbacks]`.
@@ -330,20 +252,6 @@ pub struct Memo {
     pub fallback_nodes: Vec<Tree>,
 }
 
-impl Canon for Memo {
-    fn canon(&self) -> String {
-        format!(
-            "[{} {} {} {} {} {}]",
-            self.ivar.canon(),
-            self.names.canon(),
-            self.wrappers.canon(),
-            self.by_self.canon(),
-            self.allocated.canon(),
-            self.fallbacks.canon()
-        )
-    }
-}
-
 /// `hands_back_element`: `[memo, index, builds, omitted]`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HandsBackElement {
@@ -351,18 +259,6 @@ pub struct HandsBackElement {
     pub index: usize,
     pub builds: Builds,
     pub omitted: Option<DefaultType>,
-}
-
-impl Canon for HandsBackElement {
-    fn canon(&self) -> String {
-        format!(
-            "[{} {} {} {}]",
-            self.memo.canon(),
-            self.index.canon(),
-            self.builds.canon(),
-            self.omitted.canon()
-        )
-    }
 }
 
 /// `ConstructorBindingAnalyzer::Body`: one method, as far as the object it
@@ -416,59 +312,6 @@ pub struct Body {
     pub fresh_returns: Option<bool>,
 }
 
-impl Canon for Body {
-    fn canon(&self) -> String {
-        record(
-            "Body",
-            &[
-                ("bindings", self.bindings.canon()),
-                ("writes", self.writes.canon()),
-                ("ivars", self.ivars.canon()),
-                ("super_args", self.super_args.canon()),
-                ("self_sends", self.self_sends.canon()),
-                ("exposes_self", self.exposes_self.canon()),
-                (
-                    "exposes_self_besides_return",
-                    self.exposes_self_besides_return.canon(),
-                ),
-                ("returns_self", self.returns_self.canon()),
-                ("returned_sends", self.returned_sends.canon()),
-                ("iterations", self.iterations.canon()),
-                ("ivar_uses", self.ivar_uses.canon()),
-                ("returns", self.returns.canon()),
-                ("memo", self.memo.canon()),
-                ("memoizes", self.memoizes.canon()),
-                ("memoized_hash", self.memoized_hash.canon()),
-                ("calls", self.calls.canon()),
-                ("empties", self.empties.canon()),
-                ("literal_writes", self.literal_writes.canon()),
-                ("rebuilds", self.rebuilds.canon()),
-                ("handed", self.handed.canon()),
-                ("consts", self.consts.canon()),
-                ("hands_back", self.hands_back.canon()),
-                ("hands_back_element", self.hands_back_element.canon()),
-                ("stores_element", self.stores_element.canon()),
-                ("block_super", self.block_super.canon()),
-                ("hands_back_elements", self.hands_back_elements.canon()),
-                ("keyed_memo", self.keyed_memo.canon()),
-                ("outside_state", self.outside_state.canon()),
-                ("own_class_sends", self.own_class_sends.canon()),
-                ("cvars", self.cvars.canon()),
-                ("cvar_writes", self.cvar_writes.canon()),
-                ("cvar_memos", self.cvar_memos.canon()),
-                ("const_reads", self.const_reads.canon()),
-                ("const_sends", self.const_sends.canon()),
-                ("other_sends", self.other_sends.canon()),
-                ("param_births", self.param_births.canon()),
-                ("param_sends", self.param_sends.canon()),
-                ("hash_births", self.hash_births.canon()),
-                ("self_in_calls_only", self.self_in_calls_only.canon()),
-                ("fresh_returns", self.fresh_returns.canon()),
-            ],
-        )
-    }
-}
-
 /// Bodies by method name.
 pub type Methods = indexmap::IndexMap<Sym, Vec<Option<Body>>>;
 
@@ -489,27 +332,4 @@ pub struct Scan {
     pub born_objects: BTreeMap<String, BTreeMap<Sym, Sym>>,
     pub class_body_cvars: BTreeMap<String, BTreeSet<Sym>>,
     pub class_body_ivars: BTreeMap<String, BTreeMap<Sym, bool>>,
-}
-
-impl Canon for Scan {
-    fn canon(&self) -> String {
-        record(
-            "Scan",
-            &[
-                ("readers", self.readers.canon()),
-                ("initializers", self.initializers.canon()),
-                ("methods", self.methods.canon()),
-                ("singleton_methods", self.singleton_methods.canon()),
-                ("conditional_methods", self.conditional_methods.canon()),
-                ("aliases", self.aliases.canon()),
-                ("class_bodies", self.class_bodies.canon()),
-                ("mixin_bodies", self.mixin_bodies.canon()),
-                ("declared", self.declared.canon()),
-                ("born_hashes", self.born_hashes.canon()),
-                ("born_objects", self.born_objects.canon()),
-                ("class_body_cvars", self.class_body_cvars.canon()),
-                ("class_body_ivars", self.class_body_ivars.canon()),
-            ],
-        )
-    }
 }

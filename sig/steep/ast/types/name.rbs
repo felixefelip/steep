@@ -62,7 +62,6 @@ module Steep
 
         # An instance of a class/module
         class Instance < Applying
-          def to_module: () -> Singleton
         end
 
         # An interface type

@@ -9,16 +9,7 @@ class SourceTest < Minitest::Test
 
   include TestHelper
 
-  include SubtypingHelper
-
   include FactoryHelper
-
-  # One analysis for the file, not one per method. A `TypeConstruction` is
-  # built anew for every method body, so memoising it there charged the whole
-  # file's AST once per method.
-  def test_accumulators_are_analyzed_once_per_source: () -> untyped
-
-  def test_constants_are_analyzed_once_per_source: () -> untyped
 
   def test_foo: () -> untyped
 

@@ -126,21 +126,6 @@ module Steep
           @method_decls = method_decls
         end
 
-        def pure?
-          # Optimistic-default: every method is pure unless its RBS sig
-          # carries `%a{impure}`. The previous version layered a name-suffix
-          # heuristic on top (setters via `=`, bang methods via `!`) but it
-          # cut against the rest of the fork's "useful > sound" stance for
-          # narrowing (felixefelip/steep#8, #9, #12). The structural marker
-          # for impurity is the annotation; methods that mutate without
-          # being annotated trade slight soundness for more narrowing in
-          # real Rails code — the same trade-off TypeScript makes for
-          # `this.x`.
-          method_decls.all? do |method_decl|
-            method_decl.method_def.each_annotation.none? { |a| a.string == "impure" }
-          end
-        end
-
         def update(node: self.node, return_type: self.return_type)
           _ = self.class.new(
             node: node,

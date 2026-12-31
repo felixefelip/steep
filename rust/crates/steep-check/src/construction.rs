@@ -69,7 +69,7 @@ pub fn annotations_of(
     parsed: &crate::source::Source,
 ) -> HashMap<Id, Vec<crate::annotation::Annotation>> {
     let mut nodes = Vec::new();
-    crate::record::preorder(tree, &mut nodes);
+    crate::constructor_bindings::helpers::each_node(tree, &mut |node| nodes.push(node));
     parsed
         .mapping
         .iter()
@@ -616,28 +616,6 @@ impl Typing {
         records
     }
 
-    /// Every contract observation, outermost layer first, as the
-    /// construction oracle writes them.
-    pub fn contract_observations(&self) -> Vec<String> {
-        let mut lines = Vec::new();
-        for layer in &self.layers {
-            for (key, satisfied) in &layer.contract_call_sites {
-                lines.push(format!("KS {key} {}", u8::from(*satisfied)));
-            }
-        }
-        for layer in &self.layers {
-            for (key, expr) in &layer.precondition_obligations {
-                lines.push(format!("KO {key} {}", expr.text()));
-            }
-        }
-        for layer in &self.layers {
-            for (key, ty) in &layer.contract_receiver_types {
-                lines.push(format!("KR {key} {ty}"));
-            }
-        }
-        lines
-    }
-
     /// `add_jump_env`.
     pub(crate) fn add_jump_env(&mut self, node: &Tree, env: Rc<crate::type_env::TypeEnv>) {
         let id = self.original(node);
@@ -1151,8 +1129,8 @@ impl Typing {
         self.made.push(node);
     }
 
-    /// `"__case_when:#{SecureRandom.alphanumeric(5)}__"`, numbered from the
-    /// replay's start as the oracle numbers it.
+    /// `"__case_when:#{SecureRandom.alphanumeric(5)}__"`, numbered instead of
+    /// random.
     pub(crate) fn case_variable(&mut self) -> String {
         self.case_variables += 1;
         format!("__case_when:{:05}__", self.case_variables)

@@ -35,24 +35,6 @@ module Steep
           [0]
         end
 
-        def back_type
-          klass = case value
-                  when Integer
-                    Builtin::Integer
-                  when String
-                    Builtin::String
-                  when Symbol
-                    Builtin::Symbol
-                  when true
-                    Builtin::TrueClass
-                  when false
-                    Builtin::FalseClass
-                  else
-                    raise "Unexpected literal type: #{(_ = value).inspect}"
-                  end
-
-          Name::Instance.new(name: klass.module_name, args: [])
-        end
       end
     end
   end

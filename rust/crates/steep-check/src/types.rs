@@ -266,11 +266,6 @@ impl Steep {
         crate::sha256::hexdigest(text.as_bytes())[..16].to_string()
     }
 
-    /// Sets the counter `Var.fresh_name` numbers fresh variables from.
-    pub fn set_fresh(&mut self, fresh: u64) {
-        self.fresh = fresh;
-    }
-
     pub fn kind(&self, id: TypeId) -> Symbol {
         self.types.node(id).kind
     }

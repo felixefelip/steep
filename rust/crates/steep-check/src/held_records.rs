@@ -19,8 +19,8 @@ use std::cell::RefCell;
 
 use crate::builder::{Builder, Config};
 use crate::construction::{Construction, Context, Typing, UNSUPPORTED};
-use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::registry::INITIALIZERS;
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::{Body, Use};
 use crate::logic::Interpreter;
 use crate::object_states::{READS, WRITES};

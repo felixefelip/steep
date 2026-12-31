@@ -120,15 +120,6 @@ fn has_descendant(node: &Tree, target: &Tree) -> bool {
     })
 }
 
-/// `TypeEnv#local_variable_name?`.
-pub fn is_local_name(name: &str) -> bool {
-    let starts_like_a_constant = name
-        .chars()
-        .next()
-        .is_some_and(|c| c.is_uppercase() || c == '@' || c == '$');
-    !starts_like_a_constant && name != "__any__" && name != "__skip__"
-}
-
 impl TypeEnv {
     /// `env[name]` for a variable name.
     pub fn name(&self, name: &str) -> Option<TypeId> {

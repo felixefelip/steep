@@ -90,7 +90,6 @@ pub mod postconditions_runner;
 mod preconditions;
 pub mod project;
 pub mod project_check;
-pub mod record;
 mod record_fold;
 pub mod reflection;
 pub mod registries;

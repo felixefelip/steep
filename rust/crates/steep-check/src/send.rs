@@ -1878,7 +1878,7 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let mut nodes = Vec::new();
-        crate::record::preorder(&tree, &mut nodes);
+        crate::constructor_bindings::helpers::each_node(&tree, &mut |node| nodes.push(node));
         let annotations = parsed
             .mapping
             .iter()
@@ -2115,8 +2115,8 @@ impl Construction<'_, '_> {
                         return Ok(None);
                     };
                     let bindings = self.bindings.borrow();
-                    let Some((value, qualified)) = bindings
-                        .constant_literal(&crate::constructor_bindings::canon::Sym::new(&name))
+                    let Some((value, qualified)) =
+                        bindings.constant_literal(&crate::constructor_bindings::Sym::new(&name))
                     else {
                         return Ok(None);
                     };
@@ -3008,7 +3008,7 @@ impl Construction<'_, '_> {
             return joined;
         };
         let mut subtree = Vec::new();
-        crate::record::preorder(receiver, &mut subtree);
+        crate::constructor_bindings::helpers::each_node(receiver, &mut |node| subtree.push(node));
         let carried: Vec<PureCall> = post
             .pure_calls
             .iter()

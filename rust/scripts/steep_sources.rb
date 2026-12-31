@@ -17,7 +17,7 @@
 #   DUMP=<path>  also prints that one file's canonical text
 # out.tsv lines: <path> <crc32> <bytes>, or <path> error <class>
 ENV["LOCATIONS"] = "1"
-require "steep/ruby_checker"
+require "steep"
 require "zlib"
 require_relative "tree_canon"
 require_relative "steep_canon"

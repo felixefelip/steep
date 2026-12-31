@@ -1,10 +1,8 @@
 # Compares what the extension answers of each small project in `rust/cases/`
-# with what it expects: each comes from a test of the Ruby checker, and says
-# which.
+# with what it expects.
 #
 # usage: bundle exec ruby cases.rb [file.yml...]
 #   UPDATE_EXPECTATIONS=1  writes the answers instead
-#   CHECKER=ruby           asks the Ruby checker
 #   ONLY=text              the cases whose name has it
 #   JOBS=4                 how many processes answer them
 require_relative "answers"
@@ -45,7 +43,7 @@ class Case
 
   def inferred(dir)
     found = row["infer"].to_h do |kind|
-      answer = INFERENCE.new(service(SERVICE).project).run(kind.to_sym).first
+      answer = Steep::Services::SidecarInference.new(service.project).run(kind.to_sym).first
       raise answer if answer.is_a?(Exception)
 
       [kind, sorted(answer.found.to_h)]
@@ -55,7 +53,7 @@ class Case
   end
 
   def checked
-    service = service(SERVICE)
+    service = service()
     changes = load_changes(service.project)
     service.update(changes: changes)
     signatures = changes.select { |path, _| path.extname == ".rbs" }
@@ -92,7 +90,7 @@ def answered(rows, jobs)
 end
 
 def compare(path, row, got)
-  expected, got = comparable(row["expected"].to_s), comparable(got)
+  expected = row["expected"].to_s
   return true if expected == got
 
   puts "#{File.basename(path)} #{row["test"]}", difference("expected", expected, got).first(Integer(ENV.fetch("SHOWN", "40")))

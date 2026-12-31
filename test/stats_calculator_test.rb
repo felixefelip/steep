@@ -4,7 +4,6 @@ class StatsCalculatorTest < Minitest::Test
   include TestHelper
   include ShellHelper
   include FactoryHelper
-  include SubtypingHelper
 
   include Steep
 

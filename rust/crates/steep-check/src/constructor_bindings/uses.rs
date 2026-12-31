@@ -6,10 +6,10 @@ use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
-use super::canon::Sym;
 use super::helpers::{
     arguments, fresh_object, key_local, kids, lambda_body, literal_text, receiver, sym_at,
 };
+use super::Sym;
 use super::{MethodOf, SourceText, Use};
 use crate::returned_values;
 

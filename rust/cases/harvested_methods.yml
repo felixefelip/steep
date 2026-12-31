@@ -55,6 +55,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -139,14 +147,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -290,6 +290,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "::Integer"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -375,18 +387,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "::Integer"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &{3644263ca2befb07}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -543,6 +543,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:4:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:5:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -627,18 +639,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:4:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:5:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(::Class, \"__store=\") &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(self, :__store) &-> untyped", "Attr.redefine_method(singleton(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton(::Base), :__store) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Attr), \"__store=\") &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), \"__store=\") &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -805,6 +805,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -911,18 +923,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(::Class, \"__store=\") &-> untyped", "Attr.redefine_method(::Class, ::String) &-> untyped", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), \"__store=\") &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::String) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), \"__store=\") &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -1350,6 +1350,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__a:
+          params: "()"
+          returns: "(1 | 2)"
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -1451,14 +1459,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__a:
-          params: "()"
-          returns: "(1 | 2)"
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:21:2"]
       tuples ["Attr.redefine(singleton(::Base), :__a, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__a, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__a, 2)", "Attr.redefine(singleton(::Base), :__a, 2) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__a, 2) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__a, 2) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__a) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Base), :__a) &{bb3587f0819d4120}", "Base.__a() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -1592,6 +1592,14 @@
       end
     sig/base.rbs: "class Base\n  self.@generated_methods: Module?\n  def self.generated_methods: () -> Module\n  def self.define_reader: (Symbol name) -> untyped\n  def self.pluralize: () -> untyped\n  \nend\nclass Widget < Base\nend\nmodule Attr\n  def self.redefine: (untyped owner, Symbol name, 1 | 2 value) -> void\n  def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void\nend\n"
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: untyped
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -1660,14 +1668,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: untyped
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}"]
@@ -1796,6 +1796,14 @@
       end
     sig/base.rbs: "class Base\n  self.@generated_methods: Module?\n  def self.generated_methods: () -> Module\n  def self.define_reader: (Symbol name) -> untyped\n  def self.pluralize: () -> untyped\n  \nend\nclass Widget < Base\nend\nmodule Attr\n  def self.redefine: (untyped owner, Symbol name, 1 | 2 value) -> void\n  def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void\nend\n"
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: untyped
+          block: app/attr.rb:3:13
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -1860,14 +1868,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: untyped
-          block: app/attr.rb:3:13
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}"]
@@ -2014,6 +2014,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> String } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -2094,14 +2102,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -2268,6 +2268,26 @@
         def self.run: () -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "{  }"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "{ :comments => ::Reflection }"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_postconditions.yml
       ---
       version: 1
@@ -2955,26 +2975,6 @@
         -
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "{  }"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "{ :comments => ::Reflection }"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
     found by postconditions
       Base.generated_methods []
       Probe#initialize []
@@ -3272,6 +3272,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__a:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
+        Base.__b:
+          params: "()"
+          returns: '2'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -3382,18 +3394,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__a:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
-        Base.__b:
-          params: "()"
-          returns: '2'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:21:2"]
       tuples ["Attr.redefine(singleton(::Base), :__a, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__a, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__b, 2)", "Attr.redefine(singleton(::Base), :__b, 2) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__b, 2) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__b, 2) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__a) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Base), :__b) &{bb3587f0819d4120}", "Base.__a() with {@generated_methods: nil}", "Base.__b() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -3542,6 +3542,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -3626,14 +3634,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -3762,6 +3762,14 @@
       end
     sig/base.rbs: "class Base\n  self.@generated_methods: Module?\n  def self.generated_methods: () -> Module\n  def self.define_reader: (Symbol name) -> untyped\n  def self.pluralize: () -> untyped\n  \nend\nclass Widget < Base\nend\nmodule Attr\n  def self.redefine: (untyped owner, Symbol name, 1 | 2 value) -> void\n  def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void\nend\n"
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "(?untyped given, *untyped rest, key: untyped)"
+          returns: untyped
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -3830,14 +3838,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "(?untyped given, *untyped rest, key: untyped)"
-          returns: untyped
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped"]
@@ -3988,6 +3988,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -4094,18 +4106,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(::Class, \"__store=\") &-> untyped", "Attr.redefine_method(::Class, ::String) &-> untyped", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), \"__store=\") &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::String) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), \"__store=\") &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -4549,6 +4549,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base#__store:
+          params: "()"
+          returns: untyped
+          block: app/base.rb:4:29
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -4601,14 +4609,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base#__store:
-          params: "()"
-          returns: untyped
-          block: app/base.rb:4:29
     found by specializations
       evals ["app/base.rb:22:2"]
       tuples ["Base.store_name(:__store) with {@generated_methods: nil}"]
@@ -4760,6 +4760,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -4844,14 +4852,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -4999,6 +4999,26 @@
         def self.__store=: (untyped) -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "{  }"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "{ :comments => ::Reflection }"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -5239,26 +5259,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "{  }"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "{ :comments => ::Reflection }"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:28:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, {  }) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, {  }) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store()", "Base.__store() with {@generated_methods: nil}", "Base.__store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Base.add(:comments) on singleton(::Gadget) with {@generated_methods: nil}", "Base.store() on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Gadget.__store()", "Gadget.__store() with {@generated_methods: nil}", "Gadget.__store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Gadget.read() on singleton(::Gadget)", "Gadget.read() on singleton(::Gadget) with {@generated_methods: nil}", "Gadget.read() with {@generated_methods: nil}"]
@@ -5479,6 +5479,34 @@
       class Gizmo < Base
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "{  }"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: void
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: untyped
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
+        Gizmo.__store:
+          params: "()"
+          returns: untyped
+          block: app/attr.rb:3:4
+        Gizmo.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -5538,34 +5566,6 @@
         Base.store=:
         - singleton(::Gadget)
         - singleton(::Gizmo)
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "{  }"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: void
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: untyped
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
-        Gizmo.__store:
-          params: "()"
-          returns: untyped
-          block: app/attr.rb:3:4
-        Gizmo.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
     found by specializations
       evals []
       tuples ["Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, 1])", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, 1]) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:tags, 1])", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:tags, 1]) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, {  })", "Attr.redefine(singleton(::Base), :__store, {  }) on singleton(::Attr)", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Base.__store()", "Base.__store=({ :comments => 1 })", "Base.__store=({ :tags => 1 })", "Base.add_record(:comments) on singleton(::Gadget)", "Base.add_record(:tags) on singleton(::Gizmo)", "Base.store() on singleton(::Gadget)", "Base.store() on singleton(::Gizmo)", "Base.store=({ :comments => 1 })", "Base.store=({ :tags => 1 })", "Registry.add(singleton(::Gadget), :comments)", "Registry.add(singleton(::Gizmo), :tags)"]
@@ -5744,6 +5744,26 @@
         def self.__store=: (untyped) -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "{  }"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "{ :comments => ::Reflection }"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -5984,26 +6004,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "{  }"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "{ :comments => ::Reflection }"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:28:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, {  }) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, {  }) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store()", "Base.__store() with {@generated_methods: nil}", "Base.__store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Base.add(:comments) on singleton(::Gadget) with {@generated_methods: nil}", "Base.store() on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Gadget.__store()", "Gadget.__store() with {@generated_methods: nil}", "Gadget.__store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Gadget.read() on singleton(::Gadget)", "Gadget.read() on singleton(::Gadget) with {@generated_methods: nil}", "Gadget.read() with {@generated_methods: nil}"]
@@ -6213,6 +6213,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__other:
+          params: "(untyped value)"
+          returns: untyped
+          block: app/attr.rb:4:4
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -6298,18 +6310,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__other:
-          params: "(untyped value)"
-          returns: untyped
-          block: app/attr.rb:4:4
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(singleton_class(::Base), :__other) &{412efa94d91ecc81}", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}"]
@@ -6483,6 +6483,26 @@
         def self.__store=: (untyped) -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "::Integer"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: void
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "::String"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: void
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -6642,26 +6662,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "::Integer"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: void
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "::String"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: void
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:23:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, \"x\") on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, \"x\") on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, \"x\") with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, \"x\") with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Gadget), :__store, \"x\") on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store()", "Base.__store=(\"x\") with {@generated_methods: nil}", "Base.store=(\"x\") on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=(\"x\") with {@generated_methods: nil}", "Gadget.__store()", "Gadget.__store=(\"x\") with {@generated_methods: nil}", "Gadget.read() on singleton(::Gadget)"]
@@ -6851,6 +6851,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: '1'
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -6961,14 +6969,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: '1'
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:21:2"]
       tuples ["Attr.redefine(self, :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(::Class, :__store) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Attr), :__store) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.__store() with {@generated_methods: nil}", "Base.pluralize() on singleton(::Widget) with {@generated_methods: nil}", "Base.pluralize() with {@generated_methods: nil}", "Base.setup() on singleton(::Base) with {@generated_methods: nil}", "Base.setup() with {@generated_methods: nil}"]
@@ -7133,6 +7133,26 @@
         def self.__store: () -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "::Integer"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: void
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "::String"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -7279,26 +7299,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "::Integer"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: void
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "::String"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:20:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, \"x\")", "Attr.redefine(singleton(::Attr), :__store, \"x\") on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Gadget), :__store, \"x\") on singleton(::Attr)", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store() with {@generated_methods: nil}", "Base.__store=(\"x\")", "Gadget.__store() with {@generated_methods: nil}", "Gadget.read() on singleton(::Gadget) with {@generated_methods: nil}", "Gadget.read() with {@generated_methods: nil}"]
@@ -7482,6 +7482,18 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__other:
+          params: "()"
+          returns: untyped
+          block: app/attr.rb:3:4
+        Base.__store:
+          params: "()"
+          returns: untyped
+          block: app/attr.rb:3:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -7644,18 +7656,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__other:
-          params: "()"
-          returns: untyped
-          block: app/attr.rb:3:4
-        Base.__store:
-          params: "()"
-          returns: untyped
-          block: app/attr.rb:3:4
     found by specializations
       evals ["app/base.rb:23:2"]
       tuples ["Attr.redefine(self, (:__store | :__other), 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, :__other, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), (:__store | :__other), 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), (:__store | :__other), 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__other, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__other, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(::Class, (:__store | :__other)) &{38bb4a1de31a7345}", "Attr.redefine_method(::Class, :__other) &{38bb4a1de31a7345}", "Attr.redefine_method(::Class, :__store) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Attr), (:__store | :__other)) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Attr), :__other) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Attr), :__store) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Base), (:__store | :__other)) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Base), :__other) &{38bb4a1de31a7345}", "Attr.redefine_method(singleton_class(::Base), :__store) &{38bb4a1de31a7345}", "Base.stores(:__store, :__other) on singleton(::Base) with {@generated_methods: nil}", "Base.stores(:__store, :__other) with {@generated_methods: nil}"]
@@ -7830,6 +7830,26 @@
         def self.__store: () -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "::Integer"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: void
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "::String"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: untyped
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -7968,26 +7988,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "::Integer"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: void
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "::String"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: untyped
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:23:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, \"x\") on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, \"x\") with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, 1) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, 1) with {::Base{@generated_methods: nil}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Base.__store()", "Base.__store=(\"x\") with {@generated_methods: nil}", "Base.store=(\"x\") on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=(\"x\") with {@generated_methods: nil}", "Gadget.__store()", "Gadget.read() on singleton(::Gadget)"]
@@ -8176,6 +8176,14 @@
         def self.redefine_method: (untyped owner, Symbol | String name) { (?) -> untyped } -> void
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base#__store:
+          params: "()"
+          returns: untyped
+          block: app/base.rb:3:36
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -8222,14 +8230,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base#__store:
-          params: "()"
-          returns: untyped
-          block: app/base.rb:3:36
     found by specializations
       evals ["app/base.rb:21:2"]
       tuples []
@@ -8383,6 +8383,26 @@
         def self.__store=: (untyped) -> untyped
       end
   expected: |
+    wrote sig/generated/.steep_defined_methods.yml
+      ---
+      version: 1
+      methods:
+        Base.__store:
+          params: "()"
+          returns: "{  }"
+          block: app/attr.rb:3:4
+        Base.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
+        Gadget.__store:
+          params: "()"
+          returns: "{ :comments => ::Reflection }"
+          block: app/attr.rb:3:4
+        Gadget.__store=:
+          params: "(untyped new_value)"
+          returns: "({ :comments => ::Reflection } | ::Symbol)"
+          block: app/attr.rb:4:4
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
@@ -8623,26 +8643,6 @@
           end
         -
       folded: []
-    wrote sig/generated/.steep_defined_methods.yml
-      ---
-      version: 1
-      methods:
-        Base.__store:
-          params: "()"
-          returns: "{  }"
-          block: app/attr.rb:3:4
-        Base.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
-        Gadget.__store:
-          params: "()"
-          returns: "{ :comments => ::Reflection }"
-          block: app/attr.rb:3:4
-        Gadget.__store=:
-          params: "(untyped new_value)"
-          returns: "({ :comments => ::Reflection } | ::Symbol)"
-          block: app/attr.rb:4:4
     found by specializations
       evals ["app/base.rb:28:2"]
       tuples ["Attr.redefine(self, ::Symbol, untyped) with {::Base{@generated_methods: nil}}", "Attr.redefine(self, ::Symbol, untyped) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(self, :__store, untyped)", "Attr.redefine(singleton(::Attr), ::Symbol, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, ::Hash[:comments, ::Reflection]) with {::Gadget{@generated_methods: nil}}", "Attr.redefine(singleton(::Attr), :__store, untyped)", "Attr.redefine(singleton(::Attr), :__store, untyped) on singleton(::Attr)", "Attr.redefine(singleton(::Base), :__store, {  }) on singleton(::Attr) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Base), :__store, {  }) with {::Base{@generated_methods: nil}}", "Attr.redefine(singleton(::Gadget), :__store, { :comments => ::Reflection }) on singleton(::Attr) with {::Gadget{@generated_methods: nil}}", "Attr.redefine_method(::Class, ::Symbol) &-> untyped", "Attr.redefine_method(::Class, :__store) &-> untyped", "Attr.redefine_method(::Class, :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), ::Symbol) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Attr), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Base), :__store=) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store) &-> untyped", "Attr.redefine_method(singleton_class(::Gadget), :__store=) &-> untyped", "Base.__store()", "Base.__store() with {@generated_methods: nil}", "Base.__store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Base.add(:comments) on singleton(::Gadget) with {@generated_methods: nil}", "Base.store() on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=({ :comments => ::Reflection }) on singleton(::Gadget) with {@generated_methods: nil}", "Base.store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Gadget.__store()", "Gadget.__store() with {@generated_methods: nil}", "Gadget.__store=({ :comments => ::Reflection }) with {@generated_methods: nil}", "Gadget.read() on singleton(::Gadget)", "Gadget.read() on singleton(::Gadget) with {@generated_methods: nil}", "Gadget.read() with {@generated_methods: nil}"]

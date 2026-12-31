@@ -278,7 +278,7 @@ impl Construction<'_, '_> {
         let Some(ancestors) = self.builder.factory.builder.instance_ancestor_names(class) else {
             return false;
         };
-        let ivar = crate::constructor_bindings::canon::Sym::new(ivar);
+        let ivar = crate::constructor_bindings::Sym::new(ivar);
         let bindings = self.bindings.borrow();
         ancestors.iter().all(|ancestor| {
             bindings

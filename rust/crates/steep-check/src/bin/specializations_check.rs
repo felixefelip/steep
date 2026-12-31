@@ -1,6 +1,6 @@
 //! Compares the specializations store the Rust loader reads, each type
 //! parsed in the project's environment, with the expected one,
-//! which `steep_specializations.rb` writes too.
+//! `expected/store.txt`.
 //!
 //! usage (from the project dir): specializations_check <resolved.tsv> <expected.txt>
 

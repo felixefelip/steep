@@ -13,7 +13,6 @@ end
 
 require "bundler/setup"
 require 'steep'
-require 'steep/ruby_checker'
 
 require 'minitest/autorun'
 require "pp"
@@ -280,83 +279,6 @@ module TestHelper
   end
 end
 
-module TypeErrorAssertions
-  Diagnostic = Steep::Diagnostic
-
-  def assert_incompatible_assignment(error, node: nil, lhs_type: nil, rhs_type:)
-    assert_instance_of Diagnostic::Ruby::IncompatibleAssignment, error
-
-    assert_equal node, error.node if node
-    assert_equal lhs_type, error.lhs_type if lhs_type
-    assert_equal rhs_type, error.rhs_type if rhs_type
-
-    yield error if block_given?
-  end
-
-  def assert_no_method_error(error, node: nil, method: nil, type: nil)
-    assert_instance_of Diagnostic::Ruby::NoMethod, error
-
-    node and assert_equal node, error.node
-    method and assert_equal method, error.method
-    type and assert_equal type, error.type
-
-    block_given? and yield error
-  end
-
-  def assert_argument_type_mismatch(error, expected: nil, actual: nil)
-    assert_instance_of Diagnostic::Ruby::ArgumentTypeMismatch, error
-
-    assert_equal expected, error.expected if expected
-    assert_equal actual, error.actual if actual
-
-    yield error.expected, error.actual if block_given?
-  end
-
-  def assert_break_type_mismatch(error, expected: nil, actual: nil)
-    assert_instance_of Diagnostic::Ruby::BreakTypeMismatch, error
-
-    assert_equal expected, error.expected if expected
-    assert_equal actual, error.actual if actual
-
-    yield expected, actual if block_given?
-  end
-end
-
-module ASTAssertion
-  def assert_type_var(type, name: nil)
-    assert_instance_of Steep::AST::Types::Var, type
-    assert_equal name, type.name if name
-  end
-
-  def assert_any_type(type)
-    assert_instance_of Steep::AST::Types::Any, type
-  end
-
-  def assert_location(located, name: nil, start_line: nil, start_column: nil, end_line: nil, end_column: nil)
-    loc = located.location
-    assert_equal name, loc.name if name
-    assert_equal start_line, loc.start_line if start_line
-    assert_equal start_column, loc.start_column if start_column
-    assert_equal end_line, loc.end_line if end_line
-    assert_equal end_column, loc.end_column if end_column
-  end
-
-  def assert_instance_name_type(type, name: nil)
-    assert_instance_of Steep::AST::Types::Name::Instance, type
-    assert_equal name, type.name if name
-    yield type.args if block_given?
-  end
-
-  def assert_union_type(type)
-    assert_instance_of Steep::AST::Types::Union, type
-    yield type.types if block_given?
-  end
-
-  def assert_instance_type(type)
-    assert_instance_of Steep::AST::Types::Instance, type
-  end
-end
-
 module SubtypingHelper
   BUILTIN = <<-EOS
 class BasicObject
@@ -467,36 +389,6 @@ end
 class FalseClass
 end
   EOS
-
-  def checker
-    @checker or raise "#checker should be used within from #with_checker"
-  end
-
-  # `underscore_casts:` is on here: upstream's tests set their scene up with
-  # `x = (_ = …)` casts. A test of this fork's default asks for it off.
-  def with_checker(*files, with_stdlib: false, underscore_casts: true, &block)
-    paths = {}
-
-    files.each.with_index do |content, index|
-      if content.is_a?(Hash)
-        paths.merge!(content)
-      else
-        paths["#{index}.rbs"] = content
-      end
-    end
-
-    unless with_stdlib
-      paths["builtin.rbs"] = BUILTIN
-    end
-
-    with_factory(paths, nostdlib: !with_stdlib) do |factory|
-      builder = Steep::Interface::Builder.new(factory, implicitly_returns_nil: true, underscore_casts: underscore_casts)
-      @checker = Steep::Subtyping::Check.new(builder: builder)
-      yield @checker
-    ensure
-      @checker = nil
-    end
-  end
 end
 
 module ShellHelper
@@ -705,131 +597,6 @@ module LSPTestHelper
     writer_pipe[1].close()
 
     read_thread.join
-  end
-end
-
-module TypeConstructionHelper
-  Namespace = RBS::Namespace
-
-  Typing = Steep::Typing #: singleton(Typing)
-  ConstantEnv = Steep::TypeInference::ConstantEnv #: singleton(TypeInference::ConstantEnv)
-  TypeEnv = Steep::TypeInference::TypeEnv #: singleton(TypeInference::TypeEnv)
-  TypeConstruction = Steep::TypeConstruction #: singleton(TypeConstruction)
-  Annotation = Steep::AST::Annotation #: singleton(AST::Annotation)
-  Context = Steep::TypeInference::Context #: singleton(TypeInference::Context)
-  AST = Steep::AST #: singleton(AST)
-  TypeInference = Steep::TypeInference #: singleton(TypeInference)
-
-  # @rbs (Subtyping::Check, Source, ?cursor: untyped, ?contracts: Steep::Contracts::Store, ?postconditions: Steep::Postconditions::Store, ?callbacks: Steep::Callbacks::Store) { (TypeConstruction, Typing) -> void } -> void
-  def with_standard_construction(checker, source, cursor: nil, contracts: Steep::Contracts::Store.empty, postconditions: Steep::Postconditions::Store.empty, callbacks: Steep::Callbacks::Store.empty, specializations: Steep::Specializations::Store.empty, literal_method_registry: Steep::Project::LiteralMethodRegistry.new, delegation_registry: Steep::Project::DelegationRegistry.new, constructor_bindings: Steep::Project::ConstructorBindingRegistry.new, return_forwarding: Steep::Project::ReturnForwardingRegistry.new, return_alias: Steep::Project::ReturnAliasRegistry.new, record_branch_envs: false)
-    annotations = source.annotations(block: source.node, factory: checker.factory, context: nil)
-    resolver = RBS::Resolver::ConstantResolver.new(builder: checker.factory.definition_builder)
-    const_env = ConstantEnv.new(factory: checker.factory, context: nil, resolver: resolver)
-
-    case annotations.self_type
-    when AST::Types::Name::Instance
-      module_name = annotations.self_type.name
-      module_type = AST::Types::Name::Singleton.new(name: module_name)
-      instance_type = annotations.self_type
-    when AST::Types::Name::Singleton
-      module_name = annotations.self_type.name
-      module_type = annotations.self_type
-      instance_type = annotations.self_type
-    else
-      module_name = AST::Builtin::Object.module_name
-      module_type = AST::Builtin::Object.module_type
-      instance_type = AST::Builtin::Object.instance_type
-    end
-
-    definition = checker.factory.definition_builder.build_instance(module_name)
-    type_env = Steep::TypeInference::TypeEnvBuilder.new(
-      Steep::TypeInference::TypeEnvBuilder::Command::ImportGlobalDeclarations.new(checker.factory),
-      Steep::TypeInference::TypeEnvBuilder::Command::ImportInstanceVariableDefinition.new(definition, checker.factory),
-      Steep::TypeInference::TypeEnvBuilder::Command::ImportInstanceVariableAnnotations.new(annotations).merge!,
-      Steep::TypeInference::TypeEnvBuilder::Command::ImportConstantAnnotations.new(annotations),
-      Steep::TypeInference::TypeEnvBuilder::Command::ImportLocalVariableAnnotations.new(annotations)
-    ).build(TypeEnv.new(const_env))
-
-    # Mirror RubyTypeCheckService.type_check: apply top-level constant
-    # narrowing for `@type self:` files (felixefelip/rbs_infer#25).
-    unless callbacks.empty?
-      toplevel_updates = callbacks.toplevel_entries(module_name.to_s).each_with_object({}) do |entry, acc|
-        acc.merge!(Steep::Callbacks::ConstantNarrowing.constant_type_updates(entry.applies_constants, factory: checker.factory))
-      end
-      type_env = type_env.merge(constant_types: toplevel_updates) unless toplevel_updates.empty?
-    end
-
-    # Mirror RubyTypeCheckService.type_check: apply method-entry facts to a
-    # top-level body checked with `@type self_method: Klass#method`.
-    if (entry_method = annotations.self_method_name) &&
-        (facts = postconditions.lookup_method_entry_facts(module_name.to_s, entry_method))
-      consts = facts[:consts].transform_values { |rbs_type| checker.factory.type(rbs_type) }
-      self_methods = facts[:self_methods].transform_values { |rbs_type| checker.factory.type(rbs_type) }
-      unless consts.empty? && self_methods.empty?
-        type_env = type_env.with_method_entry_facts(self_methods: self_methods, consts: consts)
-      end
-    end
-
-    context = Context.new(
-      block_context: nil,
-      method_context: nil,
-      module_context: Context::ModuleContext.new(
-        instance_type: instance_type,
-        module_type: module_type,
-        implement_name: nil,
-        nesting: nil,
-        class_name: module_name,
-        instance_definition: checker.factory.definition_builder.build_instance(module_name),
-        module_definition: checker.factory.definition_builder.build_singleton(module_name)
-      ),
-      break_context: nil,
-      self_type: instance_type,
-      type_env: type_env,
-      call_context: TypeInference::MethodCall::TopLevelContext.new(),
-      variable_context: Context::TypeVariableContext.empty
-    )
-    loc =
-      if cursor
-        source.buffer.loc_to_pos(cursor)
-      end
-
-    typing = Typing.new(source: source, root_context: context, cursor: loc, record_branch_envs: record_branch_envs)
-
-    construction = TypeConstruction.new(checker: checker,
-                                        source: source,
-                                        annotations: annotations,
-                                        context: context,
-                                        typing: typing,
-                                        contracts: contracts,
-                                        postconditions: postconditions,
-                                        callbacks: callbacks,
-                                        specializations: specializations,
-                                        literal_method_registry: literal_method_registry,
-                                        delegation_registry: delegation_registry,
-                                        constructor_bindings: constructor_bindings,
-                                        return_forwarding: return_forwarding,
-                                        return_alias: return_alias)
-
-    yield construction, typing
-  end
-
-  def assert_no_error(typing)
-    assert_instance_of Typing, typing
-    assert_predicate typing.errors.map {|e| e.header_line }, :empty?
-  end
-
-  # @rbs (Typing, ?size: Integer) ?{ (Array[Diagnostic]) -> void } -> void
-  def assert_typing_error(typing, size: nil)
-    assert_instance_of Typing, typing
-
-    messages = typing.errors.map {|e| e.header_line }
-
-    if size
-      assert_equal size, messages.size, "errors=#{messages.inspect}"
-      yield(typing.errors) if block_given?
-    else
-      refute_empty messages
-    end
   end
 end
 

@@ -38,17 +38,10 @@ module SteepCanon
     when T::Name::Alias then ["Name::Alias", type.name.to_s, type.args]
     when T::Var then ["Var", type.name.to_s, []]
     when T::Literal then ["Literal", Canon.value(type.value), []]
-    when T::MethodObject then ["MethodObject", "#{flag(type.unbound)}#{flag(type.singleton)}|#{type.type_name}|#{Canon.escape(type.method_name.to_s)}", []]
-    when T::FiniteSet then ["FiniteSet", "", type.types]
-    when T::AnonymousClass then ["AnonymousClass", type.name.to_s, []]
-    when T::ObjectState then ["ObjectState", "#{flag(type.contents)}|#{type.ivars.keys.join(",")}", [type.back_type, *type.contents, *type.ivars.values]]
-    when T::MetaClass then ["MetaClass", type.name.to_s, []]
-    when T::RegexpLiteral then ["RegexpLiteral", "#{type.value.options}:#{Canon.escape(type.value.source)}", []]
     when T::Union, T::Intersection, T::Tuple then [type.class.name.split("::").last, "", type.types]
     when T::Record
-      fields = type.elements.map { |key, value| Node.new(type.required?(key) ? "Field" : "OptionalField", key.is_a?(RBS::TypeName) ? "c:#{key}" : Canon.value(key), [value]) }
+      fields = type.elements.map { |key, value| Node.new(type.required?(key) ? "Field" : "OptionalField", Canon.value(key), [value]) }
       ["Record", "", fields]
-    when T::ClosedProc then ["ClosedProc", "#{flag(type.block)}#{flag(type.self_type)}|#{type.digest}", [type.type, *type.block, *type.self_type]]
     when T::Proc then ["Proc", "#{flag(type.block)}#{flag(type.self_type)}", [type.type, *type.block, *type.self_type]]
     when I::Function
       next_kids = type.params ? [params(type.params), type.return_type] : [type.return_type]
@@ -59,7 +52,6 @@ module SteepCanon
     when I::TypeParam
       bounds = [type.upper_bound, type.default_type]
       ["TypeParam", "#{type.name}|#{type.variance}|#{flag(type.unchecked)}|#{bounds.map { flag(_1) }.join}", bounds.compact]
-    when T::Logic::Env then raise "unexpected type #{type.class}"
     when T::Logic::Base then ["Logic::#{type.class.name.split("::").last}", "", []]
     when T::Any, T::Class, T::Instance, T::Self, T::Top, T::Bot, T::Boolean, T::Void, T::Nil
       [type.class.name.split("::").last, "", []]

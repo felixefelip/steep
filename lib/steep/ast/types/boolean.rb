@@ -30,14 +30,6 @@ module Steep
           [0]
         end
 
-        def back_type
-          Union.build(
-            types: [
-              Builtin::TrueClass.instance_type,
-              Builtin::FalseClass.instance_type
-            ]
-          )
-        end
       end
     end
   end

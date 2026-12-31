@@ -12,10 +12,6 @@ module Steep
 
         def initialize: (RBS::Location[untyped, untyped]) -> void
 
-        def types: (RBS::Resolver::context, Subtyping::Check, Array[Symbol] type_vars) -> (Array[LocatedValue[Types::t]] | RBS::ParsingError | Enumerator[Diagnostic::Signature::Base, void] | nil)
-
-        def types?: (RBS::Resolver::context, Subtyping::Check, Array[Symbol] type_vars) -> Array[LocatedValue[Types::t]]?
-
         # Yields each RBS type in the type application
         #
         # Raises `RBS::ParsingError` if there is a syntax error.

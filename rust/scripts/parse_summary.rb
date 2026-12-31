@@ -3,7 +3,7 @@
 #
 # usage: ruby parse_summary.rb <project dir> <summary.tsv> [passes]
 # summary.tsv lines: <path> <kind=count,kind=count,…> (kinds sorted)
-require "steep/ruby_checker"
+require "steep"
 Dir.chdir(ARGV[0])
 OUT = File.open(ARGV[1], "w")
 PASSES = Integer(ARGV[2] || "3")

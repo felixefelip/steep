@@ -12,7 +12,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{sym, CallKind, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 use crate::constructor_bindings::Use;
 
 /// `ObjectStates::Effect`.

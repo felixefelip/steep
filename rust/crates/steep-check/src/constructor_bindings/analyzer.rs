@@ -5,12 +5,12 @@ use steep_types::collections::{HashMap, HashSet};
 
 use steep_syntax::{Child, Tree};
 
-use super::canon::Sym;
 use super::helpers::{
     self, arguments, code, const_to_name, contains, def_parts, each_node, each_stmt, empties,
     fresh_object, kids, literal_text, sym_at, Code, OutsideReads,
 };
 use super::uses::{Analyzer as Uses, ElementNames, Mode};
+use super::Sym;
 use super::{Body, Memo, Scan, SourceText, SuperArgs};
 
 /// `JOIN_BIRTHS`: `@x = …` and `@x ||= …` both setting one is the

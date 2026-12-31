@@ -2,7 +2,6 @@ require_relative "test_helper"
 
 class AnnotationParsingTest < Minitest::Test
   include TestHelper
-  include ASTAssertion
   include FactoryHelper
 
   AnnotationParser = Steep::AnnotationParser

@@ -64,8 +64,6 @@ module Steep
 
     def deconstruct_send_node!: (Node) -> [Node?, Symbol, Array[Node], send_loc]
 
-    def test_send_node: (Node) { (Node?, Symbol, Array[Node], send_loc) -> bool } -> bool
-
     # Returns if given node allows calling private method
     #
     # The node must be:
@@ -85,12 +83,6 @@ module Steep
     # If the next node is a `block` or `numblock` that is associated to the *sendish node*, it is the block node.
     #
     def deconstruct_sendish_and_block_nodes: (*Parser::AST::Node) -> [Parser::AST::Node, Parser::AST::Node?]?
-
-    def with_method_block: (Parser::AST::Node super_node) -> Array[untyped]
-
-    def method_block_pass?: (Parser::AST::Node block_pass, Parser::AST::Node call) -> bool
-
-    def explicit_super: (Parser::AST::Node zsuper, Parser::AST::Node def_node) -> Parser::AST::Node?
 
     def clone_node: (Node) -> Node
   end

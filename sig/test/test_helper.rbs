@@ -67,40 +67,8 @@ module TestHelper
   def assert_method_type: (untyped string, untyped type) -> untyped
 end
 
-module TypeErrorAssertions
-  Diagnostic: untyped
-
-  def assert_incompatible_assignment: (untyped error, rhs_type: untyped, ?node: untyped, ?lhs_type: untyped) -> untyped
-
-  def assert_no_method_error: (untyped error, ?node: untyped, ?method: untyped, ?type: untyped) -> untyped
-
-  def assert_argument_type_mismatch: (untyped error, ?expected: untyped, ?actual: untyped) -> untyped
-
-  def assert_break_type_mismatch: (untyped error, ?expected: untyped, ?actual: untyped) -> untyped
-end
-
-module ASTAssertion
-  def assert_type_var: (untyped type, ?name: untyped) -> untyped
-
-  def assert_any_type: (untyped type) -> untyped
-
-  def assert_location: (untyped located, ?name: untyped, ?start_line: untyped, ?start_column: untyped, ?end_line: untyped, ?end_column: untyped) -> untyped
-
-  def assert_instance_name_type: (untyped type, ?name: untyped) -> untyped
-
-  def assert_union_type: (untyped type) -> untyped
-
-  def assert_instance_type: (untyped type) -> untyped
-end
-
 module SubtypingHelper
   BUILTIN: ::String
-
-  def checker: () -> untyped
-
-  # `underscore_casts:` is on here: upstream's tests set their scene up with
-  # `x = (_ = …)` casts. A test of this fork's default asks for it off.
-  def with_checker: (*untyped files, ?with_stdlib: untyped, ?underscore_casts: untyped) ?{ (?) -> untyped } -> untyped
 end
 
 module ShellHelper
@@ -139,6 +107,23 @@ module FactoryHelper
   def parse_method_type: (untyped string, ?factory: untyped, ?variables: untyped) -> untyped
 end
 
+# A project of the given signatures, asked about code through the extension.
+module ExtensionTypingHelper
+  include FactoryHelper
+
+  PROJECT: ::String
+
+  # `signatures` stand on the small core of `SubtypingHelper` unless `with_stdlib`.
+  def with_signatures: (?untyped signatures, ?with_stdlib: untyped, ?underscore_casts: untyped) -> untyped
+
+  # Types a text around a position, for the providers.
+  def typing_at: () -> untyped
+
+  private
+
+  def write_file: (untyped path, untyped content) -> untyped
+end
+
 module LSPTestHelper
   LSP: untyped
 
@@ -155,34 +140,6 @@ module LSPTestHelper
   def master_reader: () -> untyped
 
   def with_master_read_queue: () -> untyped
-end
-
-module TypeConstructionHelper
-  Namespace: untyped
-
-  Typing: singleton(Typing)
-
-  ConstantEnv: singleton(TypeInference::ConstantEnv)
-
-  TypeEnv: singleton(TypeInference::TypeEnv)
-
-  TypeConstruction: singleton(TypeConstruction)
-
-  Annotation: singleton(AST::Annotation)
-
-  Context: singleton(TypeInference::Context)
-
-  AST: singleton(AST)
-
-  TypeInference: singleton(TypeInference)
-
-  # @rbs (Subtyping::Check, Source, ?cursor: untyped, ?contracts: Steep::Contracts::Store, ?postconditions: Steep::Postconditions::Store, ?callbacks: Steep::Callbacks::Store) { (TypeConstruction, Typing) -> void } -> void
-  def with_standard_construction: (Subtyping::Check, Source, ?cursor: untyped, ?contracts: Steep::Contracts::Store, ?postconditions: Steep::Postconditions::Store, ?callbacks: Steep::Callbacks::Store) { (TypeConstruction, Typing) -> void } -> void
-
-  def assert_no_error: (untyped typing) -> untyped
-
-  # @rbs (Typing, ?size: Integer) ?{ (Array[Diagnostic]) -> void } -> void
-  def assert_typing_error: (Typing, ?size: Integer) ?{ (Array[Diagnostic]) -> void } -> void
 end
 
 RUBY_PATH: untyped

@@ -39,11 +39,10 @@ class SteepLoadTest < Minitest::Test
       end
     end
 
-    missing = %i[TypeConstruction Contracts Postconditions Specializations].reject { Steep.const_defined?(_1) }
-    puts missing.inspect, unknown_names.uniq.inspect
+    puts unknown_names.uniq.inspect
   RUBY
 
-  def test_steep_runs_without_the_ruby_checker
+  def test_language_server_requests_use_no_unknown_name
     in_tmpdir do
       (current_dir + "lib").mkpath
       (current_dir + "sig").mkpath
@@ -80,10 +79,7 @@ class SteepLoadTest < Minitest::Test
       output, error, status = Open3.capture3({ "RUBYOPT" => "-W0" }, RbConfig.ruby, "-I#{__dir__}/../lib", "-e", SCRIPT, chdir: current_dir.to_s)
 
       assert_predicate status, :success?, error
-      assert_equal <<~OUTPUT, output
-        [:TypeConstruction, :Contracts, :Postconditions, :Specializations]
-        []
-      OUTPUT
+      assert_equal "[]\n", output
     end
   end
 end

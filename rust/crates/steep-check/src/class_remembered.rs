@@ -11,7 +11,7 @@ use steep_syntax::Tree;
 use steep_types::TypeId;
 
 use crate::construction::{CallRecord, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
+use crate::constructor_bindings::Sym;
 
 fn on_self(node: &Tree) -> bool {
     matches!(node.kind, "send" | "csend") && node.node(0).is_none_or(|r| r.kind == "self")

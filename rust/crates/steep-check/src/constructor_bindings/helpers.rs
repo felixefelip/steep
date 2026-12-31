@@ -9,8 +9,8 @@ use steep_types::collections::HashSet;
 
 use steep_syntax::{Child, Tree};
 
-use super::canon::Sym;
 use super::DefaultType;
+use super::Sym;
 use crate::local_assignments::SCOPES;
 use crate::returned_values::{self, LAMBDA_BODIES};
 

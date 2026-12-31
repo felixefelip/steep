@@ -18,8 +18,8 @@ use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::construction::{sym, CallKind, Construction, Context};
-use crate::constructor_bindings::canon::Sym;
 use crate::constructor_bindings::Body;
+use crate::constructor_bindings::Sym;
 use crate::method_effects::Effect;
 
 const HASH: &str = "::Hash";
