@@ -9,6 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 magnus = "0.9.4"
+mimalloc = { version = "3.7.3", features = ["local_dynamic_tls"] }
 steep-rbs = { path = "../steep-rbs" }
 steep-check = { path = "../steep-check" }
 steep-types = { path = "../steep-types" }
