@@ -1,0 +1,52 @@
+as it is: sig/rules.rbs lib
+as it is: lib/rules.rb
+  calls "[7, 1, 1]"
+  1:6-1:11 definition "::Rules"
+  2:6-2:16 definition "::BasicObject#initialize"
+  3:4-3:12 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@plurals`"
+  3:15-3:17 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  6:6-6:12 definition "::Rules#plural"
+  7:4-7:12 Ruby::FallbackAny "Cannot detect the type of the expression"
+  11:6-11:15 definition "::Rules#irregular"
+  15:39-15:44 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::String | nil)` as an argument of type `::string`\n  (::String | nil) <: ::string\n    (::String | nil) <: (::String | ::_ToStr)\n      nil <: (::String | ::_ToStr)\n        nil <: ::String"
+  18:11-18:15 definition "::Rules.boot"
+unsaved edits: sig/rules.rbs lib
+unsaved edits: lib/rules.rb
+  calls "[7, 1, 1]"
+  2:6-2:11 definition "::Rules"
+  3:6-3:16 definition "::BasicObject#initialize"
+  4:4-4:12 Ruby::UnknownInstanceVariable "Cannot find the declaration of instance variable: `@plurals`"
+  4:15-4:17 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  7:6-7:12 definition "::Rules#plural"
+  8:4-8:12 Ruby::FallbackAny "Cannot detect the type of the expression"
+  12:6-12:15 definition "::Rules#irregular"
+  16:39-16:44 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `(::String | nil)` as an argument of type `::string`\n  (::String | nil) <: ::string\n    (::String | nil) <: (::String | ::_ToStr)\n      nil <: (::String | ::_ToStr)\n        nil <: ::String"
+  19:11-19:15 definition "::Rules.boot"
+wrong signature: sig/rules.rbs lib
+  8:21-8:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/rules.rbs lib
+  9:0-10:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/rules.rb
+  calls "[7, 1, 1]"
+  1:6-1:11 definition "::Rules"
+  2:6-2:16 definition "::BasicObject#initialize"
+  6:6-6:12 definition "::Rules#plural"
+  11:6-11:15 definition "::Rules#irregular"
+  18:11-18:15 definition "::Rules.boot"
+library superclass changed: lib/rules.rb
+  calls "[7, 1, 1]"
+  1:0-26:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:11 definition "::Rules"
+  2:6-2:16 definition "::BasicObject#initialize"
+  6:6-6:12 definition "::Rules#plural"
+  11:6-11:15 definition "::Rules#irregular"
+  18:11-18:15 definition "::Rules.boot"
+signature that does not parse: sig/rules.rbs lib
+  8:0-8:0 RBS::SyntaxError "sig/rules.rbs:8:0...8:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/rules.rb
+  calls "[7, 1, 1]"
+  1:6-1:11 definition "::Rules"
+  2:6-2:16 definition "::BasicObject#initialize"
+  6:6-6:12 definition "::Rules#plural"
+  11:6-11:15 definition "::Rules#irregular"
+  18:11-18:15 definition "::Rules.boot"

@@ -1,0 +1,320 @@
+lib/hook.rb:2:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef slot: () -> ::String?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":10}}}"
+  completion 234 items 986f77e92e01 ["@slot (::String | nil)", "Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "class Kernel#class", "send Kernel#send", "slot Slots#slot"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 2, character: 6}, end: {line: 2, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":9}}}"
+  completion 234 items f28aa824f7e9 ["@slot (::String | nil)", "Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "class Kernel#class", "send Kernel#send", "slot Slots#slot"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:3:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":9}}}"
+  completion 1 items 1b3d48eb77f2 ["@slot (::String | nil)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class", "send Kernel#send"]
+lib/hook.rb:7:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nmodule Hookable\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":7},\"end\":{\"line\":6,\"character\":15}}}"
+  completion 304 items d82d6182e083 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "new BasicObject.new", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 5, character: 7}, end: {line: 5, character: 15}}"]
+  implementation []
+  type_definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:7:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nmodule Hookable\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":7},\"end\":{\"line\":6,\"character\":15}}}"
+  completion 1 items fa0ea2d0937a ["Hookable module Hookable"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 5, character: 7}, end: {line: 5, character: 15}}"]
+  implementation []
+  type_definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  typed_dot 100 items 59df7325a5b3 ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "new BasicObject.new", "send Kernel#send"]
+lib/hook.rb:8:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":6},\"end\":{\"line\":7,\"character\":10}}}"
+  completion 299 items 53b5a9dca238 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Hookable.included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 96 items 70fc3b2f0c23 ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Hookable.included", "send Kernel#send"]
+lib/hook.rb:8:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":20},\"end\":{\"line\":7,\"character\":24}}}"
+  completion 299 items 859b157816bf ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Hookable.included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:8:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":20},\"end\":{\"line\":7,\"character\":24}}}"
+  completion 299 items 5131fe88112c ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Hookable.included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 95 items 97f9fc03472e ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "send Kernel#send"]
+lib/hook.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `base: ::Module`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":8}}}"
+  completion 299 items 71093a0ca458 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Hookable.included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:9:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n[U] () { (self mod) [self: self] -> U } -> U\\n```\\n----\\n### 📚 Module#class\\\\_eval\\n\\nEvaluates the string or block in the context of *mod*, except that when a\\nblock is given, constant/class variable lookup is not affected. This can be\\nused to add methods to a class. `module_eval` returns the result of evaluating\\nits argument. The optional *filename* and *lineno* parameters set the text for\\nerror messages.\\n\\n    class Thing\\n    end\\n    a = %q{def hello() \\\"Hello there!\\\" end}\\n    Thing.module_eval(a)\\n    puts Thing.new.hello()\\n    Thing.module_eval(\\\"invalid code\\\", \\\"dummy\\\", 123)\\n\\n<em>produces:</em>\\n\\n    Hello there!\\n    dummy:123:in `module_eval': undefined local variable\\n        or method `code' for Thing:Class\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":9},\"end\":{\"line\":8,\"character\":19}}}"
+  completion 95 items 97f9fc03472e ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 399, character: 8}, end: {line: 399, character: 18}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 299 items 85b7982191a9 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Hookable.included", "private Module#private", "send Kernel#send"]
+lib/hook.rb:11:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef slot: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":10},\"end\":{\"line\":10,\"character\":14}}}"
+  completion 235 items 61a980fea5ae ["@slot (::String | nil)", "Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "base ::Module", "class Kernel#class", "send Kernel#send", "slot Host#slot"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:11:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef slot: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":10},\"end\":{\"line\":10,\"character\":14}}}"
+  completion 235 items 887b0d2cd413 ["@slot (::String | nil)", "Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "base ::Module", "class Kernel#class", "send Kernel#send", "slot Host#slot"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:12:25
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"default\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":17},\"end\":{\"line\":11,\"character\":26}}}"
+  completion 235 items 4f7f8d61b3e2 ["@slot (::String | nil)", "Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "base ::Module", "class Kernel#class", "send Kernel#send", "slot Host#slot"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 235 items d4b58b861bf0 ["@slot (::String | nil)", "Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "base ::Module", "class Kernel#class", "send Kernel#send", "slot Host#slot"]
+lib/hook.rb:18:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Host\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":6},\"end\":{\"line\":17,\"character\":10}}}"
+  completion 304 items 5a5dc57f058c ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "new BasicObject.new", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:19:2
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module module, *::Module additional_modules) -> self\\n```\\n----\\n### 📚 Module#include\\n\\nInvokes Module.append_features on each parameter in reverse order.\\n\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":2},\"end\":{\"line\":18,\"character\":9}}}"
+  completion 304 items e49092deb775 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "new BasicObject.new", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 866, character: 6}, end: {line: 866, character: 13}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/hook.rb:19:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module module, *::Module additional_modules) -> self\\n```\\n----\\n### 📚 Module#include\\n\\nInvokes Module.append_features on each parameter in reverse order.\\n\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":2},\"end\":{\"line\":18,\"character\":9}}}"
+  completion 4 items 7767b4cff65a ["include Module#include", "included Module#included"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 866, character: 6}, end: {line: 866, character: 13}}"]
+  implementation []
+  type_definition []
+  typed_dot 100 items 59df7325a5b3 ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "new BasicObject.new", "send Kernel#send"]
+lib/hook.rb:20:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module module, *::Module additional_modules) -> self\\n```\\n----\\n### 📚 Module#include\\n\\nInvokes Module.append_features on each parameter in reverse order.\\n\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":2},\"end\":{\"line\":19,\"character\":9}}}"
+  completion 4 items 7767b4cff65a ["include Module#include", "included Module#included"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 866, character: 6}, end: {line: 866, character: 13}}"]
+  implementation []
+  type_definition []
+  typed_dot 100 items 59df7325a5b3 ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "new BasicObject.new", "send Kernel#send"]
+lib/hook.rb:23:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Host\\n```\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":0},\"end\":{\"line\":22,\"character\":4}}}"
+  completion 1 items 99408a004341 ["Host class Host"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  implementation []
+  type_definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  typed_dot 232 items ddc2eb9bb3c6 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "class Kernel#class", "send Kernel#send"]
+lib/hook.rb:23:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Host\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Host\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":5},\"end\":{\"line\":22,\"character\":8}}}"
+  completion 1 items 00de908c0c9b ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/hook.rbs:{start: {line: 9, character: 6}, end: {line: 9, character: 10}}"]
+  typed_dot 232 items 4ff446e53d27 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "class Kernel#class", "send Kernel#send"]
+lib/hook.rb:23:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":9},\"end\":{\"line\":22,\"character\":13}}}"
+  completion 46 items 565edba37f15 ["class Kernel#class", "send Kernel#send", "slot Host#slot"]
+  signature "null"
+  definition ["sig/hook.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 232 items e3216c72f978 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "class Kernel#class", "send Kernel#send"]
+lib/module.rb:1:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Module\\n```\\n----\\n### 📚 Module\\n\\nA Module is a collection of methods and constants. The methods in a module may\\nbe instance methods or module methods. Instance methods appear as methods in a\\nclass when the module is included, module methods do not. Conversely, module\\nmethods may be called without creating an encapsulating object, while instance\\nmethods may not. (See Module#module_function.)\\n\\nIn the descriptions that follow, the parameter *sym* refers to a symbol, which\\nis either a quoted string or a Symbol (such as <code>:name</code>).\\n\\n    module Mod\\n      include Math\\n      CONST = 1\\n      def meth\\n        #  ...\\n      end\\n    end\\n    Mod.class              #=> Module\\n    Mod.constants          #=> [:CONST, :PI, :E]\\n    Mod.instance_methods   #=> [:meth]\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":12}}}"
+  completion 307 items 59bbaee91d41 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "new Module.new", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:2:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef include: (::Module module, *::Module additional_modules) -> self\\n```\\n\\n----\\n### 📚 Module#include\\n\\nInvokes Module.append_features on each parameter in reverse order.\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 299 items b5f643be6031 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 866, character: 6}, end: {line: 866, character: 13}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:2:13
+  hover "null"
+  completion 299 items c9b2dc5c661d ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `modules: ::Array[::Module]`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":11}}}"
+  completion 299 items 5b115b09f64c ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:3:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `modules: ::Array[::Module]`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":11}}}"
+  completion 1 items e71da8617d61 ["modules ::Array[::Module]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 299 items 4c89e6d73f81 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+lib/module.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Module]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() { (E element) -> void } -> self\\n```\\n----\\n### 📚 Array#reverse\\\\_each\\n\\nWhen a block given, iterates backwards over the elements of `self`, passing,\\nin reverse order, each element to the block; returns `self`:\\n\\n    a = []\\n    [0, 1, 2].reverse_each {|element| a.push(element) }\\n    a # => [2, 1, 0]\\n\\nAllows the array to be modified during iteration:\\n\\n    a = ['a', 'b', 'c']\\n    a.reverse_each {|element| a.clear if element.start_with?('b') }\\n    a # => []\\n\\nWhen no block given, returns a new Enumerator.\\n\\nRelated: see [Methods for Iterating](rdoc-ref:Array@Methods+for+Iterating).\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":12},\"end\":{\"line\":2,\"character\":24}}}"
+  completion 173 items 577aa2190f59 ["class Kernel#class", "reverse_each Array#reverse_each", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/array.rbs:{start: {line: 3085, character: 6}, end: {line: 3085, character: 18}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 299 items 07ac72bb2d08 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+lib/module.rb:3:32
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":29},\"end\":{\"line\":2,\"character\":32}}}"
+  completion 299 items 168e02ce5210 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 95 items 97f9fc03472e ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "send Kernel#send"]
+lib/module.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `mod: ::Module`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 300 items 0b46793b2b16 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "mod ::Module", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:4:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `mod: ::Module`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":9}}}"
+  completion 2 items f09bb20746dd ["mod ::Module", "modules ::Array[::Module]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 300 items f19adcc1e3a9 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "mod ::Module", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+lib/module.rb:4:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module mod) -> self\\n```\\n----\\n### 📚 Module#append\\\\_features\\n\\nWhen this module is included in another, Ruby calls #append_features in this\\nmodule, passing it the receiving module in *mod*. Ruby's default\\nimplementation is to add the constants, methods, and module variables of this\\nmodule to *mod* if this module has not already been added to *mod* or one of\\nits ancestors. See also Module#include.\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":10},\"end\":{\"line\":3,\"character\":14}}}"
+  completion 1 items 1c3ba9dfb70d ["send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 287, character: 14}, end: {line: 287, character: 29}}"]
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:5:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `mod: ::Module`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":6},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 300 items 042a95b7080e ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "mod ::Module", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 95 items 97f9fc03472e ["class Kernel#class", "class_eval Module#class_eval", "include Module#include", "send Kernel#send"]
+lib/module.rb:5:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `mod: ::Module`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":6},\"end\":{\"line\":4,\"character\":9}}}"
+  completion 2 items f09bb20746dd ["mod ::Module", "modules ::Array[::Module]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 300 items c2798ed4df0c ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "mod ::Module", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+lib/module.rb:5:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nvoid\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module othermod) -> void\\n```\\n----\\n### 📚 Module#included\\n\\nCallback invoked whenever the receiver is included in another module or class.\\nThis should be used in preference to <code>Module.append_features</code> if\\nyour code wants to perform some action when a module is included in another.\\n\\n    module A\\n      def A.included(mod)\\n        puts \\\"\#{self} included in \#{mod}\\\"\\n      end\\n    end\\n    module Enumerable\\n      include A\\n    end\\n     # => prints \\\"A included Enumerable\\\"\\n\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":10},\"end\":{\"line\":4,\"character\":14}}}"
+  completion 1 items 1c3ba9dfb70d ["send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 906, character: 14}, end: {line: 906, character: 22}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:5:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":15},\"end\":{\"line\":4,\"character\":24}}}"
+  completion 300 items 3e3c90567a04 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "mod ::Module", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "{\"signatures\":[{\"label\":\"(::Module) -> void\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nCallback invoked whenever the receiver is included in another module or class.\\nThis should be used in preference to <code>Module.append_features</code> if\\nyour code wants to perform some action when a module is included in another.\\n\\n    module A\\n      def A.included(mod)\\n        puts \\\"\#{self} included in \#{mod}\\\"\\n      end\\n    end\\n    module Enumerable\\n      include A\\n    end\\n     # => prints \\\"A included Enumerable\\\"\\n\\n\"},\"parameters\":[{\"label\":\"::Module\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:6:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Module]\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":5,\"character\":7}}}"
+  completion 300 items 70eb17ffc45b ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "mod ::Module", "modules ::Array[::Module]", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:11:2
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> nil\\n```\\n----\\n### 📚 Module#private\\n\\nWith no arguments, sets the default visibility for subsequently defined\\nmethods to private. With arguments, sets the named methods to have private\\nvisibility. String arguments are converted to symbols. An Array of Symbols\\nand/or Strings is also accepted. If a single argument is passed, it is\\nreturned. If no argument is passed, nil is returned. If multiple arguments are\\npassed, the arguments are returned as an array.\\n\\n    module Mod\\n      def a()  end\\n      def b()  end\\n      private\\n      def c()  end\\n      private :a\\n    end\\n    Mod.private_instance_methods   #=> [:a, :c]\\n\\nNote that to show a private method on RDoc, use <code>:doc:</code>.\\n\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":2},\"end\":{\"line\":10,\"character\":9}}}"
+  completion 307 items bb12b65b4fb3 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "new Module.new", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 1304, character: 14}, end: {line: 1304, character: 21}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:11:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> nil\\n```\\n----\\n### 📚 Module#private\\n\\nWith no arguments, sets the default visibility for subsequently defined\\nmethods to private. With arguments, sets the named methods to have private\\nvisibility. String arguments are converted to symbols. An Array of Symbols\\nand/or Strings is also accepted. If a single argument is passed, it is\\nreturned. If no argument is passed, nil is returned. If multiple arguments are\\npassed, the arguments are returned as an array.\\n\\n    module Mod\\n      def a()  end\\n      def b()  end\\n      private\\n      def c()  end\\n      private :a\\n    end\\n    Mod.private_instance_methods   #=> [:a, :c]\\n\\nNote that to show a private method on RDoc, use <code>:doc:</code>.\\n\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":2},\"end\":{\"line\":10,\"character\":9}}}"
+  completion 6 items 93e5c06b4733 ["private Module#private"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 1304, character: 14}, end: {line: 1304, character: 21}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 52 items 0da5334117c4 ["class Kernel#class", "send Kernel#send"]
+lib/module.rb:13:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef included: (::Module othermod) -> void\\n```\\n\\n----\\n### 📚 Module#included\\n\\nCallback invoked whenever the receiver is included in another module or class.\\nThis should be used in preference to <code>Module.append_features</code> if\\nyour code wants to perform some action when a module is included in another.\\n\\n    module A\\n      def A.included(mod)\\n        puts \\\"\#{self} included in \#{mod}\\\"\\n      end\\n    end\\n    module Enumerable\\n      include A\\n    end\\n     # => prints \\\"A included Enumerable\\\"\\n\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":6},\"end\":{\"line\":12,\"character\":14}}}"
+  completion 299 items 3996eca6d22a ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 906, character: 14}, end: {line: 906, character: 22}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:13:14
+  hover "null"
+  completion 299 items 82826871fc1d ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/module.rb:13:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Module\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":15},\"end\":{\"line\":12,\"character\":19}}}"
+  completion 299 items e3c2e3297e18 ["Hookable module Hookable", "Host class Host", "Module class Module", "Slots module Slots", "String Kernel#String", "String class String", "append_features Module#append_features", "base ::Module", "class Kernel#class", "class_eval Module#class_eval", "include Module#include", "included Module#included", "private Module#private", "send Kernel#send"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/module.rbs:{start: {line: 21, character: 6}, end: {line: 21, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []

@@ -1,0 +1,36 @@
+lib/options.rb
+  1:0-11:3 nil
+  1:0-16:3 nil
+  1:6-1:13 singleton(::Options)
+  2:2-2:22 ::Array[::Symbol]
+  2:2-10:5 ::Symbol
+  2:14-2:22 :options
+  4:2-6:5 ::Symbol
+  4:17-4:24 { ?:through => :taggings }
+  5:4-5:22 { ?:through => :taggings }
+  5:15-5:22 { ?:through => :taggings }
+  8:2-10:5 ::Symbol
+  8:11-8:16 (true | :yes)
+  9:4-9:12 { ?:marked => (true | :yes), ?:through => :taggings }
+  9:4-9:29 (true | :yes)
+  9:13-9:20 :marked
+  9:24-9:29 (true | :yes)
+  13:0-16:3 nil
+  13:6-13:11 singleton(::Marks)
+  14:2-14:67 ::Symbol
+  14:2-15:45 ::Symbol
+  14:6-14:10 self
+  14:21-14:28 singleton(::Options)
+  14:21-14:56 ::Options
+  14:21-14:67 (true | :yes)
+  14:33-14:55 { ?:through => :taggings }
+  14:35-14:42 :through
+  14:44-14:53 :taggings
+  14:62-14:66 true
+  15:2-15:45 ::Symbol
+  15:6-15:10 self
+  15:19-15:26 singleton(::Options)
+  15:19-15:34 ::Options
+  15:19-15:45 (true | :yes)
+  15:31-15:33 {  }
+  15:40-15:44 :yes

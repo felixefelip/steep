@@ -1,0 +1,84 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Registry
+    method: current
+    effects:
+      may_write:
+      - "@current"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/maker.rb:14:4:
+    - singleton(::Maker)
+    lib/maker.rb:18:6:
+    - singleton(::Maker)
+    lib/maker.rb:9:13:
+    - singleton(::Registry)
+  exits:
+    Maker.build:
+      "(singleton(::Maker)) with {::Registry{@current: nil}}":
+        ivars: {}
+        classes:
+          "::Registry":
+            "@current": nil
+    Registry.current:
+      "() on singleton(::Registry) with {@current: nil}":
+        ivars: {}
+      "() with {@current: nil}":
+        ivars: {}
+  loaded:
+    "::Registry":
+      "@current": nil
+from its sidecars: found by postconditions
+  Registry.current []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Registry
+    method: current
+    effects:
+      may_write:
+      - "@current"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/maker.rb:14:4:
+    - singleton(::Maker)
+    lib/maker.rb:18:6:
+    - singleton(::Maker)
+    lib/maker.rb:9:13:
+    - singleton(::Registry)
+  exits:
+    Maker.build:
+      "(singleton(::Maker)) with {::Registry{@current: nil}}":
+        ivars: {}
+        classes:
+          "::Registry":
+            "@current": nil
+    Registry.current:
+      "() on singleton(::Registry) with {@current: nil}":
+        ivars: {}
+      "() with {@current: nil}":
+        ivars: {}
+  loaded:
+    "::Registry":
+      "@current": nil
+from the ones written: found by postconditions
+  Registry.current []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

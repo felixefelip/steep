@@ -1,0 +1,160 @@
+lib/callbacks.rb:1:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass PostsController\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":21}}}"
+  completion 305 items c6c4fcfcd178 ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "name Module#name", "new BasicObject.new"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 22, character: 6}, end: {line: 22, character: 21}}"]
+  implementation []
+  type_definition ["sig/callbacks.rbs:{start: {line: 22, character: 6}, end: {line: 22, character: 21}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:2:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef set_post: () -> ::Post\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":14}}}"
+  completion 239 items bb365708c357 ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 25, character: 6}, end: {line: 25, character: 14}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Post\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":12},\"end\":{\"line\":2,\"character\":16}}}"
+  completion 239 items 875b5d58576d ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  implementation []
+  type_definition ["sig/callbacks.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:3:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Post\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Post\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":17},\"end\":{\"line\":2,\"character\":20}}}"
+  completion 100 items c411bbe2ffd7 ["class Kernel#class", "name Module#name", "new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/callbacks.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  typed_dot 239 items 15200aa751d0 ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+lib/callbacks.rb:6:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef show: () -> ::String?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":6},\"end\":{\"line\":5,\"character\":10}}}"
+  completion 239 items fdc9a196a404 ["@post Post", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 26, character: 6}, end: {line: 26, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:7:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nPost\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":4},\"end\":{\"line\":6,\"character\":9}}}"
+  completion 239 items 5264dbe262b0 ["@post Post", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:7:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":10},\"end\":{\"line\":6,\"character\":15}}}"
+  completion 48 items 62903a9af469 ["class Kernel#class", "draft Post#draft", "publish Post#publish", "title Post#title"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 239 items 7a4e8c8a5118 ["@post Post", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+lib/callbacks.rb:7:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":10},\"end\":{\"line\":6,\"character\":15}}}"
+  completion 1 items 9b23da149eee ["title Post#title"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/callbacks.rb:10:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef edit: () -> ::String?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":6},\"end\":{\"line\":9,\"character\":10}}}"
+  completion 239 items c71611f20c17 ["@post Post", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 27, character: 6}, end: {line: 27, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:11:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":10},\"end\":{\"line\":10,\"character\":15}}}"
+  completion 1 items 9b23da149eee ["title Post#title"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 11}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/callbacks.rb:14:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef index: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":6},\"end\":{\"line\":13,\"character\":11}}}"
+  completion 239 items e4600b1d34d9 ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 28, character: 6}, end: {line: 28, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:14:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef index: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":6},\"end\":{\"line\":13,\"character\":11}}}"
+  completion 239 items 2f7b245cb21e ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 28, character: 6}, end: {line: 28, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:15:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(singleton(Current) & Current::UserPopulated)\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":4},\"end\":{\"line\":14,\"character\":11}}}"
+  completion 1 items 9bb2a67dc13f ["Current class Current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 239 items fded3aa58e16 ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+lib/callbacks.rb:15:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":17},\"end\":{\"line\":14,\"character\":21}}}"
+  completion 1 items b017672d02c0 ["name User#name"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "index String#index", "size String#size"]
+lib/callbacks.rb:19:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Current\\n```\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":4},\"end\":{\"line\":18,\"character\":11}}}"
+  completion 1 items 62c90f50e03b ["Current class Current"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 13}}"]
+  implementation []
+  type_definition ["sig/callbacks.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 13}}"]
+  typed_dot 239 items d22c4123c43c ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+lib/callbacks.rb:19:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::User | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::User?\\n```\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":12},\"end\":{\"line\":18,\"character\":16}}}"
+  completion 101 items b93d2c41a94b ["class Kernel#class", "name Module#name", "new BasicObject.new", "user Current.user"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/callbacks.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 239 items dcf90b359ef9 ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+lib/callbacks.rb:19:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::User | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::User?\\n```\\n\"},\"range\":{\"start\":{\"line\":18,\"character\":12},\"end\":{\"line\":18,\"character\":16}}}"
+  completion 1 items c35b00e855d6 ["user Current.user"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 5, character: 11}, end: {line: 5, character: 15}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/callbacks.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 239 items 09c8a3c84595 ["@post (::Post | nil)", "Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "edit PostsController#edit", "index PostsController#index", "missing PostsController#missing", "set_post PostsController#set_post", "show PostsController#show"]
+lib/callbacks.rb:23:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Post\\n```\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":6},\"end\":{\"line\":22,\"character\":10}}}"
+  completion 2 items 82c3c450b84f ["Post class Post", "PostsController class PostsController"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  implementation []
+  type_definition ["sig/callbacks.rbs:{start: {line: 12, character: 6}, end: {line: 12, character: 10}}"]
+  typed_dot 100 items c411bbe2ffd7 ["class Kernel#class", "name Module#name", "new BasicObject.new"]
+lib/callbacks.rb:25:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::String?\\n| () -> ::String\\n```\\n**Possible methods**: `Post#title`, `Post::Validated#title`\\n\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":4},\"end\":{\"line\":24,\"character\":9}}}"
+  completion 237 items 71556e4df1cd ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "Validated class Post::Validated", "class Kernel#class", "draft Post#draft", "publish Post#publish", "title Post#title"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 11}}", "sig/callbacks.rbs:{start: {line: 19, character: 6}, end: {line: 19, character: 11}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/callbacks.rb:28:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef draft: () -> ::String?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":27,\"character\":6},\"end\":{\"line\":27,\"character\":11}}}"
+  completion 237 items 41b7099d7df0 ["Current class Current", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String Kernel#String", "String class String", "User class User", "Validated class Post::Validated", "class Kernel#class", "draft Post#draft", "publish Post#publish", "title Post#title"]
+  signature "null"
+  definition ["sig/callbacks.rbs:{start: {line: 15, character: 6}, end: {line: 15, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 121 items 9602d3a978b7 ["Current class Current", "Integer class Integer < ::Numeric", "Post class Post", "PostsController class PostsController", "String class String", "User class User", "Validated class Post::Validated"]

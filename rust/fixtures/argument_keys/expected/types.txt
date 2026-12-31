@@ -1,0 +1,99 @@
+lib/texts.rb
+  1:0-18:3 nil
+  1:6-1:11 singleton(::Texts)
+  2:2-2:42 ::Symbol
+  2:2-17:5 ::Symbol
+  2:11-2:16 ::Array[untyped]
+  2:18-2:27 ::Hash[::Symbol, untyped]
+  2:29-2:35 untyped
+  2:39-2:42 nil
+  4:2-17:5 ::Symbol
+  5:4-5:14 ::Integer
+  5:4-16:55 untyped
+  5:13-5:14 ::Integer
+  6:4-6:129 untyped
+  6:9-6:18 ::String
+  6:20-6:30 ::String
+  6:32-6:46 ::String
+  6:48-6:54 ::String
+  6:56-6:66 ::Symbol
+  6:68-6:73 ::Symbol
+  6:75-6:79 ::Symbol
+  6:81-6:86 ::Symbol
+  6:88-6:93 ::Symbol
+  6:95-6:98 ::Symbol
+  6:100-6:103 ::Symbol
+  6:105-6:106 ::Integer
+  6:108-6:110 ::Integer
+  6:112-6:116 bool
+  6:118-6:123 bool
+  6:125-6:128 nil
+  7:4-7:33 untyped
+  7:9-7:17 ::Regexp
+  7:10-7:14 ::String
+  7:15-7:17 untyped
+  7:19-7:22 ::Regexp
+  7:20-7:21 ::String
+  7:22-7:22 untyped
+  7:24-7:32 ::Regexp
+  7:27-7:30 ::String
+  7:31-7:32 untyped
+  8:4-8:58 untyped
+  8:9-8:13 :kind
+  8:15-8:20 ::Symbol
+  8:22-8:27 :label
+  8:29-8:32 ::String
+  8:34-8:39 :items
+  8:41-8:48 ::Array[(::Integer | ::Symbol)]
+  8:42-8:43 ::Integer
+  8:45-8:47 ::Symbol
+  8:50-8:54 :zero
+  8:56-8:57 ::Integer
+  9:4-9:54 untyped
+  9:9-9:53 ::Hash[(::String | ::Symbol | ::Integer), (::Integer | ::Symbol)]
+  9:11-9:14 ::String
+  9:18-9:19 ::Integer
+  9:21-9:22 ::Symbol
+  9:24-9:25 ::Integer
+  9:27-9:28 ::Integer
+  9:32-9:34 ::Symbol
+  9:36-9:38 ::Symbol
+  9:40-9:41 ::Integer
+  9:43-9:48 ::Symbol
+  9:50-9:51 ::Integer
+  10:4-10:54 untyped
+  10:9-10:53 ^(untyped, ?untyped, *untyped) -> untyped
+  10:12-10:13 untyped
+  10:15-10:20 ::Integer
+  10:19-10:20 ::Integer
+  10:22-10:24 untyped
+  10:42-10:46 untyped
+  10:50-10:51 untyped
+  11:4-11:24 untyped
+  11:9-11:23 ^() -> ::Integer
+  11:12-11:16 untyped
+  11:20-11:21 ::Integer
+  12:4-12:18 untyped
+  12:12-12:13 untyped
+  12:15-12:16 untyped
+  13:4-13:14 untyped
+  13:9-13:13 self
+  15:4-15:55 ^(::Integer, ?::String, *::Symbol, k: ::Integer, ?o: ::String, **::Symbol) [self: ::Texts] ?{ (::Integer) [self: ::Texts] -> void } -> 1
+  15:9-15:55 ^(::Integer, ?::String, *::Symbol, k: ::Integer, ?o: ::String, **::Symbol) [self: ::Texts] ?{ (::Integer) [self: ::Texts] -> void } -> 1
+  15:12-15:13 ::Integer
+  15:15-15:21 ""
+  15:19-15:21 ""
+  15:23-15:25 ::Array[::Symbol]
+  15:44-15:48 untyped
+  15:52-15:53 1
+  16:4-16:55 untyped
+  16:9-16:11 ^(::Integer, ?::String, *::Symbol, k: ::Integer, ?o: ::String, **::Symbol) [self: ::Texts] ?{ (::Integer) [self: ::Texts] -> void } -> ::Integer
+  16:13-16:25 ::Method
+  16:20-16:24 :run
+  16:27-16:37 ::Array[(::Integer | ::String)]
+  16:28-16:29 ::Integer
+  16:31-16:36 ::String
+  16:39-16:47 ::Hash[::Symbol, ::Integer]
+  16:39-16:54 ::Hash[::Symbol, ::Integer]
+  16:41-16:42 ::Symbol
+  16:44-16:45 ::Integer

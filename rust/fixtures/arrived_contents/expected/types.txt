@@ -1,0 +1,105 @@
+lib/backends.rb
+  1:0-14:3 nil
+  1:0-26:3 nil
+  1:6-1:13 singleton(::Backend)
+  2:2-5:5 ::Symbol
+  2:2-13:5 ::Symbol
+  2:17-2:30 nil
+  2:27-2:30 nil
+  2:32-2:45 untyped
+  3:4-3:29 untyped
+  3:4-4:32 (^(untyped, untyped) -> untyped | nil)
+  3:16-3:28 (^(untyped, untyped) -> untyped | nil)
+  4:4-4:32 (^(untyped, untyped) -> untyped | nil)
+  4:20-4:32 (^(untyped, untyped) -> untyped | nil)
+  7:2-13:5 ::Symbol
+  7:18-7:30 untyped
+  8:4-12:7 ::Hash[untyped, untyped]
+  8:7-8:19 untyped
+  9:6-9:70 ::Hash[untyped, untyped]
+  9:17-9:19 nil
+  9:17-9:23 singleton(::Hash)
+  9:17-9:70 ::Hash[untyped, untyped]
+  9:31-9:33 ::Hash[untyped, untyped]
+  9:35-9:38 ::Hash::_Key
+  9:40-9:52 untyped
+  9:40-9:68 untyped
+  9:58-9:62 self
+  9:64-9:67 ::Hash::_Key
+  11:6-11:19 ::Hash[untyped, untyped]
+  11:17-11:19 ::Hash[untyped, untyped]
+  16:0-21:3 nil
+  16:6-16:12 singleton(::Locked)
+  16:15-16:22 singleton(::Backend)
+  17:2-20:5 ::Symbol
+  17:17-17:30 nil
+  17:27-17:30 nil
+  17:32-17:45 untyped
+  18:4-18:33 void
+  18:4-19:27 ::Thread::Mutex
+  18:10-18:17 untyped
+  18:19-18:32 (^(untyped, untyped) -> untyped | nil)
+  18:20-18:32 (^(untyped, untyped) -> untyped | nil)
+  19:4-19:27 ::Thread::Mutex
+  19:18-19:23 singleton(::Mutex)
+  19:18-19:27 ::Thread::Mutex
+  23:0-26:3 nil
+  23:6-23:10 singleton(::User)
+  24:2-24:30 ::Symbol
+  24:2-25:30 ::Symbol
+  24:6-24:10 self
+  24:19-24:26 singleton(::Backend)
+  24:19-24:30 ::Backend
+  25:2-25:30 ::Symbol
+  25:6-25:10 self
+  25:20-25:26 singleton(::Locked)
+  25:20-25:30 ::Locked
+lib/pieces.rb
+  1:0-17:3 nil
+  1:6-1:12 singleton(::Pieces)
+  2:2-2:40 ::Symbol
+  2:2-16:70 ::Symbol
+  2:13-2:20 ::Array[::String]
+  2:24-2:30 ::Array[::String]
+  2:24-2:40 ::String
+  2:36-2:39 ";"
+  4:2-8:5 ::Symbol
+  4:13-4:20 ::Array[::String]
+  5:4-5:14 ::Array[untyped]
+  5:4-7:19 ::String
+  5:12-5:14 ::Array[untyped]
+  6:4-6:10 ::Array[::String]
+  6:4-6:42 ::Array[::String]
+  6:19-6:24 ::String
+  6:26-6:31 ::Array[untyped]
+  6:26-6:40 ::Array[untyped]
+  6:35-6:40 ::String
+  7:4-7:9 ::Array[untyped]
+  7:4-7:19 ::String
+  7:15-7:18 ";"
+  10:2-14:5 ::Symbol
+  10:13-10:19 ::Array[::String]
+  11:4-11:14 ::Array[untyped]
+  11:4-13:19 ::String
+  11:12-11:14 ::Array[untyped]
+  12:4-12:10 ::Array[::String]
+  12:4-12:42 ::Array[::String]
+  12:19-12:24 ::String
+  12:26-12:31 ::Array[untyped]
+  12:26-12:40 ::Array[untyped]
+  12:35-12:40 ::String
+  13:4-13:9 ::Array[untyped]
+  13:4-13:19 ::String
+  13:15-13:18 ";"
+  16:2-16:70 ::Symbol
+  16:14-16:70 ::Array[::String]
+  16:15-16:31 ::String
+  16:22-16:25 "x"
+  16:27-16:30 "y"
+  16:33-16:49 ::String
+  16:40-16:43 "x"
+  16:45-16:48 "y"
+  16:51-16:69 ::String
+  16:58-16:68 ::Array[("x" | "y")]
+  16:59-16:62 "x"
+  16:64-16:67 "y"

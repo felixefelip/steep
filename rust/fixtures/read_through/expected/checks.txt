@@ -1,0 +1,42 @@
+as it is: sig/rules.rbs lib
+as it is: lib/rules.rb
+  calls "[14, 0, 0]"
+  1:6-1:11 definition "::Words"
+  2:6-2:16 definition "::Words#initialize"
+  6:6-6:12 definition "::Words#match?"
+  10:6-10:9 definition "::Words#add"
+  15:6-15:11 definition "::Rules"
+  18:6-18:16 definition "::Rules#initialize"
+  22:6-22:11 definition "::Rules#clear"
+  27:6-27:13 definition "::Speller"
+  28:11-28:21 definition "::Speller.countable?"
+unsaved edits: sig/rules.rbs lib
+unsaved edits: lib/rules.rb
+  calls "[14, 0, 0]"
+  2:6-2:11 definition "::Words"
+  3:6-3:16 definition "::Words#initialize"
+  7:6-7:12 definition "::Words#match?"
+  11:6-11:9 definition "::Words#add"
+  16:6-16:11 definition "::Rules"
+  19:6-19:16 definition "::Rules#initialize"
+  23:6-23:11 definition "::Rules#clear"
+  28:6-28:13 definition "::Speller"
+  29:11-29:21 definition "::Speller.countable?"
+wrong signature: sig/rules.rbs lib
+  20:21-20:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/rules.rbs lib
+  21:0-22:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/rules.rb
+  calls "[14, 0, 0]"
+  1:0-37:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:11 definition "::Words"
+  2:6-2:16 definition "::Words#initialize"
+  6:6-6:12 definition "::Words#match?"
+  10:6-10:9 definition "::Words#add"
+  15:6-15:11 definition "::Rules"
+  18:6-18:16 definition "::Rules#initialize"
+  22:6-22:11 definition "::Rules#clear"
+  27:6-27:13 definition "::Speller"
+  28:11-28:21 definition "::Speller.countable?"
+signature that does not parse: sig/rules.rbs lib
+  20:0-20:0 RBS::SyntaxError "sig/rules.rbs:20:0...20:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

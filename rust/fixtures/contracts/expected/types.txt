@@ -1,0 +1,154 @@
+lib/contracts.rb
+  1:0-14:3 nil
+  1:0-134:3 nil
+  1:6-1:10 singleton(::Post)
+  2:2-5:5 ::Symbol
+  2:2-13:5 ::Symbol
+  3:4-3:8 (::User | nil)
+  3:4-3:13 untyped
+  3:4-4:8 "ok"
+  4:4-4:8 "ok"
+  7:2-9:5 ::Symbol
+  8:4-8:9 singleton(::Proxy)
+  8:4-8:19 ::Proxy
+  8:14-8:18 self
+  11:2-13:5 ::Symbol
+  12:4-12:8 (::User | nil)
+  12:4-12:13 untyped
+  16:0-22:3 nil
+  16:7-16:11 singleton(::Post)
+  16:7-16:23 singleton(::Post::Exportable)
+  19:2-21:5 ::Symbol
+  20:4-20:8 ::User
+  20:4-20:18 ::String
+  24:0-46:3 nil
+  24:6-24:11 singleton(::Proxy)
+  25:2-28:5 ::Symbol
+  25:2-45:5 ::Symbol
+  25:17-25:22 ::Post
+  26:4-26:18 ::Post
+  26:4-27:9 ::String
+  26:13-26:18 ::Post
+  27:4-27:9 ::String
+  30:2-32:5 ::Symbol
+  31:4-31:10 untyped
+  34:2-37:5 ::Symbol
+  35:4-35:9 ::Post
+  35:4-35:14 ::User
+  35:4-35:19 ::String
+  35:4-36:8 "ok"
+  36:4-36:8 "ok"
+  39:2-41:5 ::Symbol
+  40:4-40:10 untyped
+  40:4-40:16 untyped
+  43:2-45:5 ::Symbol
+  44:4-44:8 self
+  44:4-44:23 ::String
+  48:0-58:3 nil
+  48:7-48:11 singleton(::Card)
+  48:7-48:23 singleton(::Card::Exportable)
+  51:2-53:5 ::Symbol
+  51:2-57:5 ::Symbol
+  52:4-52:24 ::Integer
+  52:16-52:23 (::User & ::User::Validated)
+  55:2-57:5 ::Symbol
+  55:18-55:22 (::User & ::User::Validated)
+  56:4-56:8 (::User & ::User::Validated)
+  56:4-56:11 ::Integer
+  60:0-70:3 nil
+  60:6-60:18 singleton(::Notification)
+  61:2-64:5 ::Symbol
+  61:2-69:5 ::Symbol
+  62:4-62:12 ::User
+  62:4-63:15 ::String
+  62:8-62:12 ::User
+  63:4-63:5 ::User
+  63:4-63:15 ::String
+  66:2-69:5 ::Symbol
+  66:6-66:10 self
+  67:4-67:24 (::Notification & ::Notification::Validated)
+  67:4-68:31 ::String
+  67:19-67:24 (::Notification & ::Notification::Validated)
+  68:4-68:16 (::Notification & ::Notification::Validated)
+  68:4-68:31 ::String
+  72:0-77:3 nil
+  72:6-72:12 singleton(::Record)
+  73:2-76:5 ::Symbol
+  74:4-74:8 (::Post | nil)
+  74:4-74:13 untyped
+  74:4-74:18 untyped
+  74:4-75:8 true
+  75:4-75:8 true
+  79:0-91:3 nil
+  79:6-79:13 singleton(::Builder)
+  80:2-84:5 ::Symbol
+  80:2-90:5 ::Symbol
+  81:4-81:23 ::Record
+  81:4-83:10 ::Record
+  81:13-81:19 singleton(::Record)
+  81:13-81:23 ::Record
+  82:4-82:10 ::Record
+  82:4-82:23 ::Post
+  82:18-82:23 ::Post
+  83:4-83:10 ::Record
+  86:2-90:5 ::Symbol
+  87:4-87:18 ::Record
+  87:4-89:10 ::Record
+  87:13-87:18 ::Record
+  88:4-88:10 ::Record
+  88:4-88:15 bool
+  89:4-89:10 ::Record
+  93:0-134:3 nil
+  93:6-93:12 singleton(::Client)
+  94:2-98:5 ::Symbol
+  94:2-133:5 ::Symbol
+  94:10-94:14 (::Post & ::Post::Validated)
+  95:4-95:8 (::Post & ::Post::Validated)
+  95:4-95:14 ::String
+  95:4-97:20 ::Proxy
+  96:4-96:8 (::Post & ::Post::Validated)
+  96:4-96:20 ::String
+  97:4-97:8 (::Post & ::Post::Validated)
+  97:4-97:20 ::Proxy
+  100:2-102:5 ::Symbol
+  100:15-100:19 (::Card & ::Card::Validated)
+  101:4-101:8 (::Card & ::Card::Validated)
+  101:4-101:15 ::Integer
+  104:2-108:5 ::Symbol
+  104:14-104:18 ::Post
+  105:4-107:7 (::String | nil)
+  105:7-105:11 ::Post
+  105:7-105:16 (::User | nil)
+  106:6-106:10 ::Post
+  106:6-106:16 ::String
+  110:2-112:5 ::Symbol
+  110:16-110:20 ::Post
+  111:4-111:8 ::Post
+  111:4-111:14 ::String
+  114:2-117:5 ::Symbol
+  114:14-114:18 ::Post
+  114:20-114:24 ::User
+  115:4-115:8 ::Post
+  115:4-115:20 ::User
+  115:4-116:14 ::String
+  115:16-115:20 ::User
+  116:4-116:8 ::Post
+  116:4-116:14 ::String
+  119:2-121:5 ::Symbol
+  120:4-120:16 singleton(::Notification)
+  120:4-120:36 ::String
+  123:2-127:5 ::Symbol
+  123:13-123:17 ::Post
+  124:4-126:7 (::String | nil)
+  124:7-124:11 ::Post
+  124:7-124:16 (::User | nil)
+  125:6-125:10 ::Post
+  125:6-125:22 ::String
+  129:2-133:5 ::Symbol
+  129:24-129:28 ::Post
+  130:4-132:7 (::String | nil)
+  130:7-130:11 ::Post
+  130:7-130:16 (::User | nil)
+  131:6-131:10 ::Post
+  131:6-131:22 ::Proxy
+  131:6-131:28 ::String

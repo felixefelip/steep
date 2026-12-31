@@ -1,0 +1,64 @@
+lib/rules.rb
+  1:0-23:3 nil
+  1:0-25:10 ::Rules
+  1:6-1:11 singleton(::Rules)
+  2:2-4:5 ::Symbol
+  2:2-22:5 ::Symbol
+  3:4-3:17 ::Array[untyped]
+  3:15-3:17 ::Array[untyped]
+  6:2-9:5 ::Symbol
+  6:13-6:17 (::Regexp | ::String)
+  6:19-6:30 ::String
+  7:4-7:12 untyped
+  7:4-7:41 untyped
+  7:4-8:23 ::Array[(::Regexp | ::String)]
+  7:21-7:40 ::Array[(::Regexp | ::String)]
+  7:22-7:26 (::Regexp | ::String)
+  7:28-7:39 ::String
+  8:4-8:23 ::Array[(::Regexp | ::String)]
+  8:5-8:9 (::Regexp | ::String)
+  8:11-8:22 ::String
+  11:2-16:5 ::Symbol
+  11:16-11:24 ::String
+  11:26-11:32 ::String
+  12:4-12:20 (::String | nil)
+  12:4-15:45 ::Array[(::Regexp | ::String)]
+  12:9-12:17 ::String
+  12:9-12:20 (::String | nil)
+  12:18-12:19 0
+  13:4-13:27 (::String | nil)
+  13:12-13:20 ::String
+  13:12-13:27 (::String | nil)
+  13:21-13:22 ::Integer
+  13:21-13:26 ::Range[::Integer]
+  13:24-13:26 ::Integer
+  14:4-14:24 (::String | nil)
+  14:12-14:18 ::String
+  14:12-14:24 (::String | nil)
+  14:19-14:20 ::Integer
+  14:19-14:23 ::Range[(::Integer | nil)]
+  15:4-15:45 ::Array[(::Regexp | ::String)]
+  15:11-15:30 ::Regexp
+  15:12-15:13 ::String
+  15:13-15:18 (::String | nil)
+  15:15-15:17 (::String | nil)
+  15:18-15:19 ::String
+  15:19-15:27 (::String | nil)
+  15:21-15:26 (::String | nil)
+  15:27-15:28 ::String
+  15:29-15:30 untyped
+  15:32-15:36 ::String
+  15:32-15:44 ::String
+  15:39-15:44 (::String | nil)
+  18:2-22:5 ::Symbol
+  18:6-18:10 self
+  19:4-19:15 ::Rules
+  19:4-21:9 ::Rules
+  19:12-19:15 ::Rules
+  20:4-20:9 ::Rules
+  20:4-20:39 ::Array[(::Regexp | ::String)]
+  20:20-20:28 "person"
+  20:30-20:38 "people"
+  21:4-21:9 ::Rules
+  25:0-25:5 singleton(::Rules)
+  25:0-25:10 ::Rules

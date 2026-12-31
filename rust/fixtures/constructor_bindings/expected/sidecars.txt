@@ -1,0 +1,2316 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Example102::Inflector
+    method: with_rules
+    when_true:
+      block_truthy: true
+  - class: Example13
+    method: run
+    unconditional:
+      consts:
+        Registry.tenant: nil
+        Registry.user: nil
+  - class: Example17
+    method: with_either
+    effects:
+      runs_block: once
+  - class: Example17
+    method: with_optional
+    when_true:
+      block_truthy: true
+  - class: Example17
+    method: with_pair
+    when_true:
+      block_truthy: true
+  - class: Example17
+    method: with_token
+    when_true:
+      block_truthy: true
+  - class: Example17
+    method: with_yield
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Example93::Inflector
+    method: configure
+    when_true:
+      block_truthy: true
+from its sidecars: sig/generated/.steep_contracts.yml
+  ---
+  version: 1
+  methods:
+    Example100::Article#comments_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example100::Article#tags_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example100::Article#tags_source:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example100::Reflection#association_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Associations::Association#klass:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: reflection
+      enforced: false
+    Example109::Base#association:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example109::Reflection::AssociationReflection#compute_class:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::AssociationReflection#derive_class_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+      enforced: false
+    Example109::Reflection::AssociationReflection#ensure_option_not_given_as_class!:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::AssociationReflection#polymorphic?:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::ClassMethods#_reflect_on_association:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: _reflections
+      enforced: false
+    Example109::Reflection::MacroReflection#_klass:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+          chain:
+          - name
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+          chain:
+          - name
+          - demodulize
+      enforced: false
+    Example109::Reflection::MacroReflection#class_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::MacroReflection#derive_class_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+          chain:
+          - to_s
+      enforced: false
+    Example13::Guarded#act_block_halt:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+          chain:
+          - name
+      enforced: false
+    Example13::Guarded#act_implicit_return:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+          chain:
+          - name
+      enforced: false
+    Example13::Guarded#guard_block_halt:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: with_format
+      enforced: false
+    Example13::Guarded#guard_composite:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: with_format
+      enforced: false
+    Example17#run:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: with_token
+      enforced: false
+    Example17#with_pair:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+      enforced: false
+    Example21#promote:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: ticket
+      enforced: false
+    Example94::Car#seat:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example94::Car#wheel:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example94::Truck#door:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example94::Truck#seat:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example96::NormalizedReflection#association_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example96::Reflection#association_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example97::Runner#run:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example97::Runner#run_bar:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#build_my_hash:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#call_num1:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#call_num2:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#change_num2:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#run:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/example100.rb:30:27:
+    - "::Object"
+    lib/example100.rb:30:34:
+    - untyped
+    lib/example100.rb:39:49:
+    - untyped
+    lib/example100.rb:39:6:
+    - singleton(::Object)
+    lib/example100.rb:43:23:
+    - untyped
+    lib/example100.rb:43:6:
+    - singleton(::Object)
+    lib/example100.rb:47:29:
+    - untyped
+    lib/example100.rb:47:6:
+    - singleton(::Object)
+    lib/example100.rb:52:4:
+    - singleton(::Object)
+    lib/example100.rb:53:4:
+    - singleton(::Object)
+    lib/example100.rb:54:4:
+    - singleton(::Object)
+    lib/example100.rb:56:31:
+    - singleton(::Object)
+    lib/example100.rb:56:49:
+    - untyped
+    lib/example100.rb:57:35:
+    - singleton(::Object)
+    lib/example100.rb:57:57:
+    - untyped
+    lib/example100.rb:58:33:
+    - singleton(::Object)
+    lib/example100.rb:58:51:
+    - untyped
+    lib/example100.rb:58:58:
+    - untyped
+    lib/example102.rb:48:29:
+    - "::Hash[untyped, untyped]"
+    lib/example102.rb:55:67:
+    - untyped
+    lib/example102.rb:61:54:
+    - untyped
+    lib/example102.rb:61:73:
+    - untyped
+    lib/example102.rb:64:12:
+    - untyped
+    lib/example102.rb:68:14:
+    - untyped
+    lib/example102.rb:68:29:
+    - untyped
+    lib/example102.rb:68:38:
+    - untyped
+    lib/example102.rb:69:32:
+    - untyped
+    lib/example102.rb:71:6:
+    - singleton(::Object)
+    lib/example102.rb:74:33:
+    - singleton(::Object)
+    lib/example102.rb:74:56:
+    - untyped
+    lib/example102.rb:76:4:
+    - singleton(::Object)
+    lib/example102.rb:77:12:
+    - untyped
+    lib/example102.rb:78:12:
+    - untyped
+    lib/example102.rb:84:34:
+    - untyped
+    lib/example102.rb:87:4:
+    - singleton(::Object)
+    lib/example102.rb:88:4:
+    - singleton(::Object)
+    lib/example102.rb:91:15:
+    - singleton(::Object)
+    lib/example108.rb:52:50:
+    - singleton(::Module)
+    lib/example108.rb:60:6:
+    - singleton(::Object)
+    lib/example108.rb:65:4:
+    - singleton(::Object)
+    lib/example109.rb:100:32:
+    - untyped
+    lib/example109.rb:106:26:
+    - "::Object"
+    lib/example109.rb:106:33:
+    - untyped
+    lib/example109.rb:106:50:
+    - "::Object"
+    lib/example109.rb:110:19:
+    - "::Object"
+    lib/example109.rb:110:26:
+    - "::Object"
+    lib/example109.rb:114:11:
+    - "::Object"
+    lib/example109.rb:114:25:
+    - untyped
+    lib/example109.rb:115:17:
+    - "::Object"
+    lib/example109.rb:118:8:
+    - "::Object"
+    lib/example109.rb:127:10:
+    - "::Object"
+    lib/example109.rb:141:36:
+    - "::Hash[untyped, untyped]"
+    lib/example109.rb:156:11:
+    - "::Object"
+    lib/example109.rb:157:10:
+    - "::Object"
+    lib/example109.rb:161:18:
+    - "::Object"
+    lib/example109.rb:163:19:
+    - "::NameError[untyped]"
+    lib/example109.rb:164:61:
+    - "::Object"
+    lib/example109.rb:164:83:
+    - "::Object"
+    lib/example109.rb:165:102:
+    - "::Object"
+    lib/example109.rb:165:109:
+    - untyped
+    lib/example109.rb:166:12:
+    - "::Object"
+    lib/example109.rb:166:28:
+    - singleton(::NameError)
+    lib/example109.rb:168:12:
+    - "::Object"
+    lib/example109.rb:173:10:
+    - "::Object"
+    lib/example109.rb:173:66:
+    - "::Object"
+    lib/example109.rb:173:88:
+    - "::Object"
+    lib/example109.rb:183:25:
+    - untyped
+    lib/example109.rb:183:60:
+    - untyped
+    lib/example109.rb:183:84:
+    - untyped
+    lib/example109.rb:184:33:
+    - untyped
+    lib/example109.rb:184:84:
+    - untyped
+    lib/example109.rb:190:18:
+    - untyped
+    lib/example109.rb:194:8:
+    - "::Object"
+    lib/example109.rb:202:15:
+    - untyped
+    lib/example109.rb:202:8:
+    - "::Object"
+    lib/example109.rb:207:13:
+    - "::Object"
+    lib/example109.rb:207:20:
+    - untyped
+    lib/example109.rb:207:37:
+    - "::Object"
+    lib/example109.rb:207:44:
+    - untyped
+    lib/example109.rb:208:12:
+    - "::Object"
+    lib/example109.rb:213:23:
+    - "::Object"
+    lib/example109.rb:214:34:
+    - untyped
+    lib/example109.rb:260:87:
+    - untyped
+    lib/example109.rb:279:32:
+    - untyped
+    lib/example109.rb:284:37:
+    - untyped
+    lib/example109.rb:285:27:
+    - singleton(::Class)
+    lib/example109.rb:288:31:
+    - untyped
+    lib/example109.rb:297:20:
+    - untyped
+    lib/example109.rb:307:34:
+    - untyped
+    lib/example109.rb:307:8:
+    - "::BasicObject"
+    lib/example109.rb:312:16:
+    - untyped
+    lib/example109.rb:334:38:
+    - untyped
+    lib/example109.rb:335:19:
+    - untyped
+    lib/example109.rb:354:19:
+    - untyped
+    lib/example109.rb:354:8:
+    - "::Object"
+    lib/example109.rb:359:10:
+    - "::Object"
+    lib/example109.rb:365:8:
+    - "::Object"
+    lib/example109.rb:367:35:
+    - untyped
+    lib/example109.rb:367:42:
+    - "::Object"
+    lib/example109.rb:36:11:
+    - untyped
+    lib/example109.rb:388:23:
+    - singleton(::Object)
+    lib/example109.rb:389:10:
+    - singleton(::Object)
+    lib/example109.rb:390:10:
+    - singleton(::Object)
+    lib/example109.rb:397:10:
+    - singleton(::Object)
+    lib/example109.rb:399:22:
+    - singleton(::Object)
+    lib/example109.rb:400:38:
+    - untyped
+    lib/example109.rb:404:21:
+    - untyped
+    lib/example109.rb:416:10:
+    - singleton(::Object)
+    lib/example109.rb:423:33:
+    - untyped
+    lib/example109.rb:424:22:
+    - untyped
+    lib/example109.rb:42:49:
+    - untyped
+    lib/example109.rb:430:28:
+    - untyped
+    lib/example109.rb:431:10:
+    - singleton(::Object)
+    lib/example109.rb:432:10:
+    - singleton(::Object)
+    lib/example109.rb:43:15:
+    - untyped
+    lib/example109.rb:43:46:
+    - untyped
+    lib/example109.rb:467:31:
+    - untyped
+    lib/example109.rb:468:31:
+    - untyped
+    lib/example109.rb:469:20:
+    - untyped
+    lib/example109.rb:470:12:
+    - singleton(::Object)
+    lib/example109.rb:477:31:
+    - singleton(::Module)
+    lib/example109.rb:485:41:
+    - untyped
+    lib/example109.rb:511:28:
+    - untyped
+    lib/example109.rb:521:28:
+    - untyped
+    lib/example109.rb:558:81:
+    - untyped
+    lib/example109.rb:566:52:
+    - untyped
+    lib/example109.rb:572:12:
+    - singleton(::Object)
+    lib/example109.rb:583:12:
+    - singleton(::Object)
+    lib/example109.rb:583:28:
+    - singleton(::NameError)
+    lib/example109.rb:58:12:
+    - "::Module"
+    lib/example109.rb:593:20:
+    - "::Object"
+    lib/example109.rb:596:39:
+    - singleton(::Object)
+    lib/example109.rb:597:10:
+    - "::Object"
+    lib/example109.rb:597:41:
+    - untyped
+    lib/example109.rb:599:51:
+    - untyped
+    lib/example109.rb:600:8:
+    - "::Object"
+    lib/example109.rb:608:26:
+    - untyped
+    lib/example109.rb:620:4:
+    - singleton(::Object)
+    lib/example109.rb:627:4:
+    - singleton(::Object)
+    lib/example109.rb:631:29:
+    - untyped
+    lib/example109.rb:631:33:
+    - untyped
+    lib/example109.rb:632:28:
+    - untyped
+    lib/example109.rb:632:32:
+    - untyped
+    lib/example109.rb:65:20:
+    - untyped
+    lib/example109.rb:98:25:
+    - "::Object"
+    lib/example113.rb:10:40:
+    - untyped
+    lib/example113.rb:11:20:
+    - "::Thread"
+    lib/example113.rb:20:24:
+    - untyped
+    lib/example113.rb:20:33:
+    - untyped
+    lib/example13.rb:100:6:
+    - "::Object"
+    lib/example13.rb:104:15:
+    - untyped
+    lib/example13.rb:104:20:
+    - untyped
+    lib/example13.rb:124:22:
+    - untyped
+    lib/example13.rb:125:8:
+    - "::Object"
+    lib/example13.rb:131:6:
+    - "::Object"
+    lib/example13.rb:134:6:
+    - "::Object"
+    lib/example13.rb:138:15:
+    - untyped
+    lib/example13.rb:138:20:
+    - untyped
+    lib/example13.rb:151:22:
+    - untyped
+    lib/example13.rb:152:8:
+    - "::Object"
+    lib/example13.rb:158:6:
+    - "::Object"
+    lib/example13.rb:161:6:
+    - "::Object"
+    lib/example13.rb:165:15:
+    - untyped
+    lib/example13.rb:165:20:
+    - untyped
+    lib/example13.rb:180:22:
+    - untyped
+    lib/example13.rb:180:41:
+    - untyped
+    lib/example13.rb:181:8:
+    - "::Object"
+    lib/example13.rb:187:6:
+    - "::Object"
+    lib/example13.rb:190:6:
+    - "::Object"
+    lib/example13.rb:194:15:
+    - untyped
+    lib/example13.rb:194:20:
+    - untyped
+    lib/example13.rb:218:13:
+    - "::Object"
+    lib/example13.rb:219:8:
+    - "::Object"
+    lib/example13.rb:21:38:
+    - untyped
+    lib/example13.rb:224:6:
+    - "::Object"
+    lib/example13.rb:227:6:
+    - "::Object"
+    lib/example13.rb:231:19:
+    - untyped
+    lib/example13.rb:231:6:
+    - "::Object"
+    lib/example13.rb:255:13:
+    - "::Object"
+    lib/example13.rb:256:8:
+    - "::Object"
+    lib/example13.rb:257:10:
+    - "::Object"
+    lib/example13.rb:25:24:
+    - untyped
+    lib/example13.rb:25:6:
+    - singleton(::Object)
+    lib/example13.rb:264:6:
+    - "::Object"
+    lib/example13.rb:267:6:
+    - "::Object"
+    lib/example13.rb:271:19:
+    - untyped
+    lib/example13.rb:271:6:
+    - "::Object"
+    lib/example13.rb:286:22:
+    - untyped
+    lib/example13.rb:286:41:
+    - untyped
+    lib/example13.rb:287:8:
+    - "::Object"
+    lib/example13.rb:288:10:
+    - "::Object"
+    lib/example13.rb:294:6:
+    - "::Object"
+    lib/example13.rb:297:6:
+    - "::Object"
+    lib/example13.rb:29:24:
+    - untyped
+    lib/example13.rb:29:6:
+    - singleton(::Object)
+    lib/example13.rb:301:15:
+    - untyped
+    lib/example13.rb:301:20:
+    - untyped
+    lib/example13.rb:309:13:
+    - untyped
+    lib/example13.rb:309:38:
+    - untyped
+    lib/example13.rb:311:13:
+    - untyped
+    lib/example13.rb:312:13:
+    - untyped
+    lib/example13.rb:314:12:
+    - untyped
+    lib/example13.rb:314:34:
+    - untyped
+    lib/example13.rb:332:37:
+    - untyped
+    lib/example13.rb:33:24:
+    - untyped
+    lib/example13.rb:33:6:
+    - singleton(::Object)
+    lib/example13.rb:37:24:
+    - untyped
+    lib/example13.rb:37:6:
+    - singleton(::Object)
+    lib/example13.rb:67:22:
+    - untyped
+    lib/example13.rb:88:13:
+    - "::Object"
+    lib/example13.rb:89:8:
+    - "::Object"
+    lib/example13.rb:93:15:
+    - untyped
+    lib/example13.rb:93:22:
+    - "::Object"
+    lib/example13.rb:97:6:
+    - "::Object"
+    lib/example17.rb:44:12:
+    - "::Object"
+    lib/example2.rb:17:21:
+    - untyped
+    lib/example2.rb:17:8:
+    - "::Object"
+    lib/example2.rb:22:14:
+    - untyped
+    lib/example2.rb:24:12:
+    - untyped
+    lib/example2.rb:26:6:
+    - untyped
+    lib/example2.rb:28:6:
+    - untyped
+    lib/example21.rb:105:24:
+    - untyped
+    lib/example21.rb:105:31:
+    - untyped
+    lib/example21.rb:52:13:
+    - untyped
+    lib/example21.rb:80:18:
+    - untyped
+    lib/example21.rb:80:4:
+    - "::Object"
+    lib/example21.rb:96:22:
+    - "::Object"
+    lib/example21.rb:96:29:
+    - untyped
+    lib/example93.rb:38:26:
+    - untyped
+    lib/example93.rb:42:12:
+    - untyped
+    lib/example93.rb:45:33:
+    - "::Module"
+    lib/example93.rb:45:42:
+    - untyped
+    lib/example93.rb:47:4:
+    - "::Module"
+    lib/example93.rb:48:14:
+    - untyped
+    lib/example93.rb:49:14:
+    - untyped
+    lib/example93.rb:55:34:
+    - untyped
+    lib/example93.rb:58:4:
+    - singleton(::Object)
+    lib/example93.rb:59:4:
+    - singleton(::Object)
+    lib/example93.rb:62:15:
+    - singleton(::Object)
+    lib/example94.rb:40:6:
+    - singleton(::Object)
+    lib/example94.rb:44:14:
+    - untyped
+    lib/example94.rb:44:6:
+    - singleton(::Object)
+    lib/example94.rb:48:41:
+    - singleton(::Object)
+    lib/example94.rb:48:54:
+    - untyped
+    lib/example94.rb:53:27:
+    - untyped
+    lib/example94.rb:53:4:
+    - singleton(::Object)
+    lib/example94.rb:54:25:
+    - untyped
+    lib/example94.rb:54:4:
+    - singleton(::Object)
+    lib/example94.rb:55:4:
+    - singleton(::Object)
+    lib/example94.rb:56:4:
+    - singleton(::Object)
+    lib/example94.rb:58:27:
+    - singleton(::Object)
+    lib/example94.rb:59:26:
+    - singleton(::Object)
+    lib/example94.rb:63:26:
+    - untyped
+    lib/example94.rb:63:4:
+    - singleton(::Object)
+    lib/example94.rb:64:25:
+    - untyped
+    lib/example94.rb:64:4:
+    - singleton(::Object)
+    lib/example94.rb:65:4:
+    - singleton(::Object)
+    lib/example94.rb:67:26:
+    - singleton(::Object)
+    lib/example94.rb:68:26:
+    - singleton(::Object)
+    lib/example96.rb:35:13:
+    - untyped
+    lib/example96.rb:35:6:
+    - "::Object"
+    lib/example96.rb:44:17:
+    - "::Object"
+    lib/example96.rb:48:13:
+    - untyped
+    lib/example96.rb:48:6:
+    - "::Object"
+    lib/example96.rb:66:48:
+    - untyped
+    lib/example96.rb:67:57:
+    - untyped
+    lib/example96.rb:68:64:
+    - untyped
+    lib/example96.rb:71:39:
+    - untyped
+    lib/example96.rb:72:17:
+    - untyped
+    lib/example96.rb:73:17:
+    - untyped
+    lib/example96.rb:78:46:
+    - untyped
+    lib/example96.rb:82:38:
+    - untyped
+    lib/example96.rb:82:77:
+    - untyped
+    lib/example96.rb:83:36:
+    - untyped
+    lib/example96.rb:83:58:
+    - untyped
+    lib/example96.rb:85:40:
+    - untyped
+    lib/example96.rb:85:82:
+    - untyped
+    lib/example96.rb:86:38:
+    - untyped
+    lib/example96.rb:86:63:
+    - untyped
+    lib/example96.rb:88:42:
+    - untyped
+    lib/example96.rb:88:81:
+    - untyped
+    lib/example96.rb:89:40:
+    - untyped
+    lib/example96.rb:89:83:
+    - untyped
+    lib/example96.rb:91:41:
+    - untyped
+    lib/example96.rb:92:39:
+    - untyped
+    lib/example97.rb:22:17:
+    - untyped
+    lib/example97.rb:23:10:
+    - untyped
+    lib/example97.rb:23:6:
+    - "::Object"
+    lib/example97.rb:24:6:
+    - "::Object"
+    lib/example97.rb:25:10:
+    - untyped
+    lib/example97.rb:25:17:
+    - untyped
+    lib/example97.rb:25:6:
+    - "::Object"
+    lib/example97.rb:29:10:
+    - untyped
+    lib/example97.rb:29:17:
+    - untyped
+    lib/example97.rb:29:6:
+    - "::Object"
+    lib/example99.rb:20:14:
+    - untyped
+    lib/example99.rb:20:20:
+    - untyped
+    lib/example99.rb:20:38:
+    - untyped
+    lib/example99.rb:20:44:
+    - untyped
+    lib/example99.rb:28:17:
+    - untyped
+    lib/example99.rb:30:6:
+    - "::Object"
+    lib/example99.rb:31:6:
+    - "::Object"
+    lib/example99.rb:32:6:
+    - "::Object"
+    lib/example99.rb:33:10:
+    - untyped
+    lib/example99.rb:33:6:
+    - "::Object"
+    lib/example99.rb:34:10:
+    - untyped
+    lib/example99.rb:34:17:
+    - untyped
+    lib/example99.rb:34:23:
+    - untyped
+    lib/example99.rb:34:6:
+    - "::Object"
+    lib/example99.rb:38:10:
+    - untyped
+    lib/example99.rb:38:6:
+    - "::Object"
+    lib/example99.rb:42:10:
+    - untyped
+    lib/example99.rb:42:17:
+    - untyped
+    lib/example99.rb:42:23:
+    - untyped
+    lib/example99.rb:42:6:
+    - "::Object"
+    lib/example99.rb:46:10:
+    - untyped
+    lib/example99.rb:46:17:
+    - untyped
+    lib/example99.rb:46:23:
+    - untyped
+    lib/example99.rb:46:6:
+    - "::Object"
+    lib/example99.rb:50:10:
+    - untyped
+    lib/example99.rb:50:17:
+    - untyped
+    lib/example99.rb:50:33:
+    - "::Object"
+    lib/example99.rb:50:37:
+    - untyped
+    lib/example99.rb:50:44:
+    - untyped
+    lib/example99.rb:50:50:
+    - untyped
+    lib/example99.rb:50:6:
+    - "::Object"
+from its sidecars: found by postconditions
+  Example102::Inflector.with_rules []
+  Example13.run []
+  Example17#with_either []
+  Example17#with_optional []
+  Example17#with_pair []
+  Example17#with_token []
+  Example17#with_yield []
+  Example93::Inflector.configure []
+from its sidecars: found by contracts
+  Example100::Article#comments_kind ["not_nil(self.class)"]
+  Example100::Article#tags_kind ["not_nil(self.class)"]
+  Example100::Article#tags_source ["not_nil(self.class)"]
+  Example100::Reflection#association_kind ["not_nil(self.options)"]
+  Example109::Associations::Association#klass ["not_nil(self.reflection)"]
+  Example109::Base#association ["not_nil(self.class)"]
+  Example109::Reflection::AssociationReflection#compute_class ["not_nil(self.active_record)", "not_nil(self.options)"]
+  Example109::Reflection::AssociationReflection#derive_class_name ["not_nil(self.name)"]
+  Example109::Reflection::AssociationReflection#ensure_option_not_given_as_class! ["not_nil(self.options)"]
+  Example109::Reflection::AssociationReflection#polymorphic? ["not_nil(self.options)"]
+  Example109::Reflection::ClassMethods#_reflect_on_association ["not_nil(self._reflections)"]
+  Example109::Reflection::MacroReflection#_klass ["not_nil(self.active_record)", "not_nil(self.active_record.name)", "not_nil(self.active_record.name.demodulize)"]
+  Example109::Reflection::MacroReflection#class_name ["not_nil(self.options)"]
+  Example109::Reflection::MacroReflection#derive_class_name ["not_nil(self.name)", "not_nil(self.name.to_s)"]
+  Example13::Guarded#act_block_halt ["not_nil(self.current_user)", "not_nil(self.current_user.name)"]
+  Example13::Guarded#act_implicit_return ["not_nil(self.current_user)", "not_nil(self.current_user.name)"]
+  Example13::Guarded#guard_block_halt ["not_nil(self.with_format)"]
+  Example13::Guarded#guard_composite ["not_nil(self.with_format)"]
+  Example17#run ["not_nil(self.with_token)"]
+  Example17#with_pair ["not_nil(self.name)"]
+  Example21#promote ["not_nil(self.ticket)"]
+  Example94::Car#seat ["not_nil(self.class)"]
+  Example94::Car#wheel ["not_nil(self.class)"]
+  Example94::Truck#door ["not_nil(self.class)"]
+  Example94::Truck#seat ["not_nil(self.class)"]
+  Example96::NormalizedReflection#association_kind ["not_nil(self.options)"]
+  Example96::Reflection#association_kind ["not_nil(self.options)"]
+  Example97::Runner#run ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example97::Runner#run_bar ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#build_my_hash ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#call_num1 ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#call_num2 ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#change_num2 ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#run ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Example102::Inflector
+    method: with_rules
+    when_true:
+      block_truthy: true
+  - class: Example13
+    method: run
+    unconditional:
+      consts:
+        Registry.tenant: nil
+        Registry.user: nil
+  - class: Example17
+    method: with_either
+    effects:
+      runs_block: once
+  - class: Example17
+    method: with_optional
+    when_true:
+      block_truthy: true
+  - class: Example17
+    method: with_pair
+    when_true:
+      block_truthy: true
+  - class: Example17
+    method: with_token
+    when_true:
+      block_truthy: true
+  - class: Example17
+    method: with_yield
+    effects:
+      runs_block: once
+    when_true:
+      block_truthy: true
+  - class: Example93::Inflector
+    method: configure
+    when_true:
+      block_truthy: true
+from the ones written: sig/generated/.steep_contracts.yml
+  ---
+  version: 1
+  methods:
+    Example100::Article#comments_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example100::Article#tags_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example100::Article#tags_source:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example100::Reflection#association_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Associations::Association#klass:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: reflection
+      enforced: false
+    Example109::Base#association:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example109::Reflection::AssociationReflection#compute_class:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::AssociationReflection#derive_class_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+      enforced: false
+    Example109::Reflection::AssociationReflection#ensure_option_not_given_as_class!:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::AssociationReflection#polymorphic?:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::ClassMethods#_reflect_on_association:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: _reflections
+      enforced: false
+    Example109::Reflection::MacroReflection#_klass:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+          chain:
+          - name
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: active_record
+          chain:
+          - name
+          - demodulize
+      enforced: false
+    Example109::Reflection::MacroReflection#class_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example109::Reflection::MacroReflection#derive_class_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+          chain:
+          - to_s
+      enforced: false
+    Example13::Guarded#act_block_halt:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+          chain:
+          - name
+      enforced: false
+    Example13::Guarded#act_implicit_return:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: current_user
+          chain:
+          - name
+      enforced: false
+    Example13::Guarded#guard_block_halt:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: with_format
+      enforced: false
+    Example13::Guarded#guard_composite:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: with_format
+      enforced: false
+    Example17#run:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: with_token
+      enforced: false
+    Example17#with_pair:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: name
+      enforced: false
+    Example21#promote:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: ticket
+      enforced: false
+    Example94::Car#seat:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example94::Car#wheel:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example94::Truck#door:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example94::Truck#seat:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: class
+      enforced: false
+    Example96::NormalizedReflection#association_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example96::Reflection#association_kind:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: options
+      enforced: false
+    Example97::Runner#run:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example97::Runner#run_bar:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#build_my_hash:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#call_num1:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#call_num2:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#change_num2:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+    Example99::Runner#run:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: foo
+          chain:
+          - my_hash
+      enforced: false
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/example100.rb:30:27:
+    - "::Object"
+    lib/example100.rb:30:34:
+    - untyped
+    lib/example100.rb:39:49:
+    - untyped
+    lib/example100.rb:39:6:
+    - singleton(::Object)
+    lib/example100.rb:43:23:
+    - untyped
+    lib/example100.rb:43:6:
+    - singleton(::Object)
+    lib/example100.rb:47:29:
+    - untyped
+    lib/example100.rb:47:6:
+    - singleton(::Object)
+    lib/example100.rb:52:4:
+    - singleton(::Object)
+    lib/example100.rb:53:4:
+    - singleton(::Object)
+    lib/example100.rb:54:4:
+    - singleton(::Object)
+    lib/example100.rb:56:31:
+    - singleton(::Object)
+    lib/example100.rb:56:49:
+    - untyped
+    lib/example100.rb:57:35:
+    - singleton(::Object)
+    lib/example100.rb:57:57:
+    - untyped
+    lib/example100.rb:58:33:
+    - singleton(::Object)
+    lib/example100.rb:58:51:
+    - untyped
+    lib/example100.rb:58:58:
+    - untyped
+    lib/example102.rb:48:29:
+    - "::Hash[untyped, untyped]"
+    lib/example102.rb:55:67:
+    - untyped
+    lib/example102.rb:61:54:
+    - untyped
+    lib/example102.rb:61:73:
+    - untyped
+    lib/example102.rb:64:12:
+    - untyped
+    lib/example102.rb:68:14:
+    - untyped
+    lib/example102.rb:68:29:
+    - untyped
+    lib/example102.rb:68:38:
+    - untyped
+    lib/example102.rb:69:32:
+    - untyped
+    lib/example102.rb:71:6:
+    - singleton(::Object)
+    lib/example102.rb:74:33:
+    - singleton(::Object)
+    lib/example102.rb:74:56:
+    - untyped
+    lib/example102.rb:76:4:
+    - singleton(::Object)
+    lib/example102.rb:77:12:
+    - untyped
+    lib/example102.rb:78:12:
+    - untyped
+    lib/example102.rb:84:34:
+    - untyped
+    lib/example102.rb:87:4:
+    - singleton(::Object)
+    lib/example102.rb:88:4:
+    - singleton(::Object)
+    lib/example102.rb:91:15:
+    - singleton(::Object)
+    lib/example108.rb:52:50:
+    - singleton(::Module)
+    lib/example108.rb:60:6:
+    - singleton(::Object)
+    lib/example108.rb:65:4:
+    - singleton(::Object)
+    lib/example109.rb:100:32:
+    - untyped
+    lib/example109.rb:106:26:
+    - "::Object"
+    lib/example109.rb:106:33:
+    - untyped
+    lib/example109.rb:106:50:
+    - "::Object"
+    lib/example109.rb:110:19:
+    - "::Object"
+    lib/example109.rb:110:26:
+    - "::Object"
+    lib/example109.rb:114:11:
+    - "::Object"
+    lib/example109.rb:114:25:
+    - untyped
+    lib/example109.rb:115:17:
+    - "::Object"
+    lib/example109.rb:118:8:
+    - "::Object"
+    lib/example109.rb:127:10:
+    - "::Object"
+    lib/example109.rb:141:36:
+    - "::Hash[untyped, untyped]"
+    lib/example109.rb:156:11:
+    - "::Object"
+    lib/example109.rb:157:10:
+    - "::Object"
+    lib/example109.rb:161:18:
+    - "::Object"
+    lib/example109.rb:163:19:
+    - "::NameError[untyped]"
+    lib/example109.rb:164:61:
+    - "::Object"
+    lib/example109.rb:164:83:
+    - "::Object"
+    lib/example109.rb:165:102:
+    - "::Object"
+    lib/example109.rb:165:109:
+    - untyped
+    lib/example109.rb:166:12:
+    - "::Object"
+    lib/example109.rb:166:28:
+    - singleton(::NameError)
+    lib/example109.rb:168:12:
+    - "::Object"
+    lib/example109.rb:173:10:
+    - "::Object"
+    lib/example109.rb:173:66:
+    - "::Object"
+    lib/example109.rb:173:88:
+    - "::Object"
+    lib/example109.rb:183:25:
+    - untyped
+    lib/example109.rb:183:60:
+    - untyped
+    lib/example109.rb:183:84:
+    - untyped
+    lib/example109.rb:184:33:
+    - untyped
+    lib/example109.rb:184:84:
+    - untyped
+    lib/example109.rb:190:18:
+    - untyped
+    lib/example109.rb:194:8:
+    - "::Object"
+    lib/example109.rb:202:15:
+    - untyped
+    lib/example109.rb:202:8:
+    - "::Object"
+    lib/example109.rb:207:13:
+    - "::Object"
+    lib/example109.rb:207:20:
+    - untyped
+    lib/example109.rb:207:37:
+    - "::Object"
+    lib/example109.rb:207:44:
+    - untyped
+    lib/example109.rb:208:12:
+    - "::Object"
+    lib/example109.rb:213:23:
+    - "::Object"
+    lib/example109.rb:214:34:
+    - untyped
+    lib/example109.rb:260:87:
+    - untyped
+    lib/example109.rb:279:32:
+    - untyped
+    lib/example109.rb:284:37:
+    - untyped
+    lib/example109.rb:285:27:
+    - singleton(::Class)
+    lib/example109.rb:288:31:
+    - untyped
+    lib/example109.rb:297:20:
+    - untyped
+    lib/example109.rb:307:34:
+    - untyped
+    lib/example109.rb:307:8:
+    - "::BasicObject"
+    lib/example109.rb:312:16:
+    - untyped
+    lib/example109.rb:334:38:
+    - untyped
+    lib/example109.rb:335:19:
+    - untyped
+    lib/example109.rb:354:19:
+    - untyped
+    lib/example109.rb:354:8:
+    - "::Object"
+    lib/example109.rb:359:10:
+    - "::Object"
+    lib/example109.rb:365:8:
+    - "::Object"
+    lib/example109.rb:367:35:
+    - untyped
+    lib/example109.rb:367:42:
+    - "::Object"
+    lib/example109.rb:36:11:
+    - untyped
+    lib/example109.rb:388:23:
+    - singleton(::Object)
+    lib/example109.rb:389:10:
+    - singleton(::Object)
+    lib/example109.rb:390:10:
+    - singleton(::Object)
+    lib/example109.rb:397:10:
+    - singleton(::Object)
+    lib/example109.rb:399:22:
+    - singleton(::Object)
+    lib/example109.rb:400:38:
+    - untyped
+    lib/example109.rb:404:21:
+    - untyped
+    lib/example109.rb:416:10:
+    - singleton(::Object)
+    lib/example109.rb:423:33:
+    - untyped
+    lib/example109.rb:424:22:
+    - untyped
+    lib/example109.rb:42:49:
+    - untyped
+    lib/example109.rb:430:28:
+    - untyped
+    lib/example109.rb:431:10:
+    - singleton(::Object)
+    lib/example109.rb:432:10:
+    - singleton(::Object)
+    lib/example109.rb:43:15:
+    - untyped
+    lib/example109.rb:43:46:
+    - untyped
+    lib/example109.rb:467:31:
+    - untyped
+    lib/example109.rb:468:31:
+    - untyped
+    lib/example109.rb:469:20:
+    - untyped
+    lib/example109.rb:470:12:
+    - singleton(::Object)
+    lib/example109.rb:477:31:
+    - singleton(::Module)
+    lib/example109.rb:485:41:
+    - untyped
+    lib/example109.rb:511:28:
+    - untyped
+    lib/example109.rb:521:28:
+    - untyped
+    lib/example109.rb:558:81:
+    - untyped
+    lib/example109.rb:566:52:
+    - untyped
+    lib/example109.rb:572:12:
+    - singleton(::Object)
+    lib/example109.rb:583:12:
+    - singleton(::Object)
+    lib/example109.rb:583:28:
+    - singleton(::NameError)
+    lib/example109.rb:58:12:
+    - "::Module"
+    lib/example109.rb:593:20:
+    - "::Object"
+    lib/example109.rb:596:39:
+    - singleton(::Object)
+    lib/example109.rb:597:10:
+    - "::Object"
+    lib/example109.rb:597:41:
+    - untyped
+    lib/example109.rb:599:51:
+    - untyped
+    lib/example109.rb:600:8:
+    - "::Object"
+    lib/example109.rb:608:26:
+    - untyped
+    lib/example109.rb:620:4:
+    - singleton(::Object)
+    lib/example109.rb:627:4:
+    - singleton(::Object)
+    lib/example109.rb:631:29:
+    - untyped
+    lib/example109.rb:631:33:
+    - untyped
+    lib/example109.rb:632:28:
+    - untyped
+    lib/example109.rb:632:32:
+    - untyped
+    lib/example109.rb:65:20:
+    - untyped
+    lib/example109.rb:98:25:
+    - "::Object"
+    lib/example113.rb:10:40:
+    - untyped
+    lib/example113.rb:11:20:
+    - "::Thread"
+    lib/example113.rb:20:24:
+    - untyped
+    lib/example113.rb:20:33:
+    - untyped
+    lib/example13.rb:100:6:
+    - "::Object"
+    lib/example13.rb:104:15:
+    - untyped
+    lib/example13.rb:104:20:
+    - untyped
+    lib/example13.rb:124:22:
+    - untyped
+    lib/example13.rb:125:8:
+    - "::Object"
+    lib/example13.rb:131:6:
+    - "::Object"
+    lib/example13.rb:134:6:
+    - "::Object"
+    lib/example13.rb:138:15:
+    - untyped
+    lib/example13.rb:138:20:
+    - untyped
+    lib/example13.rb:151:22:
+    - untyped
+    lib/example13.rb:152:8:
+    - "::Object"
+    lib/example13.rb:158:6:
+    - "::Object"
+    lib/example13.rb:161:6:
+    - "::Object"
+    lib/example13.rb:165:15:
+    - untyped
+    lib/example13.rb:165:20:
+    - untyped
+    lib/example13.rb:180:22:
+    - untyped
+    lib/example13.rb:180:41:
+    - untyped
+    lib/example13.rb:181:8:
+    - "::Object"
+    lib/example13.rb:187:6:
+    - "::Object"
+    lib/example13.rb:190:6:
+    - "::Object"
+    lib/example13.rb:194:15:
+    - untyped
+    lib/example13.rb:194:20:
+    - untyped
+    lib/example13.rb:218:13:
+    - "::Object"
+    lib/example13.rb:219:8:
+    - "::Object"
+    lib/example13.rb:21:38:
+    - untyped
+    lib/example13.rb:224:6:
+    - "::Object"
+    lib/example13.rb:227:6:
+    - "::Object"
+    lib/example13.rb:231:19:
+    - untyped
+    lib/example13.rb:231:6:
+    - "::Object"
+    lib/example13.rb:255:13:
+    - "::Object"
+    lib/example13.rb:256:8:
+    - "::Object"
+    lib/example13.rb:257:10:
+    - "::Object"
+    lib/example13.rb:25:24:
+    - untyped
+    lib/example13.rb:25:6:
+    - singleton(::Object)
+    lib/example13.rb:264:6:
+    - "::Object"
+    lib/example13.rb:267:6:
+    - "::Object"
+    lib/example13.rb:271:19:
+    - untyped
+    lib/example13.rb:271:6:
+    - "::Object"
+    lib/example13.rb:286:22:
+    - untyped
+    lib/example13.rb:286:41:
+    - untyped
+    lib/example13.rb:287:8:
+    - "::Object"
+    lib/example13.rb:288:10:
+    - "::Object"
+    lib/example13.rb:294:6:
+    - "::Object"
+    lib/example13.rb:297:6:
+    - "::Object"
+    lib/example13.rb:29:24:
+    - untyped
+    lib/example13.rb:29:6:
+    - singleton(::Object)
+    lib/example13.rb:301:15:
+    - untyped
+    lib/example13.rb:301:20:
+    - untyped
+    lib/example13.rb:309:13:
+    - untyped
+    lib/example13.rb:309:38:
+    - untyped
+    lib/example13.rb:311:13:
+    - untyped
+    lib/example13.rb:312:13:
+    - untyped
+    lib/example13.rb:314:12:
+    - untyped
+    lib/example13.rb:314:34:
+    - untyped
+    lib/example13.rb:332:37:
+    - untyped
+    lib/example13.rb:33:24:
+    - untyped
+    lib/example13.rb:33:6:
+    - singleton(::Object)
+    lib/example13.rb:37:24:
+    - untyped
+    lib/example13.rb:37:6:
+    - singleton(::Object)
+    lib/example13.rb:67:22:
+    - untyped
+    lib/example13.rb:88:13:
+    - "::Object"
+    lib/example13.rb:89:8:
+    - "::Object"
+    lib/example13.rb:93:15:
+    - untyped
+    lib/example13.rb:93:22:
+    - "::Object"
+    lib/example13.rb:97:6:
+    - "::Object"
+    lib/example17.rb:44:12:
+    - "::Object"
+    lib/example2.rb:17:21:
+    - untyped
+    lib/example2.rb:17:8:
+    - "::Object"
+    lib/example2.rb:22:14:
+    - untyped
+    lib/example2.rb:24:12:
+    - untyped
+    lib/example2.rb:26:6:
+    - untyped
+    lib/example2.rb:28:6:
+    - untyped
+    lib/example21.rb:105:24:
+    - untyped
+    lib/example21.rb:105:31:
+    - untyped
+    lib/example21.rb:52:13:
+    - untyped
+    lib/example21.rb:80:18:
+    - untyped
+    lib/example21.rb:80:4:
+    - "::Object"
+    lib/example21.rb:96:22:
+    - "::Object"
+    lib/example21.rb:96:29:
+    - untyped
+    lib/example93.rb:38:26:
+    - untyped
+    lib/example93.rb:42:12:
+    - untyped
+    lib/example93.rb:45:33:
+    - "::Module"
+    lib/example93.rb:45:42:
+    - untyped
+    lib/example93.rb:47:4:
+    - "::Module"
+    lib/example93.rb:48:14:
+    - untyped
+    lib/example93.rb:49:14:
+    - untyped
+    lib/example93.rb:55:34:
+    - untyped
+    lib/example93.rb:58:4:
+    - singleton(::Object)
+    lib/example93.rb:59:4:
+    - singleton(::Object)
+    lib/example93.rb:62:15:
+    - singleton(::Object)
+    lib/example94.rb:40:6:
+    - singleton(::Object)
+    lib/example94.rb:44:14:
+    - untyped
+    lib/example94.rb:44:6:
+    - singleton(::Object)
+    lib/example94.rb:48:41:
+    - singleton(::Object)
+    lib/example94.rb:48:54:
+    - untyped
+    lib/example94.rb:53:27:
+    - untyped
+    lib/example94.rb:53:4:
+    - singleton(::Object)
+    lib/example94.rb:54:25:
+    - untyped
+    lib/example94.rb:54:4:
+    - singleton(::Object)
+    lib/example94.rb:55:4:
+    - singleton(::Object)
+    lib/example94.rb:56:4:
+    - singleton(::Object)
+    lib/example94.rb:58:27:
+    - singleton(::Object)
+    lib/example94.rb:59:26:
+    - singleton(::Object)
+    lib/example94.rb:63:26:
+    - untyped
+    lib/example94.rb:63:4:
+    - singleton(::Object)
+    lib/example94.rb:64:25:
+    - untyped
+    lib/example94.rb:64:4:
+    - singleton(::Object)
+    lib/example94.rb:65:4:
+    - singleton(::Object)
+    lib/example94.rb:67:26:
+    - singleton(::Object)
+    lib/example94.rb:68:26:
+    - singleton(::Object)
+    lib/example96.rb:35:13:
+    - untyped
+    lib/example96.rb:35:6:
+    - "::Object"
+    lib/example96.rb:44:17:
+    - "::Object"
+    lib/example96.rb:48:13:
+    - untyped
+    lib/example96.rb:48:6:
+    - "::Object"
+    lib/example96.rb:66:48:
+    - untyped
+    lib/example96.rb:67:57:
+    - untyped
+    lib/example96.rb:68:64:
+    - untyped
+    lib/example96.rb:71:39:
+    - untyped
+    lib/example96.rb:72:17:
+    - untyped
+    lib/example96.rb:73:17:
+    - untyped
+    lib/example96.rb:78:46:
+    - untyped
+    lib/example96.rb:82:38:
+    - untyped
+    lib/example96.rb:82:77:
+    - untyped
+    lib/example96.rb:83:36:
+    - untyped
+    lib/example96.rb:83:58:
+    - untyped
+    lib/example96.rb:85:40:
+    - untyped
+    lib/example96.rb:85:82:
+    - untyped
+    lib/example96.rb:86:38:
+    - untyped
+    lib/example96.rb:86:63:
+    - untyped
+    lib/example96.rb:88:42:
+    - untyped
+    lib/example96.rb:88:81:
+    - untyped
+    lib/example96.rb:89:40:
+    - untyped
+    lib/example96.rb:89:83:
+    - untyped
+    lib/example96.rb:91:41:
+    - untyped
+    lib/example96.rb:92:39:
+    - untyped
+    lib/example97.rb:22:17:
+    - untyped
+    lib/example97.rb:23:10:
+    - untyped
+    lib/example97.rb:23:6:
+    - "::Object"
+    lib/example97.rb:24:6:
+    - "::Object"
+    lib/example97.rb:25:10:
+    - untyped
+    lib/example97.rb:25:17:
+    - untyped
+    lib/example97.rb:25:6:
+    - "::Object"
+    lib/example97.rb:29:10:
+    - untyped
+    lib/example97.rb:29:17:
+    - untyped
+    lib/example97.rb:29:6:
+    - "::Object"
+    lib/example99.rb:20:14:
+    - untyped
+    lib/example99.rb:20:20:
+    - untyped
+    lib/example99.rb:20:38:
+    - untyped
+    lib/example99.rb:20:44:
+    - untyped
+    lib/example99.rb:28:17:
+    - untyped
+    lib/example99.rb:30:6:
+    - "::Object"
+    lib/example99.rb:31:6:
+    - "::Object"
+    lib/example99.rb:32:6:
+    - "::Object"
+    lib/example99.rb:33:10:
+    - untyped
+    lib/example99.rb:33:6:
+    - "::Object"
+    lib/example99.rb:34:10:
+    - untyped
+    lib/example99.rb:34:17:
+    - untyped
+    lib/example99.rb:34:23:
+    - untyped
+    lib/example99.rb:34:6:
+    - "::Object"
+    lib/example99.rb:38:10:
+    - untyped
+    lib/example99.rb:38:6:
+    - "::Object"
+    lib/example99.rb:42:10:
+    - untyped
+    lib/example99.rb:42:17:
+    - untyped
+    lib/example99.rb:42:23:
+    - untyped
+    lib/example99.rb:42:6:
+    - "::Object"
+    lib/example99.rb:46:10:
+    - untyped
+    lib/example99.rb:46:17:
+    - untyped
+    lib/example99.rb:46:23:
+    - untyped
+    lib/example99.rb:46:6:
+    - "::Object"
+    lib/example99.rb:50:10:
+    - untyped
+    lib/example99.rb:50:17:
+    - untyped
+    lib/example99.rb:50:33:
+    - "::Object"
+    lib/example99.rb:50:37:
+    - untyped
+    lib/example99.rb:50:44:
+    - untyped
+    lib/example99.rb:50:50:
+    - untyped
+    lib/example99.rb:50:6:
+    - "::Object"
+from the ones written: found by postconditions
+  Example102::Inflector.with_rules []
+  Example13.run []
+  Example17#with_either []
+  Example17#with_optional []
+  Example17#with_pair []
+  Example17#with_token []
+  Example17#with_yield []
+  Example93::Inflector.configure []
+from the ones written: found by contracts
+  Example100::Article#comments_kind ["not_nil(self.class)"]
+  Example100::Article#tags_kind ["not_nil(self.class)"]
+  Example100::Article#tags_source ["not_nil(self.class)"]
+  Example100::Reflection#association_kind ["not_nil(self.options)"]
+  Example109::Associations::Association#klass ["not_nil(self.reflection)"]
+  Example109::Base#association ["not_nil(self.class)"]
+  Example109::Reflection::AssociationReflection#compute_class ["not_nil(self.active_record)", "not_nil(self.options)"]
+  Example109::Reflection::AssociationReflection#derive_class_name ["not_nil(self.name)"]
+  Example109::Reflection::AssociationReflection#ensure_option_not_given_as_class! ["not_nil(self.options)"]
+  Example109::Reflection::AssociationReflection#polymorphic? ["not_nil(self.options)"]
+  Example109::Reflection::ClassMethods#_reflect_on_association ["not_nil(self._reflections)"]
+  Example109::Reflection::MacroReflection#_klass ["not_nil(self.active_record)", "not_nil(self.active_record.name)", "not_nil(self.active_record.name.demodulize)"]
+  Example109::Reflection::MacroReflection#class_name ["not_nil(self.options)"]
+  Example109::Reflection::MacroReflection#derive_class_name ["not_nil(self.name)", "not_nil(self.name.to_s)"]
+  Example13::Guarded#act_block_halt ["not_nil(self.current_user)", "not_nil(self.current_user.name)"]
+  Example13::Guarded#act_implicit_return ["not_nil(self.current_user)", "not_nil(self.current_user.name)"]
+  Example13::Guarded#guard_block_halt ["not_nil(self.with_format)"]
+  Example13::Guarded#guard_composite ["not_nil(self.with_format)"]
+  Example17#run ["not_nil(self.with_token)"]
+  Example17#with_pair ["not_nil(self.name)"]
+  Example21#promote ["not_nil(self.ticket)"]
+  Example94::Car#seat ["not_nil(self.class)"]
+  Example94::Car#wheel ["not_nil(self.class)"]
+  Example94::Truck#door ["not_nil(self.class)"]
+  Example94::Truck#seat ["not_nil(self.class)"]
+  Example96::NormalizedReflection#association_kind ["not_nil(self.options)"]
+  Example96::Reflection#association_kind ["not_nil(self.options)"]
+  Example97::Runner#run ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example97::Runner#run_bar ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#build_my_hash ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#call_num1 ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#call_num2 ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#change_num2 ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+  Example99::Runner#run ["not_nil(self.foo)", "not_nil(self.foo.my_hash)"]
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

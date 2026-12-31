@@ -1,0 +1,416 @@
+lib/ancestors/checked.rb:1:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:1:22
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:2:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:2:9
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:3:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:3:7
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:3:8
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/ancestors/checked.rb:3:12
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/builder/checked.rb:1:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Checkedbuilder\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":20}}}"
+  completion 311 items a9f000afaf9c ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "attr_reader Module#attr_reader", "class Kernel#class", "extend Kernel#extend", "include Module#include", "loop Kernel#loop", "name Module#name", "new BasicObject.new"]
+  signature "null"
+  definition ["sig/builder/fine.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 20}}"]
+  implementation []
+  type_definition ["sig/builder/fine.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 20}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder/checked.rb:1:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Checkedbuilder\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":20}}}"
+  completion 1 items 84e01b523651 ["Checkedbuilder class Checkedbuilder"]
+  signature "null"
+  definition ["sig/builder/fine.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 20}}"]
+  implementation []
+  type_definition ["sig/builder/fine.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 20}}"]
+  typed_dot 100 items 9eb78569ff2d ["attr_reader Module#attr_reader", "class Kernel#class", "extend Kernel#extend", "include Module#include", "name Module#name", "new BasicObject.new"]
+lib/builder/checked.rb:2:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef run: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":9}}}"
+  completion 240 items c19e56cf0f97 ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop", "run Checkedbuilder#run"]
+  signature "null"
+  definition ["sig/builder/fine.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder/checked.rb:2:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef run: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":9}}}"
+  completion 240 items b01aae732677 ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop", "run Checkedbuilder#run"]
+  signature "null"
+  definition ["sig/builder/fine.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 9}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder/checked.rb:3:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n  (::Integer) -> ::Integer\\n| (::Float) -> ::Float\\n| (::Rational) -> ::Rational\\n| (::Complex) -> ::Complex\\n```\\n**Possible methods**: `Integer#+`, `Integer#+`, `Integer#+`, `Integer#+`\\n\\n----\\n### 📚 Integer#+\\n\\nReturns the sum of `self` and `other`:\\n\\n    1 + 1               # => 2\\n    1 + -1             # => 0\\n    1 + 0              # => 1\\n    1 + -2             # => -1\\n    1 + Complex(1, 0)  # => (2+0i)\\n    1 + Rational(1, 1) # => (2/1)\\n\\nFor a computation involving Floats, the result may be inexact (see Float#+):\\n\\n    1 + 3.14           # => 4.140000000000001\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":7}}}"
+  completion 240 items 17271b92e23c ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop", "run Checkedbuilder#run"]
+  signature "null"
+  definition ["<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}"]
+  implementation []
+  type_definition []
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class", "extend Kernel#extend"]
+lib/builder/checked.rb:3:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n  (::Integer) -> ::Integer\\n| (::Float) -> ::Float\\n| (::Rational) -> ::Rational\\n| (::Complex) -> ::Complex\\n```\\n**Possible methods**: `Integer#+`, `Integer#+`, `Integer#+`, `Integer#+`\\n\\n----\\n### 📚 Integer#+\\n\\nReturns the sum of `self` and `other`:\\n\\n    1 + 1               # => 2\\n    1 + -1             # => 0\\n    1 + 0              # => 1\\n    1 + -2             # => -1\\n    1 + Complex(1, 0)  # => (2+0i)\\n    1 + Rational(1, 1) # => (2/1)\\n\\nFor a computation involving Floats, the result may be inexact (see Float#+):\\n\\n    1 + 3.14           # => 4.140000000000001\\n\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":6},\"end\":{\"line\":2,\"character\":7}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition ["<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}", "<core>/integer.rbs:{start: {line: 280, character: 6}, end: {line: 280, character: 7}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/builder/checked.rb:3:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":8},\"end\":{\"line\":2,\"character\":13}}}"
+  completion 240 items 032d4bdcc7aa ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop", "run Checkedbuilder#run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/builder/checked.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":8},\"end\":{\"line\":2,\"character\":13}}}"
+  completion 240 items 6ca3ea4667e7 ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop", "run Checkedbuilder#run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 240 items 4588d279cd1b ["AliasCycle class AliasCycle", "Array Kernel#Array", "Array class Array[E]", "Checkedbuilder class Checkedbuilder", "Covariant class Covariant[T]", "CyclicBounds class CyclicBounds", "DuplicatedIvars class DuplicatedIvars", "DuplicatedMethods class DuplicatedMethods", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "LoneOverload class LoneOverload", "SelfAncestor class SelfAncestor < ::SelfAncestor", "String Kernel#String", "String class String", "StringAlias module StringAlias = ::String", "UnknownAlias class UnknownAlias", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop", "run Checkedbuilder#run"]
+lib/env/checked.rb:1:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:1:16
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:2:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:2:9
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:3:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:3:7
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:3:8
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/env/checked.rb:3:12
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/mixins/checked.rb:1:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass SameInterfaceTwice\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":18}}}"
+  completion 240 items 8f24fbab44e7 ["Array Kernel#Array", "Array class Array[E]", "Child class Child < ::OwnMethod", "Elsewhere class Elsewhere", "Host class Host", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "Mixin module Mixin", "OwnAttribute class OwnAttribute", "OwnMethod class OwnMethod", "OwnSingleton class OwnSingleton", "SameInterfaceTwice class SameInterfaceTwice", "String Kernel#String", "String class String", "ThroughInterface class ThroughInterface", "TwiceOnSingleton class TwiceOnSingleton", "TwoInterfaces class TwoInterfaces", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop"]
+  signature "null"
+  definition ["sig/mixins/mixins.rbs:{start: {line: 44, character: 6}, end: {line: 44, character: 24}}"]
+  implementation []
+  type_definition ["sig/mixins/mixins.rbs:{start: {line: 44, character: 6}, end: {line: 44, character: 24}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/mixins/checked.rb:1:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass SameInterfaceTwice\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":18}}}"
+  completion 1 items 5aa186b9b361 ["SameInterfaceTwice class SameInterfaceTwice"]
+  signature "null"
+  definition ["sig/mixins/mixins.rbs:{start: {line: 44, character: 6}, end: {line: 44, character: 24}}"]
+  implementation []
+  type_definition ["sig/mixins/mixins.rbs:{start: {line: 44, character: 6}, end: {line: 44, character: 24}}"]
+  typed_dot 240 items f11e77ff36e4 ["Array Kernel#Array", "Array class Array[E]", "Child class Child < ::OwnMethod", "Elsewhere class Elsewhere", "Host class Host", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "Mixin module Mixin", "OwnAttribute class OwnAttribute", "OwnMethod class OwnMethod", "OwnSingleton class OwnSingleton", "SameInterfaceTwice class SameInterfaceTwice", "String Kernel#String", "String class String", "ThroughInterface class ThroughInterface", "TwiceOnSingleton class TwiceOnSingleton", "TwoInterfaces class TwoInterfaces", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop"]
+lib/mixins/checked.rb:1:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::SameInterfaceTwice\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::SameInterfaceTwice\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":19},\"end\":{\"line\":0,\"character\":22}}}"
+  completion 100 items c27d17c4b066 ["attr_reader Module#attr_reader", "class Kernel#class", "extend Kernel#extend", "include Module#include", "name Module#name", "new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/mixins/mixins.rbs:{start: {line: 44, character: 6}, end: {line: 44, character: 24}}"]
+  typed_dot 240 items 1b7002206dc7 ["Array Kernel#Array", "Array class Array[E]", "Child class Child < ::OwnMethod", "Elsewhere class Elsewhere", "Host class Host", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "Mixin module Mixin", "OwnAttribute class OwnAttribute", "OwnMethod class OwnMethod", "OwnSingleton class OwnSingleton", "SameInterfaceTwice class SameInterfaceTwice", "String Kernel#String", "String class String", "ThroughInterface class ThroughInterface", "TwiceOnSingleton class TwiceOnSingleton", "TwoInterfaces class TwoInterfaces", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop"]
+lib/mixins/checked.rb:1:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::SameInterfaceTwice\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::SameInterfaceTwice\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":19},\"end\":{\"line\":0,\"character\":22}}}"
+  completion 1 items efcddc978c14 ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}", "<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/mixins/mixins.rbs:{start: {line: 44, character: 6}, end: {line: 44, character: 24}}"]
+  typed_dot 240 items 2dbdecb03835 ["Array Kernel#Array", "Array class Array[E]", "Child class Child < ::OwnMethod", "Elsewhere class Elsewhere", "Host class Host", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "Mixin module Mixin", "OwnAttribute class OwnAttribute", "OwnMethod class OwnMethod", "OwnSingleton class OwnSingleton", "SameInterfaceTwice class SameInterfaceTwice", "String Kernel#String", "String class String", "ThroughInterface class ThroughInterface", "TwiceOnSingleton class TwiceOnSingleton", "TwoInterfaces class TwoInterfaces", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop"]
+lib/mixins/checked.rb:1:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":23},\"end\":{\"line\":0,\"character\":27}}}"
+  completion 47 items aa349d5dc875 ["class Kernel#class", "extend Kernel#extend", "name _Named#name", "title _Nested#title"]
+  signature "null"
+  definition ["sig/mixins/mixins.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 240 items 3b491acf38a2 ["Array Kernel#Array", "Array class Array[E]", "Child class Child < ::OwnMethod", "Elsewhere class Elsewhere", "Host class Host", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "Mixin module Mixin", "OwnAttribute class OwnAttribute", "OwnMethod class OwnMethod", "OwnSingleton class OwnSingleton", "SameInterfaceTwice class SameInterfaceTwice", "String Kernel#String", "String class String", "ThroughInterface class ThroughInterface", "TwiceOnSingleton class TwiceOnSingleton", "TwoInterfaces class TwoInterfaces", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop"]
+lib/mixins/checked.rb:1:27
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":23},\"end\":{\"line\":0,\"character\":27}}}"
+  completion 1 items 8ceeb648fb83 ["name _Named#name"]
+  signature "null"
+  definition ["sig/mixins/mixins.rbs:{start: {line: 1, character: 6}, end: {line: 1, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "extend Kernel#extend"]
+lib/mixins/checked.rb:1:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n(::string other_string) -> ::String\\n```\\n----\\n### 📚 String#+\\n\\nReturns a new string containing `other_string` concatenated to `self`:\\n\\n    'Hello from ' + self.to_s # => \\\"Hello from main\\\"\\n\\nRelated: see [Converting to New\\nString](rdoc-ref:String@Converting+to+New+String).\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":28},\"end\":{\"line\":0,\"character\":29}}}"
+  completion 240 items ad81120c032e ["Array Kernel#Array", "Array class Array[E]", "Child class Child < ::OwnMethod", "Elsewhere class Elsewhere", "Host class Host", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Kernel module Kernel : ::BasicObject", "Mixin module Mixin", "OwnAttribute class OwnAttribute", "OwnMethod class OwnMethod", "OwnSingleton class OwnSingleton", "SameInterfaceTwice class SameInterfaceTwice", "String Kernel#String", "String class String", "ThroughInterface class ThroughInterface", "TwiceOnSingleton class TwiceOnSingleton", "TwoInterfaces class TwoInterfaces", "class Kernel#class", "extend Kernel#extend", "loop Kernel#loop"]
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "extend Kernel#extend"]
+lib/mixins/checked.rb:1:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n(::string other_string) -> ::String\\n```\\n----\\n### 📚 String#+\\n\\nReturns a new string containing `other_string` concatenated to `self`:\\n\\n    'Hello from ' + self.to_s # => \\\"Hello from main\\\"\\n\\nRelated: see [Converting to New\\nString](rdoc-ref:String@Converting+to+New+String).\\n\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":28},\"end\":{\"line\":0,\"character\":29}}}"
+  completion 0 items e3b0c44298fc []
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}", "<core>/string.rbs:{start: {line: 1100, character: 6}, end: {line: 1100, character: 7}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/outer/checked.rb:1:6
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:1:10
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:2:6
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:2:9
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:3:4
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:3:8
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:7:0
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:7:4
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:7:5
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:7:8
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:7:9
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/outer/checked.rb:7:16
+  hover "null"
+  completion "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  signature "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot "RuntimeError: ::Missing::Outer not found by ::Missing::Outer::Inner"
+lib/syntax/checked.rb:1:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:1:19
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:2:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:2:9
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:3:6
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:3:7
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:3:8
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil
+lib/syntax/checked.rb:3:12
+  hover "null"
+  completion nil
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot nil

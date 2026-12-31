@@ -1,0 +1,56 @@
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Builder.build:
+      "(:comments, {  })": "{  }"
+    Builder.take:
+      "(:comments, {  })": "{  }"
+  declarations:
+    Builder.build: "{  }"
+    Builder.take: "{  }"
+  exits:
+    Builder.build:
+      "(:comments, {  })":
+        ivars: {}
+        params:
+          '1': "{  }"
+    Builder.take:
+      "(:comments, {  })":
+        ivars: {}
+        params:
+          '1': "{  }"
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Builder.build(:comments, {  })", "Builder.take(:comments, {  })"]
+  unrecorded []
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Builder.build:
+      "(:comments, {  })": "{  }"
+    Builder.take:
+      "(:comments, {  })": "{  }"
+  declarations:
+    Builder.build: "{  }"
+    Builder.take: "{  }"
+  exits:
+    Builder.build:
+      "(:comments, {  })":
+        ivars: {}
+        params:
+          '1': "{  }"
+    Builder.take:
+      "(:comments, {  })":
+        ivars: {}
+        params:
+          '1': "{  }"
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Builder.build(:comments, {  })", "Builder.take(:comments, {  })"]
+  unrecorded []

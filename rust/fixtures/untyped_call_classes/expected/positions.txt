@@ -1,0 +1,160 @@
+lib/maker.rb:1:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":14}}}"
+  completion 1 items 7447d0243ccc ["Registry class Registry"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 101 items c4408c2ad857 ["allocate Class#allocate", "class Kernel#class", "current Registry.current"]
+lib/maker.rb:2:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":6},\"end\":{\"line\":1,\"character\":10}}}"
+  completion 305 items 9f82913a63e2 ["@current (::Registry | nil)", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "class Kernel#class", "current Registry.current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 101 items c4408c2ad857 ["allocate Class#allocate", "class Kernel#class", "current Registry.current"]
+lib/maker.rb:2:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.current: () -> ::Registry\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":11},\"end\":{\"line\":1,\"character\":18}}}"
+  completion 305 items 2a678dae579e ["@current (::Registry | nil)", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "class Kernel#class", "current Registry.current"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 2, character: 11}, end: {line: 2, character: 18}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":12}}}"
+  completion 305 items 63afcf9662cf ["@current (::Registry | nil)", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "class Kernel#class", "current Registry.current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":12}}}"
+  completion 305 items 141215ff6109 ["@current (::Registry | nil)", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "class Kernel#class", "current Registry.current"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:7:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Maker\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":6},\"end\":{\"line\":6,\"character\":11}}}"
+  completion 305 items c672508b2d98 ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:7:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Maker\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":6},\"end\":{\"line\":6,\"character\":11}}}"
+  completion 1 items d9c374603eac ["Maker class Maker"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 102 items 62aa7756b808 ["allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create"]
+lib/maker.rb:8:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.create: (::Integer model) -> untyped\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":11},\"end\":{\"line\":7,\"character\":17}}}"
+  completion 306 items a1b7a463a3e4 ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model ::Integer"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 6, character: 11}, end: {line: 6, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:8:17
+  hover "null"
+  completion 306 items 9c6f1c2cadae ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model ::Integer"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:8:23
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":18},\"end\":{\"line\":7,\"character\":23}}}"
+  completion 306 items d1230e2c47c5 ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model ::Integer"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class"]
+lib/maker.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":12}}}"
+  completion 306 items 78a26d721ce8 ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model ::Integer"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:9:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Registry\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Registry\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":13},\"end\":{\"line\":8,\"character\":20}}}"
+  completion 1 items 4a6ba623cfe7 ["current Registry.current"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 2, character: 11}, end: {line: 2, character: 18}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 14}}"]
+  typed_dot 45 items 42ff64908179 ["class Kernel#class"]
+lib/maker.rb:10:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `model: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":4},\"end\":{\"line\":9,\"character\":9}}}"
+  completion 306 items 0a98934c5f94 ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model ::Integer"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 45 items 42ff64908179 ["class Kernel#class"]
+lib/maker.rb:10:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `model: ::Integer`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":4},\"end\":{\"line\":9,\"character\":9}}}"
+  completion 1 items 686c74d274a7 ["model ::Integer"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class"]
+lib/maker.rb:13:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":6},\"end\":{\"line\":12,\"character\":10}}}"
+  completion 306 items 4edc8e86498d ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model singleton(::Maker)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 102 items 62aa7756b808 ["allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create"]
+lib/maker.rb:13:16
+  hover "null"
+  completion 306 items d6d26902fdff ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create", "model singleton(::Maker)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:14:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**🚨 No compatible method type found**\\n\\n----\\n**Method type**:\\n```rbs\\n(::Integer model) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":4},\"end\":{\"line\":13,\"character\":10}}}"
+  completion 1 items c4cdf7e28c8a ["create Maker.create"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 6, character: 11}, end: {line: 6, character: 17}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:18:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Maker\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":0},\"end\":{\"line\":17,\"character\":5}}}"
+  completion 231 items b98c9b16585c ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "class Kernel#class"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/maker.rb:18:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(singleton(::Maker) model) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":6},\"end\":{\"line\":17,\"character\":11}}}"
+  completion 102 items 62aa7756b808 ["allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create"]
+  signature "null"
+  definition ["sig/maker.rbs:{start: {line: 7, character: 11}, end: {line: 7, character: 16}}"]
+  implementation []
+  type_definition []
+  typed_dot 231 items 8ef7434eb269 ["Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Maker class Maker", "Registry class Registry", "class Kernel#class"]
+lib/maker.rb:18:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Maker\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":12},\"end\":{\"line\":17,\"character\":17}}}"
+  completion 1 items d54539751ca2 ["Maker class Maker"]
+  signature "{\"signatures\":[{\"label\":\"(singleton(::Maker)) -> untyped\",\"parameters\":[{\"label\":\"singleton(::Maker)\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  implementation []
+  type_definition ["sig/maker.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 11}}"]
+  typed_dot 102 items 62aa7756b808 ["allocate Class#allocate", "build Maker.build", "class Kernel#class", "create Maker.create"]

@@ -1,0 +1,202 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Example108::Settings
+    method: generated_readers
+    effects:
+      may_write:
+      - "@generated_readers"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Example108::ClassAttribute.redefine:
+      "(self, :plural_names, :__class_attr_plural_names, untyped)": '"__class_attr_plural_names="'
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers:
+        nil}}"
+      : '"__class_attr_plural_names="'
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) with {::Example108::Settings{@generated_readers: nil}}"
+      : '"__class_attr_plural_names="'
+    Example108::ClassAttribute.redefine_method:
+      '(::Class, "__class_attr_plural_names=", private: true) &-> untyped': '"__class_attr_plural_names="'
+      "(::Class, :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      "(self, :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      "(self, :plural_names) &-> untyped": nil
+      "(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      "(singleton(::Example108::Settings), :plural_names) &-> untyped": nil
+      '(singleton_class(::Example108::Settings), "__class_attr_plural_names=", private: true) &-> untyped': '"__class_attr_plural_names="'
+      "(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+  selves:
+    Example108::Settings.define_setting_reader:
+    - singleton(::Example108::Gauge)
+    Example108::Settings.generated_readers:
+    - singleton(::Example108::Gauge)
+    Example108::Settings.plural_names:
+    - singleton(::Example108::Gauge)
+  receivers:
+    lib/example108.rb:60:6:
+    - singleton(::Example108::Settings)
+    lib/example108.rb:65:4:
+    - singleton(::Example108::Gauge)
+  exits:
+    Example108::ClassAttribute.redefine:
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers:
+        nil}}"
+      : ivars: {}
+        classes:
+          "::Example108::Settings":
+            "@generated_readers": nil
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) with {::Example108::Settings{@generated_readers: nil}}"
+      : ivars: {}
+        classes:
+          "::Example108::Settings":
+            "@generated_readers": nil
+    Example108::Settings.define_setting_reader:
+      "(:size) on singleton(::Example108::Gauge) with {@generated_readers: nil}":
+        ivars: {}
+      "(:size) with {@generated_readers: nil}":
+        ivars: {}
+    Example108::Settings.generated_readers:
+      "() with {@generated_readers: nil}":
+        ivars: {}
+    Example108::Settings.plural_names:
+      "() on singleton(::Example108::Gauge) with {@generated_readers: nil}":
+        ivars: {}
+      "() with {@generated_readers: nil}":
+        ivars: {}
+  loaded:
+    "::Example108::Settings":
+      "@generated_readers": nil
+from its sidecars: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/example108.rb:65:4:
+    -
+    -
+  folded: []
+from its sidecars: sig/generated/.steep_defined_methods.yml
+  ---
+  version: 1
+  methods:
+    Example108::Settings.__class_attr_plural_names:
+      params: "()"
+      returns: untyped
+      block: lib/example108.rb:27:8
+    Example108::Settings.__class_attr_plural_names=:
+      params: "(untyped new_value)"
+      returns: untyped
+      block: lib/example108.rb:29:8
+from its sidecars: found by postconditions
+  Example108::Settings.generated_readers []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals ["lib/example108.rb:65:4"]
+  tuples ["Example108::ClassAttribute.redefine(self, :plural_names, :__class_attr_plural_names, untyped)", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine_method(::Class, \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(::Class, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Example108::Settings
+    method: generated_readers
+    effects:
+      may_write:
+      - "@generated_readers"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Example108::ClassAttribute.redefine:
+      "(self, :plural_names, :__class_attr_plural_names, untyped)": '"__class_attr_plural_names="'
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers:
+        nil}}"
+      : '"__class_attr_plural_names="'
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) with {::Example108::Settings{@generated_readers: nil}}"
+      : '"__class_attr_plural_names="'
+    Example108::ClassAttribute.redefine_method:
+      '(::Class, "__class_attr_plural_names=", private: true) &-> untyped': '"__class_attr_plural_names="'
+      "(::Class, :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      "(self, :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      "(self, :plural_names) &-> untyped": nil
+      "(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      "(singleton(::Example108::Settings), :plural_names) &-> untyped": nil
+      '(singleton_class(::Example108::Settings), "__class_attr_plural_names=", private: true) &-> untyped': '"__class_attr_plural_names="'
+      "(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+  selves:
+    Example108::Settings.define_setting_reader:
+    - singleton(::Example108::Gauge)
+    Example108::Settings.generated_readers:
+    - singleton(::Example108::Gauge)
+    Example108::Settings.plural_names:
+    - singleton(::Example108::Gauge)
+  receivers:
+    lib/example108.rb:60:6:
+    - singleton(::Example108::Settings)
+    lib/example108.rb:65:4:
+    - singleton(::Example108::Gauge)
+  exits:
+    Example108::ClassAttribute.redefine:
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers:
+        nil}}"
+      : ivars: {}
+        classes:
+          "::Example108::Settings":
+            "@generated_readers": nil
+      ? "(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names,
+        true) with {::Example108::Settings{@generated_readers: nil}}"
+      : ivars: {}
+        classes:
+          "::Example108::Settings":
+            "@generated_readers": nil
+    Example108::Settings.define_setting_reader:
+      "(:size) on singleton(::Example108::Gauge) with {@generated_readers: nil}":
+        ivars: {}
+      "(:size) with {@generated_readers: nil}":
+        ivars: {}
+    Example108::Settings.generated_readers:
+      "() with {@generated_readers: nil}":
+        ivars: {}
+    Example108::Settings.plural_names:
+      "() on singleton(::Example108::Gauge) with {@generated_readers: nil}":
+        ivars: {}
+      "() with {@generated_readers: nil}":
+        ivars: {}
+  loaded:
+    "::Example108::Settings":
+      "@generated_readers": nil
+from the ones written: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/example108.rb:65:4:
+    -
+    -
+  folded: []
+from the ones written: sig/generated/.steep_defined_methods.yml
+  ---
+  version: 1
+  methods:
+    Example108::Settings.__class_attr_plural_names:
+      params: "()"
+      returns: untyped
+      block: lib/example108.rb:27:8
+    Example108::Settings.__class_attr_plural_names=:
+      params: "(untyped new_value)"
+      returns: untyped
+      block: lib/example108.rb:29:8
+from the ones written: found by postconditions
+  Example108::Settings.generated_readers []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals ["lib/example108.rb:65:4"]
+  tuples ["Example108::ClassAttribute.redefine(self, :plural_names, :__class_attr_plural_names, untyped)", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine_method(::Class, \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(::Class, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped"]
+  unrecorded []

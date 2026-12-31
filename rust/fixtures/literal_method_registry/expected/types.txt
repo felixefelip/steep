@@ -1,0 +1,150 @@
+lib/reopen.rb
+  1:0-3:3 nil
+  1:0-20:3 nil
+  1:6-1:12 singleton(::String)
+  2:2-2:25 ::Symbol
+  2:15-2:25 "override"
+  5:0-7:3 nil
+  5:6-5:11 singleton(::Array)
+  6:2-6:14 ::Symbol
+  6:12-6:14 (::Array[untyped] | ::Enumerator[untyped, ::Array[untyped]])
+  9:0-12:3 nil
+  9:6-9:10 singleton(::Hash)
+  10:2-10:20 ::Symbol
+  10:2-11:31 ::Symbol
+  10:12-10:13 untyped
+  10:17-10:20 nil
+  11:2-11:31 ::Symbol
+  11:12-11:15 untyped
+  11:17-11:22 untyped
+  11:26-11:31 untyped
+  14:0-16:3 nil
+  14:6-14:12 singleton(::Symbol)
+  15:2-15:21 ::Symbol
+  15:16-15:21 untyped
+  18:0-20:3 nil
+  18:7-18:13 singleton(::Kernel)
+  19:2-19:25 ::Symbol
+  19:21-19:25 true
+lib/uses.rb
+  1:0-71:3 nil
+  1:0-82:3 nil
+  1:6-1:10 singleton(::Uses)
+  2:2-4:5 ::Symbol
+  2:2-70:5 ::Symbol
+  3:4-3:7 ::String
+  3:4-3:14 ::String
+  6:2-8:5 ::Symbol
+  7:4-7:7 ::String
+  7:4-7:16 "a"
+  10:2-12:5 ::Symbol
+  11:4-11:10 ::Array[::Integer]
+  11:4-11:28 ::Array[::Integer]
+  11:5-11:6 ::Integer
+  11:8-11:9 ::Integer
+  11:18-11:19 ::Integer
+  11:21-11:22 ::Integer
+  11:21-11:26 ::Integer
+  11:25-11:26 1
+  14:2-16:5 ::Symbol
+  15:4-15:10 ::Array[::Integer]
+  15:4-15:35 [2, 3]
+  15:5-15:6 ::Integer
+  15:8-15:9 ::Integer
+  15:25-15:26 ::Integer
+  15:28-15:29 ::Integer
+  15:28-15:33 ::Integer
+  15:32-15:33 1
+  18:2-20:5 ::Symbol
+  19:4-19:12 ::Array[::Symbol]
+  19:4-19:31 ::Array[::String]
+  19:5-19:7 ::Symbol
+  19:9-19:11 ::Symbol
+  19:24-19:30 ^(::Symbol) -> ::String
+  19:25-19:30 ::Symbol
+  22:2-26:5 ::Symbol
+  23:4-23:16 { :a => 1 }
+  23:4-25:9 untyped
+  23:8-23:16 { :a => 1 }
+  23:10-23:11 ::Symbol
+  23:13-23:14 ::Integer
+  24:4-24:5 { :a => 1 }
+  24:4-24:15 untyped
+  24:12-24:14 :a
+  25:4-25:5 ::Hash[untyped, untyped]
+  25:4-25:9 untyped
+  25:6-25:8 :a
+  28:2-32:5 ::Symbol
+  29:4-29:16 { :a => 1 }
+  29:4-31:9 untyped
+  29:8-29:16 { :a => 1 }
+  29:10-29:11 ::Symbol
+  29:13-29:14 ::Integer
+  30:4-30:5 { :a => 1 }
+  30:4-30:18 ::Integer
+  30:12-30:14 ::Symbol
+  30:16-30:17 ::Integer
+  31:4-31:5 ::Hash[untyped, untyped]
+  31:4-31:9 untyped
+  31:6-31:8 :b
+  34:2-38:5 ::Symbol
+  35:4-35:16 { :a => 1 }
+  35:4-37:9 2
+  35:8-35:16 { :a => 1 }
+  35:10-35:11 ::Symbol
+  35:13-35:14 ::Integer
+  36:4-36:5 { :a => 1 }
+  36:4-36:13 2
+  36:6-36:8 ::Symbol
+  36:12-36:13 ::Integer
+  37:4-37:5 { :a => 1, :b => 2 }
+  37:4-37:9 2
+  37:6-37:8 :b
+  40:2-44:5 ::Symbol
+  41:4-41:16 ::Hash[::Symbol, ::Integer]
+  41:4-43:5 ::Hash[::Symbol, ::Integer]
+  41:8-41:16 ::Hash[::Symbol, ::Integer]
+  41:10-41:11 ::Symbol
+  41:13-41:14 ::Integer
+  42:4-42:5 ::Hash[::Symbol, ::Integer]
+  42:4-42:14 bool
+  42:11-42:13 :a
+  43:4-43:5 ::Hash[::Symbol, ::Integer]
+  46:2-48:5 ::Symbol
+  47:4-47:12 singleton(::Shadowed)
+  47:4-47:17 ::String
+  50:2-52:5 ::Symbol
+  51:4-51:9 singleton(::Plain)
+  51:4-51:14 "Plain"
+  54:2-56:5 ::Symbol
+  55:4-55:9 singleton(::Plain)
+  55:4-55:13 ::Plain
+  55:4-55:31 bool
+  55:26-55:30 :foo
+  58:2-60:5 ::Symbol
+  59:4-59:8 singleton(::Open)
+  59:4-59:12 ::Open
+  59:4-59:30 false
+  59:25-59:29 :foo
+  62:2-64:5 ::Symbol
+  63:4-63:16 bool
+  66:2-70:5 ::Symbol
+  67:4-67:10 1
+  67:4-69:6 ::Integer
+  67:9-67:10 1
+  68:4-68:16 bool
+  69:4-69:6 ::Integer
+  73:0-75:3 nil
+  73:6-73:14 singleton(::Shadowed)
+  74:2-74:21 ::Symbol
+  74:6-74:10 self
+  74:18-74:21 "x"
+  77:0-79:3 nil
+  77:6-77:11 singleton(::Plain)
+  78:2-78:63 ::Symbol
+  78:26-78:30 (::Symbol | ::String)
+  78:32-78:55 false
+  78:50-78:55 false
+  78:59-78:63 true
+  81:0-82:3 nil
+  81:6-81:10 singleton(::Open)

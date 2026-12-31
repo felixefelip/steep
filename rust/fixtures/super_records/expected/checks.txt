@@ -1,0 +1,36 @@
+as it is: sig/made.rbs lib
+as it is: lib/made.rb
+  calls "[6, 0, 0]"
+  1:6-1:10 definition "::Base"
+  2:6-2:16 definition "::Base#initialize"
+  7:6-7:15 definition "::Base#normalize"
+  13:6-13:11 definition "::Child"
+  14:6-14:16 definition "::Child#initialize"
+  19:6-19:11 definition "::Maker"
+  20:11-20:17 definition "::Maker.create"
+unsaved edits: sig/made.rbs lib
+unsaved edits: lib/made.rb
+  calls "[6, 0, 0]"
+  2:6-2:10 definition "::Base"
+  3:6-3:16 definition "::Base#initialize"
+  8:6-8:15 definition "::Base#normalize"
+  14:6-14:11 definition "::Child"
+  15:6-15:16 definition "::Child#initialize"
+  20:6-20:11 definition "::Maker"
+  21:11-21:17 definition "::Maker.create"
+wrong signature: sig/made.rbs lib
+  18:21-18:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/made.rbs lib
+  19:0-20:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/made.rb
+  calls "[6, 0, 0]"
+  1:0-27:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:10 definition "::Base"
+  2:6-2:16 definition "::Base#initialize"
+  7:6-7:15 definition "::Base#normalize"
+  13:6-13:11 definition "::Child"
+  14:6-14:16 definition "::Child#initialize"
+  19:6-19:11 definition "::Maker"
+  20:11-20:17 definition "::Maker.create"
+signature that does not parse: sig/made.rbs lib
+  18:0-18:0 RBS::SyntaxError "sig/made.rbs:18:0...18:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

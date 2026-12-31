@@ -1,0 +1,138 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Base
+    method: initialize
+    effects:
+      may_write:
+      - "@name"
+      - "@options"
+  method_entry_facts:
+  - class: Base
+    method: normalize
+    ivars:
+      "@name": "::Symbol"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Base#initialize:
+      "(:comments, {  }) with {@name: nil, @options: nil}": "{  }"
+    Base#normalize:
+      "({  }) with {@name: :comments, @options: nil}": "{  }"
+    Child.new:
+      "(:comments, {  })":
+        class: "::Child"
+        ivars:
+          "@name": ":comments"
+          "@options": "{  }"
+    Maker.create:
+      "(:comments, {  })": "(:through | ::Child)"
+  declarations:
+    Base#initialize: "{  }"
+    Base#normalize: "{  }"
+  receivers:
+    lib/made.rb:4:15:
+    - "::Base"
+  exits:
+    Base#initialize:
+      "(:comments, {  })":
+        ivars: {}
+      "(:comments, {  }) with {@name: nil, @options: nil}":
+        ivars:
+          "@name": ":comments"
+          "@options": "{  }"
+    Base#normalize:
+      "({  }) with {@name: :comments, @options: nil}":
+        ivars:
+          "@name": ":comments"
+          "@options": nil
+        params:
+          '0': "{  }"
+      "({  }) with {@name: :comments}":
+        ivars:
+          "@name": ":comments"
+        params:
+          '0': "{  }"
+    Child.new:
+      "(:comments, {  })":
+        ivars:
+          "@name": ":comments"
+          "@options": "{  }"
+from its sidecars: found by postconditions
+  Base#initialize []
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Base#initialize(:comments, {  }) with {@name: nil, @options: nil}", "Base#normalize({  }) with {@name: :comments, @options: nil}", "Child.new(:comments, {  })", "Maker.create(:comments, {  })"]
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Base
+    method: initialize
+    effects:
+      may_write:
+      - "@name"
+      - "@options"
+  method_entry_facts:
+  - class: Base
+    method: normalize
+    ivars:
+      "@name": "::Symbol"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Base#initialize:
+      "(:comments, {  }) with {@name: nil, @options: nil}": "{  }"
+    Base#normalize:
+      "({  }) with {@name: :comments, @options: nil}": "{  }"
+    Child.new:
+      "(:comments, {  })":
+        class: "::Child"
+        ivars:
+          "@name": ":comments"
+          "@options": "{  }"
+    Maker.create:
+      "(:comments, {  })": "(:through | ::Child)"
+  declarations:
+    Base#initialize: "{  }"
+    Base#normalize: "{  }"
+  receivers:
+    lib/made.rb:4:15:
+    - "::Base"
+  exits:
+    Base#initialize:
+      "(:comments, {  })":
+        ivars: {}
+      "(:comments, {  }) with {@name: nil, @options: nil}":
+        ivars:
+          "@name": ":comments"
+          "@options": "{  }"
+    Base#normalize:
+      "({  }) with {@name: :comments, @options: nil}":
+        ivars:
+          "@name": ":comments"
+          "@options": nil
+        params:
+          '0': "{  }"
+      "({  }) with {@name: :comments}":
+        ivars:
+          "@name": ":comments"
+        params:
+          '0': "{  }"
+    Child.new:
+      "(:comments, {  })":
+        ivars:
+          "@name": ":comments"
+          "@options": "{  }"
+from the ones written: found by postconditions
+  Base#initialize []
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Base#initialize(:comments, {  }) with {@name: nil, @options: nil}", "Base#normalize({  }) with {@name: :comments, @options: nil}", "Child.new(:comments, {  })", "Maker.create(:comments, {  })"]
+  unrecorded []

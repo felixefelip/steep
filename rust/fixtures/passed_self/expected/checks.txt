@@ -1,0 +1,41 @@
+as it is: sig/namer.rbs lib
+as it is: lib/namer.rb
+  calls "[4, 2, 1]"
+  1:7-1:12 definition "::Namer"
+  4:6-4:11 definition "::Namer#label"
+  6:4-6:15 Ruby::NoMethod "Type `(::Object & ::Namer)` does not have method `module_eval`"
+  13:6-13:9 definition "::Tag"
+  14:6-14:11 definition "::Tag#title"
+unsaved edits: sig/namer.rbs lib
+unsaved edits: lib/namer.rb
+  calls "[4, 2, 1]"
+  2:7-2:12 definition "::Namer"
+  5:6-5:11 definition "::Namer#label"
+  7:4-7:15 Ruby::NoMethod "Type `(::Object & ::Namer)` does not have method `module_eval`"
+  14:6-14:9 definition "::Tag"
+  15:6-15:11 definition "::Tag#title"
+wrong signature: sig/namer.rbs lib
+  12:21-12:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/namer.rbs lib
+  13:0-14:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/namer.rb
+  calls "[4, 2, 1]"
+  1:7-1:12 definition "::Namer"
+  4:6-4:11 definition "::Namer#label"
+  13:6-13:9 definition "::Tag"
+  14:6-14:11 definition "::Tag#title"
+library superclass changed: lib/namer.rb
+  calls "[4, 2, 1]"
+  1:0-20:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:7-1:12 definition "::Namer"
+  4:6-4:11 definition "::Namer#label"
+  13:6-13:9 definition "::Tag"
+  14:6-14:11 definition "::Tag#title"
+signature that does not parse: sig/namer.rbs lib
+  12:0-12:0 RBS::SyntaxError "sig/namer.rbs:12:0...12:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/namer.rb
+  calls "[4, 2, 1]"
+  1:7-1:12 definition "::Namer"
+  4:6-4:11 definition "::Namer#label"
+  13:6-13:9 definition "::Tag"
+  14:6-14:11 definition "::Tag#title"

@@ -1,0 +1,292 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Builder
+    method: build
+    unconditional:
+      returns:
+        establishes:
+        - post
+from its sidecars: sig/generated/.steep_contracts.yml
+  ---
+  version: 1
+  methods:
+    Builder#create:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: owner
+          chain:
+          - user
+      enforced: false
+    Card::Exportable#export:
+      requires:
+      - kind: self_type
+        type: "(::Card & ::Card::Validated)"
+    Notification#user_full_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      - kind: self_type
+        type: "(::Notification & ::Notification::Validated)"
+    Post#assignments:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+    Post#author_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      enforced: false
+    Post#greet:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      enforced: false
+    Post::Exportable#export_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      - kind: self_type
+        type: "(::Post & ::Post::Validated)"
+    Proxy#initialize:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: owner
+          chain:
+          - user
+    Proxy#probe:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: owner
+          chain:
+          - user
+    Record#save:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: post
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: post
+          chain:
+          - user
+      enforced: false
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/contracts.rb:131:23:
+    - "::Proxy"
+    lib/contracts.rb:27:4:
+    - "::Proxy"
+    lib/contracts.rb:35:4:
+    - "::Proxy"
+    lib/contracts.rb:44:9:
+    - "::Proxy"
+    lib/contracts.rb:82:18:
+    - "::Builder"
+    lib/contracts.rb:87:13:
+    - "::Builder"
+from its sidecars: found by postconditions
+  Builder#build []
+from its sidecars: found by contracts
+  Builder#create ["not_nil(self.owner.user)"]
+  Card::Exportable#export ["self_type((::Card & ::Card::Validated))"]
+  Notification#user_full_name ["not_nil(self.user)", "self_type((::Notification & ::Notification::Validated))"]
+  Post#assignments ["not_nil(self.user)"]
+  Post#author_name ["not_nil(self.user)"]
+  Post#greet ["not_nil(self.user)"]
+  Post::Exportable#export_name ["not_nil(self.user)", "self_type((::Post & ::Post::Validated))"]
+  Proxy#initialize ["not_nil(self.owner.user)"]
+  Proxy#probe ["not_nil(self.owner.user)"]
+  Record#save ["not_nil(self.post)", "not_nil(self.post.user)"]
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Builder
+    method: build
+    unconditional:
+      returns:
+        establishes:
+        - post
+from the ones written: sig/generated/.steep_contracts.yml
+  ---
+  version: 1
+  methods:
+    Builder#create:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: owner
+          chain:
+          - user
+      enforced: false
+    Card::Exportable#export:
+      requires:
+      - kind: self_type
+        type: "(::Card & ::Card::Validated)"
+    Notification#user_full_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      - kind: self_type
+        type: "(::Notification & ::Notification::Validated)"
+    Post#assignments:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+    Post#author_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      enforced: false
+    Post#greet:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      enforced: false
+    Post::Exportable#export_name:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: user
+      - kind: self_type
+        type: "(::Post & ::Post::Validated)"
+    Proxy#initialize:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: owner
+          chain:
+          - user
+    Proxy#probe:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: owner
+          chain:
+          - user
+    Record#save:
+      requires:
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: post
+      - kind: not_nil
+        expr:
+          kind: send
+          receiver:
+            kind: self
+          method: post
+          chain:
+          - user
+      enforced: false
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/contracts.rb:131:23:
+    - "::Proxy"
+    lib/contracts.rb:27:4:
+    - "::Proxy"
+    lib/contracts.rb:35:4:
+    - "::Proxy"
+    lib/contracts.rb:44:9:
+    - "::Proxy"
+    lib/contracts.rb:82:18:
+    - "::Builder"
+    lib/contracts.rb:87:13:
+    - "::Builder"
+from the ones written: found by postconditions
+  Builder#build []
+from the ones written: found by contracts
+  Builder#create ["not_nil(self.owner.user)"]
+  Card::Exportable#export ["self_type((::Card & ::Card::Validated))"]
+  Notification#user_full_name ["not_nil(self.user)", "self_type((::Notification & ::Notification::Validated))"]
+  Post#assignments ["not_nil(self.user)"]
+  Post#author_name ["not_nil(self.user)"]
+  Post#greet ["not_nil(self.user)"]
+  Post::Exportable#export_name ["not_nil(self.user)", "self_type((::Post & ::Post::Validated))"]
+  Proxy#initialize ["not_nil(self.owner.user)"]
+  Proxy#probe ["not_nil(self.owner.user)"]
+  Record#save ["not_nil(self.post)", "not_nil(self.post.user)"]
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

@@ -1,0 +1,39 @@
+as it is: sig/registry.rbs lib
+as it is: lib/registry.rb
+  calls "[9, 0, 0]"
+  1:6-1:14 definition "::Registry"
+  2:11-2:20 definition "::Registry.inherited"
+  8:11-8:19 definition "::Registry.z_module"
+  17:11-17:19 definition "::Registry.a_module"
+  21:11-21:17 definition "::Registry.finish"
+  26:6-26:13 definition "::Builder"
+  27:11-27:15 definition "::Builder.wrap"
+  32:6-32:10 definition "::Item"
+unsaved edits: sig/registry.rbs lib
+unsaved edits: lib/registry.rb
+  calls "[9, 0, 0]"
+  2:6-2:14 definition "::Registry"
+  3:11-3:20 definition "::Registry.inherited"
+  9:11-9:19 definition "::Registry.z_module"
+  18:11-18:19 definition "::Registry.a_module"
+  22:11-22:17 definition "::Registry.finish"
+  27:6-27:13 definition "::Builder"
+  28:11-28:15 definition "::Builder.wrap"
+  33:6-33:10 definition "::Item"
+wrong signature: sig/registry.rbs lib
+  19:21-19:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/registry.rbs lib
+  20:0-21:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/registry.rb
+  calls "[9, 0, 0]"
+  1:0-36:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:14 definition "::Registry"
+  2:11-2:20 definition "::Registry.inherited"
+  8:11-8:19 definition "::Registry.z_module"
+  17:11-17:19 definition "::Registry.a_module"
+  21:11-21:17 definition "::Registry.finish"
+  26:6-26:13 definition "::Builder"
+  27:11-27:15 definition "::Builder.wrap"
+  32:6-32:10 definition "::Item"
+signature that does not parse: sig/registry.rbs lib
+  19:0-19:0 RBS::SyntaxError "sig/registry.rbs:19:0...19:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

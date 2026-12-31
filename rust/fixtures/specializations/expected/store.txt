@@ -1,0 +1,30 @@
+M "Box#get" "(:a)" (Var T)
+M "Box#get" "(:b)" -
+M "Box#get" "(:c)" (Name::Instance ::Box (Name::Instance ::Integer))
+M "Box#get" "(:d)" (ObjectState 0|@item (Name::Instance ::Box (Name::Instance ::Integer)) (Literal i:1))
+M "Box#get" "(:e)" (ObjectState 0| (Name::Instance ::Box (Name::Instance ::Integer)))
+M "Box#get" "(:f)" -
+M "Box#get" "(:g)" -
+M "Box#get" "(:h)" (ObjectState 1| (Name::Instance ::Hash (Name::Instance ::Symbol) (Name::Instance ::Integer)) (Record  (Field y:a (Literal i:1))))
+M "Box#get" "(:i)" (Record  (Field y:a (Literal i:1)) (OptionalField y:b (Name::Instance ::String)) (Field s:s (Nil )))
+M "Box#get" "(:j)" (Record  (Field c:::Box (Literal i:1)))
+M "Box#get" "(:k)" -
+M "Box#get" "(:l)" (AnonymousClass ::Box)
+M "Box#get" "(:m)" (Tuple  (Literal i:1) (Literal y:x) (Name::Instance ::Box (Var T)))
+M "Box#get" "(:n)" -
+M "Box#get" "(:o)" (ClosedProc 00|88a3888a1e156d56 (Function  (Params r (Name::Instance ::Integer) (Keywords 0)) (Name::Instance ::Integer)))
+M "Box#get" "(:p)" -
+M "Box.make" "()" (Name::Instance ::Box (Name::Instance ::T))
+D "Box#get" (Union  (Name::Instance ::Integer) (Nil ))
+D "Box.make" -
+S "Box#get" (Name::Singleton ::Box) (Name::Instance ::Box (Name::Instance ::Integer))
+S "Box.make" -
+R "lib/box.rb:1:0" (Union  (Name::Instance ::Box (Name::Instance ::Integer)) (Name::Instance ::Box (Name::Instance ::String)))
+R "/abs/site.rb:3:2" -
+E "Box#get" "(:a)" ivars={@item=(Literal i:1)} classes={::Registry{@entries=(Record  (Field y:a (Literal i:1)))}} params={0=(Record  (Field y:a (Literal i:1))),rest=(Nil )} keeps_self=1 name_error=raises
+E "Box#get" "(:b)" -
+E "Box#get" "(:c)" -
+E "Box#get" "(:d)" ivars={} classes={} params={} keeps_self=0 name_error=-
+L "::Registry" @entries (Record  (Field y:a (Literal i:1)))
+N "lib/box.rb" "::Registry" @entries (Nil )
+B "lib/box.rb:1:0" "Box#alpha" "Box#zeta"

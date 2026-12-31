@@ -1,0 +1,1424 @@
+lib/class_memo.rb
+  1:0-25:3 nil
+  1:7-1:16 singleton(::ClassMemo)
+  2:2-16:5 nil
+  2:2-24:5 nil
+  2:8-2:16 singleton(::ClassMemo::Registry)
+  3:4-5:7 ::Symbol
+  3:4-15:18 ::ClassMemo::Registry
+  3:8-3:12 self
+  4:6-4:15 ::ClassMemo::Registry
+  4:6-4:23 ::ClassMemo::Registry
+  4:20-4:23 ::ClassMemo::Registry
+  7:4-7:22 ::Symbol
+  7:8-7:12 self
+  7:21-7:22 1
+  9:4-9:9 ::Integer
+  11:4-13:7 nil
+  11:10-11:15 singleton(::ClassMemo::Registry::Other)
+  12:6-12:43 ::Symbol
+  12:10-12:14 self
+  12:26-12:34 singleton(::ClassMemo::Registry)
+  12:26-12:43 ::ClassMemo::Registry
+  15:4-15:9 singleton(::ClassMemo::Registry::Other)
+  15:4-15:18 ::ClassMemo::Registry
+  18:2-24:5 nil
+  18:8-18:16 singleton(::ClassMemo::Settings)
+  19:4-21:7 ::Symbol
+  19:4-23:18 ::Integer
+  19:8-19:12 self
+  20:6-20:14 ::ClassMemo::Registry
+  20:6-20:36 ::ClassMemo::Registry
+  20:19-20:27 singleton(::ClassMemo::Registry)
+  20:19-20:36 ::ClassMemo::Registry
+  23:4-23:12 singleton(::ClassMemo::Registry)
+  23:4-23:18 ::Integer
+lib/example102.rb
+  22:0-95:3 nil
+  22:7-22:17 singleton(::Example102)
+  23:2-39:5 nil
+  23:2-94:5 nil
+  23:8-23:13 singleton(::Example102::Rules)
+  24:4-24:26 ::Array[::Symbol]
+  24:4-38:7 ::Symbol
+  24:16-24:26 :singulars
+  26:4-28:7 ::Symbol
+  27:6-27:21 ::Array[untyped]
+  27:19-27:21 ::Array[untyped]
+  30:4-32:7 ::Symbol
+  30:17-30:21 ::Regexp
+  30:23-30:34 ("" | "y")
+  31:6-31:16 ::Array[untyped]
+  31:6-31:45 ::Array[untyped]
+  31:25-31:44 ::Array[(::Regexp | "" | "y")]
+  31:26-31:30 ::Regexp
+  31:32-31:43 ("" | "y")
+  34:4-38:7 ::Symbol
+  34:14-34:18 ("posts" | "categories")
+  35:6-35:23 ("posts" | "categories")
+  35:6-37:12 ::String
+  35:15-35:19 ("posts" | "categories")
+  35:15-35:23 ("posts" | "categories")
+  36:6-36:16 ::Array[untyped]
+  36:6-36:87 ::Array[untyped]
+  36:25-36:44 untyped
+  36:26-36:30 untyped
+  36:32-36:43 untyped
+  36:46-36:51 bot
+  36:46-36:85 nil
+  36:55-36:61 ::String
+  36:55-36:85 (::String | nil)
+  36:67-36:71 untyped
+  36:73-36:84 untyped
+  37:6-37:12 ::String
+  41:2-52:5 nil
+  41:8-41:22 singleton(::Example102::FallbackChains)
+  41:25-41:29 singleton(::Hash)
+  42:4-44:7 ::Symbol
+  42:4-51:44 ::Symbol
+  43:6-43:20 :en
+  43:17-43:20 :en
+  46:4-49:7 ::Symbol
+  46:11-46:17 :en
+  47:6-47:28 :en
+  47:6-48:45 (untyped | [:en, :en])
+  47:15-47:21 :en
+  47:15-47:28 :en
+  48:6-48:11 :en
+  48:6-48:11 nil
+  48:6-48:11 untyped
+  48:6-48:45 (untyped | [:en, :en])
+  48:15-48:45 [:en, :en]
+  48:21-48:27 :en
+  48:29-48:44 [:en, :en]
+  48:37-48:43 :en
+  51:4-51:44 ::Symbol
+  51:16-51:22 :en
+  51:26-51:44 [:en, ::Symbol]
+  51:27-51:33 :en
+  51:35-51:43 ::Symbol
+  54:2-56:5 nil
+  54:9-54:16 singleton(::Example102::Locales)
+  55:4-55:70 ::Symbol
+  55:8-55:12 self
+  55:31-55:47 ::Example102::FallbackChains
+  55:31-55:70 ::Example102::FallbackChains
+  55:52-55:66 singleton(::Example102::FallbackChains)
+  55:52-55:70 ::Example102::FallbackChains
+  58:2-80:5 nil
+  58:8-58:17 singleton(::Example102::Inflector)
+  59:4-59:26 ::Hash[:en, ::Example102::Rules]
+  59:4-79:7 [[::Regexp, "y"], [::Regexp, ""]]
+  59:24-59:26 ::Hash[:en, ::Example102::Rules]
+  61:4-61:77 ::Symbol
+  61:8-61:12 self
+  61:26-61:32 :en
+  61:36-61:77 (::Example102::Rules | [:en, :en])
+  61:37-61:54 ::Hash[:en, ::Example102::Rules]
+  61:37-61:62 (::Example102::Rules | [:en, :en])
+  61:37-61:76 (::Example102::Rules | [:en, :en])
+  61:37-61:76 ::Example102::Rules
+  61:55-61:61 :en
+  61:67-61:72 singleton(::Example102::Rules)
+  61:67-61:76 ::Example102::Rules
+  63:4-65:7 ::Symbol
+  63:8-63:12 self
+  63:24-63:30 :en
+  64:6-64:32 ::Array[untyped]
+  64:6-64:48 (::Array[untyped] | nil)
+  64:12-64:32 ::Example102::Rules
+  64:25-64:31 :en
+  64:36-64:48 bool
+  67:4-72:7 ::Symbol
+  67:8-67:12 self
+  67:31-67:37 :en
+  68:6-68:13 singleton(::Example102::Locales)
+  68:6-68:29 ::Example102::FallbackChains
+  68:6-68:37 [:en, :en]
+  68:6-70:9 [:en, :en]
+  68:6-71:26 ::Example102::Rules
+  68:30-68:36 :en
+  68:47-68:56 :en
+  69:8-69:43 bot
+  69:8-69:80 nil
+  69:15-69:32 ::Hash[:en, ::Example102::Rules]
+  69:15-69:43 (::Example102::Rules | [:en, :en])
+  69:33-69:42 :en
+  69:47-69:64 ::Hash[:en, ::Example102::Rules]
+  69:47-69:80 bool
+  69:70-69:79 :en
+  71:6-71:26 ::Example102::Rules
+  71:19-71:25 :en
+  74:4-74:67 ::Symbol
+  74:8-74:12 self
+  74:25-74:29 ("posts" | "categories")
+  74:33-74:55 ::Example102::Rules
+  74:33-74:67 ("post" | "category")
+  74:51-74:54 :en
+  74:62-74:66 ("posts" | "categories")
+  76:4-79:7 [[::Regexp, "y"], [::Regexp, ""]]
+  76:15-76:18 :en
+  76:24-76:29 ::Example102::Rules
+  77:6-77:11 ::Example102::Rules
+  77:6-77:31 ::Array[untyped]
+  77:6-78:34 ::Array[untyped]
+  77:21-77:26 ::Regexp
+  77:22-77:25 ::String
+  77:26-77:26 untyped
+  77:28-77:30 ""
+  78:6-78:11 ::Example102::Rules
+  78:6-78:34 ::Array[untyped]
+  78:21-78:28 ::Regexp
+  78:22-78:27 ::String
+  78:28-78:28 untyped
+  78:30-78:33 "y"
+  82:2-94:5 nil
+  82:8-82:12 singleton(::Example102::Post)
+  83:4-85:7 ::Symbol
+  83:4-93:7 ::Symbol
+  83:8-83:12 self
+  83:27-83:31 (:posts | :categories)
+  84:6-84:71 (:post_ids | :category_ids)
+  84:17-84:71 ("def post_ids; []; end" | "def category_ids; []; end")
+  84:18-84:22 ::String
+  84:22-84:57 ("post" | "category")
+  84:24-84:33 singleton(::Example102::Inflector)
+  84:24-84:56 ("post" | "category")
+  84:46-84:50 (:posts | :categories)
+  84:46-84:55 ("posts" | "categories")
+  84:57-84:70 ::String
+  87:4-87:24 (:post_ids | :category_ids)
+  87:18-87:24 :posts
+  88:4-88:29 (:post_ids | :category_ids)
+  88:18-88:29 :categories
+  90:4-93:7 ::Symbol
+  90:8-90:12 self
+  91:6-91:18 ::Example102::Post
+  91:6-92:44 ::Array[untyped]
+  91:15-91:18 ::Example102::Post
+  92:6-92:44 ::Array[untyped]
+  92:7-92:13 ::Example102::Post
+  92:7-92:22 untyped
+  92:24-92:30 ::Example102::Post
+  92:24-92:43 untyped
+lib/example103.rb
+  20:0-67:3 nil
+  20:7-20:17 singleton(::Example103)
+  21:2-25:5 nil
+  21:2-66:5 nil
+  21:9-21:15 singleton(::Example103::Engine)
+  22:4-22:43 ::Symbol
+  22:4-24:44 ::Symbol
+  22:8-22:12 self
+  22:22-22:33 ::String
+  22:22-22:43 true
+  22:37-22:43 ::String
+  24:4-24:44 ::Symbol
+  24:8-24:12 self
+  24:22-24:33 ::String
+  24:22-24:44 false
+  24:37-24:44 ::String
+  27:2-39:5 nil
+  27:8-27:18 singleton(::Example103::MriBackend)
+  28:4-30:7 ::Symbol
+  28:4-38:7 ::Symbol
+  29:6-29:19 ::Hash[:a, :x]
+  29:17-29:19 ::Hash[:a, :x]
+  32:4-34:7 ::Symbol
+  32:11-32:14 :a
+  33:6-33:14 ::Hash[:a, :x]
+  33:6-33:19 (:x | [:en, :en])
+  33:15-33:18 :a
+  36:4-38:7 ::Symbol
+  36:12-36:15 :a
+  36:17-36:22 :x
+  37:6-37:14 ::Hash[:a, :x]
+  37:6-37:27 :x
+  37:15-37:18 :a
+  37:22-37:27 :x
+  41:2-45:5 nil
+  41:8-41:19 singleton(::Example103::JavaBackend)
+  42:4-44:7 ::Symbol
+  42:11-42:14 untyped
+  43:6-43:9 untyped
+  47:2-50:22 singleton(::Example103::MriBackend)
+  47:19-50:22 singleton(::Example103::MriBackend)
+  48:24-48:30 singleton(::Example103::Engine)
+  48:24-48:37 false
+  48:43-48:54 singleton(::Example103::JavaBackend)
+  49:24-49:30 singleton(::Example103::Engine)
+  49:24-49:37 true
+  49:43-49:53 singleton(::Example103::MriBackend)
+  52:2-58:5 nil
+  52:8-52:13 singleton(::Example103::Store)
+  52:16-52:30 singleton(::Example103::Implementation)
+  53:4-57:7 nil
+  53:11-53:31 "constant"
+  53:11-53:53 logic
+  53:20-53:30 untyped
+  53:36-53:40 self
+  53:36-53:53 logic
+  53:43-53:53 singleton(::Example103::MriBackend)
+  54:6-56:9 ::Symbol
+  54:13-54:16 :a
+  55:8-55:11 :a
+  60:2-66:5 nil
+  60:8-60:11 singleton(::Example103::Use)
+  61:4-65:7 ::Symbol
+  62:6-62:23 ::Example103::Store
+  62:6-64:15 :x
+  62:14-62:19 singleton(::Example103::Store)
+  62:14-62:23 ::Example103::Store
+  63:6-63:11 ::Example103::Store
+  63:6-63:20 :x
+  63:12-63:14 :a
+  63:18-63:20 :x
+  64:6-64:11 ::Example103::Store
+  64:6-64:15 :x
+  64:12-64:14 :a
+lib/example107.rb
+  9:0-37:3 nil
+  9:6-9:16 singleton(::Example107)
+  10:2-18:5 nil
+  10:2-36:5 nil
+  10:8-10:13 singleton(::Example107::Shape)
+  11:4-13:7 ::Symbol
+  11:4-17:7 ::Symbol
+  11:14-11:20 ::Example107::Canvas
+  12:6-12:12 ::Example107::Canvas
+  12:6-12:23 (5 | 15 | 20)
+  12:18-12:22 self
+  15:4-17:7 ::Symbol
+  15:13-15:18 5
+  16:6-16:11 5
+  20:2-24:5 nil
+  20:8-20:14 singleton(::Example107::Circle)
+  20:17-20:22 singleton(::Example107::Shape)
+  21:4-23:7 ::Symbol
+  21:13-21:18 (5 | 2)
+  22:6-22:11 (5 | 2)
+  22:6-22:15 (15 | 6)
+  22:14-22:15 3
+  26:2-30:5 nil
+  26:8-26:14 singleton(::Example107::Square)
+  26:17-26:22 singleton(::Example107::Shape)
+  27:4-29:7 ::Symbol
+  27:13-27:18 (5 | 2)
+  28:6-28:11 (5 | 2)
+  28:6-28:15 (20 | 8)
+  28:14-28:15 4
+  32:2-36:5 nil
+  32:8-32:14 singleton(::Example107::Canvas)
+  33:4-35:7 ::Symbol
+  33:13-33:18 ::Example107::Shape
+  34:6-34:11 ::Example107::Shape
+  34:6-34:19 (5 | 15 | 6 | 20 | 8)
+  34:17-34:18 5
+lib/example114.rb
+  5:0-24:3 nil
+  5:0-32:3 nil
+  5:6-5:16 singleton(::Example114)
+  6:2-9:5 ::Symbol
+  6:2-23:5 ::Symbol
+  6:17-6:30 untyped
+  7:4-7:29 ::Hash[untyped, "missing"]
+  7:4-8:32 (^(self, :missing) -> untyped | nil)
+  7:16-7:28 (^(self, :missing) -> untyped | nil)
+  8:4-8:32 (^(self, :missing) -> untyped | nil)
+  8:20-8:32 (^(self, :missing) -> untyped | nil)
+  11:2-13:5 ::Symbol
+  11:9-11:12 :missing
+  12:4-12:12 ::Hash[untyped, untyped]
+  12:4-12:17 untyped
+  12:13-12:16 :missing
+  15:2-15:9 nil
+  17:2-23:5 ::Symbol
+  17:18-17:30 (^(self, :missing) -> untyped | nil)
+  18:4-22:18 ::Hash[untyped, untyped]
+  18:15-22:18 ::Hash[untyped, untyped]
+  18:18-18:30 (^(self, :missing) -> untyped | nil)
+  19:17-19:21 singleton(::Hash)
+  19:17-19:71 ::Hash[untyped, untyped]
+  19:29-19:34 ::Hash[untyped, untyped]
+  19:36-19:39 :missing
+  19:41-19:53 ^(self, :missing) -> untyped
+  19:41-19:69 untyped
+  19:59-19:63 self
+  19:65-19:68 :missing
+  21:17-21:19 ::Hash[untyped, untyped]
+  26:0-32:3 nil
+  26:6-26:22 singleton(::Example114Caller)
+  31:2-31:64 ::Symbol
+  31:15-31:25 singleton(::Example114)
+  31:15-31:54 ::Example114
+  31:15-31:64 "missing"
+  31:33-31:37 ::Example114
+  31:39-31:42 :missing
+  31:44-31:47 :missing
+  31:44-31:52 "missing"
+  31:55-31:63 :missing
+lib/example117.rb
+  10:0-29:3 nil
+  10:7-10:17 singleton(::Example117)
+  11:2-23:5 nil
+  11:2-28:5 nil
+  11:8-11:15 singleton(::Example117::Catalog)
+  12:4-12:17 ::Hash[untyped, untyped]
+  12:4-22:7 ::Symbol
+  12:15-12:17 ::Hash[untyped, untyped]
+  15:4-22:7 ::Symbol
+  15:8-15:12 self
+  15:20-15:25 "Item"
+  16:6-16:29 untyped
+  16:6-21:11 "Catalog::Item"
+  16:14-16:22 ::Hash[untyped, untyped]
+  16:14-16:29 untyped
+  16:23-16:28 "Item"
+  17:6-17:18 bot
+  17:6-17:27 nil
+  17:13-17:18 untyped
+  17:22-17:27 untyped
+  19:6-19:33 "Catalog::Item"
+  19:14-19:33 "Catalog::Item"
+  19:15-19:24 ::String
+  19:24-19:32 "Item"
+  19:26-19:31 "Item"
+  20:6-20:14 ::Hash[untyped, untyped]
+  20:6-20:29 "Catalog::Item"
+  20:15-20:20 "Item"
+  20:24-20:29 "Catalog::Item"
+  21:6-21:11 "Catalog::Item"
+  25:2-28:5 nil
+  25:8-25:14 singleton(::Example117::Reader)
+  27:4-27:43 ::Symbol
+  27:8-27:12 self
+  27:21-27:28 singleton(::Example117::Catalog)
+  27:21-27:43 "Catalog::Item"
+  27:36-27:42 "Item"
+lib/example118.rb
+  6:0-43:3 nil
+  6:7-6:17 singleton(::Example118)
+  7:2-24:5 nil
+  7:2-42:5 nil
+  7:8-7:15 singleton(::Example118::Catalog)
+  8:4-8:17 ::Hash[untyped, untyped]
+  8:4-23:7 ::Symbol
+  8:15-8:17 ::Hash[untyped, untyped]
+  11:4-18:7 ::Symbol
+  11:8-11:12 self
+  11:20-11:25 "Item"
+  12:6-12:29 untyped
+  12:6-17:11 "Catalog::Item"
+  12:14-12:22 ::Hash[untyped, untyped]
+  12:14-12:29 untyped
+  12:23-12:28 "Item"
+  13:6-13:18 bot
+  13:6-13:27 nil
+  13:13-13:18 untyped
+  13:22-13:27 untyped
+  15:6-15:33 "Catalog::Item"
+  15:14-15:33 "Catalog::Item"
+  15:15-15:24 ::String
+  15:24-15:32 "Item"
+  15:26-15:31 "Item"
+  16:6-16:14 ::Hash[untyped, untyped]
+  16:6-16:29 "Catalog::Item"
+  16:15-16:20 "Item"
+  16:24-16:29 "Catalog::Item"
+  17:6-17:11 "Catalog::Item"
+  21:4-23:7 ::Symbol
+  21:8-21:12 self
+  21:19-21:24 "Item"
+  22:6-22:14 ::Hash[untyped, untyped]
+  22:6-22:30 :reset
+  22:15-22:20 "Item"
+  22:24-22:30 ::Symbol
+  26:2-29:5 nil
+  26:8-26:13 singleton(::Example118::Admin)
+  28:4-28:42 ::Symbol
+  28:8-28:12 self
+  28:21-28:28 singleton(::Example118::Catalog)
+  28:21-28:42 :reset
+  28:35-28:41 "Item"
+  31:2-34:5 nil
+  31:8-31:14 singleton(::Example118::Reader)
+  33:4-33:43 ::Symbol
+  33:8-33:12 self
+  33:21-33:28 singleton(::Example118::Catalog)
+  33:21-33:43 :reset
+  33:36-33:42 "Item"
+  36:2-42:5 nil
+  36:8-36:11 singleton(::Example118::App)
+  38:4-41:7 ::Symbol
+  38:8-38:12 self
+  39:6-39:11 singleton(::Example118::Admin)
+  39:6-39:17 :reset
+  39:6-40:18 :reset
+  40:6-40:12 singleton(::Example118::Reader)
+  40:6-40:18 :reset
+lib/example124.rb
+  7:0-61:3 nil
+  7:7-7:17 singleton(::Example124)
+  8:2-28:5 nil
+  8:2-60:5 nil
+  8:8-8:15 singleton(::Example124::Catalog)
+  10:4-12:7 ::Symbol
+  10:4-27:7 ::Symbol
+  11:6-11:19 ::Hash[untyped, untyped]
+  11:17-11:19 ::Hash[untyped, untyped]
+  15:4-22:7 ::Symbol
+  15:15-15:20 "Item"
+  16:6-16:29 untyped
+  16:6-21:11 "Catalog::Item"
+  16:14-16:22 ::Hash[untyped, untyped]
+  16:14-16:29 untyped
+  16:23-16:28 "Item"
+  17:6-17:18 bot
+  17:6-17:27 nil
+  17:13-17:18 untyped
+  17:22-17:27 untyped
+  19:6-19:33 "Catalog::Item"
+  19:14-19:33 "Catalog::Item"
+  19:15-19:24 ::String
+  19:24-19:32 "Item"
+  19:26-19:31 "Item"
+  20:6-20:14 ::Hash[untyped, untyped]
+  20:6-20:29 "Catalog::Item"
+  20:15-20:20 "Item"
+  20:24-20:29 "Catalog::Item"
+  21:6-21:11 "Catalog::Item"
+  25:4-27:7 ::Symbol
+  25:14-25:19 "Item"
+  26:6-26:14 ::Hash[untyped, untyped]
+  26:6-26:30 :reset
+  26:15-26:20 "Item"
+  26:24-26:30 ::Symbol
+  30:2-38:5 nil
+  30:8-30:13 singleton(::Example124::Admin)
+  32:4-34:7 ::Symbol
+  32:4-37:38 ::Symbol
+  32:19-32:26 ::Example124::Catalog
+  33:6-33:24 ::Example124::Catalog
+  33:17-33:24 ::Example124::Catalog
+  37:4-37:38 ::Symbol
+  37:16-37:24 ::Example124::Catalog
+  37:16-37:38 :reset
+  37:31-37:37 "Item"
+  40:2-48:5 nil
+  40:8-40:14 singleton(::Example124::Reader)
+  42:4-44:7 ::Symbol
+  42:4-47:39 ::Symbol
+  42:19-42:26 ::Example124::Catalog
+  43:6-43:24 ::Example124::Catalog
+  43:17-43:24 ::Example124::Catalog
+  47:4-47:39 ::Symbol
+  47:16-47:24 ::Example124::Catalog
+  47:16-47:39 ("Catalog::Item" | :reset)
+  47:32-47:38 "Item"
+  50:2-60:5 nil
+  50:8-50:11 singleton(::Example124::App)
+  52:4-59:7 ::Symbol
+  52:8-52:12 self
+  53:6-53:27 ::Example124::Catalog
+  53:6-58:21 [("Catalog::Item" | :reset), ("Catalog::Item" | :reset)]
+  53:16-53:23 singleton(::Example124::Catalog)
+  53:16-53:27 ::Example124::Catalog
+  54:6-54:34 ::Example124::Reader
+  54:15-54:21 singleton(::Example124::Reader)
+  54:15-54:34 ::Example124::Reader
+  54:26-54:33 ::Example124::Catalog
+  55:6-55:27 ("Catalog::Item" | :reset)
+  55:15-55:21 ::Example124::Reader
+  55:15-55:27 ("Catalog::Item" | :reset)
+  56:6-56:11 singleton(::Example124::Admin)
+  56:6-56:24 ::Example124::Admin
+  56:6-56:30 :reset
+  56:16-56:23 ::Example124::Catalog
+  57:6-57:26 ("Catalog::Item" | :reset)
+  57:14-57:20 ::Example124::Reader
+  57:14-57:26 ("Catalog::Item" | :reset)
+  58:6-58:21 [("Catalog::Item" | :reset), ("Catalog::Item" | :reset)]
+  58:7-58:13 ("Catalog::Item" | :reset)
+  58:15-58:20 ("Catalog::Item" | :reset)
+lib/example126.rb
+  8:0-46:3 nil
+  8:7-8:17 singleton(::Example126)
+  9:2-27:5 nil
+  9:2-45:5 nil
+  9:8-9:12 singleton(::Example126::Base)
+  10:4-13:7 ::Symbol
+  10:4-26:47 ::Symbol
+  10:8-10:12 self
+  10:23-10:31 untyped
+  11:6-11:11 nil
+  11:6-11:11 untyped
+  11:6-11:11 void
+  11:6-12:49 untyped
+  12:6-12:14 untyped
+  12:6-12:49 untyped
+  12:37-12:44 ::Symbol
+  12:46-12:48 ::Hash[untyped, untyped]
+  16:4-23:7 ::Symbol
+  16:8-16:12 self
+  16:20-16:24 "Comment"
+  17:6-17:26 untyped
+  17:6-22:11 "Example126::Comment"
+  17:14-17:20 untyped
+  17:14-17:26 untyped
+  17:21-17:25 "Comment"
+  18:6-18:18 bot
+  18:6-18:27 nil
+  18:13-18:18 untyped
+  18:22-18:27 untyped
+  20:6-20:35 "Example126::Comment"
+  20:14-20:35 "Example126::Comment"
+  20:15-20:27 ::String
+  20:27-20:34 "Comment"
+  20:29-20:33 "Comment"
+  21:6-21:12 untyped
+  21:6-21:26 untyped
+  21:13-21:17 "Comment"
+  21:21-21:26 "Example126::Comment"
+  22:6-22:11 "Example126::Comment"
+  26:4-26:47 ::Symbol
+  26:21-26:31 singleton(::Example126::Reflection)
+  26:21-26:47 ::Example126::Reflection
+  26:36-26:40 self
+  26:36-26:46 singleton(::Example126::Base)
+  29:2-37:5 nil
+  29:8-29:18 singleton(::Example126::Reflection)
+  31:4-33:7 ::Symbol
+  31:4-36:47 ::Symbol
+  31:19-31:24 singleton(::Example126::Post)
+  32:6-32:20 singleton(::Example126::Post)
+  32:15-32:20 singleton(::Example126::Post)
+  36:4-36:47 ::Symbol
+  36:16-36:22 singleton(::Example126::Post)
+  36:16-36:47 "Example126::Comment"
+  36:28-36:35 ::Symbol
+  36:37-36:46 "Comment"
+  39:2-40:5 nil
+  39:8-39:12 singleton(::Example126::Post)
+  39:15-39:19 ::Hash[untyped, untyped]
+  39:15-39:19 ::Symbol
+  39:15-39:19 self
+  39:15-39:19 singleton(::Example126::Base)
+  42:2-45:5 nil
+  42:8-42:11 singleton(::Example126::App)
+  44:4-44:44 ::Symbol
+  44:8-44:12 self
+  44:19-44:23 singleton(::Example126::Post)
+  44:19-44:27 ::Example126::Post
+  44:19-44:38 ::Example126::Reflection
+  44:19-44:44 "Example126::Comment"
+lib/example51.rb
+  1:0-23:3 nil
+  1:6-1:15 singleton(::Example51)
+  2:2-6:5 nil
+  2:2-22:5 nil
+  2:9-2:12 singleton(::Example51::Foo)
+  3:4-5:7 ::Symbol
+  3:28-3:34 untyped
+  4:6-4:43 untyped
+  4:6-4:63 untyped
+  4:16-4:30 ::Symbol
+  4:32-4:38 singleton(::Module)
+  4:32-4:42 ::Module
+  4:56-4:62 ^(singleton(::Example51::Baz::BananaMethods)) [self: singleton(::Example51::Baz::BananaMethods)] -> :age
+  4:57-4:62 ^(singleton(::Example51::Baz::BananaMethods)) [self: singleton(::Example51::Baz::BananaMethods)] -> :age
+  8:2-16:5 nil
+  8:9-8:12 singleton(::Example51::Baz)
+  9:4-9:25 self
+  9:4-15:7 :age
+  9:11-9:20 singleton(::Example51)
+  9:11-9:25 singleton(::Example51::Foo)
+  11:4-15:7 :age
+  12:6-14:9 :age
+  13:8-13:10 ::Integer
+  18:2-22:5 nil
+  18:8-18:11 singleton(::Example51::Bar)
+  19:4-21:7 ::Symbol
+  20:6-20:15 singleton(::Example51)
+  20:6-20:20 singleton(::Example51::Baz)
+  20:6-20:35 singleton(::Example51::Baz::BananaMethods)
+lib/example65.rb
+  19:0-52:3 nil
+  19:6-19:15 singleton(::Example65)
+  20:2-34:5 nil
+  20:2-51:5 nil
+  20:8-20:18 singleton(::Example65::Dispatcher)
+  23:4-27:7 ::Symbol
+  23:4-33:7 ::Symbol
+  23:8-23:12 self
+  23:22-23:27 ::Array[("ada" | 1 | "/tmp/x.csv")]
+  23:29-23:37 { ?:greeting => "hello", ?:step => 2 }
+  24:6-24:19 ::Example65::Dispatcher
+  24:6-26:13 ::Example65::Dispatcher
+  24:16-24:19 ::Example65::Dispatcher
+  25:6-25:13 ::Example65::Dispatcher
+  25:6-25:37 untyped
+  25:21-25:26 ::Array[("ada" | 1 | "/tmp/x.csv")]
+  25:22-25:26 ::Array[("ada" | 1 | "/tmp/x.csv")]
+  25:28-25:36 ::Hash[(:greeting | :step), ("hello" | 2)]
+  25:28-25:36 { ?:greeting => "hello", ?:step => 2 }
+  25:30-25:36 { ?:greeting => "hello", ?:step => 2 }
+  26:6-26:13 ::Example65::Dispatcher
+  31:4-33:7 ::Symbol
+  31:15-31:16 untyped
+  32:6-32:31 bot
+  32:12-32:31 singleton(::NotImplementedError)
+  41:2-51:5 nil
+  41:8-41:13 singleton(::Example65::Rival)
+  42:4-46:7 ::Symbol
+  42:4-50:7 ::Symbol
+  42:8-42:12 self
+  42:22-42:27 ::Array[true]
+  42:29-42:37 { :mode => :fast }
+  43:6-43:19 ::Example65::Rival
+  43:6-45:13 ::Example65::Rival
+  43:16-43:19 ::Example65::Rival
+  44:6-44:13 ::Example65::Rival
+  44:6-44:37 untyped
+  44:21-44:26 ::Array[true]
+  44:22-44:26 ::Array[true]
+  44:28-44:36 ::Hash[:mode, :fast]
+  44:28-44:36 { :mode => :fast }
+  44:30-44:36 { :mode => :fast }
+  45:6-45:13 ::Example65::Rival
+  48:4-50:7 ::Symbol
+  48:15-48:16 untyped
+  49:6-49:31 bot
+  49:12-49:31 singleton(::NotImplementedError)
+lib/example77.rb
+  32:0-74:3 nil
+  32:7-32:16 singleton(::Example77)
+  33:2-43:5 nil
+  33:2-73:5 nil
+  33:9-33:15 singleton(::Example77::Writer)
+  34:4-42:7 ::Symbol
+  34:8-34:12 self
+  34:22-34:27 singleton(::Example77::Peel)
+  34:29-34:35 (:human_name | :nick)
+  35:6-35:86 ::Symbol
+  35:6-41:17 untyped
+  35:17-35:22 singleton(::Example77::Peel)
+  35:17-35:38 ::Class
+  35:17-35:69 ::UnboundMethod
+  35:17-35:80 ::Method::param_types
+  35:17-35:83 ([(:req | :opt | :rest | :keyreq | :key | :keyrest | :block), ::Symbol] | [(:rest | :keyrest | :nokey)])
+  35:17-35:86 ::Symbol
+  35:62-35:68 (:human_name | :nick)
+  35:81-35:82 0
+  35:84-35:85 1
+  37:6-37:11 singleton(::Example77::Peel)
+  37:6-41:17 untyped
+  37:23-41:7 ::Array[::String]
+  37:23-41:17 ::String
+  38:8-38:36 ::String
+  38:9-38:13 ::String
+  38:13-38:22 (:human_name | :nick)
+  38:15-38:21 (:human_name | :nick)
+  38:22-38:23 ::String
+  38:23-38:34 ::Symbol
+  38:25-38:33 ::Symbol
+  38:34-38:35 ::String
+  39:8-39:45 ::String
+  39:9-39:22 ::String
+  39:22-39:31 (:human_name | :nick)
+  39:24-39:30 (:human_name | :nick)
+  39:31-39:32 ::String
+  39:32-39:43 ::Symbol
+  39:34-39:42 ::Symbol
+  39:43-39:44 ::String
+  40:8-40:13 ::String
+  41:13-41:16 ";"
+  45:2-55:5 nil
+  45:8-45:12 singleton(::Example77::Peel)
+  46:4-48:7 ::Symbol
+  46:4-54:31 (:human_name | :nick)
+  46:8-46:12 self
+  46:24-46:29 "all"
+  47:6-47:11 "all"
+  47:6-47:18 "ALL"
+  50:4-52:7 ::Symbol
+  50:8-50:12 self
+  50:29-50:35 (:human_name | :nick)
+  51:6-51:12 singleton(::Example77::Writer)
+  51:6-51:35 (:human_name | :nick)
+  51:22-51:26 self
+  51:28-51:34 (:human_name | :nick)
+  54:4-54:31 (:human_name | :nick)
+  54:20-54:31 :human_name
+  57:2-63:5 nil
+  57:8-57:12 singleton(::Example77::Rind)
+  57:15-57:19 singleton(::Example77::Peel)
+  58:4-60:7 ::Symbol
+  58:4-62:25 (:human_name | :nick)
+  58:8-58:12 self
+  58:18-58:22 "x"
+  59:6-59:10 "x"
+  62:4-62:25 (:human_name | :nick)
+  62:20-62:25 :nick
+  65:2-73:5 nil
+  65:8-65:13 singleton(::Example77::Eater)
+  66:4-68:7 ::Symbol
+  66:4-72:7 ::Symbol
+  67:6-67:10 singleton(::Example77::Peel)
+  67:6-67:14 ::Example77::Peel
+  67:6-67:32 untyped
+  67:26-67:31 ::String
+  70:4-72:7 ::Symbol
+  71:6-71:10 singleton(::Example77::Rind)
+  71:6-71:14 ::Example77::Rind
+  71:6-71:24 untyped
+  71:20-71:23 ::String
+lib/example79.rb
+  22:0-31:3 nil
+  22:7-22:16 singleton(::Example79)
+  23:2-30:5 nil
+  23:8-23:12 singleton(::Example79::Peel)
+  24:4-27:7 ::Symbol
+  24:4-29:26 untyped
+  24:8-24:12 self
+  24:30-24:36 :nick
+  25:6-25:51 :nick
+  25:6-26:90 untyped
+  25:17-25:41 ::Array[("def nick" | ::String)]
+  25:17-25:51 "def nick;end"
+  25:18-25:33 "def nick"
+  25:19-25:23 ::String
+  25:23-25:32 :nick
+  25:25-25:31 :nick
+  25:35-25:40 ::String
+  25:47-25:50 ";"
+  26:6-26:90 untyped
+  26:17-26:80 ::Array[::String]
+  26:17-26:90 ::String
+  26:18-26:72 ::String
+  26:19-26:23 ::String
+  26:23-26:32 :nick
+  26:25-26:31 :nick
+  26:32-26:33 ::String
+  26:33-26:71 ::String
+  26:35-26:38 ::RBS::Unnamed::ENVClass
+  26:35-26:70 ::String
+  26:45-26:63 "EXAMPLE79_SUFFIX"
+  26:65-26:69 ::String
+  26:74-26:79 ::String
+  26:86-26:89 ";"
+  29:4-29:26 untyped
+  29:21-29:26 :nick
+lib/example84.rb
+  20:0-52:3 nil
+  20:6-20:15 singleton(::Example84)
+  21:2-31:5 nil
+  21:2-51:5 ::Symbol
+  21:8-21:18 singleton(::Example84::Reflection)
+  22:4-22:21 ::Array[::Symbol]
+  22:4-30:7 ::Symbol
+  22:16-22:21 :name
+  24:4-26:7 ::Symbol
+  24:19-24:23 (:posts | :comments)
+  25:6-25:18 (:posts | :comments)
+  25:14-25:18 (:posts | :comments)
+  28:4-30:7 ::Symbol
+  28:15-28:17 (:articles | :replies)
+  29:6-29:16 (:articles | :replies)
+  29:14-29:16 (:articles | :replies)
+  33:2-37:5 nil
+  33:9-33:15 singleton(::Example84::Writer)
+  34:4-36:7 ::Symbol
+  34:8-34:12 self
+  34:27-34:32 singleton(::Example84)
+  34:34-34:44 (::Example84::Reflection & ::Example84::Reflection::AfterRename)
+  35:6-35:11 singleton(::Example84)
+  35:6-35:62 (:articles | :replies)
+  35:23-35:62 ("def articles; :renamed; end" | "def replies; :renamed; end")
+  35:24-35:28 ::String
+  35:28-35:46 (:articles | :replies)
+  35:30-35:40 (::Example84::Reflection & ::Example84::Reflection::AfterRename)
+  35:30-35:45 (:articles | :replies)
+  35:46-35:61 ::String
+  39:2-43:5 ::Symbol
+  39:6-39:10 self
+  39:23-39:27 (:posts | :comments)
+  39:29-39:31 (:articles | :replies)
+  40:4-40:37 ::Example84::Reflection
+  40:4-42:42 (:articles | :replies)
+  40:17-40:27 singleton(::Example84::Reflection)
+  40:17-40:37 ::Example84::Reflection
+  40:32-40:36 (:posts | :comments)
+  41:4-41:14 ::Example84::Reflection
+  41:4-41:25 (:articles | :replies)
+  41:22-41:24 (:articles | :replies)
+  42:4-42:10 singleton(::Example84::Writer)
+  42:4-42:42 (:articles | :replies)
+  42:25-42:29 self
+  42:31-42:41 (::Example84::Reflection & ::Example84::Reflection::AfterRename)
+  45:2-45:31 (:articles | :replies)
+  45:14-45:20 :posts
+  45:22-45:31 :articles
+  46:2-46:33 (:articles | :replies)
+  46:14-46:23 :comments
+  46:25-46:33 :replies
+  48:2-51:5 ::Symbol
+  48:6-48:10 self
+  49:4-49:16 ::Example84
+  49:4-50:37 [untyped, untyped]
+  49:13-49:16 ::Example84
+  50:4-50:37 [untyped, untyped]
+  50:5-50:11 ::Example84
+  50:5-50:20 untyped
+  50:22-50:28 ::Example84
+  50:22-50:36 untyped
+lib/example86.rb
+  26:0-54:3 nil
+  26:6-26:15 singleton(::Example86)
+  27:2-33:5 nil
+  27:2-53:5 ::Symbol
+  27:8-27:11 singleton(::Example86::Box)
+  28:4-28:24 ::Array[::Symbol]
+  28:4-32:7 ::Symbol
+  28:18-28:24 :value
+  30:4-32:7 ::Symbol
+  30:19-30:24 (:published | :draft)
+  31:6-31:20 (:published | :draft)
+  31:15-31:20 (:published | :draft)
+  35:2-37:5 ::Symbol
+  35:6-35:10 self
+  36:4-36:7 singleton(::Example86::Box)
+  36:4-36:23 ::Example86::Box
+  36:12-36:22 :published
+  39:2-41:5 ::Symbol
+  39:6-39:10 self
+  39:19-39:22 ::Example86::Box
+  40:4-40:7 ::Example86::Box
+  40:4-40:26 :published
+  40:16-40:26 :published
+  43:2-47:5 ::Symbol
+  43:6-43:10 self
+  43:21-43:25 :draft
+  44:4-44:23 ::Example86::Box
+  44:4-46:48 :published
+  44:10-44:13 singleton(::Example86::Box)
+  44:10-44:23 ::Example86::Box
+  44:18-44:22 :draft
+  45:4-45:16 :published
+  45:12-45:15 ::Example86::Box
+  46:4-46:48 :published
+  46:15-46:48 "def published; :stamped; end"
+  46:16-46:20 ::String
+  46:20-46:32 :published
+  46:22-46:25 ::Example86::Box
+  46:22-46:31 :published
+  46:32-46:47 ::String
+  49:2-49:18 :published
+  49:12-49:18 :draft
+  51:2-53:5 ::Symbol
+  51:6-51:10 self
+  52:4-52:7 ::Example86
+  52:4-52:17 untyped
+lib/example92.rb
+  13:0-56:3 nil
+  13:7-13:16 singleton(::Example92)
+  14:2-30:5 nil
+  14:2-55:5 nil
+  14:8-14:13 singleton(::Example92::Rules)
+  15:4-15:26 ::Array[::Symbol]
+  15:4-29:7 ::Symbol
+  15:16-15:26 :singulars
+  17:4-19:7 ::Symbol
+  18:6-18:21 ::Array[untyped]
+  18:19-18:21 ::Array[untyped]
+  21:4-23:7 ::Symbol
+  21:17-21:21 ::Regexp
+  21:23-21:34 ("" | "y")
+  22:6-22:16 ::Array[untyped]
+  22:6-22:45 ::Array[untyped]
+  22:25-22:44 ::Array[(::Regexp | "" | "y")]
+  22:26-22:30 ::Regexp
+  22:32-22:43 ("" | "y")
+  25:4-29:7 ::Symbol
+  25:14-25:18 ("posts" | "categories")
+  26:6-26:23 ("posts" | "categories")
+  26:6-28:12 ::String
+  26:15-26:19 ("posts" | "categories")
+  26:15-26:23 ("posts" | "categories")
+  27:6-27:16 ::Array[untyped]
+  27:6-27:87 ::Array[untyped]
+  27:25-27:44 untyped
+  27:26-27:30 untyped
+  27:32-27:43 untyped
+  27:46-27:51 bot
+  27:46-27:85 nil
+  27:55-27:61 ::String
+  27:55-27:85 (::String | nil)
+  27:67-27:71 untyped
+  27:73-27:84 untyped
+  28:6-28:12 ::String
+  32:2-41:5 nil
+  32:9-32:18 singleton(::Example92::Inflector)
+  33:4-38:7 ::Symbol
+  33:4-40:56 ::Symbol
+  33:8-33:12 self
+  34:6-34:18 ::Example92::Rules
+  34:6-37:9 ::Example92::Rules
+  34:23-34:28 singleton(::Example92::Rules)
+  34:23-34:32 ::Example92::Rules
+  34:23-37:9 ::Example92::Rules
+  34:41-34:48 ::Example92::Rules
+  35:8-35:15 ::Example92::Rules
+  35:8-35:35 ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+  35:8-36:38 ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+  35:25-35:30 ::Regexp
+  35:26-35:29 ::String
+  35:30-35:30 untyped
+  35:32-35:34 ""
+  36:8-36:15 ::Example92::Rules
+  36:8-36:38 ([[::Regexp, ""]] | [[::Regexp, "y"], [::Regexp, ""]])
+  36:25-36:32 ::Regexp
+  36:26-36:31 ::String
+  36:32-36:32 untyped
+  36:34-36:37 "y"
+  40:4-40:56 ::Symbol
+  40:8-40:12 self
+  40:25-40:29 ("posts" | "categories")
+  40:33-40:44 ::Example92::Rules
+  40:33-40:56 ("post" | "category")
+  40:51-40:55 ("posts" | "categories")
+  43:2-55:5 nil
+  43:8-43:12 singleton(::Example92::Post)
+  44:4-46:7 ::Symbol
+  44:4-54:7 ::Symbol
+  44:8-44:12 self
+  44:27-44:31 (:posts | :categories)
+  45:6-45:71 (:post_ids | :category_ids)
+  45:17-45:71 ("def post_ids; []; end" | "def category_ids; []; end")
+  45:18-45:22 ::String
+  45:22-45:57 ("post" | "category")
+  45:24-45:33 singleton(::Example92::Inflector)
+  45:24-45:56 ("post" | "category")
+  45:46-45:50 (:posts | :categories)
+  45:46-45:55 ("posts" | "categories")
+  45:57-45:70 ::String
+  48:4-48:24 (:post_ids | :category_ids)
+  48:18-48:24 :posts
+  49:4-49:29 (:post_ids | :category_ids)
+  49:18-49:29 :categories
+  51:4-54:7 ::Symbol
+  51:8-51:12 self
+  52:6-52:18 ::Example92::Post
+  52:6-53:44 ::Array[untyped]
+  52:15-52:18 ::Example92::Post
+  53:6-53:44 ::Array[untyped]
+  53:7-53:13 ::Example92::Post
+  53:7-53:22 untyped
+  53:24-53:30 ::Example92::Post
+  53:24-53:43 untyped
+lib/example96.rb
+  22:0-94:3 nil
+  22:7-22:16 singleton(::Example96)
+  23:2-23:18 nil
+  23:2-93:5 nil
+  23:8-23:13 singleton(::Example96::Plain)
+  24:2-24:20 nil
+  24:8-24:15 singleton(::Example96::Through)
+  26:2-37:5 nil
+  26:8-26:18 singleton(::Example96::Reflection)
+  27:4-27:31 ::Array[::Symbol]
+  27:4-36:7 ::Symbol
+  27:16-27:21 :name
+  27:23-27:31 :options
+  29:4-32:7 ::Symbol
+  29:19-29:23 (:posts | :taggings)
+  29:25-29:32 ({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings })
+  30:6-30:18 (:posts | :taggings)
+  30:6-31:24 ({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings })
+  30:14-30:18 (:posts | :taggings)
+  31:6-31:24 ({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings })
+  31:17-31:24 ({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings })
+  34:4-36:7 ::Symbol
+  35:6-35:13 ({ :through => :taggings } | ::Hash[untyped, untyped] | { ?:through => :taggings })
+  35:6-35:23 (:taggings | untyped | nil)
+  35:6-35:41 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  35:14-35:22 :through
+  35:26-35:33 singleton(::Example96::Through)
+  35:36-35:41 singleton(::Example96::Plain)
+  39:2-57:5 nil
+  39:8-39:28 singleton(::Example96::NormalizedReflection)
+  40:4-40:31 ::Array[::Symbol]
+  40:4-56:7 ::Symbol
+  40:16-40:21 :name
+  40:23-40:31 :options
+  42:4-45:7 ::Symbol
+  42:19-42:23 (:posts | :taggings)
+  42:25-42:32 { ?:counter_cache => true, ?:through => :taggings }
+  43:6-43:18 (:posts | :taggings)
+  43:6-44:47 ({ :through => :taggings } | {  })
+  43:14-43:18 (:posts | :taggings)
+  44:6-44:47 ({ :through => :taggings } | {  })
+  44:17-44:47 ({ :through => :taggings } | {  })
+  44:39-44:46 { ?:counter_cache => true, ?:through => :taggings }
+  47:4-49:7 ::Symbol
+  48:6-48:13 { ?:autosave => true, ?:counter_cache => true, ?:through => :taggings }
+  48:6-48:23 (:taggings | nil)
+  48:6-48:41 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  48:14-48:22 :through
+  48:26-48:33 singleton(::Example96::Through)
+  48:36-48:41 singleton(::Example96::Plain)
+  51:4-51:11 nil
+  53:4-56:7 ::Symbol
+  53:30-53:37 { ?:counter_cache => true, ?:through => :taggings }
+  54:6-54:13 { ?:counter_cache => true, ?:through => :taggings }
+  54:6-54:36 (true | nil)
+  54:6-55:13 { ?:through => :taggings }
+  54:21-54:35 :counter_cache
+  55:6-55:13 { ?:through => :taggings }
+  59:2-63:5 nil
+  59:8-59:27 singleton(::Example96::AutosavedReflection)
+  59:30-59:50 singleton(::Example96::NormalizedReflection)
+  60:4-62:7 ::Symbol
+  60:18-60:26 true
+  61:6-61:14 { ?:autosave => true, ?:counter_cache => true, ?:through => :taggings }
+  61:6-61:36 true
+  61:15-61:24 :autosave
+  61:28-61:36 true
+  65:2-75:5 nil
+  65:8-65:15 singleton(::Example96::Builder)
+  66:4-66:66 ::Symbol
+  66:4-74:7 ::Symbol
+  66:8-66:12 self
+  66:20-66:24 (:posts | :taggings)
+  66:26-66:33 ({ :through => :taggings } | ::Hash[untyped, untyped])
+  66:37-66:47 singleton(::Example96::Reflection)
+  66:37-66:66 ::Example96::Reflection
+  66:52-66:56 (:posts | :taggings)
+  66:58-66:65 ({ :through => :taggings } | ::Hash[untyped, untyped])
+  67:4-67:75 ::Symbol
+  67:8-67:12 self
+  67:27-67:31 (:posts | :taggings)
+  67:33-67:42 { ?:through => :taggings }
+  67:46-67:56 singleton(::Example96::Reflection)
+  67:46-67:75 ::Example96::Reflection
+  67:61-67:65 (:posts | :taggings)
+  67:67-67:74 { ?:through => :taggings }
+  68:4-68:82 ::Symbol
+  68:8-68:12 self
+  68:24-68:28 (:posts | :taggings)
+  68:30-68:39 { ?:counter_cache => true, ?:through => :taggings }
+  68:43-68:63 singleton(::Example96::NormalizedReflection)
+  68:43-68:82 ::Example96::NormalizedReflection
+  68:68-68:72 (:posts | :taggings)
+  68:74-68:81 { ?:counter_cache => true, ?:through => :taggings }
+  70:4-74:7 ::Symbol
+  70:8-70:12 self
+  70:28-70:32 (:posts | :taggings)
+  70:34-70:43 { ?:counter_cache => true, ?:through => :taggings }
+  71:6-71:57 ::Example96::AutosavedReflection
+  71:6-73:33 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  71:19-71:38 singleton(::Example96::AutosavedReflection)
+  71:19-71:57 ::Example96::AutosavedReflection
+  71:43-71:47 (:posts | :taggings)
+  71:49-71:56 { ?:counter_cache => true, ?:through => :taggings }
+  72:6-72:16 ::Example96::AutosavedReflection
+  72:6-72:32 true
+  72:28-72:32 true
+  73:6-73:16 ::Example96::AutosavedReflection
+  73:6-73:33 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  77:2-79:5 nil
+  77:8-77:16 singleton(::Example96::Statuses)
+  78:4-78:54 ::Symbol
+  78:8-78:12 self
+  78:22-78:28 singleton(::Kernel)
+  78:22-78:54 nil
+  78:34-78:38 untyped
+  78:34-78:45 untyped
+  78:34-78:53 untyped
+  81:2-93:5 nil
+  81:8-81:12 singleton(::Example96::Tags)
+  82:4-82:93 ::Symbol
+  82:4-92:85 ::Symbol
+  82:8-82:12 self
+  82:30-82:37 singleton(::Example96::Builder)
+  82:30-82:76 ::Example96::Reflection
+  82:30-82:93 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  82:45-82:51 :posts
+  82:53-82:75 { :through => :taggings }
+  82:55-82:62 :through
+  82:64-82:73 :taggings
+  83:4-83:74 ::Symbol
+  83:8-83:12 self
+  83:28-83:35 singleton(::Example96::Builder)
+  83:28-83:57 ::Example96::Reflection
+  83:28-83:74 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  83:43-83:52 :taggings
+  83:54-83:56 ::Hash[untyped, untyped]
+  85:4-85:98 ::Symbol
+  85:8-85:12 self
+  85:32-85:39 singleton(::Example96::Builder)
+  85:32-85:81 ::Example96::Reflection
+  85:32-85:98 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  85:54-85:60 :posts
+  85:62-85:69 :through
+  85:71-85:80 :taggings
+  86:4-86:79 ::Symbol
+  86:8-86:12 self
+  86:30-86:37 singleton(::Example96::Builder)
+  86:30-86:62 ::Example96::Reflection
+  86:30-86:79 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  86:52-86:61 :taggings
+  88:4-88:97 ::Symbol
+  88:8-88:12 self
+  88:34-88:41 singleton(::Example96::Builder)
+  88:34-88:80 ::Example96::NormalizedReflection
+  88:34-88:97 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  88:53-88:59 :posts
+  88:61-88:68 :through
+  88:70-88:79 :taggings
+  89:4-89:99 ::Symbol
+  89:8-89:12 self
+  89:32-89:39 singleton(::Example96::Builder)
+  89:32-89:82 ::Example96::NormalizedReflection
+  89:32-89:99 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  89:51-89:60 :taggings
+  89:62-89:75 :counter_cache
+  89:77-89:81 true
+  91:4-91:83 ::Symbol
+  91:8-91:12 self
+  91:33-91:40 singleton(::Example96::Builder)
+  91:33-91:83 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  91:56-91:62 :posts
+  91:64-91:71 :through
+  91:73-91:82 :taggings
+  92:4-92:85 ::Symbol
+  92:8-92:12 self
+  92:31-92:38 singleton(::Example96::Builder)
+  92:31-92:85 (singleton(::Example96::Through) | singleton(::Example96::Plain))
+  92:54-92:63 :taggings
+  92:65-92:78 :counter_cache
+  92:80-92:84 true
+lib/example97.rb
+  9:0-32:3 nil
+  9:7-9:16 singleton(::Example97)
+  10:2-16:5 nil
+  10:2-31:5 nil
+  10:8-10:11 singleton(::Example97::Foo)
+  11:4-11:24 ::Array[::Symbol]
+  11:4-15:7 ::Symbol
+  11:16-11:24 :my_hash
+  13:4-15:7 ::Symbol
+  13:19-13:26 ::Hash[untyped, untyped]
+  14:6-14:24 ::Hash[untyped, untyped]
+  14:17-14:24 ::Hash[untyped, untyped]
+  18:2-31:5 nil
+  18:8-18:14 singleton(::Example97::Runner)
+  19:4-19:20 ::Array[::Symbol]
+  19:4-30:7 ::Symbol
+  19:16-19:20 :foo
+  21:4-26:7 ::Symbol
+  22:6-22:24 ::Example97::Foo
+  22:6-25:28 untyped
+  22:13-22:16 singleton(::Example97::Foo)
+  22:13-22:24 ::Example97::Foo
+  22:21-22:23 ::Hash[untyped, untyped]
+  23:6-23:9 ::Example97::Foo
+  23:6-23:17 {  }
+  23:6-23:28 10
+  23:18-23:22 ::Symbol
+  23:26-23:28 ::Integer
+  24:6-24:13 "10"
+  25:6-25:9 ::Example97::Foo
+  25:6-25:17 { :bar => (10 | untyped) }
+  25:6-25:23 (10 | untyped)
+  25:6-25:28 untyped
+  25:18-25:22 :bar
+  25:26-25:28 ::Integer
+  28:4-30:7 ::Symbol
+  29:6-29:9 ::Example97::Foo
+  29:6-29:17 ::Hash[untyped, untyped]
+  29:6-29:23 untyped
+  29:6-29:28 untyped
+  29:18-29:22 :bar
+lib/example99.rb
+  11:0-53:3 nil
+  11:7-11:16 singleton(::Example99)
+  12:2-22:5 nil
+  12:2-52:5 nil
+  12:8-12:11 singleton(::Example99::Foo)
+  13:4-13:24 ::Array[::Symbol]
+  13:4-21:7 ::Symbol
+  13:16-13:24 :my_hash
+  15:4-17:7 ::Symbol
+  15:19-15:26 ::Hash[untyped, untyped]
+  16:6-16:24 ::Hash[untyped, untyped]
+  16:17-16:24 ::Hash[untyped, untyped]
+  19:4-21:7 ::Symbol
+  20:6-20:14 ::Hash[untyped, untyped]
+  20:6-20:20 untyped
+  20:6-20:27 untyped
+  20:6-20:51 untyped
+  20:15-20:19 :bar
+  20:21-20:26 ::Symbol
+  20:30-20:38 ::Hash[untyped, untyped]
+  20:30-20:44 untyped
+  20:30-20:51 untyped
+  20:39-20:43 :bar
+  20:45-20:50 ::Symbol
+  24:2-52:5 nil
+  24:8-24:14 singleton(::Example99::Runner)
+  25:4-25:20 ::Array[::Symbol]
+  25:4-51:7 ::Symbol
+  25:16-25:20 :foo
+  27:4-35:7 ::Symbol
+  28:6-28:24 ::Example99::Foo
+  28:6-34:35 untyped
+  28:13-28:16 singleton(::Example99::Foo)
+  28:13-28:24 ::Example99::Foo
+  28:21-28:23 ::Hash[untyped, untyped]
+  29:6-29:19 { :num1 => 5, :num2 => 10 }
+  30:6-30:15 5
+  31:6-31:15 10
+  32:6-32:17 30
+  33:6-33:9 ::Example99::Foo
+  33:6-33:25 35
+  34:6-34:9 ::Example99::Foo
+  34:6-34:17 { ?:bar => untyped }
+  34:6-34:23 (untyped | nil)
+  34:6-34:30 untyped
+  34:6-34:35 untyped
+  34:18-34:22 :bar
+  34:24-34:29 ::Symbol
+  37:4-39:7 ::Symbol
+  38:6-38:9 ::Example99::Foo
+  38:6-38:17 ::Hash[untyped, untyped]
+  38:6-38:47 ::Hash[::Symbol, ::Integer]
+  38:18-38:22 ::Symbol
+  38:26-38:47 ::Hash[::Symbol, ::Integer]
+  38:28-38:32 ::Symbol
+  38:34-38:35 ::Integer
+  38:37-38:41 ::Symbol
+  38:43-38:45 ::Integer
+  41:4-43:7 ::Symbol
+  42:6-42:9 ::Example99::Foo
+  42:6-42:17 ::Hash[untyped, untyped]
+  42:6-42:23 untyped
+  42:6-42:30 untyped
+  42:18-42:22 :bar
+  42:24-42:29 ::Symbol
+  45:4-47:7 ::Symbol
+  46:6-46:9 ::Example99::Foo
+  46:6-46:17 ::Hash[untyped, untyped]
+  46:6-46:23 untyped
+  46:6-46:30 untyped
+  46:18-46:22 :bar
+  46:24-46:29 ::Symbol
+  49:4-51:7 ::Symbol
+  50:6-50:9 ::Example99::Foo
+  50:6-50:17 ::Hash[untyped, untyped]
+  50:6-50:23 untyped
+  50:6-50:62 untyped
+  50:18-50:22 :bar
+  50:24-50:29 ::Symbol
+  50:33-50:36 ::Example99::Foo
+  50:33-50:44 ::Hash[untyped, untyped]
+  50:33-50:50 untyped
+  50:33-50:57 untyped
+  50:33-50:62 untyped
+  50:45-50:49 :bar
+  50:51-50:56 ::Symbol
+  50:60-50:62 ::Integer
+lib/hash_memo.rb
+  1:0-22:3 nil
+  1:7-1:15 singleton(::HashMemo)
+  2:2-4:5 nil
+  2:2-21:5 nil
+  2:8-2:13 singleton(::HashMemo::Wheel)
+  3:4-3:23 ::Symbol
+  3:16-3:23 :spoked
+  6:2-21:5 nil
+  6:8-6:16 singleton(::HashMemo::Registry)
+  7:4-9:7 ::Symbol
+  7:4-20:14 nil
+  7:8-7:12 self
+  8:6-8:14 ::Hash[::Symbol, untyped]
+  8:6-8:21 ::Hash[::Symbol, untyped]
+  8:19-8:21 ::Hash[::Symbol, untyped]
+  11:4-11:11 {  }
+  11:4-11:22 3
+  11:12-11:17 :size
+  11:21-11:22 ::Integer
+  12:4-12:11 { :size => 3 }
+  12:4-12:18 3
+  12:12-12:17 :size
+  13:4-13:11 { :size => 3 }
+  13:4-13:19 nil
+  13:12-13:18 :color
+  14:4-14:11 { :size => 3 }
+  14:4-14:31 ::HashMemo::Wheel
+  14:12-14:18 :wheel
+  14:22-14:27 singleton(::HashMemo::Wheel)
+  14:22-14:31 ::HashMemo::Wheel
+  15:4-15:11 { :size => 3, :wheel => ::HashMemo::Wheel }
+  15:4-15:19 ::HashMemo::Wheel
+  15:4-15:25 :spoked
+  15:12-15:18 :wheel
+  17:4-17:15 ::Hash[::Symbol, ::Integer]
+  17:13-17:15 ::Hash[::Symbol, ::Integer]
+  18:4-18:10 {  }
+  18:4-18:18 1
+  18:11-18:13 :a
+  18:17-18:18 1
+  19:4-19:10 { :a => 1 }
+  19:4-19:14 1
+  19:11-19:13 :a
+  20:4-20:10 { :a => 1 }
+  20:4-20:14 nil
+  20:11-20:13 :b
+lib/ruby_engine.rb
+  6:0-6:20 "ruby"
+  6:14-6:20 "ruby"
+lib/unrolled_each.rb
+  4:0-15:3 nil
+  4:6-4:18 singleton(::Object)
+  5:2-9:5 ::Symbol
+  5:2-14:5 ::Symbol
+  6:4-6:29 ::String
+  6:4-8:10 ::String
+  6:13-6:25 ::String
+  6:13-6:29 ::String
+  7:4-7:33 ::Array[::Array[(::Regexp | ::String)]]
+  7:4-7:104 ::Array[::Array[(::Regexp | ::String)]]
+  7:5-7:19 ::Array[(::Regexp | ::String)]
+  7:6-7:13 ::Regexp
+  7:7-7:12 ::String
+  7:13-7:13 untyped
+  7:15-7:18 ::String
+  7:21-7:32 ::Array[(::Regexp | ::String)]
+  7:22-7:27 ::Regexp
+  7:23-7:26 ::String
+  7:27-7:27 untyped
+  7:29-7:31 ::String
+  7:42-7:61 ::Array[(::Regexp | ::String)]
+  7:43-7:47 untyped
+  7:49-7:60 untyped
+  7:63-7:68 bot
+  7:63-7:102 nil
+  7:72-7:78 ::String
+  7:72-7:102 (::String | nil)
+  7:84-7:88 untyped
+  7:90-7:101 untyped
+  8:4-8:10 ::String
+  11:2-14:5 ::Symbol
+  12:4-12:14 ::Array[::Symbol]
+  12:4-12:63 ::Array[::Symbol]
+  12:4-13:7 nil
+  12:5-12:8 ::Symbol
+  12:10-12:13 ::Symbol
+  12:23-12:29 ::Symbol
+  12:31-12:44 bot
+  12:31-12:61 nil
+  12:38-12:44 :en
+  12:48-12:54 ::Symbol
+  12:48-12:61 logic
+  12:58-12:61 ::Symbol
+  13:4-13:7 nil

@@ -1,0 +1,48 @@
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Rules#irregular:
+      ("person", "people"): '[::Regexp, "\\1eople"]'
+    Rules#plural:
+      (/(p)erson$/i, "\\1eople"): '[::Regexp, "\\1eople"]'
+  declarations:
+    Rules#irregular: '[::Regexp, "\\1eople"]'
+    Rules#plural: '[::Regexp, "\\1eople"]'
+  receivers:
+    lib/rules.rb:15:4:
+    - "::Rules"
+    lib/rules.rb:20:10:
+    - "::Rules"
+    lib/rules.rb:25:6:
+    - singleton(::Rules)
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples ["Rules#irregular(\"person\", \"people\")", "Rules#plural(/(p)erson$/i, \"\\\\1eople\")"]
+  unrecorded []
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    Rules#irregular:
+      ("person", "people"): '[::Regexp, "\\1eople"]'
+    Rules#plural:
+      (/(p)erson$/i, "\\1eople"): '[::Regexp, "\\1eople"]'
+  declarations:
+    Rules#irregular: '[::Regexp, "\\1eople"]'
+    Rules#plural: '[::Regexp, "\\1eople"]'
+  receivers:
+    lib/rules.rb:15:4:
+    - "::Rules"
+    lib/rules.rb:20:10:
+    - "::Rules"
+    lib/rules.rb:25:6:
+    - singleton(::Rules)
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples ["Rules#irregular(\"person\", \"people\")", "Rules#plural(/(p)erson$/i, \"\\\\1eople\")"]
+  unrecorded []

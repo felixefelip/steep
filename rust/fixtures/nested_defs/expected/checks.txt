@@ -1,0 +1,61 @@
+as it is: sig/hook.rbs lib
+as it is: lib/hook.rb
+  calls "[6, 0, 0]"
+  1:7-1:12 definition "::Slots"
+  2:6-2:10 definition "::Slots#slot"
+  7:7-7:15 definition "::Hookable"
+  8:11-8:19 definition "::Hookable.included"
+  11:10-11:14 definition "::Host#slot"
+  18:6-18:10 definition "::Host"
+as it is: lib/module.rb
+  calls "[4, 0, 0]"
+  1:6-1:12 definition "::Module"
+  2:6-2:13 definition "::Module#include"
+  2:14-2:22 Ruby::DifferentMethodParameterKind "The method parameter has different kind from the declaration `(::Module, *::Module) -> self`"
+  13:6-13:14 definition "::Module#included"
+unsaved edits: sig/hook.rbs lib
+unsaved edits: lib/hook.rb
+  calls "[6, 0, 0]"
+  2:7-2:12 definition "::Slots"
+  3:6-3:10 definition "::Slots#slot"
+  8:7-8:15 definition "::Hookable"
+  9:11-9:19 definition "::Hookable.included"
+  12:10-12:14 definition "::Host#slot"
+  19:6-19:10 definition "::Host"
+unsaved edits: lib/module.rb
+  calls "[4, 0, 0]"
+  2:6-2:12 definition "::Module"
+  3:6-3:13 definition "::Module#include"
+  3:14-3:22 Ruby::DifferentMethodParameterKind "The method parameter has different kind from the declaration `(::Module, *::Module) -> self`"
+  14:6-14:14 definition "::Module#included"
+wrong signature: sig/hook.rbs lib
+  18:21-18:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/hook.rbs lib
+  19:0-20:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/module.rb
+  calls "[4, 0, 0]"
+  1:6-1:12 definition "::Module"
+  2:6-2:13 definition "::Module#include"
+  13:6-13:14 definition "::Module#included"
+library superclass changed: lib/hook.rb
+  calls "[6, 0, 0]"
+  1:0-24:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:7-1:12 definition "::Slots"
+  2:6-2:10 definition "::Slots#slot"
+  7:7-7:15 definition "::Hookable"
+  8:11-8:19 definition "::Hookable.included"
+  11:10-11:14 definition "::Host#slot"
+  18:6-18:10 definition "::Host"
+library superclass changed: lib/module.rb
+  calls "[4, 0, 0]"
+  1:0-16:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:12 definition "::Module"
+  2:6-2:13 definition "::Module#include"
+  13:6-13:14 definition "::Module#included"
+signature that does not parse: sig/hook.rbs lib
+  18:0-18:0 RBS::SyntaxError "sig/hook.rbs:18:0...18:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/module.rb
+  calls "[4, 0, 0]"
+  1:6-1:12 definition "::Module"
+  2:6-2:13 definition "::Module#include"
+  13:6-13:14 definition "::Module#included"

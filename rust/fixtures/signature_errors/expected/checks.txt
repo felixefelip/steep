@@ -1,0 +1,140 @@
+as it is: sig/ancestors/ancestors.rbs ancestors
+  1:0-2:3 RBS::UnknownTypeName "Cannot find type `Missing`"
+  5:2-5:23 RBS::UnknownTypeName "Cannot find type `MissingModule`"
+  8:21-8:32 RBS::UnknownTypeName "Cannot find type `MissingSelf`"
+  11:0-12:3 RBS::SuperclassMismatch "Different superclasses are specified for `::Mismatch`"
+  17:23-17:29 RBS::InheritModuleError "Cannot inherit from a module `::Kernel`"
+  21:2-21:16 RBS::MixinClassError "Cannot include a class `::String` in the definition of `::IncludesClass`"
+  25:2-25:25 RBS::UnknownTypeName "Cannot find type `MissingExtension`"
+as it is: sig/ancestors/fine.rbs ancestors
+as it is: sig/builder/builder.rbs builder
+  2:2-2:23 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `twice` in `::DuplicatedMethods` cannot be duplicated"
+  7:2-7:28 RBS::InvalidMethodOverload "Cannot find a non-overloading definition of `more` in `::LoneOverload`"
+  11:2-11:30 RBS::UnknownMethodAlias "Cannot find the original method `missing_method` in `::UnknownAlias`"
+  15:2-15:20 RBS::RecursiveAlias "Circular method alias is detected in `::AliasCycle`: first -> second"
+  20:12-20:23 RBS::InvalidVarianceAnnotation "The variance of type parameter `T` is covariant, but used in incompatible position here"
+  23:0-23:16 RBS::RecursiveTypeAlias "Type aliases cannot be *directly recursive*: ::loop"
+  27:2-27:16 RBS::InstanceVariableDuplicationError "Duplicated instance variable name `@value` in `::DuplicatedIvars`"
+  31:2-31:23 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `twice` in `::_DuplicatedInterfaceMethods` cannot be duplicated"
+  39:21-39:27 RBS::InconsistentClassModuleAliasError "A module `::StringAlias` cannot be an alias of `::String`"
+  41:0-42:3 RBS::RecursiveAncestor "Circular inheritance/mix-in is detected: ::SelfAncestor <: ::SelfAncestor"
+  44:0-44:46 RBS::NonregularTypeAlias "Type alias ::nonregular is defined *non-regular*: ::nonregular[::Array[T]]"
+as it is: sig/builder/fine.rbs builder
+as it is: sig/env/aliases.rbs env
+  2:0-2:19 RBS::DuplicatedDeclaration "Declaration of `::twice` is duplicated"
+as it is: sig/env/class_and_module.rbs env
+  4:0-5:3 RBS::DuplicatedDeclaration "Declaration of `::Twice` is duplicated"
+as it is: sig/env/constants.rbs env
+  2:0-2:13 RBS::DuplicatedDeclaration "Declaration of `::TWICE` is duplicated"
+as it is: sig/env/fine.rbs env
+as it is: sig/env/generics.rbs env
+  4:0-5:3 RBS::GenericParameterMismatch "Different generic parameters are specified across definitions of `::Generic`"
+as it is: sig/env/interfaces.rbs env
+  4:0-5:3 RBS::DuplicatedDeclaration "Declaration of `::_Twice` is duplicated"
+as it is: lib/ancestors/checked.rb
+  calls "nil"
+as it is: lib/builder/checked.rb
+  calls "[0, 0, 1]"
+  1:6-1:20 definition "::Checkedbuilder"
+  2:6-2:9 definition "::Checkedbuilder#run"
+  3:4-3:13 Ruby::UnresolvedOverloading "Cannot find compatible overloading of method `+` of type `::Integer`\nMethod types:\n  def +: (::Integer) -> ::Integer\n       | (::Float) -> ::Float\n       | (::Rational) -> ::Rational\n       | (::Complex) -> ::Complex"
+as it is: lib/env/checked.rb
+  calls "nil"
+as it is: lib/mixins/checked.rb
+  calls "[2, 0, 1]"
+  1:30-1:31 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Integer` as an argument of type `::string`\n  ::Integer <: ::string\n    ::Integer <: (::String | ::_ToStr)\n      ::Integer <: ::String\n        ::Numeric <: ::String\n          ::Object <: ::String\n            ::BasicObject <: ::String"
+as it is: lib/outer/checked.rb
+  calls "nil"
+as it is: lib/outer/unparsed.rb
+  calls "nil"
+  1:10-2:0 Ruby::SyntaxError "SyntaxError: unexpected end-of-input, assuming it is closing the parent top level context"
+as it is: lib/syntax/checked.rb
+  calls "nil"
+as it is: sig/mixins/elsewhere.rbs mixins
+as it is: sig/mixins/mixins.rbs mixins
+  2:2-2:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnAttribute` cannot be duplicated"
+  10:2-10:16 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::_Both` cannot be duplicated"
+  21:2-21:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnMethod` cannot be duplicated"
+  21:2-21:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnMethod` cannot be duplicated"
+  32:2-32:29 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnSingleton` cannot be duplicated"
+  37:2-37:17 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::TwoInterfaces` cannot be duplicated"
+  42:2-42:17 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::ThroughInterface` cannot be duplicated"
+  52:2-52:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::Host` cannot be duplicated"
+  52:2-52:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::Mixin` cannot be duplicated"
+  64:2-64:26 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `two` in `::TwiceOnSingleton` cannot be duplicated"
+as it is: sig/outer/fine.rbs outer
+as it is: sig/outer/outer.rbs outer
+  1:0-2:3 RBS::UnknownTypeName "Cannot find type `::Missing::Outer`"
+as it is: sig/syntax/broken.rbs syntax
+  3:0-3:3 RBS::SyntaxError "sig/syntax/broken.rbs:3:0...3:3: Syntax error: unexpected token for simple type, token=`end` (kEND)"
+as it is: sig/syntax/fine.rbs syntax
+unsaved edits: sig/ancestors/ancestors.rbs ancestors
+  1:0-2:3 RBS::UnknownTypeName "Cannot find type `Missing`"
+  5:2-5:23 RBS::UnknownTypeName "Cannot find type `MissingModule`"
+  8:21-8:32 RBS::UnknownTypeName "Cannot find type `MissingSelf`"
+  11:0-12:3 RBS::SuperclassMismatch "Different superclasses are specified for `::Mismatch`"
+  17:23-17:29 RBS::InheritModuleError "Cannot inherit from a module `::Kernel`"
+  21:2-21:16 RBS::MixinClassError "Cannot include a class `::String` in the definition of `::IncludesClass`"
+  25:2-25:25 RBS::UnknownTypeName "Cannot find type `MissingExtension`"
+unsaved edits: sig/ancestors/fine.rbs ancestors
+unsaved edits: sig/builder/builder.rbs builder
+  2:2-2:23 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `twice` in `::DuplicatedMethods` cannot be duplicated"
+  7:2-7:28 RBS::InvalidMethodOverload "Cannot find a non-overloading definition of `more` in `::LoneOverload`"
+  11:2-11:30 RBS::UnknownMethodAlias "Cannot find the original method `missing_method` in `::UnknownAlias`"
+  15:2-15:20 RBS::RecursiveAlias "Circular method alias is detected in `::AliasCycle`: first -> second"
+  20:12-20:23 RBS::InvalidVarianceAnnotation "The variance of type parameter `T` is covariant, but used in incompatible position here"
+  23:0-23:16 RBS::RecursiveTypeAlias "Type aliases cannot be *directly recursive*: ::loop"
+  27:2-27:16 RBS::InstanceVariableDuplicationError "Duplicated instance variable name `@value` in `::DuplicatedIvars`"
+  31:2-31:23 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `twice` in `::_DuplicatedInterfaceMethods` cannot be duplicated"
+  39:21-39:27 RBS::InconsistentClassModuleAliasError "A module `::StringAlias` cannot be an alias of `::String`"
+  41:0-42:3 RBS::RecursiveAncestor "Circular inheritance/mix-in is detected: ::SelfAncestor <: ::SelfAncestor"
+  44:0-44:46 RBS::NonregularTypeAlias "Type alias ::nonregular is defined *non-regular*: ::nonregular[::Array[T]]"
+unsaved edits: sig/builder/fine.rbs builder
+unsaved edits: sig/env/aliases.rbs env
+  2:0-2:19 RBS::DuplicatedDeclaration "Declaration of `::twice` is duplicated"
+unsaved edits: sig/env/class_and_module.rbs env
+  4:0-5:3 RBS::DuplicatedDeclaration "Declaration of `::Twice` is duplicated"
+unsaved edits: sig/env/constants.rbs env
+  2:0-2:13 RBS::DuplicatedDeclaration "Declaration of `::TWICE` is duplicated"
+unsaved edits: sig/env/fine.rbs env
+unsaved edits: sig/env/generics.rbs env
+  4:0-5:3 RBS::GenericParameterMismatch "Different generic parameters are specified across definitions of `::Generic`"
+unsaved edits: sig/env/interfaces.rbs env
+  4:0-5:3 RBS::DuplicatedDeclaration "Declaration of `::_Twice` is duplicated"
+unsaved edits: lib/ancestors/checked.rb
+  calls "nil"
+unsaved edits: lib/builder/checked.rb
+  calls "[0, 0, 1]"
+  2:6-2:20 definition "::Checkedbuilder"
+  3:6-3:9 definition "::Checkedbuilder#run"
+  4:4-4:13 Ruby::UnresolvedOverloading "Cannot find compatible overloading of method `+` of type `::Integer`\nMethod types:\n  def +: (::Integer) -> ::Integer\n       | (::Float) -> ::Float\n       | (::Rational) -> ::Rational\n       | (::Complex) -> ::Complex"
+unsaved edits: lib/env/checked.rb
+  calls "nil"
+unsaved edits: lib/mixins/checked.rb
+  calls "[2, 0, 1]"
+  2:30-2:31 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `::Integer` as an argument of type `::string`\n  ::Integer <: ::string\n    ::Integer <: (::String | ::_ToStr)\n      ::Integer <: ::String\n        ::Numeric <: ::String\n          ::Object <: ::String\n            ::BasicObject <: ::String"
+unsaved edits: lib/outer/checked.rb
+  calls "nil"
+unsaved edits: lib/outer/unparsed.rb
+  calls "nil"
+  2:10-3:0 Ruby::SyntaxError "SyntaxError: unexpected end-of-input, assuming it is closing the parent top level context"
+unsaved edits: lib/syntax/checked.rb
+  calls "nil"
+unsaved edits: sig/mixins/elsewhere.rbs mixins
+unsaved edits: sig/mixins/mixins.rbs mixins
+  2:2-2:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnAttribute` cannot be duplicated"
+  10:2-10:16 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::_Both` cannot be duplicated"
+  21:2-21:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnMethod` cannot be duplicated"
+  21:2-21:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnMethod` cannot be duplicated"
+  32:2-32:29 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::OwnSingleton` cannot be duplicated"
+  37:2-37:17 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::TwoInterfaces` cannot be duplicated"
+  42:2-42:17 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::ThroughInterface` cannot be duplicated"
+  52:2-52:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::Host` cannot be duplicated"
+  52:2-52:24 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `name` in `::Mixin` cannot be duplicated"
+  64:2-64:26 RBS::DuplicatedMethodDefinition "Non-overloading method definition of `two` in `::TwiceOnSingleton` cannot be duplicated"
+unsaved edits: sig/outer/fine.rbs outer
+unsaved edits: sig/outer/outer.rbs outer
+  1:0-2:3 RBS::UnknownTypeName "Cannot find type `::Missing::Outer`"
+unsaved edits: sig/syntax/broken.rbs syntax
+  3:0-3:3 RBS::SyntaxError "sig/syntax/broken.rbs:3:0...3:3: Syntax error: unexpected token for simple type, token=`end` (kEND)"
+unsaved edits: sig/syntax/fine.rbs syntax

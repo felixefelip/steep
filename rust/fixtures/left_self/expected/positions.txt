@@ -1,0 +1,160 @@
+lib/report.rb:1:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Report\\n```\\n\"},\"range\":{\"start\":{\"line\":0,\"character\":6},\"end\":{\"line\":0,\"character\":12}}}"
+  completion 1 items 67da39b0538d ["Report class Report"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  implementation []
+  type_definition ["sig/report.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 100 items 9104e98865d4 ["attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new"]
+lib/report.rb:2:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*::interned names) -> ::Array[::Symbol]\\n```\\n----\\n### 📚 Module#attr\\\\_reader\\n\\nCreates instance variables and corresponding methods that return the value of\\neach instance variable. Equivalent to calling ```attr`<em>:name</em>'' on each\\nname in turn. String arguments are converted to symbols. Returns an array of\\ndefined method names as symbols.\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":2},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 1 items ff71ce59267a ["attr_reader Module#attr_reader"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 319, character: 6}, end: {line: 319, character: 17}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:2:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:doc\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":14},\"end\":{\"line\":1,\"character\":18}}}"
+  completion 303 items 3dca1a46604c ["AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "private Module#private"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:4:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef call: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":10}}}"
+  completion 236 items 5001e004c917 ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:4:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef call: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":6},\"end\":{\"line\":3,\"character\":10}}}"
+  completion 236 items 0b5ef8f4ce0c ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 118 items 3eca32665147 ["AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String class String"]
+lib/report.rb:5:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":12}}}"
+  completion 236 items 68170bf99fc0 ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 14}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 118 items 63b38d30e299 ["AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String class String"]
+lib/report.rb:5:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":4},\"end\":{\"line\":4,\"character\":12}}}"
+  completion 1 items 83a4db47a256 ["load_doc Report#load_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 14}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]
+lib/report.rb:6:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":4},\"end\":{\"line\":5,\"character\":12}}}"
+  completion 236 items 79edc264f94e ["@doc ::String", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 14}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]
+lib/report.rb:9:2
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> nil\\n```\\n----\\n### 📚 Module#private\\n\\nWith no arguments, sets the default visibility for subsequently defined\\nmethods to private. With arguments, sets the named methods to have private\\nvisibility. String arguments are converted to symbols. An Array of Symbols\\nand/or Strings is also accepted. If a single argument is passed, it is\\nreturned. If no argument is passed, nil is returned. If multiple arguments are\\npassed, the arguments are returned as an array.\\n\\n    module Mod\\n      def a()  end\\n      def b()  end\\n      private\\n      def c()  end\\n      private :a\\n    end\\n    Mod.private_instance_methods   #=> [:a, :c]\\n\\nNote that to show a private method on RDoc, use <code>:doc:</code>.\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":2},\"end\":{\"line\":8,\"character\":9}}}"
+  completion 303 items 726d07a04aff ["AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "private Module#private"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 1304, character: 14}, end: {line: 1304, character: 21}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:9:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nnil\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> nil\\n```\\n----\\n### 📚 Module#private\\n\\nWith no arguments, sets the default visibility for subsequently defined\\nmethods to private. With arguments, sets the named methods to have private\\nvisibility. String arguments are converted to symbols. An Array of Symbols\\nand/or Strings is also accepted. If a single argument is passed, it is\\nreturned. If no argument is passed, nil is returned. If multiple arguments are\\npassed, the arguments are returned as an array.\\n\\n    module Mod\\n      def a()  end\\n      def b()  end\\n      private\\n      def c()  end\\n      private :a\\n    end\\n    Mod.private_instance_methods   #=> [:a, :c]\\n\\nNote that to show a private method on RDoc, use <code>:doc:</code>.\\n\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":2},\"end\":{\"line\":8,\"character\":9}}}"
+  completion 6 items 5ac0d4ced790 ["private Module#private"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 1304, character: 14}, end: {line: 1304, character: 21}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 52 items 0da5334117c4 ["class Kernel#class"]
+lib/report.rb:11:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef load_doc: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":6},\"end\":{\"line\":10,\"character\":14}}}"
+  completion 236 items 07515215d04a ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 14}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:11:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef load_doc: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":6},\"end\":{\"line\":10,\"character\":14}}}"
+  completion 236 items 45617d43d9c8 ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 14}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:12:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"doc\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":4},\"end\":{\"line\":11,\"character\":16}}}"
+  completion 236 items 9eca7e4748ae ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:15:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef read_doc: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":6},\"end\":{\"line\":14,\"character\":14}}}"
+  completion 236 items 5f1fd58b68fb ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 8, character: 6}, end: {line: 8, character: 14}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/report.rb:16:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":4},\"end\":{\"line\":15,\"character\":7}}}"
+  completion 236 items c21cfeb1828f ["@doc (::String | nil)", "AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String Kernel#String", "String class String", "call Report#call", "class Kernel#class", "doc Report#doc", "load_doc Report#load_doc", "read_doc Report#read_doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 1, character: 14}, end: {line: 1, character: 17}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 118 items aafde3ad52ce ["AfterLoadDoc class Report::AfterLoadDoc", "Report class Report", "String class String"]
+lib/report.rb:16:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String?\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":4},\"end\":{\"line\":15,\"character\":7}}}"
+  completion 1 items 9979c68cf4ef ["doc Report#doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 1, character: 14}, end: {line: 1, character: 17}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 49 items 310eeeb75f56 ["class Kernel#class"]
+lib/report.rb:20:7
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Report\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Report\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":7},\"end\":{\"line\":19,\"character\":10}}}"
+  completion 100 items 9104e98865d4 ["attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/report.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 230 items 6031cb41e455 ["Report class Report", "String Kernel#String", "String class String", "class Kernel#class"]
+lib/report.rb:20:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Report\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Report\\n```\\n----\\n### 📚 BasicObject.new\\n\\nReturns a new BasicObject.\\n\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":7},\"end\":{\"line\":19,\"character\":10}}}"
+  completion 1 items 6d88431021cf ["new BasicObject.new"]
+  signature "null"
+  definition ["<core>/basic_object.rbs:{start: {line: 262, character: 6}, end: {line: 262, character: 16}}"]
+  implementation []
+  type_definition ["sig/report.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 12}}"]
+  typed_dot 230 items dbf9b6ce43d7 ["Report class Report", "String Kernel#String", "String class String", "class Kernel#class"]
+lib/report.rb:20:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":11},\"end\":{\"line\":19,\"character\":15}}}"
+  completion 47 items f3d6c52f3327 ["call Report#call", "class Kernel#class", "doc Report#doc"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 230 items 9768b601bea3 ["Report class Report", "String Kernel#String", "String class String", "class Kernel#class"]
+lib/report.rb:20:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::String\\n```\\n\"},\"range\":{\"start\":{\"line\":19,\"character\":11},\"end\":{\"line\":19,\"character\":15}}}"
+  completion 1 items 6bfd35e4ec75 ["call Report#call"]
+  signature "null"
+  definition ["sig/report.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 10}}"]
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]

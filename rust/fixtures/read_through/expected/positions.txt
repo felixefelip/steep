@@ -1,0 +1,160 @@
+lib/rules.rb:3:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[\\\"fish\\\"]\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":20}}}"
+  completion 235 items 90879dfa3401 ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:6:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef match?: (::String word) -> bool\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":6},\"end\":{\"line\":5,\"character\":12}}}"
+  completion 236 items d2d0cc6266ea ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?", "word ::String"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:6:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":13},\"end\":{\"line\":5,\"character\":17}}}"
+  completion 236 items 27fa7dc782fc ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:6:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":13},\"end\":{\"line\":5,\"character\":17}}}"
+  completion 236 items 24b8b33083da ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "clear String#clear", "include? String#include?", "match? String#match?"]
+lib/rules.rb:7:19
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `word: ::String`\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":19},\"end\":{\"line\":6,\"character\":23}}}"
+  completion 236 items 706ea5892eaa ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?", "word ::String"]
+  signature "{\"signatures\":[{\"label\":\"(untyped) -> bool\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nReturns whether for some element `element` in `self`, <code>object ==\\nelement</code>:\\n\\n    [0, 1, 2].include?(2)   # => true\\n    [0, 1, 2].include?(2.0) # => true\\n    [0, 1, 2].include?(2.1) # => false\\n\\nRelated: see [Methods for Querying](rdoc-ref:Array@Methods+for+Querying).\\n\\n\"},\"parameters\":[{\"label\":\"untyped\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:11:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::String]\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":4},\"end\":{\"line\":10,\"character\":26}}}"
+  completion 236 items 458decbf5943 ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:11:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::String]\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":12},\"end\":{\"line\":10,\"character\":17}}}"
+  completion 236 items 324816ba8dae ["@list ::Array[::String]", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "add Words#add", "class Kernel#class", "match? Words#match?", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:15:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":6},\"end\":{\"line\":14,\"character\":11}}}"
+  completion 1 items f866b709e2b4 ["Rules class Rules"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  typed_dot 100 items 78d3af8e3da1 ["attr_reader Module#attr_reader", "class Kernel#class", "include? Module#include?", "new Rules.new"]
+lib/rules.rb:16:2
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*::interned names) -> ::Array[::Symbol]\\n```\\n----\\n### 📚 Module#attr\\\\_reader\\n\\nCreates instance variables and corresponding methods that return the value of\\neach instance variable. Equivalent to calling ```attr`<em>:name</em>'' on each\\nname in turn. String arguments are converted to symbols. Returns an array of\\ndefined method names as symbols.\\n\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":2},\"end\":{\"line\":15,\"character\":13}}}"
+  completion 304 items 31d8166b7ae1 ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "attr_reader Module#attr_reader", "class Kernel#class", "include? Module#include?", "new Rules.new"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 319, character: 6}, end: {line: 319, character: 17}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:16:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:words\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":14},\"end\":{\"line\":15,\"character\":20}}}"
+  completion 304 items 33fba4ba6648 ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "attr_reader Module#attr_reader", "class Kernel#class", "include? Module#include?", "new Rules.new"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:18:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef initialize: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":6},\"end\":{\"line\":17,\"character\":16}}}"
+  completion 235 items e3d20daeb848 ["@words ::Words", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "clear Rules#clear", "words Rules#words"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:22:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef clear: () -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":21,\"character\":6},\"end\":{\"line\":21,\"character\":11}}}"
+  completion 235 items f2c7e3811c0c ["@words ::Words", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "clear Rules#clear", "words Rules#words"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 11, character: 6}, end: {line: 11, character: 11}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:23:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Words\\n```\\n\"},\"range\":{\"start\":{\"line\":22,\"character\":4},\"end\":{\"line\":22,\"character\":22}}}"
+  completion 235 items 490ba3c83517 ["@words ::Words", "Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "clear Rules#clear", "words Rules#words"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/rules.rb:29:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":28,\"character\":18},\"end\":{\"line\":28,\"character\":21}}}"
+  completion 1 items f71bbe60ea12 ["new Rules.new"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 16}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  typed_dot 47 items c9236f2a05a7 ["class Kernel#class", "clear Rules#clear", "words Rules#words"]
+lib/rules.rb:30:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Words\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Words\\n```\\n\"},\"range\":{\"start\":{\"line\":29,\"character\":11},\"end\":{\"line\":29,\"character\":16}}}"
+  completion 1 items cfc744651d5b ["words Rules#words"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 9, character: 14}, end: {line: 9, character: 19}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 307 items cf30806308aa ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "attr_reader Module#attr_reader", "class Kernel#class", "countable? Speller.countable?", "include? Module#include?", "new BasicObject.new", "rules ::Rules", "word ::String"]
+lib/rules.rb:30:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `word: ::String`\\n\"},\"range\":{\"start\":{\"line\":29,\"character\":24},\"end\":{\"line\":29,\"character\":28}}}"
+  completion 1 items 683239d5cb40 ["word ::String"]
+  signature "{\"signatures\":[{\"label\":\"(::String) -> bool\",\"parameters\":[{\"label\":\"::String\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class", "clear String#clear", "include? String#include?", "match? String#match?"]
+lib/rules.rb:34:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"fish\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":33,\"character\":19},\"end\":{\"line\":33,\"character\":25}}}"
+  completion 232 items bd7287027ffc ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+  signature "{\"signatures\":[{\"label\":\"(::String) -> bool\",\"parameters\":[{\"label\":\"::String\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 232 items 8330d86488a0 ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+lib/rules.rb:34:25
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"fish\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":33,\"character\":19},\"end\":{\"line\":33,\"character\":25}}}"
+  completion 232 items 8330d86488a0 ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+  signature "{\"signatures\":[{\"label\":\"(::String) -> bool\",\"parameters\":[{\"label\":\"::String\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 163 items 19f2911ad3c6 ["class Kernel#class", "clear String#clear", "include? String#include?", "match? String#match?"]
+lib/rules.rb:35:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":34,\"character\":6},\"end\":{\"line\":34,\"character\":9}}}"
+  completion 100 items 78d3af8e3da1 ["attr_reader Module#attr_reader", "class Kernel#class", "include? Module#include?", "new Rules.new"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 16}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  typed_dot 232 items 177e4832b217 ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+lib/rules.rb:35:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Rules\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::Rules\\n```\\n\"},\"range\":{\"start\":{\"line\":34,\"character\":6},\"end\":{\"line\":34,\"character\":9}}}"
+  completion 1 items f71bbe60ea12 ["new Rules.new"]
+  signature "null"
+  definition ["sig/rules.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 16}}"]
+  implementation []
+  type_definition ["sig/rules.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  typed_dot 232 items e388c4321811 ["Array Kernel#Array", "Array class Array[E]", "Rules class Rules", "Speller class Speller", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]

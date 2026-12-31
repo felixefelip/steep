@@ -1,0 +1,160 @@
+lib/string_evals.rb:18:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":17,\"character\":8},\"end\":{\"line\":17,\"character\":12}}}"
+  completion 319 items 1e859dca0d10 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::String", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 112 items 3dcd22e88216 ["anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+lib/string_evals.rb:27:22
+  hover "null"
+  completion 319 items 1272c7e713d0 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:28:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nmodule StringEvals::Tagging\\n```\\n\"},\"range\":{\"start\":{\"line\":27,\"character\":6},\"end\":{\"line\":27,\"character\":13}}}"
+  completion 1 items c8eee0bf8c4b ["Tagging module StringEvals::Tagging"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 1, character: 9}, end: {line: 1, character: 16}}"]
+  implementation []
+  type_definition ["sig/string_evals.rbs:{start: {line: 1, character: 9}, end: {line: 1, character: 16}}"]
+  typed_dot 95 items cd921c6cfd94 ["class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "include Module#include", "module_eval Module#module_eval", "name Module#name"]
+lib/string_evals.rb:28:33
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `name: ::Symbol`\\n\"},\"range\":{\"start\":{\"line\":27,\"character\":33},\"end\":{\"line\":27,\"character\":37}}}"
+  completion 319 items 87f8673c01b4 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:31:31
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":30,\"character\":27},\"end\":{\"line\":30,\"character\":31}}}"
+  completion 320 items 42ed063098d8 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "owner ::Module", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "name Symbol#name"]
+lib/string_evals.rb:43:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":42,\"character\":24},\"end\":{\"line\":42,\"character\":28}}}"
+  completion 319 items fa733bf164e8 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "name Symbol#name"]
+lib/string_evals.rb:44:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":43,\"character\":13},\"end\":{\"line\":43,\"character\":22}}}"
+  completion 97 items 08f1193ded7b ["class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "generate StringEvals::Writer.generate", "include Module#include", "module_eval Module#module_eval", "name Module#name", "self_eval StringEvals::Writer.self_eval"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 21, character: 13}, end: {line: 21, character: 22}}"]
+  implementation []
+  type_definition []
+  typed_dot 319 items c0e2c5f73c0f ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+lib/string_evals.rb:47:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::Integer | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":46,\"character\":30},\"end\":{\"line\":46,\"character\":35}}}"
+  completion 320 items 9dccc1139f8b ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "arity (::Integer | nil)", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}", "<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:48:41
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":47,\"character\":37},\"end\":{\"line\":47,\"character\":42}}}"
+  completion 320 items 09da759f758f ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "arity nil", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 320 items 67c3f95b5c6e ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "arity nil", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+lib/string_evals.rb:52:20
+  hover "null"
+  completion 319 items 82bf945bb499 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:52:25
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":51,\"character\":21},\"end\":{\"line\":51,\"character\":25}}}"
+  completion 319 items 632537dfaf50 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "name Symbol#name"]
+lib/string_evals.rb:57:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":56,\"character\":17},\"end\":{\"line\":56,\"character\":47}}}"
+  completion 319 items ec3486e7480e ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:63:47
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":62,\"character\":35},\"end\":{\"line\":62,\"character\":47}}}"
+  completion 304 items c06c590b719e ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "generate StringEvals::Writer.generate", "include Module#include", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "owner ::Module", "self_eval StringEvals::Writer.self_eval"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 304 items c973c02e1eb8 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "generate StringEvals::Writer.generate", "include Module#include", "module_eval Module#module_eval", "name ::Symbol", "name Module#name", "owner ::Module", "self_eval StringEvals::Writer.self_eval"]
+lib/string_evals.rb:74:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name, bool enabled) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":73,\"character\":4},\"end\":{\"line\":73,\"character\":11}}}"
+  completion 1 items cdc59f920f6e ["flagged StringEvals::Base.flagged"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 6, character: 13}, end: {line: 6, character: 20}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:75:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::String name) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":74,\"character\":4},\"end\":{\"line\":74,\"character\":9}}}"
+  completion 318 items 2c1d97781707 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 7, character: 13}, end: {line: 7, character: 18}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:78:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Module owner, ::Symbol name) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":77,\"character\":4},\"end\":{\"line\":77,\"character\":10}}}"
+  completion 1 items 08573bfff604 ["handed StringEvals::Base.handed"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 10, character: 13}, end: {line: 10, character: 19}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:78:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:post\\n```\\n\"},\"range\":{\"start\":{\"line\":77,\"character\":17},\"end\":{\"line\":77,\"character\":22}}}"
+  completion 318 items f1b3c1ec013f ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "{\"signatures\":[{\"label\":\"(::Module, ::Symbol) -> untyped\",\"parameters\":[{\"label\":\"::Module\"},{\"label\":\"::Symbol\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items b8584c3af1b2 ["class Kernel#class", "name Symbol#name"]
+lib/string_evals.rb:81:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name, ::Integer? arity) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":80,\"character\":4},\"end\":{\"line\":80,\"character\":14}}}"
+  completion 1 items fcf479cc4cc5 ["forwarding StringEvals::Base.forwarding"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 13, character: 13}, end: {line: 13, character: 23}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:83:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name) -> untyped\\n```\\n\"},\"range\":{\"start\":{\"line\":82,\"character\":4},\"end\":{\"line\":82,\"character\":13}}}"
+  completion 1 items 9f5a2dd4199e ["anonymous StringEvals::Base.anonymous"]
+  signature "null"
+  definition ["sig/string_evals.rbs:{start: {line: 15, character: 13}, end: {line: 15, character: 22}}"]
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/string_evals.rb:83:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:ghost\\n```\\n\"},\"range\":{\"start\":{\"line\":82,\"character\":14},\"end\":{\"line\":82,\"character\":20}}}"
+  completion 318 items 88268bf42664 ["Base class StringEvals::Base", "Class class Class < ::Module", "ENV ENV: ::RBS::Unnamed::ENVClass", "Kernel module Kernel : ::BasicObject", "Module class Module", "Post class StringEvals::Post < ::StringEvals::Base", "String Kernel#String", "String class String", "StringEvals module StringEvals", "Symbol class Symbol", "Tagging module StringEvals::Tagging", "Writer module StringEvals::Writer", "anonymous StringEvals::Base.anonymous", "build StringEvals::Base.build", "class Kernel#class", "class_eval Module#class_eval", "const_set Module#const_set", "counted StringEvals::Base.counted", "flagged StringEvals::Base.flagged", "forwarding StringEvals::Base.forwarding", "handed StringEvals::Base.handed", "include Module#include", "maybe StringEvals::Base.maybe", "module_eval Module#module_eval", "name Module#name", "new BasicObject.new", "on_constant StringEvals::Base.on_constant", "on_module StringEvals::Base.on_module", "on_self_of StringEvals::Base.on_self_of", "reader StringEvals::Base.reader", "tag StringEvals::Base.tag"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []

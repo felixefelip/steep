@@ -1,0 +1,39 @@
+lib/builder.rb
+  1:0-15:3 nil
+  1:0-17:28 ::Hash[::Symbol, untyped]
+  1:6-1:13 singleton(::Builder)
+  2:2-6:5 ::Symbol
+  2:2-14:5 ::Symbol
+  2:6-2:10 self
+  2:17-2:21 ::Symbol
+  2:23-2:30 ::Hash[::Symbol, untyped]
+  3:4-3:36 nil
+  3:4-5:23 ::Hash[::Symbol, untyped]
+  3:16-3:36 nil
+  3:31-3:35 ::Symbol
+  4:4-4:11 ::Hash[::Symbol, untyped]
+  4:4-4:53 ::Array[(untyped | nil)]
+  4:4-4:66 nil
+  4:12-4:19 :extend
+  4:23-4:53 ::Array[(untyped | nil)]
+  4:25-4:32 ::Hash[::Symbol, untyped]
+  4:25-4:41 untyped
+  4:33-4:40 :extend
+  4:43-4:52 nil
+  4:57-4:66 nil
+  5:4-5:23 ::Hash[::Symbol, untyped]
+  5:9-5:13 ::Symbol
+  5:15-5:22 ::Hash[::Symbol, untyped]
+  8:2-10:5 ::Symbol
+  8:6-8:10 self
+  8:26-8:30 ::Symbol
+  9:4-9:7 nil
+  12:2-14:5 ::Symbol
+  12:6-12:10 self
+  12:16-12:20 ::Symbol
+  12:22-12:29 ::Hash[::Symbol, untyped]
+  13:4-13:11 ::Hash[::Symbol, untyped]
+  17:0-17:7 singleton(::Builder)
+  17:0-17:28 ::Hash[::Symbol, untyped]
+  17:14-17:23 :comments
+  17:25-17:27 ::Hash[::Symbol, untyped]

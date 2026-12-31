@@ -1,0 +1,38 @@
+as it is: sig/words.rbs lib
+as it is: lib/words.rb
+  calls "[6, 0, 0]"
+  1:6-1:11 definition "::Words"
+  2:11-2:16 definition "::Words.parts"
+  3:13-3:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  8:11-8:16 definition "::Words.pairs"
+  9:13-9:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+unsaved edits: sig/words.rbs lib
+unsaved edits: lib/words.rb
+  calls "[6, 0, 0]"
+  2:6-2:11 definition "::Words"
+  3:11-3:16 definition "::Words.parts"
+  4:13-4:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  9:11-9:16 definition "::Words.pairs"
+  10:13-10:15 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+wrong signature: sig/words.rbs lib
+  7:21-7:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/words.rbs lib
+  8:0-9:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/words.rb
+  calls "[6, 0, 0]"
+  1:6-1:11 definition "::Words"
+  2:11-2:16 definition "::Words.parts"
+  8:11-8:16 definition "::Words.pairs"
+library superclass changed: lib/words.rb
+  calls "[6, 0, 0]"
+  1:0-17:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:11 definition "::Words"
+  2:11-2:16 definition "::Words.parts"
+  8:11-8:16 definition "::Words.pairs"
+signature that does not parse: sig/words.rbs lib
+  7:0-7:0 RBS::SyntaxError "sig/words.rbs:7:0...7:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/words.rb
+  calls "[6, 0, 0]"
+  1:6-1:11 definition "::Words"
+  2:11-2:16 definition "::Words.parts"
+  8:11-8:16 definition "::Words.pairs"

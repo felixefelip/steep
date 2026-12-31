@@ -1,0 +1,20 @@
+lib/report.rb
+  1:0-18:3 nil
+  1:0-20:15 ::String
+  1:6-1:12 singleton(::Report)
+  2:2-2:18 ::Array[::Symbol]
+  2:2-17:5 ::Symbol
+  2:14-2:18 :doc
+  4:2-7:5 ::Symbol
+  5:4-5:12 ::String
+  5:4-6:12 ::String
+  6:4-6:12 ::String
+  9:2-9:9 nil
+  11:2-13:5 ::Symbol
+  12:4-12:16 "doc"
+  12:11-12:16 "doc"
+  15:2-17:5 ::Symbol
+  16:4-16:7 (::String | nil)
+  20:0-20:6 singleton(::Report)
+  20:0-20:10 ::Report
+  20:0-20:15 ::String

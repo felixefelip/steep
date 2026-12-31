@@ -1,0 +1,31 @@
+lib/callbacks.rb
+  1:0-21:3 nil
+  1:0-31:3 nil
+  1:6-1:21 singleton(::PostsController)
+  2:2-4:5 ::Symbol
+  2:2-20:5 ::Symbol
+  3:4-3:20 ::Post
+  3:12-3:16 singleton(::Post)
+  3:12-3:20 ::Post
+  6:2-8:5 ::Symbol
+  7:4-7:9 Post
+  7:4-7:15 (::String | nil)
+  10:2-12:5 ::Symbol
+  11:4-11:9 Post
+  11:4-11:15 (::String | nil)
+  14:2-16:5 ::Symbol
+  15:4-15:11 (singleton(Current) & Current::UserPopulated)
+  15:4-15:16 ::User
+  15:4-15:21 ::String
+  18:2-20:5 ::Symbol
+  19:4-19:11 singleton(::Current)
+  19:4-19:16 (::User | nil)
+  19:4-19:21 untyped
+  23:0-31:3 nil
+  23:6-23:10 singleton(::Post)
+  24:2-26:5 ::Symbol
+  24:2-30:5 ::Symbol
+  25:4-25:9 ::String
+  25:4-25:14 ::Integer
+  28:2-30:5 ::Symbol
+  29:4-29:9 (::String | nil)

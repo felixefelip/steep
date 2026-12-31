@@ -1,0 +1,41 @@
+as it is: sig/report.rbs lib
+as it is: lib/report.rb
+  calls "[7, 0, 0]"
+  1:6-1:12 definition "::Report"
+  4:6-4:10 definition "::Report#call"
+  11:6-11:14 definition "::Report#load_doc"
+  15:6-15:14 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+  15:6-15:14 definition "::Report#read_doc"
+unsaved edits: sig/report.rbs lib
+unsaved edits: lib/report.rb
+  calls "[7, 0, 0]"
+  2:6-2:12 definition "::Report"
+  5:6-5:10 definition "::Report#call"
+  12:6-12:14 definition "::Report#load_doc"
+  16:6-16:14 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::String | nil)` because declared as type `::String`\n  (::String | nil) <: ::String\n    nil <: ::String"
+  16:6-16:14 definition "::Report#read_doc"
+wrong signature: sig/report.rbs lib
+  17:21-17:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/report.rbs lib
+  18:0-19:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/report.rb
+  calls "[7, 0, 0]"
+  1:6-1:12 definition "::Report"
+  4:6-4:10 definition "::Report#call"
+  11:6-11:14 definition "::Report#load_doc"
+  15:6-15:14 definition "::Report#read_doc"
+library superclass changed: lib/report.rb
+  calls "[7, 0, 0]"
+  1:0-21:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:12 definition "::Report"
+  4:6-4:10 definition "::Report#call"
+  11:6-11:14 definition "::Report#load_doc"
+  15:6-15:14 definition "::Report#read_doc"
+signature that does not parse: sig/report.rbs lib
+  17:0-17:0 RBS::SyntaxError "sig/report.rbs:17:0...17:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/report.rb
+  calls "[7, 0, 0]"
+  1:6-1:12 definition "::Report"
+  4:6-4:10 definition "::Report#call"
+  11:6-11:14 definition "::Report#load_doc"
+  15:6-15:14 definition "::Report#read_doc"

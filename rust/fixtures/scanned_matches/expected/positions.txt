@@ -1,0 +1,160 @@
+lib/words.rb:2:16
+  hover "null"
+  completion 305 items 5f967e93bd6b ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:2:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":17},\"end\":{\"line\":1,\"character\":21}}}"
+  completion 305 items ef490a58b38e ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `result: ::Array[untyped]`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":10}}}"
+  completion 305 items 276088e635f5 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:3:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `result: ::Array[untyped]`\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":10}}}"
+  completion 305 items 5db618123a13 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:3:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":13},\"end\":{\"line\":2,\"character\":15}}}"
+  completion 305 items 5901faf5dc69 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:4:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Regexp pattern) { (::String | ::Array[::String?] matches) -> void } -> self\\n```\\n----\\n### 📚 String#scan\\n\\nMatches a pattern against `self`:\\n\\n*   If `pattern` is a Regexp, the pattern used is `pattern` itself.\\n*   If `pattern` is a string, the pattern used is\\n    <code>Regexp.quote(pattern)</code>.\\n\\nGenerates a collection of matching results and updates [regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n*   If the pattern contains no groups, each result is a matched substring.\\n*   If the pattern contains groups, each result is an array containing a\\n    matched substring for each group.\\n\\nWith no block given, returns an array of the results:\\n\\n    'cruel world'.scan(/\\\\w+/)      # => [\\\"cruel\\\", \\\"world\\\"]\\n    'cruel world'.scan(/.../)      # => [\\\"cru\\\", \\\"el \\\", \\\"wor\\\"]\\n    'cruel world'.scan(/(...)/)    # => [[\\\"cru\\\"], [\\\"el \\\"], [\\\"wor\\\"]]\\n    'cruel world'.scan(/(..)(..)/) # => [[\\\"cr\\\", \\\"ue\\\"], [\\\"l \\\", \\\"wo\\\"]]\\n    'тест'.scan(/../)              # => [\\\"те\\\", \\\"ст\\\"]\\n    'こんにちは'.scan(/../)         # => [\\\"こん\\\", \\\"にち\\\"]\\n    'abracadabra'.scan('ab')       # => [\\\"ab\\\", \\\"ab\\\"]\\n    'abracadabra'.scan('nosuch')   # => []\\n\\nWith a block given, calls the block with each result; returns `self`:\\n\\n    'cruel world'.scan(/\\\\w+/) {|w| p w }\\n    # => \\\"cruel\\\"\\n    # => \\\"world\\\"\\n    'cruel world'.scan(/(.)(.)/) {|x, y| p [x, y] }\\n    # => [\\\"c\\\", \\\"r\\\"]\\n    # => [\\\"u\\\", \\\"e\\\"]\\n    # => [\\\"l\\\", \\\" \\\"]\\n    # => [\\\"w\\\", \\\"o\\\"]\\n    # => [\\\"r\\\", \\\"l\\\"]\\n\\nRelated: see [Converting to\\nNon-String](rdoc-ref:String@Converting+to+Non--5CString).\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":9},\"end\":{\"line\":3,\"character\":13}}}"
+  completion 163 items 441c8c1b6777 ["class Kernel#class", "scan String#scan"]
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 4283, character: 6}, end: {line: 4283, character: 10}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 306 items 8f94eb6b1058 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]"]
+lib/words.rb:4:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Regexp pattern) { (::String | ::Array[::String?] matches) -> void } -> self\\n```\\n----\\n### 📚 String#scan\\n\\nMatches a pattern against `self`:\\n\\n*   If `pattern` is a Regexp, the pattern used is `pattern` itself.\\n*   If `pattern` is a string, the pattern used is\\n    <code>Regexp.quote(pattern)</code>.\\n\\nGenerates a collection of matching results and updates [regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n*   If the pattern contains no groups, each result is a matched substring.\\n*   If the pattern contains groups, each result is an array containing a\\n    matched substring for each group.\\n\\nWith no block given, returns an array of the results:\\n\\n    'cruel world'.scan(/\\\\w+/)      # => [\\\"cruel\\\", \\\"world\\\"]\\n    'cruel world'.scan(/.../)      # => [\\\"cru\\\", \\\"el \\\", \\\"wor\\\"]\\n    'cruel world'.scan(/(...)/)    # => [[\\\"cru\\\"], [\\\"el \\\"], [\\\"wor\\\"]]\\n    'cruel world'.scan(/(..)(..)/) # => [[\\\"cr\\\", \\\"ue\\\"], [\\\"l \\\", \\\"wo\\\"]]\\n    'тест'.scan(/../)              # => [\\\"те\\\", \\\"ст\\\"]\\n    'こんにちは'.scan(/../)         # => [\\\"こん\\\", \\\"にち\\\"]\\n    'abracadabra'.scan('ab')       # => [\\\"ab\\\", \\\"ab\\\"]\\n    'abracadabra'.scan('nosuch')   # => []\\n\\nWith a block given, calls the block with each result; returns `self`:\\n\\n    'cruel world'.scan(/\\\\w+/) {|w| p w }\\n    # => \\\"cruel\\\"\\n    # => \\\"world\\\"\\n    'cruel world'.scan(/(.)(.)/) {|x, y| p [x, y] }\\n    # => [\\\"c\\\", \\\"r\\\"]\\n    # => [\\\"u\\\", \\\"e\\\"]\\n    # => [\\\"l\\\", \\\" \\\"]\\n    # => [\\\"w\\\", \\\"o\\\"]\\n    # => [\\\"r\\\", \\\"l\\\"]\\n\\nRelated: see [Converting to\\nNon-String](rdoc-ref:String@Converting+to+Non--5CString).\\n\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":9},\"end\":{\"line\":3,\"character\":13}}}"
+  completion 1 items 0149a40d8b22 ["scan String#scan"]
+  signature "null"
+  definition ["<core>/string.rbs:{start: {line: 4283, character: 6}, end: {line: 4283, character: 10}}"]
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:send,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:4:30
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `result: ::Array[untyped]`\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":24},\"end\":{\"line\":3,\"character\":30}}}"
+  completion 1 items 62e79c1a2106 ["result ::Array[untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 173 items f24a33250005 ["class Kernel#class"]
+lib/words.rb:4:49
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":40},\"end\":{\"line\":3,\"character\":49}}}"
+  completion 306 items 0fe97b02cebb ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 306 items c1b5651dc0c9 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]"]
+lib/words.rb:4:51
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::String\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":4},\"end\":{\"line\":3,\"character\":52}}}"
+  completion 306 items 6c3dfc58956a ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name ::String", "name Module#name", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:8:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":6},\"end\":{\"line\":7,\"character\":10}}}"
+  completion 305 items f9bdafa3badf ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 102 items 73cd01839f3b ["class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts"]
+lib/words.rb:8:16
+  hover "null"
+  completion 305 items bd5c17ae9903 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `result: ::Array[untyped]`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":10}}}"
+  completion 305 items a13ff6fcd748 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:9:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[untyped]\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":13},\"end\":{\"line\":8,\"character\":15}}}"
+  completion 305 items 1daa2d707c3d ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:10:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `word: ::String`\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":4},\"end\":{\"line\":9,\"character\":8}}}"
+  completion 1 items 683239d5cb40 ["word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 306 items f5ad2c3c5350 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]", "word ::String"]
+lib/words.rb:10:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":24},\"end\":{\"line\":9,\"character\":24}}}"
+  completion 306 items 689ed2b83717 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]", "word ::String"]
+  signature "{\"signatures\":[{\"label\":\"(::Regexp) -> ::Array[::String | ::Array[::String | nil]]\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nMatches a pattern against `self`:\\n\\n*   If `pattern` is a Regexp, the pattern used is `pattern` itself.\\n*   If `pattern` is a string, the pattern used is\\n    <code>Regexp.quote(pattern)</code>.\\n\\nGenerates a collection of matching results and updates [regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n*   If the pattern contains no groups, each result is a matched substring.\\n*   If the pattern contains groups, each result is an array containing a\\n    matched substring for each group.\\n\\nWith no block given, returns an array of the results:\\n\\n    'cruel world'.scan(/\\\\w+/)      # => [\\\"cruel\\\", \\\"world\\\"]\\n    'cruel world'.scan(/.../)      # => [\\\"cru\\\", \\\"el \\\", \\\"wor\\\"]\\n    'cruel world'.scan(/(...)/)    # => [[\\\"cru\\\"], [\\\"el \\\"], [\\\"wor\\\"]]\\n    'cruel world'.scan(/(..)(..)/) # => [[\\\"cr\\\", \\\"ue\\\"], [\\\"l \\\", \\\"wo\\\"]]\\n    'тест'.scan(/../)              # => [\\\"те\\\", \\\"ст\\\"]\\n    'こんにちは'.scan(/../)         # => [\\\"こん\\\", \\\"にち\\\"]\\n    'abracadabra'.scan('ab')       # => [\\\"ab\\\", \\\"ab\\\"]\\n    'abracadabra'.scan('nosuch')   # => []\\n\\nWith a block given, calls the block with each result; returns `self`:\\n\\n    'cruel world'.scan(/\\\\w+/) {|w| p w }\\n    # => \\\"cruel\\\"\\n    # => \\\"world\\\"\\n    'cruel world'.scan(/(.)(.)/) {|x, y| p [x, y] }\\n    # => [\\\"c\\\", \\\"r\\\"]\\n    # => [\\\"u\\\", \\\"e\\\"]\\n    # => [\\\"l\\\", \\\" \\\"]\\n    # => [\\\"w\\\", \\\"o\\\"]\\n    # => [\\\"r\\\", \\\"l\\\"]\\n\\nRelated: see [Converting to\\nNon-String](rdoc-ref:String@Converting+to+Non--5CString).\\n\\n\"},\"parameters\":[{\"label\":\"::Regexp\"}],\"activeParameter\":0},{\"label\":\"(::Regexp) { (::String | ::Array[::String | nil]) -> void } -> ::String\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nMatches a pattern against `self`:\\n\\n*   If `pattern` is a Regexp, the pattern used is `pattern` itself.\\n*   If `pattern` is a string, the pattern used is\\n    <code>Regexp.quote(pattern)</code>.\\n\\nGenerates a collection of matching results and updates [regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n*   If the pattern contains no groups, each result is a matched substring.\\n*   If the pattern contains groups, each result is an array containing a\\n    matched substring for each group.\\n\\nWith no block given, returns an array of the results:\\n\\n    'cruel world'.scan(/\\\\w+/)      # => [\\\"cruel\\\", \\\"world\\\"]\\n    'cruel world'.scan(/.../)      # => [\\\"cru\\\", \\\"el \\\", \\\"wor\\\"]\\n    'cruel world'.scan(/(...)/)    # => [[\\\"cru\\\"], [\\\"el \\\"], [\\\"wor\\\"]]\\n    'cruel world'.scan(/(..)(..)/) # => [[\\\"cr\\\", \\\"ue\\\"], [\\\"l \\\", \\\"wo\\\"]]\\n    'тест'.scan(/../)              # => [\\\"те\\\", \\\"ст\\\"]\\n    'こんにちは'.scan(/../)         # => [\\\"こん\\\", \\\"にち\\\"]\\n    'abracadabra'.scan('ab')       # => [\\\"ab\\\", \\\"ab\\\"]\\n    'abracadabra'.scan('nosuch')   # => []\\n\\nWith a block given, calls the block with each result; returns `self`:\\n\\n    'cruel world'.scan(/\\\\w+/) {|w| p w }\\n    # => \\\"cruel\\\"\\n    # => \\\"world\\\"\\n    'cruel world'.scan(/(.)(.)/) {|x, y| p [x, y] }\\n    # => [\\\"c\\\", \\\"r\\\"]\\n    # => [\\\"u\\\", \\\"e\\\"]\\n    # => [\\\"l\\\", \\\" \\\"]\\n    # => [\\\"w\\\", \\\"o\\\"]\\n    # => [\\\"r\\\", \\\"l\\\"]\\n\\nRelated: see [Converting to\\nNon-String](rdoc-ref:String@Converting+to+Non--5CString).\\n\\n\"},\"parameters\":[{\"label\":\"::Regexp\"}],\"activeParameter\":0},{\"label\":\"(::string) -> ::Array[::String]\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nMatches a pattern against `self`:\\n\\n*   If `pattern` is a Regexp, the pattern used is `pattern` itself.\\n*   If `pattern` is a string, the pattern used is\\n    <code>Regexp.quote(pattern)</code>.\\n\\nGenerates a collection of matching results and updates [regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n*   If the pattern contains no groups, each result is a matched substring.\\n*   If the pattern contains groups, each result is an array containing a\\n    matched substring for each group.\\n\\nWith no block given, returns an array of the results:\\n\\n    'cruel world'.scan(/\\\\w+/)      # => [\\\"cruel\\\", \\\"world\\\"]\\n    'cruel world'.scan(/.../)      # => [\\\"cru\\\", \\\"el \\\", \\\"wor\\\"]\\n    'cruel world'.scan(/(...)/)    # => [[\\\"cru\\\"], [\\\"el \\\"], [\\\"wor\\\"]]\\n    'cruel world'.scan(/(..)(..)/) # => [[\\\"cr\\\", \\\"ue\\\"], [\\\"l \\\", \\\"wo\\\"]]\\n    'тест'.scan(/../)              # => [\\\"те\\\", \\\"ст\\\"]\\n    'こんにちは'.scan(/../)         # => [\\\"こん\\\", \\\"にち\\\"]\\n    'abracadabra'.scan('ab')       # => [\\\"ab\\\", \\\"ab\\\"]\\n    'abracadabra'.scan('nosuch')   # => []\\n\\nWith a block given, calls the block with each result; returns `self`:\\n\\n    'cruel world'.scan(/\\\\w+/) {|w| p w }\\n    # => \\\"cruel\\\"\\n    # => \\\"world\\\"\\n    'cruel world'.scan(/(.)(.)/) {|x, y| p [x, y] }\\n    # => [\\\"c\\\", \\\"r\\\"]\\n    # => [\\\"u\\\", \\\"e\\\"]\\n    # => [\\\"l\\\", \\\" \\\"]\\n    # => [\\\"w\\\", \\\"o\\\"]\\n    # => [\\\"r\\\", \\\"l\\\"]\\n\\nRelated: see [Converting to\\nNon-String](rdoc-ref:String@Converting+to+Non--5CString).\\n\\n\"},\"parameters\":[{\"label\":\"::string\"}],\"activeParameter\":0},{\"label\":\"(::string) { (::String) -> void } -> ::String\",\"documentation\":{\"kind\":\"markdown\",\"value\":\"\\nMatches a pattern against `self`:\\n\\n*   If `pattern` is a Regexp, the pattern used is `pattern` itself.\\n*   If `pattern` is a string, the pattern used is\\n    <code>Regexp.quote(pattern)</code>.\\n\\nGenerates a collection of matching results and updates [regexp-related global\\nvariables](rdoc-ref:Regexp@Global+Variables):\\n\\n*   If the pattern contains no groups, each result is a matched substring.\\n*   If the pattern contains groups, each result is an array containing a\\n    matched substring for each group.\\n\\nWith no block given, returns an array of the results:\\n\\n    'cruel world'.scan(/\\\\w+/)      # => [\\\"cruel\\\", \\\"world\\\"]\\n    'cruel world'.scan(/.../)      # => [\\\"cru\\\", \\\"el \\\", \\\"wor\\\"]\\n    'cruel world'.scan(/(...)/)    # => [[\\\"cru\\\"], [\\\"el \\\"], [\\\"wor\\\"]]\\n    'cruel world'.scan(/(..)(..)/) # => [[\\\"cr\\\", \\\"ue\\\"], [\\\"l \\\", \\\"wo\\\"]]\\n    'тест'.scan(/../)              # => [\\\"те\\\", \\\"ст\\\"]\\n    'こんにちは'.scan(/../)         # => [\\\"こん\\\", \\\"にち\\\"]\\n    'abracadabra'.scan('ab')       # => [\\\"ab\\\", \\\"ab\\\"]\\n    'abracadabra'.scan('nosuch')   # => []\\n\\nWith a block given, calls the block with each result; returns `self`:\\n\\n    'cruel world'.scan(/\\\\w+/) {|w| p w }\\n    # => \\\"cruel\\\"\\n    # => \\\"world\\\"\\n    'cruel world'.scan(/(.)(.)/) {|x, y| p [x, y] }\\n    # => [\\\"c\\\", \\\"r\\\"]\\n    # => [\\\"u\\\", \\\"e\\\"]\\n    # => [\\\"l\\\", \\\" \\\"]\\n    # => [\\\"w\\\", \\\"o\\\"]\\n    # => [\\\"r\\\", \\\"l\\\"]\\n\\nRelated: see [Converting to\\nNon-String](rdoc-ref:String@Converting+to+Non--5CString).\\n\\n\"},\"parameters\":[{\"label\":\"::string\"}],\"activeParameter\":0}],\"activeSignature\":1}"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:10:60
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::String | nil)\\n```\\n\"},\"range\":{\"start\":{\"line\":9,\"character\":58},\"end\":{\"line\":9,\"character\":60}}}"
+  completion 307 items fd8c492fd284 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class", "name Module#name", "pair (::String | ::Array[(::String | nil)])", "pairs Words.pairs", "parts Words.parts", "result ::Array[untyped]", "word ::String"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:15:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Words\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":0},\"end\":{\"line\":14,\"character\":5}}}"
+  completion 230 items 2b79087eee5f ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+  signature "null"
+  definition ["sig/words.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  implementation []
+  type_definition ["sig/words.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:15:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n\\\"Example::Post\\\"\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":12},\"end\":{\"line\":14,\"character\":27}}}"
+  completion 230 items 61df5863bfe3 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+  signature "{\"signatures\":[{\"label\":\"(::String) -> ::Array[::String]\",\"parameters\":[{\"label\":\"::String\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/string.rbs:{start: {line: 958, character: 6}, end: {line: 958, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/words.rb:16:0
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Words\\n```\\n\"},\"range\":{\"start\":{\"line\":15,\"character\":0},\"end\":{\"line\":15,\"character\":5}}}"
+  completion 230 items ca629e866629 ["Array Kernel#Array", "Array class Array[E]", "String Kernel#String", "String class String", "Words class Words", "class Kernel#class"]
+  signature "null"
+  definition ["sig/words.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  implementation []
+  type_definition ["sig/words.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 11}}"]
+  typed_dot 173 items 55d70817b0ea ["class Kernel#class"]

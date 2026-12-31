@@ -72,3 +72,32 @@ pub fn crc32(bytes: &[u8]) -> u32 {
     }
     crc ^ 0xFFFF_FFFF
 }
+
+/// Compares `actual` with the lines of the file at `path`, prints where they
+/// differ and exits. `UPDATE_EXPECTATIONS` writes the file first.
+pub fn expect_lines(path: &str, actual: &[String]) -> ! {
+    if std::env::var_os("UPDATE_EXPECTATIONS").is_some() {
+        std::fs::write(path, actual.join("\n") + "\n").expect("written expectations");
+    }
+    let expected = std::fs::read_to_string(path).expect("the expected lines");
+    let expected: Vec<&str> = expected.lines().collect();
+    let mut mismatches = 0;
+    for index in 0..expected.len().max(actual.len()) {
+        let (e, a) = (
+            expected.get(index).copied(),
+            actual.get(index).map(String::as_str),
+        );
+        if e != a {
+            mismatches += 1;
+            if mismatches <= 10 {
+                println!(
+                    "line {index}\n  expected: {}\n  got:      {}",
+                    e.unwrap_or("-"),
+                    a.unwrap_or("-")
+                );
+            }
+        }
+    }
+    println!("lines={} mismatches={mismatches}", expected.len());
+    std::process::exit(i32::from(mismatches > 0));
+}

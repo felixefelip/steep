@@ -1,0 +1,12 @@
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

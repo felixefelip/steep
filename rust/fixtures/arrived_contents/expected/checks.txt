@@ -1,0 +1,81 @@
+as it is: sig/backends.rbs lib
+as it is: sig/pieces.rbs lib
+as it is: lib/backends.rb
+  calls "[6, 1, 0]"
+  1:6-1:13 definition "::Backend"
+  2:6-2:16 definition "::Backend#initialize"
+  7:6-7:17 definition "::Backend#set_backend"
+  16:6-16:12 definition "::Locked"
+  17:6-17:16 definition "::Locked#initialize"
+  23:6-23:10 definition "::User"
+  24:11-24:16 definition "::User.plain"
+  25:11-25:17 definition "::User.locked"
+as it is: lib/pieces.rb
+  calls "[10, 0, 0]"
+  1:6-1:12 definition "::Pieces"
+  2:6-2:12 definition "::Pieces#joined"
+  4:6-4:12 definition "::Pieces#spread"
+  5:12-5:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  10:6-10:12 definition "::Pieces#listed"
+  11:12-11:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  16:6-16:11 definition "::Pieces#calls"
+unsaved edits: sig/backends.rbs lib
+unsaved edits: sig/pieces.rbs lib
+unsaved edits: lib/backends.rb
+  calls "[6, 1, 0]"
+  2:6-2:13 definition "::Backend"
+  3:6-3:16 definition "::Backend#initialize"
+  8:6-8:17 definition "::Backend#set_backend"
+  17:6-17:12 definition "::Locked"
+  18:6-18:16 definition "::Locked#initialize"
+  24:6-24:10 definition "::User"
+  25:11-25:16 definition "::User.plain"
+  26:11-26:17 definition "::User.locked"
+unsaved edits: lib/pieces.rb
+  calls "[10, 0, 0]"
+  2:6-2:12 definition "::Pieces"
+  3:6-3:12 definition "::Pieces#joined"
+  5:6-5:12 definition "::Pieces#spread"
+  6:12-6:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  11:6-11:12 definition "::Pieces#listed"
+  12:12-12:14 Ruby::UnannotatedEmptyCollection "Empty array doesn't have type annotation"
+  17:6-17:11 definition "::Pieces#calls"
+wrong signature: sig/backends.rbs lib
+  19:21-19:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/backends.rbs lib
+  20:0-21:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/pieces.rb
+  calls "[10, 0, 0]"
+  1:6-1:12 definition "::Pieces"
+  2:6-2:12 definition "::Pieces#joined"
+  4:6-4:12 definition "::Pieces#spread"
+  10:6-10:12 definition "::Pieces#listed"
+  16:6-16:11 definition "::Pieces#calls"
+library superclass changed: lib/backends.rb
+  calls "[6, 1, 0]"
+  1:0-27:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:13 definition "::Backend"
+  2:6-2:16 definition "::Backend#initialize"
+  7:6-7:17 definition "::Backend#set_backend"
+  16:6-16:12 definition "::Locked"
+  17:6-17:16 definition "::Locked#initialize"
+  23:6-23:10 definition "::User"
+  24:11-24:16 definition "::User.plain"
+  25:11-25:17 definition "::User.locked"
+library superclass changed: lib/pieces.rb
+  calls "[10, 0, 0]"
+  1:0-18:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:12 definition "::Pieces"
+  2:6-2:12 definition "::Pieces#joined"
+  4:6-4:12 definition "::Pieces#spread"
+  10:6-10:12 definition "::Pieces#listed"
+  16:6-16:11 definition "::Pieces#calls"
+signature that does not parse: sig/backends.rbs lib
+  19:0-19:0 RBS::SyntaxError "sig/backends.rbs:19:0...19:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/pieces.rb
+  calls "[10, 0, 0]"
+  1:6-1:12 definition "::Pieces"
+  2:6-2:12 definition "::Pieces#joined"
+  4:6-4:12 definition "::Pieces#spread"
+  10:6-10:12 definition "::Pieces#listed"
+  16:6-16:11 definition "::Pieces#calls"

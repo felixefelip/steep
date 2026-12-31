@@ -1,0 +1,160 @@
+lib/kw.rb:2:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kw::Owner\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":8},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 305 items 5e00af9e1032 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "mark Kw::Owner.mark", "name Module#name", "private Module#private"]
+  signature "null"
+  definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  implementation []
+  type_definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:2:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kw::Owner\\n```\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":8},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 1 items 85b02a101176 ["Owner class Kw::Owner"]
+  signature "null"
+  definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  implementation []
+  type_definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  typed_dot 101 items a47181d39f37 ["class Kernel#class", "mark Kw::Owner.mark", "name Module#name"]
+lib/kw.rb:3:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":8},\"end\":{\"line\":2,\"character\":12}}}"
+  completion 306 items d00f2bdfd9c3 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "mark Kw::Owner.mark", "name ::Symbol", "name Module#name", "private Module#private"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 101 items a47181d39f37 ["class Kernel#class", "mark Kw::Owner.mark", "name Module#name"]
+lib/kw.rb:3:17
+  hover "null"
+  completion 306 items e88fe0404120 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "mark Kw::Owner.mark", "name ::Symbol", "name Module#name", "private Module#private"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:3:18
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":18},\"end\":{\"line\":2,\"character\":22}}}"
+  completion 306 items 7603aeff07ef ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "mark Kw::Owner.mark", "name ::Symbol", "name Module#name", "private Module#private"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:3:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":18},\"end\":{\"line\":2,\"character\":22}}}"
+  completion 306 items eeac5b1b6702 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "mark Kw::Owner.mark", "name ::Symbol", "name Module#name", "private Module#private"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items ed5f39fa48aa ["class Kernel#class", "name Symbol#name"]
+lib/kw.rb:6:8
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kw::Runner\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":8},\"end\":{\"line\":5,\"character\":14}}}"
+  completion 306 items 0d96386223a0 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name Module#name", "private Module#private", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition ["sig/kw.rbs:{start: {line: 4, character: 8}, end: {line: 4, character: 14}}"]
+  implementation []
+  type_definition ["sig/kw.rbs:{start: {line: 4, character: 8}, end: {line: 4, character: 14}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:6:14
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kw::Runner\\n```\\n\"},\"range\":{\"start\":{\"line\":5,\"character\":8},\"end\":{\"line\":5,\"character\":14}}}"
+  completion 1 items 9b33d43135fe ["Runner class Kw::Runner"]
+  signature "null"
+  definition ["sig/kw.rbs:{start: {line: 4, character: 8}, end: {line: 4, character: 14}}"]
+  implementation []
+  type_definition ["sig/kw.rbs:{start: {line: 4, character: 8}, end: {line: 4, character: 14}}"]
+  typed_dot 102 items e74a7682488d ["class Kernel#class", "name Module#name", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+lib/kw.rb:7:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.redefine: (singleton(::Kw::Owner) owner, ::Symbol name, ?private: bool) -> ::Symbol?\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":13},\"end\":{\"line\":6,\"character\":21}}}"
+  completion 309 items 3ac4a27e5843 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition ["sig/kw.rbs:{start: {line: 5, character: 13}, end: {line: 5, character: 21}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:7:21
+  hover "null"
+  completion 309 items 5e412012cbc0 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:7:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":29},\"end\":{\"line\":6,\"character\":33}}}"
+  completion 309 items 4495206de3aa ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:7:42
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nfalse\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":35},\"end\":{\"line\":6,\"character\":49}}}"
+  completion 309 items dcffb5025833 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/false_class.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 16}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:7:49
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nfalse\\n```\\n\"},\"range\":{\"start\":{\"line\":6,\"character\":44},\"end\":{\"line\":6,\"character\":49}}}"
+  completion 309 items 3135e84f0557 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/false_class.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 16}}"]
+  typed_dot 45 items 8d553de7f818 ["class Kernel#class"]
+lib/kw.rb:8:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Symbol\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(::Symbol name) -> ::Symbol\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":12},\"end\":{\"line\":7,\"character\":16}}}"
+  completion 101 items a47181d39f37 ["class Kernel#class", "mark Kw::Owner.mark", "name Module#name"]
+  signature "null"
+  definition ["sig/kw.rbs:{start: {line: 2, character: 13}, end: {line: 2, character: 17}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 309 items 63c4cb486765 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+lib/kw.rb:8:26
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `private: bool`\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":26},\"end\":{\"line\":7,\"character\":33}}}"
+  completion 309 items 442614ea7c3e ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name ::Symbol", "name Module#name", "owner singleton(::Kw::Owner)", "private Module#private", "private bool", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/false_class.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 16}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:11:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nself\\n```\\n\"},\"range\":{\"start\":{\"line\":10,\"character\":8},\"end\":{\"line\":10,\"character\":12}}}"
+  completion 306 items 6423df7d5696 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name Module#name", "private Module#private", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 102 items e74a7682488d ["class Kernel#class", "name Module#name", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+lib/kw.rb:12:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kw::Owner\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":15},\"end\":{\"line\":11,\"character\":20}}}"
+  completion 306 items 3dd90ded8757 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name Module#name", "private Module#private", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "{\"signatures\":[{\"label\":\"(singleton(::Kw::Owner), ::Symbol, ?private: bool) -> (::Symbol | nil)\",\"parameters\":[{\"label\":\"singleton(::Kw::Owner)\"},{\"label\":\"::Symbol\"},{\"label\":\"?private: bool\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  implementation []
+  type_definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:12:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:plain\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":22},\"end\":{\"line\":11,\"character\":28}}}"
+  completion 306 items c03edf5c13d4 ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name Module#name", "private Module#private", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "{\"signatures\":[{\"label\":\"(singleton(::Kw::Owner), ::Symbol, ?private: bool) -> (::Symbol | nil)\",\"parameters\":[{\"label\":\"singleton(::Kw::Owner)\"},{\"label\":\"::Symbol\"},{\"label\":\"?private: bool\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/kw.rb:12:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:plain\\n```\\n\"},\"range\":{\"start\":{\"line\":11,\"character\":22},\"end\":{\"line\":11,\"character\":28}}}"
+  completion 306 items 6317e82a235b ["Kw module Kw", "Owner class Kw::Owner", "Runner class Kw::Runner", "Symbol class Symbol", "class Kernel#class", "name Module#name", "private Module#private", "redefine Kw::Runner.redefine", "run Kw::Runner.run"]
+  signature "{\"signatures\":[{\"label\":\"(singleton(::Kw::Owner), ::Symbol, ?private: bool) -> (::Symbol | nil)\",\"parameters\":[{\"label\":\"singleton(::Kw::Owner)\"},{\"label\":\"::Symbol\"},{\"label\":\"?private: bool\"}],\"activeParameter\":1}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 69 items c82aaf7f3d99 ["class Kernel#class", "name Symbol#name"]
+lib/kw.rb:13:20
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Kw::Owner\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":15},\"end\":{\"line\":12,\"character\":20}}}"
+  completion 1 items 142bafbe69e8 ["Owner class Kw::Owner"]
+  signature "{\"signatures\":[{\"label\":\"(singleton(::Kw::Owner), ::Symbol, ?private: bool) -> (::Symbol | nil)\",\"parameters\":[{\"label\":\"singleton(::Kw::Owner)\"},{\"label\":\"::Symbol\"},{\"label\":\"?private: bool\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  implementation []
+  type_definition ["sig/kw.rbs:{start: {line: 1, character: 8}, end: {line: 1, character: 13}}"]
+  typed_dot 101 items a47181d39f37 ["class Kernel#class", "mark Kw::Owner.mark", "name Module#name"]

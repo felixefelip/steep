@@ -1,0 +1,46 @@
+as it is: sig/maker.rbs lib
+as it is: lib/maker.rb
+  calls "[3, 0, 1]"
+  1:6-1:14 definition "::Registry"
+  2:11-2:18 definition "::Registry.current"
+  7:6-7:11 definition "::Maker"
+  8:11-8:17 definition "::Maker.create"
+  13:11-13:16 definition "::Maker.build"
+  14:11-14:16 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `singleton(::Maker)` as an argument of type `::Integer`\n  singleton(::Maker) <: ::Integer\n    singleton(::Object) <: ::Integer\n      singleton(::BasicObject) <: ::Integer\n        ::Class <: ::Integer\n          ::Module <: ::Integer\n            ::Object <: ::Integer\n              ::BasicObject <: ::Integer"
+unsaved edits: sig/maker.rbs lib
+unsaved edits: lib/maker.rb
+  calls "[3, 0, 1]"
+  2:6-2:14 definition "::Registry"
+  3:11-3:18 definition "::Registry.current"
+  8:6-8:11 definition "::Maker"
+  9:11-9:17 definition "::Maker.create"
+  14:11-14:16 definition "::Maker.build"
+  15:11-15:16 Ruby::ArgumentTypeMismatch "Cannot pass a value of type `singleton(::Maker)` as an argument of type `::Integer`\n  singleton(::Maker) <: ::Integer\n    singleton(::Object) <: ::Integer\n      singleton(::BasicObject) <: ::Integer\n        ::Class <: ::Integer\n          ::Module <: ::Integer\n            ::Object <: ::Integer\n              ::BasicObject <: ::Integer"
+wrong signature: sig/maker.rbs lib
+  12:21-12:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/maker.rbs lib
+  13:0-14:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/maker.rb
+  calls "[3, 0, 1]"
+  1:6-1:14 definition "::Registry"
+  2:11-2:18 definition "::Registry.current"
+  7:6-7:11 definition "::Maker"
+  8:11-8:17 definition "::Maker.create"
+  13:11-13:16 definition "::Maker.build"
+library superclass changed: lib/maker.rb
+  calls "[3, 0, 1]"
+  1:0-19:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:14 definition "::Registry"
+  2:11-2:18 definition "::Registry.current"
+  7:6-7:11 definition "::Maker"
+  8:11-8:17 definition "::Maker.create"
+  13:11-13:16 definition "::Maker.build"
+signature that does not parse: sig/maker.rbs lib
+  12:0-12:0 RBS::SyntaxError "sig/maker.rbs:12:0...12:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/maker.rb
+  calls "[3, 0, 1]"
+  1:6-1:14 definition "::Registry"
+  2:11-2:18 definition "::Registry.current"
+  7:6-7:11 definition "::Maker"
+  8:11-8:17 definition "::Maker.create"
+  13:11-13:16 definition "::Maker.build"

@@ -1,0 +1,173 @@
+lib/chain.rb
+  1:0-9:3 nil
+  1:0-78:19 ::Hash[::Symbol, ::Entry]
+  1:6-1:9 singleton(::Tag)
+  2:2-4:5 ::Symbol
+  2:2-8:5 ::Symbol
+  2:17-2:20 ::Symbol
+  3:4-3:14 ::Symbol
+  3:11-3:14 ::Symbol
+  6:2-8:5 ::Symbol
+  7:4-7:10 ::Array[self]
+  7:4-7:21 [self]
+  7:5-7:9 self
+  7:18-7:20 (::Array[self] | ::_ToAry[self])
+  11:0-45:3 nil
+  11:6-11:11 singleton(::Chain)
+  12:2-12:23 ::Array[::Symbol]
+  12:2-44:5 ::Symbol
+  12:14-12:23 :defaults
+  14:2-16:5 ::Symbol
+  14:6-14:10 self
+  15:4-15:13 ::Chain
+  15:4-15:21 ::Chain
+  15:18-15:21 ::Chain
+  18:2-23:5 ::Symbol
+  19:4-19:13 ::Hash[::Symbol, untyped]
+  19:4-22:16 ::Array[untyped]
+  19:11-19:13 ::Hash[::Symbol, untyped]
+  20:4-20:15 ::Array[::String]
+  20:13-20:15 ::Array[::String]
+  21:4-21:18 ::Array[untyped]
+  21:16-21:18 ::Array[untyped]
+  22:4-22:16 ::Array[untyped]
+  22:12-22:15 ::Symbol
+  25:2-27:5 ::Symbol
+  25:9-25:12 ::Symbol
+  26:4-26:16 ::Array[untyped]
+  26:12-26:15 ::Symbol
+  29:2-40:5 ::Symbol
+  29:14-29:18 untyped
+  29:20-29:43 true
+  29:39-29:43 true
+  29:45-29:57 ::Array[untyped]
+  29:55-29:57 ::Array[untyped]
+  30:4-30:15 ::Array[untyped]
+  30:4-39:10 ::Array[untyped]
+  30:13-30:15 ::Array[untyped]
+  31:4-31:15 ::Array[untyped]
+  31:4-35:7 ::Array[untyped]
+  31:10-31:14 untyped
+  31:25-31:28 untyped
+  32:6-32:50 ::Array[untyped]
+  32:6-34:95 untyped
+  32:13-32:18 ::Array[untyped]
+  32:13-32:40 ::Array[untyped]
+  32:13-32:50 ::Array[untyped]
+  32:14-32:17 untyped
+  32:27-32:28 untyped
+  32:30-32:31 untyped
+  32:30-32:38 untyped
+  32:43-32:50 ::Array[untyped]
+  33:6-33:12 ::Array[untyped]
+  33:6-33:20 ::Array[untyped]
+  33:16-33:20 ::Array[untyped]
+  33:16-33:20 untyped
+  34:6-34:10 untyped
+  34:6-34:95 untyped
+  34:19-34:23 untyped
+  34:25-34:31 ::Array[untyped]
+  34:25-34:79 ::Array[untyped]
+  34:25-34:93 (::Array[untyped] | nil)
+  34:35-34:79 ::Array[untyped]
+  34:43-34:47 ::Hash[::Symbol, untyped]
+  34:43-34:53 untyped
+  34:48-34:52 untyped
+  34:55-34:60 false
+  34:62-34:69 ::Array[untyped]
+  34:62-34:78 ::Array[untyped]
+  34:72-34:78 ::Array[untyped]
+  34:83-34:87 ::Hash[::Symbol, untyped]
+  34:83-34:93 untyped
+  34:88-34:92 untyped
+  36:4-36:10 ::Array[untyped]
+  36:4-36:26 ::Array[untyped]
+  36:4-36:46 (::Array[untyped] | nil)
+  36:16-36:25 ::Array[untyped]
+  36:17-36:25 ::Array[untyped]
+  36:30-36:46 bool
+  37:4-37:10 ::Array[untyped]
+  37:4-37:16 (::Array[untyped] | nil)
+  38:4-38:10 ::Array[untyped]
+  38:4-38:19 (::Array[untyped] | nil)
+  39:4-39:10 ::Array[untyped]
+  42:2-44:5 ::Symbol
+  42:10-42:15 ::Array[::Symbol]
+  43:4-43:10 ::Array[::String]
+  43:4-43:44 ::Array[::String]
+  43:14-43:19 ::Array[::Symbol]
+  43:14-43:44 ::Array[::String]
+  43:27-43:31 ::Symbol
+  43:33-43:37 ::Symbol
+  43:33-43:42 ::String
+  47:0-47:5 singleton(::Chain)
+  47:0-47:14 ::Chain
+  47:0-47:19 ::Array[untyped]
+  47:15-47:18 :en
+  48:0-48:5 singleton(::Chain)
+  48:0-48:14 ::Chain
+  48:0-48:24 ::Array[::String]
+  48:19-48:23 ::Array[:a]
+  48:20-48:22 :a
+  49:0-49:3 singleton(::Tag)
+  49:0-49:12 ::Tag
+  49:0-49:29 ::Array[::Tag]
+  49:8-49:11 :en
+  51:0-57:3 nil
+  51:6-51:10 singleton(::Node)
+  52:2-56:5 ::Symbol
+  52:6-52:10 self
+  52:21-52:29 ::Class
+  53:4-53:9 ::Class
+  53:4-53:9 nil
+  53:4-53:9 void
+  53:4-55:46 ::Integer
+  54:4-54:12 ::Class
+  54:4-54:45 ::Integer
+  54:35-54:41 :@zeta
+  54:43-54:44 ::Integer
+  55:4-55:12 ::Class
+  55:4-55:46 ::Integer
+  55:35-55:42 :@alpha
+  55:44-55:45 ::Integer
+  59:0-60:3 nil
+  59:6-59:10 singleton(::Leaf)
+  59:13-59:17 ::Symbol
+  59:13-59:17 self
+  59:13-59:17 singleton(::Node)
+  59:13-59:17 void
+  62:0-66:3 nil
+  62:6-62:11 singleton(::Entry)
+  63:2-65:5 ::Symbol
+  64:4-64:18 :entry
+  64:12-64:18 :entry
+  68:0-76:3 nil
+  68:6-68:14 singleton(::Registry)
+  69:2-73:5 ::Symbol
+  69:2-75:30 ::Symbol
+  69:6-69:10 self
+  69:15-69:19 ::Symbol
+  70:4-70:21 ::Entry
+  70:4-72:49 ::Hash[::Symbol, ::Entry]
+  70:12-70:17 singleton(::Entry)
+  70:12-70:21 ::Entry
+  71:4-71:30 { :tags => ::Entry }
+  71:11-71:30 { :tags => ::Entry }
+  71:13-71:17 ::Symbol
+  71:19-71:24 singleton(::Entry)
+  71:19-71:28 ::Entry
+  72:4-72:49 ::Hash[::Symbol, ::Entry]
+  72:9-72:13 { :tags => ::Entry }
+  72:9-72:26 ::Hash[::Symbol, ::Entry]
+  72:9-72:48 ::Hash[::Symbol, ::Entry]
+  72:21-72:25 ::Symbol
+  72:34-72:38 ::Symbol
+  72:34-72:47 ::Hash[::Symbol, ::Entry]
+  72:42-72:47 ::Entry
+  75:2-75:30 ::Symbol
+  75:6-75:10 self
+  75:16-75:21 ::Hash[::Symbol, ::Entry]
+  75:25-75:30 ::Hash[::Symbol, ::Entry]
+  78:0-78:8 singleton(::Registry)
+  78:0-78:19 ::Hash[::Symbol, ::Entry]
+  78:13-78:18 :tags

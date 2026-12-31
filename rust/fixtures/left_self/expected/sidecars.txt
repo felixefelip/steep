@@ -1,0 +1,88 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Report
+    method: call
+    effects:
+      may_write:
+      - "@doc"
+  - class: Report
+    method: load_doc
+    unconditional:
+      ivars:
+        "@doc": "::String"
+      self: "::Report & ::Report::AfterLoadDoc"
+    effects:
+      may_write:
+      - "@doc"
+  method_entry_facts:
+  - class: Report
+    method: read_doc
+    ivars:
+      "@doc": "::String"
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/report.rb:16:4:
+    - "::Report"
+    lib/report.rb:20:11:
+    - "::Report"
+    lib/report.rb:5:4:
+    - "(::Report & ::Report::AfterLoadDoc)"
+    lib/report.rb:6:4:
+    - "(::Report & ::Report::AfterLoadDoc)"
+from its sidecars: found by postconditions
+  Report#call []
+  Report#load_doc [["@doc", "::String"]]
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: Report
+    method: call
+    effects:
+      may_write:
+      - "@doc"
+  - class: Report
+    method: load_doc
+    unconditional:
+      ivars:
+        "@doc": "::String"
+      self: "::Report & ::Report::AfterLoadDoc"
+    effects:
+      may_write:
+      - "@doc"
+  method_entry_facts:
+  - class: Report
+    method: read_doc
+    ivars:
+      "@doc": "::String"
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods: {}
+  receivers:
+    lib/report.rb:16:4:
+    - "::Report"
+    lib/report.rb:20:11:
+    - "::Report"
+    lib/report.rb:5:4:
+    - "(::Report & ::Report::AfterLoadDoc)"
+    lib/report.rb:6:4:
+    - "(::Report & ::Report::AfterLoadDoc)"
+from the ones written: found by postconditions
+  Report#call []
+  Report#load_doc [["@doc", "::String"]]
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

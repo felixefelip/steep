@@ -1,0 +1,250 @@
+from its sidecars: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    StringEvals::Base.counted:
+      "(:tally)": ":tally"
+      "(:tally) on singleton(::StringEvals::Post)": ":tally"
+    StringEvals::Base.flagged:
+      "(:draft, true)": ":draft?"
+      "(:draft, true) on singleton(::StringEvals::Post)": ":draft?"
+      "(:hidden, false)": nil
+      "(:hidden, false) on singleton(::StringEvals::Post)": nil
+    StringEvals::Base.forwarding:
+      "(:relay, nil)": ":relay"
+      "(:relay, nil) on singleton(::StringEvals::Post)": ":relay"
+    StringEvals::Base.handed:
+      "(singleton(::StringEvals::Post), :post)": ":post_handed"
+    StringEvals::Base.maybe:
+      "(:later)": "(:later_handed | nil)"
+      "(:later) on singleton(::StringEvals::Post)": "(:later_handed | nil)"
+    StringEvals::Base.on_constant:
+      "(:tag)": ":tag_ids"
+      "(:tag) on singleton(::StringEvals::Post)": ":tag_ids"
+    StringEvals::Base.on_module:
+      "(:post)": ":post_tag"
+    StringEvals::Base.on_self_of:
+      "(:writer)": ":writer_own"
+    StringEvals::Base.reader:
+      "(:title)": ":title"
+      "(:title) on singleton(::StringEvals::Post)": ":title"
+    StringEvals::Writer.generate:
+      "(self, :later)": ":later_handed"
+      "(singleton(::StringEvals::Post), :later)": ":later_handed"
+      "(singleton(::StringEvals::Post), :post)": ":post_handed"
+    StringEvals::Writer.self_eval:
+      "(:writer)": ":writer_own"
+      "(:writer) on singleton(::StringEvals::Writer)": ":writer_own"
+  declarations:
+    StringEvals::Base.counted: ":tally"
+    StringEvals::Base.flagged: "(:draft? | nil)"
+    StringEvals::Base.forwarding: ":relay"
+    StringEvals::Base.handed: ":post_handed"
+    StringEvals::Base.maybe: "(:later_handed | nil)"
+    StringEvals::Base.on_constant: ":tag_ids"
+    StringEvals::Base.on_module: ":post_tag"
+    StringEvals::Base.on_self_of: ":writer_own"
+    StringEvals::Base.reader: ":title"
+    StringEvals::Writer.self_eval: ":writer_own"
+  selves:
+    StringEvals::Base.anonymous:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.build:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.counted:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.flagged:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.forwarding:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.handed:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.maybe:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.on_constant:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.on_module:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.on_self_of:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.reader:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.tag:
+    - singleton(::StringEvals::Post)
+from its sidecars: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/string_evals.rb:72:4:
+    - |
+      def title
+        @title
+      end
+    lib/string_evals.rb:73:4:
+    - def draft?; true; end
+    lib/string_evals.rb:75:4:
+    - |-
+      class Draft
+      end
+    - |-
+      module DraftKind
+      end
+    lib/string_evals.rb:76:4:
+    - include ::StringEvals::Tagging
+    lib/string_evals.rb:77:4:
+    - source: def post_tag; :post; end
+      target: "::StringEvals::Tagging"
+      kind: module
+    lib/string_evals.rb:78:4:
+    - source: def post_handed; end
+      target: "::StringEvals::Post"
+    lib/string_evals.rb:79:4:
+    - "@count = 1; def tally; end"
+    lib/string_evals.rb:80:4:
+    - def Kernel::tag_ids; end
+    lib/string_evals.rb:81:4:
+    - def relay(...); end
+    lib/string_evals.rb:82:4:
+    -
+    lib/string_evals.rb:84:4:
+    - source: def writer_own; end
+      target: "::StringEvals::Writer"
+      kind: module
+  folded:
+  - 'lib/string_evals.rb:Tagging.module_eval "def #{name}_tag; :#{name}; end"'
+  - 'lib/string_evals.rb:class_eval "def #{name}(#{parameters}); end"'
+  - 'lib/string_evals.rb:class_eval "def #{name}?; true; end"'
+  - 'lib/string_evals.rb:class_eval "def #{name}_own; end"'
+  - lib/string_evals.rb:class_eval "def Kernel::#{name}_ids; end"
+  - 'lib/string_evals.rb:class_eval <<~RUBY def #{name} @#{name} end'
+from its sidecars: found by postconditions
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals ["lib/string_evals.rb:72:4", "lib/string_evals.rb:73:4", "lib/string_evals.rb:75:4", "lib/string_evals.rb:76:4", "lib/string_evals.rb:77:4", "lib/string_evals.rb:78:4", "lib/string_evals.rb:79:4", "lib/string_evals.rb:80:4", "lib/string_evals.rb:81:4", "lib/string_evals.rb:82:4", "lib/string_evals.rb:84:4"]
+  tuples ["StringEvals::Base.counted(:tally)", "StringEvals::Base.counted(:tally) on singleton(::StringEvals::Post)", "StringEvals::Base.flagged(:draft, true)", "StringEvals::Base.flagged(:draft, true) on singleton(::StringEvals::Post)", "StringEvals::Base.flagged(:hidden, false)", "StringEvals::Base.flagged(:hidden, false) on singleton(::StringEvals::Post)", "StringEvals::Base.forwarding(:relay, nil)", "StringEvals::Base.forwarding(:relay, nil) on singleton(::StringEvals::Post)", "StringEvals::Base.handed(singleton(::StringEvals::Post), :post)", "StringEvals::Base.maybe(:later)", "StringEvals::Base.maybe(:later) on singleton(::StringEvals::Post)", "StringEvals::Base.on_constant(:tag)", "StringEvals::Base.on_constant(:tag) on singleton(::StringEvals::Post)", "StringEvals::Base.on_module(:post)", "StringEvals::Base.on_self_of(:writer)", "StringEvals::Base.reader(:title)", "StringEvals::Base.reader(:title) on singleton(::StringEvals::Post)", "StringEvals::Writer.generate(self, :later)", "StringEvals::Writer.generate(singleton(::StringEvals::Post), :later)", "StringEvals::Writer.generate(singleton(::StringEvals::Post), :post)", "StringEvals::Writer.self_eval(:writer)", "StringEvals::Writer.self_eval(:writer) on singleton(::StringEvals::Writer)"]
+  unrecorded []
+from the ones written: sig/generated/.steep_specializations.yml
+  ---
+  version: 1
+  methods:
+    StringEvals::Base.counted:
+      "(:tally)": ":tally"
+      "(:tally) on singleton(::StringEvals::Post)": ":tally"
+    StringEvals::Base.flagged:
+      "(:draft, true)": ":draft?"
+      "(:draft, true) on singleton(::StringEvals::Post)": ":draft?"
+      "(:hidden, false)": nil
+      "(:hidden, false) on singleton(::StringEvals::Post)": nil
+    StringEvals::Base.forwarding:
+      "(:relay, nil)": ":relay"
+      "(:relay, nil) on singleton(::StringEvals::Post)": ":relay"
+    StringEvals::Base.handed:
+      "(singleton(::StringEvals::Post), :post)": ":post_handed"
+    StringEvals::Base.maybe:
+      "(:later)": "(:later_handed | nil)"
+      "(:later) on singleton(::StringEvals::Post)": "(:later_handed | nil)"
+    StringEvals::Base.on_constant:
+      "(:tag)": ":tag_ids"
+      "(:tag) on singleton(::StringEvals::Post)": ":tag_ids"
+    StringEvals::Base.on_module:
+      "(:post)": ":post_tag"
+    StringEvals::Base.on_self_of:
+      "(:writer)": ":writer_own"
+    StringEvals::Base.reader:
+      "(:title)": ":title"
+      "(:title) on singleton(::StringEvals::Post)": ":title"
+    StringEvals::Writer.generate:
+      "(self, :later)": ":later_handed"
+      "(singleton(::StringEvals::Post), :later)": ":later_handed"
+      "(singleton(::StringEvals::Post), :post)": ":post_handed"
+    StringEvals::Writer.self_eval:
+      "(:writer)": ":writer_own"
+      "(:writer) on singleton(::StringEvals::Writer)": ":writer_own"
+  declarations:
+    StringEvals::Base.counted: ":tally"
+    StringEvals::Base.flagged: "(:draft? | nil)"
+    StringEvals::Base.forwarding: ":relay"
+    StringEvals::Base.handed: ":post_handed"
+    StringEvals::Base.maybe: "(:later_handed | nil)"
+    StringEvals::Base.on_constant: ":tag_ids"
+    StringEvals::Base.on_module: ":post_tag"
+    StringEvals::Base.on_self_of: ":writer_own"
+    StringEvals::Base.reader: ":title"
+    StringEvals::Writer.self_eval: ":writer_own"
+  selves:
+    StringEvals::Base.anonymous:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.build:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.counted:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.flagged:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.forwarding:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.handed:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.maybe:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.on_constant:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.on_module:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.on_self_of:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.reader:
+    - singleton(::StringEvals::Post)
+    StringEvals::Base.tag:
+    - singleton(::StringEvals::Post)
+from the ones written: sig/generated/.steep_string_evals.yml
+  ---
+  version: 4
+  call_sites:
+    lib/string_evals.rb:72:4:
+    - |
+      def title
+        @title
+      end
+    lib/string_evals.rb:73:4:
+    - def draft?; true; end
+    lib/string_evals.rb:75:4:
+    - |-
+      class Draft
+      end
+    - |-
+      module DraftKind
+      end
+    lib/string_evals.rb:76:4:
+    - include ::StringEvals::Tagging
+    lib/string_evals.rb:77:4:
+    - source: def post_tag; :post; end
+      target: "::StringEvals::Tagging"
+      kind: module
+    lib/string_evals.rb:78:4:
+    - source: def post_handed; end
+      target: "::StringEvals::Post"
+    lib/string_evals.rb:79:4:
+    - "@count = 1; def tally; end"
+    lib/string_evals.rb:80:4:
+    - def Kernel::tag_ids; end
+    lib/string_evals.rb:81:4:
+    - def relay(...); end
+    lib/string_evals.rb:82:4:
+    -
+    lib/string_evals.rb:84:4:
+    - source: def writer_own; end
+      target: "::StringEvals::Writer"
+      kind: module
+  folded:
+  - 'lib/string_evals.rb:Tagging.module_eval "def #{name}_tag; :#{name}; end"'
+  - 'lib/string_evals.rb:class_eval "def #{name}(#{parameters}); end"'
+  - 'lib/string_evals.rb:class_eval "def #{name}?; true; end"'
+  - 'lib/string_evals.rb:class_eval "def #{name}_own; end"'
+  - lib/string_evals.rb:class_eval "def Kernel::#{name}_ids; end"
+  - 'lib/string_evals.rb:class_eval <<~RUBY def #{name} @#{name} end'
+from the ones written: found by postconditions
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals ["lib/string_evals.rb:72:4", "lib/string_evals.rb:73:4", "lib/string_evals.rb:75:4", "lib/string_evals.rb:76:4", "lib/string_evals.rb:77:4", "lib/string_evals.rb:78:4", "lib/string_evals.rb:79:4", "lib/string_evals.rb:80:4", "lib/string_evals.rb:81:4", "lib/string_evals.rb:82:4", "lib/string_evals.rb:84:4"]
+  tuples ["StringEvals::Base.counted(:tally)", "StringEvals::Base.counted(:tally) on singleton(::StringEvals::Post)", "StringEvals::Base.flagged(:draft, true)", "StringEvals::Base.flagged(:draft, true) on singleton(::StringEvals::Post)", "StringEvals::Base.flagged(:hidden, false)", "StringEvals::Base.flagged(:hidden, false) on singleton(::StringEvals::Post)", "StringEvals::Base.forwarding(:relay, nil)", "StringEvals::Base.forwarding(:relay, nil) on singleton(::StringEvals::Post)", "StringEvals::Base.handed(singleton(::StringEvals::Post), :post)", "StringEvals::Base.maybe(:later)", "StringEvals::Base.maybe(:later) on singleton(::StringEvals::Post)", "StringEvals::Base.on_constant(:tag)", "StringEvals::Base.on_constant(:tag) on singleton(::StringEvals::Post)", "StringEvals::Base.on_module(:post)", "StringEvals::Base.on_self_of(:writer)", "StringEvals::Base.reader(:title)", "StringEvals::Base.reader(:title) on singleton(::StringEvals::Post)", "StringEvals::Writer.generate(self, :later)", "StringEvals::Writer.generate(singleton(::StringEvals::Post), :later)", "StringEvals::Writer.generate(singleton(::StringEvals::Post), :post)", "StringEvals::Writer.self_eval(:writer)", "StringEvals::Writer.self_eval(:writer) on singleton(::StringEvals::Writer)"]
+  unrecorded []

@@ -1,0 +1,33 @@
+as it is: sig/kept.rbs lib
+as it is: lib/kept.rb
+  calls "[6, 0, 0]"
+  1:6-1:16 definition "::Reflection"
+  2:6-2:16 definition "::Reflection#initialize"
+  7:6-7:15 definition "::Reflection#normalize"
+  12:6-12:10 definition "::Reflection#mark"
+  17:6-17:12 definition "::Builds"
+  18:11-18:16 definition "::Builds.build"
+unsaved edits: sig/kept.rbs lib
+unsaved edits: lib/kept.rb
+  calls "[6, 0, 0]"
+  2:6-2:16 definition "::Reflection"
+  3:6-3:16 definition "::Reflection#initialize"
+  8:6-8:15 definition "::Reflection#normalize"
+  13:6-13:10 definition "::Reflection#mark"
+  18:6-18:12 definition "::Builds"
+  19:11-19:16 definition "::Builds.build"
+wrong signature: sig/kept.rbs lib
+  15:21-15:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/kept.rbs lib
+  16:0-17:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/kept.rb
+  calls "[6, 0, 0]"
+  1:0-24:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:16 definition "::Reflection"
+  2:6-2:16 definition "::Reflection#initialize"
+  7:6-7:15 definition "::Reflection#normalize"
+  12:6-12:10 definition "::Reflection#mark"
+  17:6-17:12 definition "::Builds"
+  18:11-18:16 definition "::Builds.build"
+signature that does not parse: sig/kept.rbs lib
+  15:0-15:0 RBS::SyntaxError "sig/kept.rbs:15:0...15:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

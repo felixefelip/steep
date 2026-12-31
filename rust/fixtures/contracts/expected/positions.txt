@@ -1,0 +1,160 @@
+lib/contracts.rb:3:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::User | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::User?\\n```\\n\"},\"range\":{\"start\":{\"line\":2,\"character\":4},\"end\":{\"line\":2,\"character\":8}}}"
+  completion 245 items 435172b1e7ed ["Builder class Builder", "Card class Card", "Client class Client", "Exportable module Post::Exportable", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "Validated class Post::Validated", "assignments Post#assignments", "author_name Post#author_name", "class Kernel#class", "export_name Post::Exportable#export_name", "greet Post#greet", "user Post#user"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 10}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/contracts.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:25:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef initialize: (::Post owner) -> void\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":6},\"end\":{\"line\":24,\"character\":16}}}"
+  completion 242 items 44eed3315ed3 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "owner ::Post", "owner Proxy#owner", "owner_greeting Proxy#owner_greeting", "probe Proxy#probe", "show Proxy#show"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 29, character: 6}, end: {line: 29, character: 16}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:25:16
+  hover "null"
+  completion 242 items aa2083550b7b ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "owner ::Post", "owner Proxy#owner", "owner_greeting Proxy#owner_greeting", "probe Proxy#probe", "show Proxy#show"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:25:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Post\\n```\\n\"},\"range\":{\"start\":{\"line\":24,\"character\":17},\"end\":{\"line\":24,\"character\":22}}}"
+  completion 242 items 1cb106506bc1 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "owner ::Post", "owner Proxy#owner", "owner_greeting Proxy#owner_greeting", "probe Proxy#probe", "show Proxy#show"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:51:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef export: () -> ::Integer\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":50,\"character\":6},\"end\":{\"line\":50,\"character\":12}}}"
+  completion 241 items e74a1b88e2a6 ["Builder class Builder", "Card class Card", "Client class Client", "Exportable module Card::Exportable", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "creator Card#creator", "export Card::Exportable#export", "export_user Card::Exportable#export_user"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 46, character: 6}, end: {line: 46, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:55:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::User & ::User::Validated)\\n```\\n\"},\"range\":{\"start\":{\"line\":54,\"character\":18},\"end\":{\"line\":54,\"character\":22}}}"
+  completion 242 items 0c8172900311 ["Builder class Builder", "Card class Card", "Client class Client", "Exportable module Card::Exportable", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "creator Card#creator", "export Card::Exportable#export", "export_user Card::Exportable#export_user", "user (::User & ::User::Validated)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}", "sig/contracts.rbs:{start: {line: 6, character: 6}, end: {line: 6, character: 21}}"]
+  typed_dot 48 items b177bca06e4c ["class Kernel#class", "full_name User#full_name", "id User#id, User::Validated#id", "name User#name"]
+lib/contracts.rb:56:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Integer\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n  () -> ::Integer?\\n| () -> ::Integer\\n```\\n**Possible methods**: `User#id`, `User::Validated#id`\\n\\n\"},\"range\":{\"start\":{\"line\":55,\"character\":9},\"end\":{\"line\":55,\"character\":11}}}"
+  completion 1 items 7a87c392e602 ["id User#id, User::Validated#id"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 3, character: 6}, end: {line: 3, character: 8}}", "sig/contracts.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 8}}"]
+  implementation []
+  type_definition ["<core>/integer.rbs:{start: {line: 94, character: 6}, end: {line: 94, character: 13}}"]
+  typed_dot 111 items 6d46ca0fdf74 ["class Kernel#class"]
+lib/contracts.rb:74:9
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nuntyped\\n```\\n\"},\"range\":{\"start\":{\"line\":73,\"character\":4},\"end\":{\"line\":73,\"character\":13}}}"
+  completion 45 items 0ef61e1c3c68 ["class Kernel#class"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 240 items 196e3bf4a6e0 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "class Kernel#class", "post Record#post", "save Record#save"]
+lib/contracts.rb:83:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `record: ::Record`\\n\"},\"range\":{\"start\":{\"line\":82,\"character\":4},\"end\":{\"line\":82,\"character\":10}}}"
+  completion 1 items 775cf1ace4ff ["record ::Record"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 61, character: 6}, end: {line: 61, character: 12}}"]
+  typed_dot 48 items 5a8c8c17f239 ["class Kernel#class", "post Record#post", "save Record#save"]
+lib/contracts.rb:86:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef create: () -> ::Record\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":85,\"character\":6},\"end\":{\"line\":85,\"character\":12}}}"
+  completion 240 items 5e63c5897f69 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "build Builder#build", "class Kernel#class", "create Builder#create", "owner Builder#owner"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 70, character: 6}, end: {line: 70, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:87:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `record: ::Record`\\n\"},\"range\":{\"start\":{\"line\":86,\"character\":4},\"end\":{\"line\":86,\"character\":10}}}"
+  completion 240 items f8b7fe3f067c ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "build Builder#build", "class Kernel#class", "create Builder#create", "owner Builder#owner"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 61, character: 6}, end: {line: 61, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:88:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nbool\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> bool\\n```\\n\"},\"range\":{\"start\":{\"line\":87,\"character\":11},\"end\":{\"line\":87,\"character\":15}}}"
+  completion 1 items e6932dca5f06 ["save Record#save"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 64, character: 6}, end: {line: 64, character: 10}}"]
+  implementation []
+  type_definition ["<core>/false_class.rbs:{start: {line: 5, character: 6}, end: {line: 5, character: 16}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 45 items 199a18a91493 ["class Kernel#class"]
+lib/contracts.rb:93:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Client\\n```\\n\"},\"range\":{\"start\":{\"line\":92,\"character\":6},\"end\":{\"line\":92,\"character\":12}}}"
+  completion 1 items 321896eb20a7 ["Client class Client"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 73, character: 6}, end: {line: 73, character: 12}}"]
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 73, character: 6}, end: {line: 73, character: 12}}"]
+  typed_dot 100 items 824ba94d3094 ["class Kernel#class", "include Module#include", "name Module#name", "new BasicObject.new"]
+lib/contracts.rb:96:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `post: (::Post & ::Post::Validated)`\\n\"},\"range\":{\"start\":{\"line\":95,\"character\":4},\"end\":{\"line\":95,\"character\":8}}}"
+  completion 246 items 364b0e297c8b ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "post (::Post & ::Post::Validated)", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "written Client#written"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 10}}", "sig/contracts.rbs:{start: {line: 20, character: 6}, end: {line: 20, character: 21}}"]
+  typed_dot 163 items 441c8c1b6777 ["class Kernel#class"]
+lib/contracts.rb:110:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Post\\n```\\n\"},\"range\":{\"start\":{\"line\":109,\"character\":16},\"end\":{\"line\":109,\"character\":20}}}"
+  completion 246 items 565dcd1422d4 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "post ::Post", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "written Client#written"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:114:24
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::User\\n```\\n\"},\"range\":{\"start\":{\"line\":113,\"character\":20},\"end\":{\"line\":113,\"character\":24}}}"
+  completion 247 items a82c5dd4e1f4 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "post ::Post", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "user ::User", "written Client#written"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 48 items c6d9000ef9b5 ["class Kernel#class", "full_name User#full_name", "id User#id", "name User#name"]
+lib/contracts.rb:115:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `user: ::User`\\n\"},\"range\":{\"start\":{\"line\":114,\"character\":16},\"end\":{\"line\":114,\"character\":20}}}"
+  completion 247 items 34c6e5b74ce6 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "post ::Post", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "user ::User", "written Client#written"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:119:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef notify: () -> ::String\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":118,\"character\":6},\"end\":{\"line\":118,\"character\":12}}}"
+  completion 245 items 7281d791498e ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "written Client#written"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 79, character: 6}, end: {line: 79, character: 12}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/contracts.rb:125:10
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `post: ::Post`\\n\"},\"range\":{\"start\":{\"line\":124,\"character\":6},\"end\":{\"line\":124,\"character\":10}}}"
+  completion 1 items 5f39b97bc6c0 ["post ::Post"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["sig/contracts.rbs:{start: {line: 10, character: 6}, end: {line: 10, character: 10}}"]
+  typed_dot 246 items b9d247620039 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "post ::Post", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "written Client#written"]
+lib/contracts.rb:130:12
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(::User | nil)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n() -> ::User?\\n```\\n\"},\"range\":{\"start\":{\"line\":129,\"character\":12},\"end\":{\"line\":129,\"character\":16}}}"
+  completion 51 items b8a83110b75d ["assignments Post#assignments", "author_name Post#author_name", "class Kernel#class", "export_name Post::Exportable#export_name", "greet Post#greet", "user Post#user"]
+  signature "null"
+  definition ["sig/contracts.rbs:{start: {line: 13, character: 6}, end: {line: 13, character: 10}}"]
+  implementation []
+  type_definition ["<core>/nil_class.rbs:{start: {line: 31, character: 6}, end: {line: 31, character: 14}}", "sig/contracts.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 10}}"]
+  typed_dot 246 items 6d4f24acdaf3 ["Builder class Builder", "Card class Card", "Client class Client", "Integer Kernel#Integer", "Integer class Integer < ::Numeric", "Notification class Notification", "Post class Post", "Proxy class Proxy", "Record class Record", "String Kernel#String", "String class String", "User class User", "author Client#author", "checked Client#checked", "class Kernel#class", "notify Client#notify", "post ::Post", "probe_assignments Client#probe_assignments", "run Client#run", "run_card Client#run_card", "unchecked Client#unchecked", "written Client#written"]

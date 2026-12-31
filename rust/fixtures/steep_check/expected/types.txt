@@ -1,0 +1,96 @@
+lib/applications.rb
+  1:0-12:3 nil
+  1:6-1:18 singleton(::Applications)
+  2:2-11:5 ::Symbol
+  2:12-2:17 ::Maker
+  3:4-3:9 ::Maker
+  3:4-3:17 ::Array[::Integer]
+  3:4-3:28 ::Array[::Integer]
+  3:4-10:32 ::Array[::Integer]
+  3:15-3:16 1
+  4:4-4:9 ::Maker
+  4:4-4:17 ::Array[::String]
+  4:4-4:27 ::Array[::String]
+  4:15-4:16 ::Integer
+  5:4-5:9 ::Maker
+  5:4-5:22 [::Integer, ::String]
+  5:4-5:41 [::Integer, ::String]
+  5:15-5:16 1
+  5:18-5:21 "a"
+  6:4-6:9 ::Maker
+  6:4-6:22 [::Integer, ::String]
+  6:4-6:33 [::Integer, ::String]
+  6:15-6:16 ::Integer
+  6:18-6:21 ::String
+  7:4-7:9 ::Maker
+  7:4-7:17 ::Array[::Integer]
+  7:4-7:36 ::Array[::Integer]
+  7:15-7:16 ::Integer
+  8:4-8:9 ::Maker
+  8:4-8:20 untyped
+  8:4-8:30 untyped
+  8:18-8:19 ::Integer
+  9:4-9:9 ::Maker
+  9:4-9:17 ::Array[::Integer]
+  9:4-9:28 ::Array[::Integer]
+  9:15-9:16 ::Integer
+  10:4-10:9 ::Maker
+  10:4-10:21 ::Array[::Integer]
+  10:4-10:32 ::Array[::Integer]
+  10:15-10:16 1
+lib/assertions.rb
+  1:0-14:3 nil
+  1:6-1:16 singleton(::Assertions)
+  2:2-13:5 ::Symbol
+  3:4-3:28 ::Array[::Integer]
+  3:4-12:31 ::Array[(::Array[::Integer] | ::Hash[::Symbol, ::String] | ::Integer | nil | ::OldBox | ::Comparable)]
+  3:8-3:10 ::Array[::Integer]
+  3:8-3:28 ::Array[::Integer]
+  4:4-4:34 ::Hash[::Symbol, ::String]
+  4:8-4:10 ::Hash[::Symbol, ::String]
+  4:8-4:34 ::Hash[::Symbol, ::String]
+  5:4-5:23 (::Integer | nil)
+  5:8-5:11 nil
+  5:8-5:23 (::Integer | nil)
+  6:4-6:22 ::Integer
+  6:8-6:11 ::String
+  6:8-6:22 ::Integer
+  7:4-7:20 ::Integer
+  7:8-7:9 ::Integer
+  8:4-8:35 ::Integer
+  8:8-8:9 ::Integer
+  9:4-9:24 ::Integer
+  9:8-9:9 ::Integer
+  10:4-10:28 ::OldBox
+  10:8-10:14 singleton(::OldBox)
+  10:8-10:18 ::OldBox
+  11:4-11:23 ::Comparable
+  11:8-11:9 1
+  11:8-11:23 ::Comparable
+  12:4-12:31 ::Array[(::Array[::Integer] | ::Hash[::Symbol, ::String] | ::Integer | nil | ::OldBox | ::Comparable)]
+  12:5-12:6 ::Array[::Integer]
+  12:8-12:9 ::Hash[::Symbol, ::String]
+  12:11-12:12 (::Integer | nil)
+  12:14-12:15 ::Integer
+  12:17-12:18 ::Integer
+  12:20-12:21 ::Integer
+  12:23-12:24 ::Integer
+  12:26-12:27 ::OldBox
+  12:29-12:30 ::Comparable
+lib/ignores.rb
+  1:0-14:3 nil
+  1:6-1:13 singleton(::Ignores)
+  2:2-13:5 ::Symbol
+  3:4-3:5 ::Integer
+  3:4-3:9 untyped
+  3:4-12:10 untyped
+  4:4-4:5 ::Integer
+  4:4-4:9 untyped
+  5:4-5:5 ::Integer
+  5:4-5:9 untyped
+  6:4-6:5 ::Integer
+  8:4-8:5 ::Integer
+  8:4-8:9 untyped
+  12:4-12:5 ::Integer
+  12:4-12:10 untyped
+lib/syntax_error.rb

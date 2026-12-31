@@ -1,0 +1,45 @@
+as it is: sig/backend.rbs lib
+as it is: lib/backend.rb
+  calls "[14, 0, 0]"
+  1:6-1:13 definition "::Backend"
+  2:6-2:16 definition "::Backend#initialize"
+  6:6-6:11 definition "::Backend#first"
+  14:6-14:12 definition "::Backend#second"
+  23:6-23:12 definition "::Locked"
+  24:6-24:16 definition "::Backend#initialize"
+  29:6-29:11 definition "::Locked#first"
+  33:6-33:12 definition "::Locked#second"
+  41:6-41:19 definition "::Thread::Mutex"
+  42:6-42:17 definition "::Thread::Mutex#synchronize"
+unsaved edits: sig/backend.rbs lib
+unsaved edits: lib/backend.rb
+  calls "[14, 0, 0]"
+  2:6-2:13 definition "::Backend"
+  3:6-3:16 definition "::Backend#initialize"
+  7:6-7:11 definition "::Backend#first"
+  15:6-15:12 definition "::Backend#second"
+  24:6-24:12 definition "::Locked"
+  25:6-25:16 definition "::Backend#initialize"
+  30:6-30:11 definition "::Locked#first"
+  34:6-34:12 definition "::Locked#second"
+  42:6-42:19 definition "::Thread::Mutex"
+  43:6-43:17 definition "::Thread::Mutex#synchronize"
+wrong signature: sig/backend.rbs lib
+  15:21-15:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/backend.rbs lib
+  16:0-17:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+library superclass changed: lib/backend.rb
+  calls "[14, 0, 0]"
+  1:0-46:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:13 definition "::Backend"
+  2:6-2:16 definition "::Backend#initialize"
+  6:6-6:11 definition "::Backend#first"
+  14:6-14:12 definition "::Backend#second"
+  23:6-23:12 definition "::Locked"
+  24:6-24:16 definition "::Backend#initialize"
+  29:6-29:11 definition "::Locked#first"
+  33:6-33:12 definition "::Locked#second"
+  41:6-41:19 definition "::Thread::Mutex"
+  42:6-42:17 definition "::Thread::Mutex#synchronize"
+signature that does not parse: sig/backend.rbs lib
+  15:0-15:0 RBS::SyntaxError "sig/backend.rbs:15:0...15:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"

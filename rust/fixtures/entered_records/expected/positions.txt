@@ -1,0 +1,160 @@
+lib/options.rb:2:13
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n::Array[::Symbol]\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(*::interned names) -> ::Array[::Symbol]\\n```\\n----\\n### 📚 Module#attr\\\\_reader\\n\\nCreates instance variables and corresponding methods that return the value of\\neach instance variable. Equivalent to calling ```attr`<em>:name</em>'' on each\\nname in turn. String arguments are converted to symbols. Returns an array of\\ndefined method names as symbols.\\n\\n\"},\"range\":{\"start\":{\"line\":1,\"character\":2},\"end\":{\"line\":1,\"character\":13}}}"
+  completion 1 items ff71ce59267a ["attr_reader Module#attr_reader"]
+  signature "null"
+  definition ["<core>/module.rbs:{start: {line: 319, character: 6}, end: {line: 319, character: 17}}"]
+  implementation []
+  type_definition ["<core>/array.rbs:{start: {line: 548, character: 6}, end: {line: 548, character: 11}}", "<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:4:16
+  hover "null"
+  completion 235 items 4224e185ec64 ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "options { ?:through => :taggings }"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:4:17
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n{ ?:through => :taggings }\\n```\\n\"},\"range\":{\"start\":{\"line\":3,\"character\":17},\"end\":{\"line\":3,\"character\":24}}}"
+  completion 235 items bb6789f1309f ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "options { ?:through => :taggings }"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:5:15
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: { ?:through => :taggings }`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":15},\"end\":{\"line\":4,\"character\":22}}}"
+  completion 235 items 7d704de8903d ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "options { ?:through => :taggings }"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:5:22
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `options: { ?:through => :taggings }`\\n\"},\"range\":{\"start\":{\"line\":4,\"character\":15},\"end\":{\"line\":4,\"character\":22}}}"
+  completion 1 items 1f45cc94605f ["options { ?:through => :taggings }"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 159 items 59616107e817 ["class Kernel#class"]
+lib/options.rb:8:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef mark: (true | :yes value) -> (true | :yes)\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":6},\"end\":{\"line\":7,\"character\":10}}}"
+  completion 235 items fd51be6e4cf6 ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "value (true | :yes)"]
+  signature "null"
+  definition ["sig/options.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:8:10
+  hover "null"
+  completion 235 items be4d37d0fd27 ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "value (true | :yes)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition "Steep::Typing::UnknownNodeError: Unknown node for type: s(:args,\n"
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:8:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(true | :yes)\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":11},\"end\":{\"line\":7,\"character\":16}}}"
+  completion 235 items 25097d63191d ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "value (true | :yes)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:8:16
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(true | :yes)\\n```\\n\"},\"range\":{\"start\":{\"line\":7,\"character\":11},\"end\":{\"line\":7,\"character\":16}}}"
+  completion 235 items 13b6d9d42ce0 ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "value (true | :yes)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 45 items c6fd590d845c ["class Kernel#class"]
+lib/options.rb:9:4
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n{ ?:marked => (true | :yes), ?:through => :taggings }\\n```\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":4},\"end\":{\"line\":8,\"character\":12}}}"
+  completion 235 items feb561530b92 ["@options { ?:marked => (true | :yes), ?:through => :taggings }", "Marks class Marks", "Options class Options", "class Kernel#class", "mark Options#mark", "options Options#options", "value (true | :yes)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:9:29
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"**Local variable** `value: (true | :yes)`\\n\"},\"range\":{\"start\":{\"line\":8,\"character\":24},\"end\":{\"line\":8,\"character\":29}}}"
+  completion 1 items 823c76d4f365 ["value (true | :yes)"]
+  signature "null"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 45 items c6fd590d845c ["class Kernel#class"]
+lib/options.rb:13:6
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Marks\\n```\\n\"},\"range\":{\"start\":{\"line\":12,\"character\":6},\"end\":{\"line\":12,\"character\":11}}}"
+  completion 305 items e9327407f661 ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "null"
+  definition ["sig/options.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  implementation []
+  type_definition ["sig/options.rbs:{start: {line: 7, character: 6}, end: {line: 7, character: 11}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:14:11
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\ndef self.through: () -> (true | :yes)\\n```\\n\\n----\\n\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":11},\"end\":{\"line\":13,\"character\":18}}}"
+  completion 305 items 29714c5ccab5 ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "null"
+  definition ["sig/options.rbs:{start: {line: 8, character: 11}, end: {line: 8, character: 18}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:14:21
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Options\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":21},\"end\":{\"line\":13,\"character\":28}}}"
+  completion 305 items b8d3ebb50744 ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "null"
+  definition ["sig/options.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  implementation []
+  type_definition ["sig/options.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:14:28
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\nclass Options\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":21},\"end\":{\"line\":13,\"character\":28}}}"
+  completion 1 items 2b65c9184631 ["Options class Options"]
+  signature "null"
+  definition ["sig/options.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  implementation []
+  type_definition ["sig/options.rbs:{start: {line: 0, character: 6}, end: {line: 0, character: 13}}"]
+  typed_dot 305 items c9184a12a28c ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+lib/options.rb:14:44
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n:taggings\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":44},\"end\":{\"line\":13,\"character\":53}}}"
+  completion 305 items 82374c1727f2 ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "{\"signatures\":[{\"label\":\"({ ?through: :taggings }) -> ::Options\",\"parameters\":[{\"label\":\"{ ?through: :taggings }\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:14:54
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n{ ?:through => :taggings }\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":33},\"end\":{\"line\":13,\"character\":55}}}"
+  completion 305 items 770a598c6671 ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "{\"signatures\":[{\"label\":\"({ ?through: :taggings }) -> ::Options\",\"parameters\":[{\"label\":\"{ ?through: :taggings }\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:14:55
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n{ ?:through => :taggings }\\n```\\n\"},\"range\":{\"start\":{\"line\":13,\"character\":33},\"end\":{\"line\":13,\"character\":55}}}"
+  completion 305 items fe60d725cd5c ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "{\"signatures\":[{\"label\":\"({ ?through: :taggings }) -> ::Options\",\"parameters\":[{\"label\":\"{ ?through: :taggings }\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}"]
+  typed_dot 159 items 59616107e817 ["class Kernel#class"]
+lib/options.rb:15:32
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n{  }\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":31},\"end\":{\"line\":14,\"character\":33}}}"
+  completion 305 items e09d36d82b32 ["Marks class Marks", "Options class Options", "attr_reader Module#attr_reader", "class Kernel#class", "new BasicObject.new", "plain Marks.plain", "through Marks.through"]
+  signature "{\"signatures\":[{\"label\":\"({ ?through: :taggings }) -> ::Options\",\"parameters\":[{\"label\":\"{ ?through: :taggings }\"}],\"activeParameter\":0}],\"activeSignature\":0}"
+  definition []
+  implementation []
+  type_definition []
+  typed_dot 0 items e3b0c44298fc []
+lib/options.rb:15:39
+  hover "{\"contents\":{\"kind\":\"markdown\",\"value\":\"```rbs\\n(true | :yes)\\n```\\n\\n----\\n**Method type**:\\n```rbs\\n(true | :yes value) -> (true | :yes)\\n```\\n\"},\"range\":{\"start\":{\"line\":14,\"character\":35},\"end\":{\"line\":14,\"character\":39}}}"
+  completion 1 items 9bc8357de6d1 ["mark Options#mark"]
+  signature "null"
+  definition ["sig/options.rbs:{start: {line: 4, character: 6}, end: {line: 4, character: 10}}"]
+  implementation []
+  type_definition ["<core>/symbol.rbs:{start: {line: 117, character: 6}, end: {line: 117, character: 12}}", "<core>/true_class.rbs:{start: {line: 14, character: 6}, end: {line: 14, character: 15}}"]
+  typed_dot 45 items c6fd590d845c ["class Kernel#class"]

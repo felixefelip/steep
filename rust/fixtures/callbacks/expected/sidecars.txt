@@ -1,0 +1,40 @@
+from its sidecars: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: PostsController
+    method: set_post
+    unconditional:
+      ivars:
+        "@post": "::Post"
+      self: "::PostsController & ::PostsController::AfterSetPost"
+    effects:
+      may_write:
+      - "@post"
+from its sidecars: found by postconditions
+  PostsController#set_post [["@post", "::Post"]]
+from its sidecars: found by contracts
+from its sidecars: found by specializations
+  evals []
+  tuples []
+  unrecorded []
+from the ones written: sig/generated/.steep_postconditions.yml
+  ---
+  version: 1
+  postconditions:
+  - class: PostsController
+    method: set_post
+    unconditional:
+      ivars:
+        "@post": "::Post"
+      self: "::PostsController & ::PostsController::AfterSetPost"
+    effects:
+      may_write:
+      - "@post"
+from the ones written: found by postconditions
+  PostsController#set_post [["@post", "::Post"]]
+from the ones written: found by contracts
+from the ones written: found by specializations
+  evals []
+  tuples []
+  unrecorded []

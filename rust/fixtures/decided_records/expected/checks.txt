@@ -1,0 +1,41 @@
+as it is: sig/builder.rbs lib
+as it is: lib/builder.rb
+  calls "[5, 0, 0]"
+  1:6-1:13 definition "::Builder"
+  2:11-2:16 definition "::Builder.build"
+  4:54-4:56 Ruby::UnreachableBranch "The branch is unreachable"
+  8:11-8:25 definition "::Builder.extensions_for"
+  12:11-12:15 definition "::Builder.take"
+unsaved edits: sig/builder.rbs lib
+unsaved edits: lib/builder.rb
+  calls "[5, 0, 0]"
+  2:6-2:13 definition "::Builder"
+  3:11-3:16 definition "::Builder.build"
+  5:54-5:56 Ruby::UnreachableBranch "The branch is unreachable"
+  9:11-9:25 definition "::Builder.extensions_for"
+  13:11-13:15 definition "::Builder.take"
+wrong signature: sig/builder.rbs lib
+  8:21-8:28 RBS::UnknownTypeName "Cannot find type `Missing`"
+signature that does not load: sig/builder.rbs lib
+  9:0-10:3 RBS::DuplicatedDeclaration "Declaration of `::EditedBySteep` is duplicated"
+signature that does not load: lib/builder.rb
+  calls "[5, 0, 0]"
+  1:6-1:13 definition "::Builder"
+  2:11-2:16 definition "::Builder.build"
+  8:11-8:25 definition "::Builder.extensions_for"
+  12:11-12:15 definition "::Builder.take"
+library superclass changed: lib/builder.rb
+  calls "[5, 0, 0]"
+  1:0-18:0 Ruby::LibraryRBSError "Type checking failed due to error in library RBS file\nDifferent superclasses are specified for `::Integer`\n(<core>/integer.rbs:95:0)"
+  1:6-1:13 definition "::Builder"
+  2:11-2:16 definition "::Builder.build"
+  8:11-8:25 definition "::Builder.extensions_for"
+  12:11-12:15 definition "::Builder.take"
+signature that does not parse: sig/builder.rbs lib
+  8:0-8:0 RBS::SyntaxError "sig/builder.rbs:8:0...8:0: Syntax error: unexpected token for class/module declaration member, token=`` (pEOF)"
+signature that does not parse: lib/builder.rb
+  calls "[5, 0, 0]"
+  1:6-1:13 definition "::Builder"
+  2:11-2:16 definition "::Builder.build"
+  8:11-8:25 definition "::Builder.extensions_for"
+  12:11-12:15 definition "::Builder.take"
