@@ -37,6 +37,9 @@ use steep_check::specializations_runner;
 use steep_ruby::RubyFolder;
 use steep_types::collections::HashSet;
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// A diagnostic as `Expectations::Diagnostic` holds it.
 struct Reported {
     start: (u32, u32),

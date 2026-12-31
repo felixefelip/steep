@@ -23,6 +23,9 @@ use steep_rbs::loading::Problem;
 use steep_ruby::RubyFolder;
 use steep_types::Types;
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn parse_summary(ruby: &Ruby, source: String) -> Result<String, Error> {
     steep_rbs::summarize(&source)
         .map(|summary| steep_rbs::render(&summary))
