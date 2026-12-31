@@ -1195,7 +1195,16 @@ impl Construction<'_, '_> {
             }
         }
         let mut handed = Vec::new();
+        let mut handed_ivars = Vec::new();
         for (slot, argument) in slots {
+            if argument.kind == "ivar" && self.entered_with(&ctx, argument) {
+                let ivar = sym(argument.children.first()).ok_or("ivar name")?;
+                let held = ctx.env.name(&ivar);
+                if held.is_some_and(|ty| self.is_kind(ty, |k| k.record)) {
+                    handed_ivars.push((slot, argument));
+                }
+                continue;
+            }
             if argument.kind != "lvar" {
                 continue;
             }
@@ -1220,7 +1229,7 @@ impl Construction<'_, '_> {
                 handed.push((slot, name));
             }
         }
-        if handed.is_empty() {
+        if handed.is_empty() && handed_ivars.is_empty() {
             return Ok(ctx);
         }
         let kept = ctx
@@ -1241,23 +1250,29 @@ impl Construction<'_, '_> {
         } else {
             self.records_exit_of(&ctx, node)?.map(|exit| exit.params)
         };
-        let any = self.base_of(|k| k.any);
-        let hash = {
-            let k = self.builder.factory.steep.k.name_instance;
-            self.builder.factory.steep.intern(k, "::Hash", &[any, any])
-        };
-        let mut ctx = ctx;
-        for (slot, name) in handed {
-            let left = match exits
+        let left_in = |slot: &str| -> Res<Option<TypeId>> {
+            match exits
                 .as_ref()
-                .and_then(|params| params.iter().find(|(known, _)| *known == slot))
+                .and_then(|params| params.iter().find(|(known, _)| known == slot))
             {
-                Some((_, crate::specializations::Value::Type(left))) => Some(*left),
+                Some((_, crate::specializations::Value::Type(left))) => Ok(Some(*left)),
                 Some((_, crate::specializations::Value::Unrepresentable)) => {
-                    return Err(format!("{UNSUPPORTED} a closed block in a parameter exit"))
+                    Err(format!("{UNSUPPORTED} a closed block in a parameter exit"))
                 }
-                None => None,
+                None => Ok(None),
+            }
+        };
+        let hash = self.untyped_hash();
+        let mut ctx = ctx;
+        for (slot, argument) in handed_ivars {
+            let left = match left_in(&slot)? {
+                Some(left) => left,
+                None => self.unknown_contents(&ctx, argument),
             };
+            ctx = self.refined(ctx, argument, left);
+        }
+        for (slot, name) in handed {
+            let left = left_in(&slot)?;
             let left = match (left, &kept) {
                 (Some(left), Some(ivar)) => self.kept_in_ivar(&ctx, ivar, left)?,
                 _ => left,
@@ -1273,7 +1288,7 @@ impl Construction<'_, '_> {
     }
 
     /// `HashMutation.answer_taken`: a call whose answer holds a record and is
-    /// taken makes every local holding a nested record forget it.
+    /// taken makes every variable holding a nested record forget it.
     fn answer_taken(&mut self, ctx: Context, node: &Tree) -> Res<Context> {
         if let Some(method) = ctx.method.clone() {
             if !self.analyses(&method).value_uses.taken(node) {
@@ -1287,20 +1302,7 @@ impl Construction<'_, '_> {
         if !self.record_in(returns) {
             return Ok(ctx);
         }
-        let locals: Vec<(String, TypeId)> = ctx
-            .env
-            .locals
-            .iter()
-            .map(|(n, (t, _))| (n.clone(), *t))
-            .collect();
-        let mut ctx = ctx;
-        for (name, ty) in locals {
-            if self.nested_in(ty) && self.followed_local(&ctx, &name) {
-                let flat = self.flatten(ty);
-                ctx = refine_local(ctx, &name, flat, &mut self.builder.factory.steep);
-            }
-        }
-        Ok(ctx)
+        Ok(self.forgotten(ctx))
     }
 
     fn record_in(&self, ty: TypeId) -> bool {

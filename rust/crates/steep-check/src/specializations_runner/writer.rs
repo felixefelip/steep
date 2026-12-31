@@ -7,8 +7,6 @@ use super::{Output, WrittenClasses};
 use crate::postconditions::Raw;
 use crate::yaml_emit::{self, Value};
 
-const UNTYPED: &str = "untyped";
-
 impl Output {
     fn is_empty(&self) -> bool {
         self.methods.is_empty()
@@ -21,9 +19,8 @@ impl Output {
     }
 
     /// What one run over every target leaves, where each target has its own
-    /// runner: a later target's entry replaces an earlier one's, as the
-    /// Ruby runner's `merge!`s do, but a receiver read by two targets keeps
-    /// what both typed it as, and one either could not type is `untyped`.
+    /// runner: a later target's entry replaces an earlier one's, and its
+    /// receivers are those of every target so far (`Record`).
     pub fn absorb(&mut self, other: Output) {
         merge_entries(&mut self.methods, other.methods);
         merge_entries(&mut self.exits, other.exits);
@@ -33,22 +30,9 @@ impl Output {
         replace(&mut self.entering, other.entering);
         replace(&mut self.defined_methods, other.defined_methods);
         replace(&mut self.evals, other.evals);
-        replace(&mut self.unrecorded_receivers, other.unrecorded_receivers);
+        self.receivers = other.receivers;
+        self.unrecorded_receivers = other.unrecorded_receivers;
         self.folds.absorb(other.folds);
-        for (site, types) in other.receivers {
-            match self.receivers.iter_mut().find(|(known, _)| *known == site) {
-                Some((_, known)) if known.iter().any(|t| t == UNTYPED) => {}
-                Some((_, known)) if types.iter().any(|t| t == UNTYPED) => *known = types,
-                Some((_, known)) => {
-                    for ty in types {
-                        if !known.contains(&ty) {
-                            known.push(ty);
-                        }
-                    }
-                }
-                None => self.receivers.push((site, types)),
-            }
-        }
     }
 }
 

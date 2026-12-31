@@ -614,11 +614,11 @@ impl Construction<'_, '_> {
             Some((_, callee)) => self.exposes_self(
                 ctx,
                 instance,
-                false,
+                singleton,
                 &callee,
                 &[crate::constructor_bindings::canon::Sym::new(method)],
             ),
-            None => Ok(!self.answers_from_arguments(ctx, owner, false, method)?),
+            None => Ok(!self.answers_from_arguments(ctx, owner, singleton, method)?),
         }
     }
 }

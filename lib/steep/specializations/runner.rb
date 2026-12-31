@@ -154,6 +154,7 @@ module Steep
       def specialize_target(target, methods)
         context = load_target(target) or return
 
+        @pruned.clear
         writers = Evals.writers(context.sources.each_value)
         @definers = Evals.writers(context.sources.each_value, defines: true)
         @factory = context.subtyping.factory

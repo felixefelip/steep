@@ -247,6 +247,7 @@ pub enum Member {
         singleton: bool,
         new_name: Symbol,
         old_name: Symbol,
+        annotations: Vec<String>,
     },
     Include(Applied),
     Extend(Applied),
@@ -1278,6 +1279,7 @@ impl Reader<'_, '_> {
                     singleton: matches!(alias.kind(), AliasKind::Singleton),
                     new_name: self.types.symbol(alias.new_name().as_str()),
                     old_name: self.types.symbol(alias.old_name().as_str()),
+                    annotations: annotations(&alias.annotations()),
                 }
             }
             Node::Include(m) => {

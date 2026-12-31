@@ -255,7 +255,7 @@ impl Session {
             Some(entry) => crate::module_self_types::inject(code, path, entry),
             None => code.to_vec(),
         };
-        self.check_code(code, path, path.to_string(), entry, registry, folder, None)
+        self.check_code(code, path, entry, registry, folder, None)
     }
 
     /// The session over another environment and the sidecars as they are now,
@@ -327,13 +327,9 @@ impl Session {
     ) -> Result<Report, String> {
         let entry = self.module_self_types_of(path);
         let erb_convention = std::env::var_os("STEEP_ERB_CONVENTION").is_some();
-        let absolute = std::path::Path::new(&self.cwd)
-            .join(path)
-            .to_string_lossy()
-            .into_owned();
         let checked = reported::parsed_code(source.to_vec(), path, erb_convention, entry.as_ref())
             .map_err(CheckError::Unparsed)
-            .and_then(|code| self.check_code(code, path, absolute, entry, registry, folder, None));
+            .and_then(|code| self.check_code(code, path, entry, registry, folder, None));
         let mut calls = None;
         let mut definitions = Vec::new();
         let (code, located) = match checked {
@@ -378,15 +374,14 @@ impl Session {
             .cloned()
     }
 
-    /// Checks `code` parsed under `path`, its definitions known by
-    /// `source_path`; with `cursor`, a line from 1 and a column in
+    /// Checks `code` parsed under `path`, its definitions known by the path
+    /// from the root; with `cursor`, a line from 1 and a column in
     /// characters, only what the code around it needs.
     #[allow(clippy::too_many_arguments)]
     fn check_code<F: Folder + 'static>(
         &mut self,
         code: Vec<u8>,
         path: &str,
-        source_path: String,
         entry: Option<crate::postconditions::Raw>,
         registry: &LiteralMethodRegistry,
         folder: &RefCell<F>,
@@ -394,6 +389,10 @@ impl Session {
     ) -> Result<Checked, CheckError> {
         let cursor = cursor.map(|at| CharLines::new(&code).offset(at));
         let underscore_casts = self.underscore_casts;
+        let source_path = std::path::Path::new(&self.cwd)
+            .join(path)
+            .to_string_lossy()
+            .into_owned();
         self.cell.with_dependent_mut(|owner, checker| {
             let Checker {
                 builder,

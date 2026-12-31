@@ -324,6 +324,7 @@ impl<'p, F: Folder + 'static> Program<'p, F> {
         let empty_store = SpecializationsStore::default();
         let mut output = specializations_runner::Output::default();
         let mut failures = Vec::new();
+        let mut record = specializations_runner::Record::default();
         for target in self.targets() {
             let loaded = self.load_target(target, false, &mut |loaded, _| {
                 let Ok(resolver) = loaded.resolver else {
@@ -354,6 +355,7 @@ impl<'p, F: Folder + 'static> Program<'p, F> {
                     env,
                     files,
                     &empty_store,
+                    std::mem::take(&mut record),
                     &self.base,
                     trace(),
                 );
@@ -361,6 +363,7 @@ impl<'p, F: Folder + 'static> Program<'p, F> {
                     Ok(found) => output.absorb(found),
                     Err(error) => failures.push(format!("target {}: {error}", target.name)),
                 }
+                record = runner.into_record();
             });
             loaded.map_err(|unloaded| unloaded.message(target))?;
         }

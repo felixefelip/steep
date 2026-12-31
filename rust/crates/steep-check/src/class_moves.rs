@@ -146,15 +146,15 @@ impl Construction<'_, '_> {
             };
             left.insert(name.clone(), kept);
         }
-        if left == states {
+        let steep = &mut self.builder.factory.steep;
+        let moved: Vec<String> = states
+            .iter()
+            .filter(|(name, ivars)| !crate::arguments::same_ivars(ivars, &left[*name], steep))
+            .map(|(name, _)| name.clone())
+            .collect();
+        if moved.is_empty() {
             return Ok(ctx);
         }
-        let moved: Vec<String> = states
-            .keys()
-            .chain(left.keys())
-            .filter(|name| states.get(*name) != left.get(*name))
-            .cloned()
-            .collect();
         let mut env = (*ctx.env).clone();
         env.class_states = left
             .into_iter()

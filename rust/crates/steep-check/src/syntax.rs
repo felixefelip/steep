@@ -15,7 +15,7 @@ const REGEXP_OPTIONS: &[(&str, u32)] = &[("i", 1), ("x", 2), ("m", 4), ("o", 0)]
 
 impl Construction<'_, '_> {
     /// `TypeEnv#[]` of a global: its declared type, never refined.
-    fn global_type(&mut self, name: &str) -> Option<TypeId> {
+    pub(crate) fn global_type(&mut self, name: &str) -> Option<TypeId> {
         let ty = self.builder.factory.builder.env().global(name)?.0;
         Some(self.builder.factory.ty(ty))
     }

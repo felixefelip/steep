@@ -137,6 +137,11 @@ impl Construction<'_, '_> {
         } else {
             atom
         };
+        let mapped = if named {
+            self.builder.factory.default_args(&atom, mapped)
+        } else {
+            mapped
+        };
         let steep = &mut self.builder.factory.steep;
         if union {
             return steep.union(&mapped);

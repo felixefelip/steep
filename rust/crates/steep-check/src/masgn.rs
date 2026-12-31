@@ -108,7 +108,11 @@ impl Construction<'_, '_> {
                 if name == "__any__" || name == "__skip__" {
                     return Some(any);
                 }
-                Some(ctx.env.name(&name).unwrap_or(any))
+                let known = match mlhs.kind {
+                    "gvasgn" => self.global_type(&name),
+                    _ => ctx.env.name(&name),
+                };
+                Some(known.unwrap_or(any))
             }
             _ => None,
         }

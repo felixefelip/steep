@@ -3,13 +3,6 @@
 //! that runs code begins (`entered_class`), and what the env knows of them
 //! where it ends is the class's state (`memo_values`, read by
 //! `ClassStates.left`).
-//!
-//! No postconditions are recorded, so no method `may_write` a slot:
-//! `MemoSlots.written_only_by?` and `written_only_through?` hold wherever
-//! the class's definition builds, and no method has an effect
-//! (`MethodEffects.of`), so a use of a born object is confined only where
-//! it stores into the hash it forwards to, or is yielded to blocks a
-//! `yield` checks in place.
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -230,7 +223,7 @@ impl Construction<'_, '_> {
             return Ok(Vec::new());
         }
         let mut values = Vec::new();
-        for (ivar, _, _) in self.value_memos(ctx, &singleton)? {
+        for (ivar, owner, method_name) in self.value_memos(ctx, &singleton)? {
             let Some(ty) = ctx.env.name(ivar.as_str()) else {
                 continue;
             };
@@ -244,14 +237,59 @@ impl Construction<'_, '_> {
             if !kept || declared.is_some_and(|declared| steep.same(declared, ty)) {
                 continue;
             }
-            if !values
+            if values
                 .iter()
                 .any(|(name, _): &(String, TypeId)| name == ivar.as_str())
             {
+                continue;
+            }
+            if self.written_only_through(ctx, &singleton, &ivar, owner.as_deref(), &method_name)? {
                 values.push((ivar.as_str().to_string(), ty));
             }
         }
         Ok(values)
+    }
+
+    /// `ClassMemos.written_only_through?`: every method that may write `ivar`
+    /// does so only by calling the memo: none but the memo writes it itself,
+    /// and every other one's body is readable.
+    fn written_only_through(
+        &mut self,
+        ctx: &Context,
+        singleton: &str,
+        ivar: &Sym,
+        owner: Option<&str>,
+        method_name: &Sym,
+    ) -> Res<bool> {
+        let Some(ancestors) = self.builder.factory.builder.ancestor_chain(singleton, true) else {
+            return Ok(false);
+        };
+        let bodies = self.class_side_bodies(singleton);
+        for (ancestor, _) in ancestors {
+            for writer in self
+                .postconditions
+                .may_write_methods(&ancestor, ivar.as_str())
+            {
+                let memo = owner == Some(ancestor.as_ref()) && writer == method_name.as_str();
+                if memo
+                    || (owner.is_none()
+                        && self.while_created(ctx, singleton, &writer, &mut BTreeSet::new())?)
+                {
+                    continue;
+                }
+                let mut found = bodies.iter().filter(|(name, method, _)| {
+                    name.as_str() == ancestor.as_ref() && method.as_str() == writer
+                });
+                let readable = matches!(
+                    (found.next(), found.next()),
+                    (Some((_, _, Some(body))), None) if !body.writes.contains(ivar)
+                );
+                if !readable {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
 
     /// `ClassMemos.hash_held?`: a hash memo's record, itself or kept by the

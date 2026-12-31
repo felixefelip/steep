@@ -133,16 +133,7 @@ impl Session {
             Some(entry) => crate::module_self_types::inject(code, path, entry),
             None => code.to_vec(),
         };
-        let source_path = path.to_string();
-        self.check_code(
-            code,
-            path,
-            source_path,
-            entry,
-            registry,
-            folder,
-            Some(cursor),
-        )
+        self.check_code(code, path, entry, registry, folder, Some(cursor))
     }
 
     pub fn scope_at(&mut self, checked: &Checked) -> Option<Scope> {

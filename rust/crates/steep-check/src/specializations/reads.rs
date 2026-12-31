@@ -14,7 +14,7 @@ use indexmap::IndexSet;
 use steep_rbs::definition::Res;
 use steep_types::TypeId;
 
-use super::{Exit, Reader, Value};
+use super::{Exit, Reader};
 use crate::arguments::Arguments;
 use crate::builder::Builder;
 use crate::type_env::ClassState;
@@ -55,14 +55,6 @@ impl Answer {
     /// equal to: an object state's origin does not count.
     fn keyed(&self, steep: &mut Steep) -> Answer {
         let mut key = |ty: TypeId| steep.equality_key(ty);
-        let mut values = |list: &[(String, Value)]| -> Vec<(String, Value)> {
-            list.iter()
-                .map(|(name, value)| match *value {
-                    Value::Type(ty) => (name.clone(), Value::Type(key(ty))),
-                    Value::Unrepresentable => (name.clone(), Value::Unrepresentable),
-                })
-                .collect()
-        };
         match self {
             Answer::Type(ty) => Answer::Type(ty.map(&mut key)),
             Answer::Types(types) => Answer::Types(
@@ -70,28 +62,19 @@ impl Answer {
                     .as_ref()
                     .map(|types| types.iter().copied().map(&mut key).collect()),
             ),
-            Answer::Exit(Some(exit)) => Answer::Exit(Some(Box::new(Exit {
-                ivars: values(&exit.ivars),
-                classes: exit
-                    .classes
-                    .iter()
-                    .map(|(class, ivars)| (class.clone(), values(ivars)))
-                    .collect(),
-                params: values(&exit.params),
-                keeps_self: exit.keeps_self,
-                name_error: exit.name_error.clone(),
-            }))),
+            Answer::Exit(Some(exit)) => {
+                Answer::Exit(Some(Box::new(super::exit_equality(steep, exit))))
+            }
             Answer::States(states) => Answer::States(
                 states
                     .iter()
                     .map(|(class, ivars)| {
-                        (
-                            class.clone(),
-                            ivars
-                                .iter()
-                                .map(|(name, ty)| (name.clone(), key(*ty)))
-                                .collect(),
-                        )
+                        let mut ivars: ClassState = ivars
+                            .iter()
+                            .map(|(name, ty)| (name.clone(), key(*ty)))
+                            .collect();
+                        ivars.sort_by(|a, b| a.0.cmp(&b.0));
+                        (class.clone(), ivars)
                     })
                     .collect(),
             ),
