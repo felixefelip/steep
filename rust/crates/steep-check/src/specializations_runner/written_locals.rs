@@ -144,8 +144,8 @@ impl Construction<'_, '_> {
             return Given::Nothing;
         }
         match assignment.node(1).and_then(|value| typing.type_of(value)) {
-            Some(ty) => Given::Type(ty),
-            None => Given::Unknown,
+            Some(ty) if !self.used_as_untyped(ty) => Given::Type(ty),
+            _ => Given::Unknown,
         }
     }
 
