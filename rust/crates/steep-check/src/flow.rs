@@ -5,7 +5,7 @@
 
 use steep_syntax::{Child, Tree};
 
-use crate::construction::Typing;
+use crate::construction::{Construction, Typing};
 use crate::types::Steep;
 
 type Id = *const Tree;
@@ -175,4 +175,35 @@ fn deferred_children(node: &Tree, first: usize) -> Vec<(Option<&Tree>, State)> {
             (child_node(child), state)
         })
         .collect()
+}
+
+impl Construction<'_, '_> {
+    /// Whether the check of `node` proves that `target`, written in it, does
+    /// not run.
+    pub(crate) fn passes_over(&self, node: &Tree, target: &Tree) -> bool {
+        let dead = self.typing.borrow().dead_nodes();
+        self.passes_over_in(node, target, &dead)
+    }
+
+    fn passes_over_in(&self, node: &Tree, target: &Tree, dead: &[Id]) -> bool {
+        let branches = {
+            let typing = self.typing.borrow();
+            branches(&typing, &self.builder.factory.steep, node, dead)
+        };
+        match branches {
+            Some(branches) => branches.into_iter().any(|(child, state)| {
+                child.is_some_and(|child| match state {
+                    State::Dead => holds(child, target),
+                    _ => self.passes_over_in(child, target, dead),
+                })
+            }),
+            None => crate::local_assignments::nodes(node)
+                .any(|child| self.passes_over_in(child, target, dead)),
+        }
+    }
+}
+
+fn holds(node: &Tree, target: &Tree) -> bool {
+    std::ptr::eq(node, target)
+        || crate::local_assignments::nodes(node).any(|child| holds(child, target))
 }

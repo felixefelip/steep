@@ -250,17 +250,6 @@ from its sidecars: sig/generated/.steep_specializations.yml
               ivars:
                 "@defaults": "[]"
                 "@map": "{  }"
-      "(:en) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
-        ivars:
-          "@map": "{  }"
-          "@words": "[]"
-          "@defaults": "[]"
-          "@instance":
-            class: "::Chain"
-            ivars:
-              "@defaults": "[]"
-              "@map": "{  }"
-        keeps_self: true
       "(:en) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
         ivars:
           "@map": "{  }"
@@ -295,16 +284,6 @@ from its sidecars: sig/generated/.steep_specializations.yml
           "@defaults": "[]"
           "@map": "{  }"
         keeps_self: true
-      "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
-        ivars:
-          "@map": "{  }"
-          "@words": "[]"
-          "@defaults": "[]"
-          "@instance":
-            class: "::Chain"
-            ivars:
-              "@defaults": "[]"
-              "@map": "{  }"
       "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
         ivars:
           "@map": "{  }"
@@ -335,17 +314,6 @@ from its sidecars: sig/generated/.steep_specializations.yml
         ivars:
           "@defaults": "[]"
           "@map": "{  }"
-      "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
-        ivars:
-          "@map": "{  }"
-          "@words": "[]"
-          "@defaults": "[]"
-          "@instance":
-            class: "::Chain"
-            ivars:
-              "@defaults": "[]"
-              "@map": "{  }"
-        keeps_self: true
       "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
         ivars:
           "@map": "{  }"
@@ -761,17 +729,6 @@ from the ones written: sig/generated/.steep_specializations.yml
               ivars:
                 "@defaults": "[]"
                 "@map": "{  }"
-      "(:en) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
-        ivars:
-          "@map": "{  }"
-          "@words": "[]"
-          "@defaults": "[]"
-          "@instance":
-            class: "::Chain"
-            ivars:
-              "@defaults": "[]"
-              "@map": "{  }"
-        keeps_self: true
       "(:en) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
         ivars:
           "@map": "{  }"
@@ -806,16 +763,6 @@ from the ones written: sig/generated/.steep_specializations.yml
           "@defaults": "[]"
           "@map": "{  }"
         keeps_self: true
-      "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
-        ivars:
-          "@map": "{  }"
-          "@words": "[]"
-          "@defaults": "[]"
-          "@instance":
-            class: "::Chain"
-            ivars:
-              "@defaults": "[]"
-              "@map": "{  }"
       "(bot, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
         ivars:
           "@map": "{  }"
@@ -846,17 +793,6 @@ from the ones written: sig/generated/.steep_specializations.yml
         ivars:
           "@defaults": "[]"
           "@map": "{  }"
-      "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: ::Chain{@defaults: [], @map: {  }}, @map: {  }, @words: []}":
-        ivars:
-          "@map": "{  }"
-          "@words": "[]"
-          "@defaults": "[]"
-          "@instance":
-            class: "::Chain"
-            ivars:
-              "@defaults": "[]"
-              "@map": "{  }"
-        keeps_self: true
       "(nil, false, ::Array[untyped]) with {@defaults: [], @instance: nil, @map: {  }, @words: []}":
         ivars:
           "@map": "{  }"

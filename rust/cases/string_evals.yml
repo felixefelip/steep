@@ -4466,7 +4466,6 @@
           "(singleton(::Article), :content)": ":content"
       declarations:
         Base.has_rich_text: nil
-        Writer.generate: ":content"
       selves:
         Base.has_rich_text:
         - singleton(::Article)
@@ -8997,3 +8996,121 @@
       2:11-2:24 definition "::Base.has_rich_text"
       2:24-2:30 Ruby::MethodArityMismatch "Method parameters are incompatible with declaration `(::Symbol, ?store_if_blank: bool) -> untyped`"
       7:6-7:13 definition "::Article"
+- test: a_call_in_a_branch_the_call_site_kills_is_left_out_of_the_union
+  infer:
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/base.rb: |
+      module Writer
+        def self.generate(owner, name)
+          owner.module_eval "def #{name}; end"
+        end
+      end
+
+      class Base
+        def self.has_rich_text(name, enabled: true)
+          if enabled
+            Writer.generate(self, name)
+          else
+            Writer.generate(self, :off)
+          end
+        end
+      end
+
+      class Article < Base
+        has_rich_text :content
+      end
+    sig/base.rbs: |
+      module Writer
+        def self.generate: (untyped owner, Symbol name) -> void
+      end
+
+      class Base
+        def self.has_rich_text: (Symbol name, ?enabled: bool) -> untyped
+      end
+
+      class Article < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.has_rich_text:
+          "(:content)": ":content"
+          "(:content) on singleton(::Article)": ":content"
+        Writer.generate:
+          "(self, :content)": ":content"
+          "(self, :off)": ":off"
+          "(singleton(::Article), :content)": ":content"
+          "(singleton(::Article), :off)": ":off"
+      declarations:
+        Base.has_rich_text: ":content"
+        Writer.generate: ":content"
+      selves:
+        Base.has_rich_text:
+        - singleton(::Article)
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/base.rb:18:2:
+        - source: def content; end
+          target: "::Article"
+      folded:
+      - 'app/base.rb:owner.module_eval "def #{name}; end"'
+    found by specializations
+      evals ["app/base.rb:18:2"]
+      tuples ["Base.has_rich_text(:content)", "Base.has_rich_text(:content) on singleton(::Article)", "Writer.generate(self, :content)", "Writer.generate(self, :off)", "Writer.generate(singleton(::Article), :content)", "Writer.generate(singleton(::Article), :off)"]
+      unrecorded []
+    types
+      app/base.rb
+        1:0-5:3 nil
+        1:0-19:3 nil
+        1:7-1:13 singleton(::Writer)
+        2:2-4:5 ::Symbol
+        2:6-2:10 self
+        2:20-2:25 untyped
+        2:27-2:31 ::Symbol
+        3:4-3:9 untyped
+        3:4-3:40 untyped
+        3:22-3:40 ::String
+        3:23-3:27 ::String
+        3:27-3:34 ::Symbol
+        3:29-3:33 ::Symbol
+        3:34-3:39 ::String
+        7:0-15:3 nil
+        7:6-7:10 singleton(::Base)
+        8:2-14:5 ::Symbol
+        8:6-8:10 self
+        8:25-8:29 ::Symbol
+        8:31-8:44 true
+        8:40-8:44 true
+        9:4-13:7 :content
+        9:7-9:14 bool
+        10:6-10:12 singleton(::Writer)
+        10:6-10:33 void
+        10:22-10:26 self
+        10:28-10:32 ::Symbol
+        12:6-12:12 singleton(::Writer)
+        12:6-12:33 :off
+        12:22-12:26 self
+        12:28-12:32 :off
+        17:0-19:3 nil
+        17:6-17:13 singleton(::Article)
+        17:16-17:20 singleton(::Base)
+        18:2-18:24 :content
+        18:16-18:24 :content
+    checked: sig/base.rbs app
+    checked: app/base.rb
+      calls "[3, 1, 0]"
+      1:7-1:13 definition "::Writer"
+      2:11-2:19 definition "::Writer.generate"
+      7:6-7:10 definition "::Base"
+      8:11-8:24 definition "::Base.has_rich_text"
+      17:6-17:13 definition "::Article"

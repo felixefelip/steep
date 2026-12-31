@@ -9,7 +9,7 @@ from its sidecars: sig/generated/.steep_specializations.yml
       "(singleton(::Kw::Owner), :hidden, private: true)": ":hidden"
       "(singleton(::Kw::Owner), :plain)": nil
   declarations:
-    Kw::Owner.mark: "(:plain | :hidden)"
+    Kw::Owner.mark: ":hidden"
     Kw::Runner.redefine: "(nil | :hidden)"
 from its sidecars: found by postconditions
 from its sidecars: found by contracts
@@ -28,7 +28,7 @@ from the ones written: sig/generated/.steep_specializations.yml
       "(singleton(::Kw::Owner), :hidden, private: true)": ":hidden"
       "(singleton(::Kw::Owner), :plain)": nil
   declarations:
-    Kw::Owner.mark: "(:plain | :hidden)"
+    Kw::Owner.mark: ":hidden"
     Kw::Runner.redefine: "(nil | :hidden)"
 from the ones written: found by postconditions
 from the ones written: found by contracts

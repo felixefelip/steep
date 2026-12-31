@@ -136,7 +136,6 @@
       selves:
         Locales#map:
         - "::Hash[::Symbol, untyped]"
-        - "::Locales"
       receivers:
         app/p.rb:10:9:
         - "::Hash[::Symbol, untyped]"
@@ -487,7 +486,6 @@
         - singleton(::Maker)
         Locales#map:
         - "::Hash[::Symbol, untyped]"
-        - "::Locales"
       receivers:
         app/p.rb:10:9:
         - "::Hash[::Symbol, untyped]"
@@ -901,7 +899,6 @@
       selves:
         Locales#map:
         - "::Hash[::Symbol, untyped]"
-        - "::Locales"
       receivers:
         app/p.rb:12:20:
         - "::Hash[::Symbol, untyped]"
@@ -1346,7 +1343,6 @@
       selves:
         Locales#map:
         - "::Hash[::Symbol, untyped]"
-        - "::Locales"
       receivers:
         app/p.rb:11:4:
         - "::Locales"
@@ -1712,7 +1708,6 @@
       selves:
         Locales#map:
         - "::Hash[::Symbol, untyped]"
-        - "::Locales"
       receivers:
         app/p.rb:11:4:
         - "::Locales"

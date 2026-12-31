@@ -11,8 +11,7 @@ use steep_types::TypeId;
 use super::call_site_unions::SiteReader;
 use super::{Found, Runner};
 use crate::builder::Builder;
-use crate::construction::{sym, Construction, Id};
-use crate::flow::State;
+use crate::construction::{sym, Construction};
 
 /// How many types the assignments of one local may add before what it holds
 /// counts as unknown: a value made from the last one never runs out.
@@ -138,33 +137,13 @@ enum Given {
 
 impl Construction<'_, '_> {
     fn assigned_type(&self, block: &Tree, assignment: &Tree) -> Given {
-        let typing = self.typing.borrow();
-        let dead = typing.dead_nodes();
-        if !self.reaches(block.node(2), assignment, &dead) {
+        if self.passes_over(block, assignment) {
             return Given::Nothing;
         }
+        let typing = self.typing.borrow();
         match assignment.node(1).and_then(|value| typing.type_of(value)) {
             Some(ty) if !self.used_as_untyped(ty) => Given::Type(ty),
             _ => Given::Unknown,
-        }
-    }
-
-    /// Whether the check of `node` runs `target`, written in it.
-    fn reaches(&self, node: Option<&Tree>, target: &Tree, dead: &[Id]) -> bool {
-        let Some(node) = node else { return false };
-        if std::ptr::eq(node, target) {
-            return true;
-        }
-        let branches = {
-            let typing = self.typing.borrow();
-            crate::flow::branches(&typing, &self.builder.factory.steep, node, dead)
-        };
-        match branches {
-            Some(branches) => branches
-                .into_iter()
-                .any(|(child, state)| state != State::Dead && self.reaches(child, target, dead)),
-            None => crate::local_assignments::nodes(node)
-                .any(|child| self.reaches(Some(child), target, dead)),
         }
     }
 }
