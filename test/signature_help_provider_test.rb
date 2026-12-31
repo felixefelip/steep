@@ -2,14 +2,13 @@ require_relative "test_helper"
 
 class SignatureHelpProviderTest < Minitest::Test
   include TestHelper
-  include FactoryHelper
-  include SubtypingHelper
+  include ExtensionTypingHelper
 
   include Steep
   SignatureHelpProvider = Services::SignatureHelpProvider
 
   def test_send_error
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
         class TestClass
           def self.foo: (String, Integer) -> Array[Symbol]
         end
@@ -19,7 +18,7 @@ class SignatureHelpProviderTest < Minitest::Test
         TestClass&.foo()
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         items, index = provider.run(line: 1, column: 14)
         assert_nil index
         assert_equal ["(::String, ::Integer) -> ::Array[::Symbol]"], items.map(&:method_type).map(&:to_s)
@@ -32,7 +31,7 @@ class SignatureHelpProviderTest < Minitest::Test
   end
 
   def test_send_ok
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
         class TestClass
           def self.foo: (String, Integer) -> Array[Symbol]
                       | () -> Array[Symbol]
@@ -44,7 +43,7 @@ class SignatureHelpProviderTest < Minitest::Test
         TestClass&.foo("", 123)
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         items, index = provider.run(line: 2, column: 14)
         assert_equal 0, index
         assert_equal ["(::String, ::Integer) -> ::Array[::Symbol]", "() -> ::Array[::Symbol]"], items.map(&:method_type).map(&:to_s)
@@ -57,7 +56,7 @@ class SignatureHelpProviderTest < Minitest::Test
   end
 
   def test_active_parameter
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
         class TestClass
           def self.foo: (String, Integer, *String, kw1: String, kw2: Integer, **String) -> void
         end
@@ -67,7 +66,7 @@ class SignatureHelpProviderTest < Minitest::Test
         #   5   10   15   20   25   30   35   40   45   50   55   60   65   70   75
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         items, _ = provider.run(line: 1, column: 14)
         assert_equal 0, items.first.active_parameter
 
@@ -99,7 +98,7 @@ class SignatureHelpProviderTest < Minitest::Test
   end
 
   def test_active_parameter_in_typing
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
         class TestClass
           def self.foo: (String, Integer, *String, kw1: String, kw2: Integer, **String) -> void
         end
@@ -118,7 +117,7 @@ class SignatureHelpProviderTest < Minitest::Test
         #   5   10   15   20   25   30   35   40   45   50   55   60   65   70   75
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         items, _ = provider.run(line: 1, column: 14)
         assert_equal 0, items.first.active_parameter
 
@@ -153,7 +152,7 @@ class SignatureHelpProviderTest < Minitest::Test
   end
 
   def test_send__with_block
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
       RBS
       source = <<~RUBY
         [1].each() do |x|
@@ -161,7 +160,7 @@ class SignatureHelpProviderTest < Minitest::Test
         end
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         items, index = provider.run(line: 1, column: 9)
         assert_equal 0, index
         assert_equal ["() { (::Integer) -> untyped } -> ::Array[::Integer]"], items.map(&:method_type).map(&:to_s)
@@ -172,7 +171,7 @@ class SignatureHelpProviderTest < Minitest::Test
   end
 
   def test_send__within_block
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
       RBS
       source = <<~RUBY
         [1].each() do |x|
@@ -180,7 +179,7 @@ class SignatureHelpProviderTest < Minitest::Test
         end
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         items, index = provider.run(line: 2, column: 10)
         assert_equal 0, index
         assert_equal ["() -> bool"], items.map(&:method_type).map(&:to_s)
@@ -189,7 +188,7 @@ class SignatureHelpProviderTest < Minitest::Test
   end
 
   def test_send__within_block_error
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
       RBS
       source = <<~RUBY
         [1].each() do |x|
@@ -197,7 +196,7 @@ class SignatureHelpProviderTest < Minitest::Test
         end
       RUBY
 
-      SignatureHelpProvider.new(source_text: source, factory: checker.factory, typing_at: ruby_typing_at(checker, "a.rb")).tap do |provider|
+      SignatureHelpProvider.new(source_text: source, factory: factory, typing_at: typing_at).tap do |provider|
         assert_nil provider.run(line: 2, column: 10)
       end
     end

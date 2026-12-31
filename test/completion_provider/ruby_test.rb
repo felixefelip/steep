@@ -4,15 +4,14 @@ require_relative "../test_helper"
 
 class CompletionProvider__RubyTest < Minitest::Test
   include TestHelper
-  include FactoryHelper
-  include SubtypingHelper
+  include ExtensionTypingHelper
 
   include Steep
   CompletionProvider = Services::CompletionProvider #: singleton(Steep::Services::CompletionProvider)
 
   def test_on_lower_identifier
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 req
 
 lvar1 = 1
@@ -37,12 +36,12 @@ lvar1
   end
 
   def test_on_upper_identifier
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Object
   def Array: (untyped) -> Array[untyped]
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 Arr
       EOR
 
@@ -63,8 +62,8 @@ Arr
   end
 
   def test_on_method_identifier
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 self.cl
       EOR
 
@@ -80,8 +79,8 @@ self.cl
   end
 
   def test_on_method_identifier_colon2
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 self::cl
       EOR
 
@@ -97,7 +96,7 @@ self::cl
   end
 
   def test_on_ivar_identifier
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   @foo1: String
   @foo2: Integer
@@ -105,7 +104,7 @@ class Hello
   def world: () -> void
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 class Hello
   def world
     @foo
@@ -126,8 +125,8 @@ end
   end
 
   def test_dot_trigger
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 " ".
       EOR
 
@@ -149,8 +148,8 @@ end
   end
 
   def test_qcall_trigger
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 n = [1].first
 n&.to
       EOR
@@ -177,7 +176,7 @@ n&.to
   end
 
   def test_on_atmark
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   @foo1: String
   @foo2: Integer
@@ -185,7 +184,7 @@ class Hello
   def world: () -> void
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 class Hello
   def world
     @
@@ -201,7 +200,7 @@ end
   end
 
   def test_on_trigger
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   @foo1: String
   @foo2: Integer
@@ -209,7 +208,7 @@ class Hello
   def world: () -> void
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 class Hello
   def world
 
@@ -256,12 +255,12 @@ end
   end
 
   def test_on_interface
-    with_checker <<EOF do
+    with_signatures <<EOF do
 interface _ToStr
   def to_str: () -> String
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 # @type var x: _ToStr
 x = _ = nil
 
@@ -277,7 +276,7 @@ x.
   end
 
   def test_on_module_public
-    with_checker <<EOF do
+    with_signatures <<EOF do
 interface _Named
   def name: () -> String
 end
@@ -288,7 +287,7 @@ module TestModule : _Named
   def bar: () -> Integer
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 module TestModule
   def foo
     self.
@@ -305,9 +304,9 @@ end
   end
 
   def test_on_paren
-    with_checker <<EOF do
+    with_signatures <<EOF do
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 require()
       EOR
 
@@ -317,13 +316,13 @@ require()
   end
 
   def test_on_const
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   class World
   end
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 Hello::W
       EOR
 
@@ -335,13 +334,13 @@ Hello::W
   end
 
   def test_on_colon2_parent
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   class World
   end
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 Hello::
       EOR
 
@@ -360,13 +359,13 @@ Hello::
   end
 
   def test_on_colon2_root
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   class World
   end
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 ::
       EOR
 
@@ -384,13 +383,13 @@ EOF
   end
 
   def test_on_colon2_call
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   class World
   end
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 Hello::
 bar()
       EOR
@@ -415,13 +414,13 @@ bar()
   end
 
   def test_on_colon2_call_masgn
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class Hello
   class World
   end
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 Hello::
 a, b = []
       EOR
@@ -436,7 +435,7 @@ a, b = []
   end
 
   def test_simple_method_name_item_two_defs
-    with_checker <<~RBS do
+    with_signatures <<~RBS do
         class TestClass
           def foo: () -> String
 
@@ -444,7 +443,7 @@ a, b = []
                  | ...
         end
       RBS
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
           TestClass.new.f
         RUBY
 
@@ -471,9 +470,9 @@ a, b = []
   end
 
   def test_generated_method_name_item
-    with_checker <<~RBS do
+    with_signatures <<~RBS do
       RBS
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
           a = [] #: [Integer, String]
           a.fir
         RUBY
@@ -491,7 +490,7 @@ a, b = []
   end
 
   def test_complex_method_name_item
-    with_checker <<~RBS do
+    with_signatures <<~RBS do
         class Integer
           def to_s: () -> String
         end
@@ -500,7 +499,7 @@ a, b = []
           def to_s: () -> String
         end
       RBS
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
           a = [] #: Integer | String
           a.to_s
         RUBY
@@ -518,8 +517,8 @@ a, b = []
   end
 
   def test_run_at_comment__normal_comment
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
         x = [] # Hoge hoge
       RUBY
 
@@ -534,8 +533,8 @@ a, b = []
   end
 
   def test_run_at_comment__steep_inline_comment
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
         # @type var x: Ar
         x = []
       RUBY
@@ -548,8 +547,8 @@ a, b = []
   end
 
   def test_run_at_comment__on_steep_type_assertion
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
         x = [] #: Ar
       RUBY
 
@@ -561,8 +560,8 @@ a, b = []
   end
 
   def test_run_at_comment__on_steep_type_application
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<~RUBY, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
         [1, 2].inject([]) do |x, y| #$ Ar
         end
       RUBY
@@ -575,12 +574,12 @@ a, b = []
   end
 
   def test_first_keyword_argument
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class TestClass
   def foo: (arg1: Integer, arg2: Integer, ?arg3: Integer, ?arg4: Integer) -> void
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 TestClass.new.foo(a)
       EOR
 
@@ -592,12 +591,12 @@ TestClass.new.foo(a)
   end
 
   def test_following_keyword_argument
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class TestClass
   def foo: (arg1: Integer, arg2: Integer, ?arg3: Integer, ?arg4: Integer) -> void
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 TestClass.new.foo(arg1: 1, a)
       EOR
 
@@ -609,12 +608,12 @@ TestClass.new.foo(arg1: 1, a)
   end
 
   def test_keyword_argument_block
-    with_checker <<EOF do
+    with_signatures <<EOF do
 class TestClass
   def foo: (arg1: Integer, arg2: Integer, ?arg3: Integer, ?arg4: Integer) { () -> void } -> void
 end
 EOF
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 TestClass.new.foo(arg1: 1, a) do
 end
 #                         ^
@@ -628,8 +627,8 @@ end
   end
 
   def test_run_at_comment__ignore
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 # s
       EOR
 
@@ -641,8 +640,8 @@ end
   end
 
   def test_run_at_comment__type
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 # @
       EOR
 
@@ -654,8 +653,8 @@ end
   end
 
   def test_self_receiver_call_type
-    with_checker do
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+    with_signatures do
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
 puts i
       EOR
 
@@ -665,7 +664,7 @@ puts i
   end
 
   def test_constant__deprecated
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
         %a{deprecated} class Foo
         end
 
@@ -673,7 +672,7 @@ puts i
 
         %a{deprecated} BAZ: String
       RBS
-      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<-EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
         Foo
         Bar
         BAZ
@@ -699,7 +698,7 @@ puts i
   end
 
   def test_method__deprecated
-    with_checker(<<~RBS) do
+    with_signatures(<<~RBS) do
         class Foo
           def m1: () -> void
 
@@ -708,7 +707,7 @@ puts i
           %a{deprecated} alias m3 m1
         end
       RBS
-      CompletionProvider::Ruby.new(source_text: <<~EOR, path: Pathname("foo.rb"), factory: checker.factory, typing_at: ruby_typing_at(checker, "foo.rb")).tap do |provider|
+      CompletionProvider::Ruby.new(source_text: <<~EOR, path: Pathname("foo.rb"), factory: factory, typing_at: typing_at).tap do |provider|
         Foo.new.m
       EOR
 

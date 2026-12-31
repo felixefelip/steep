@@ -1,0 +1,140 @@
+---
+- test: a_variable_inherited_with_a_type_its_parent_does_not_have
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    sig/a.rbs: |
+      class A
+        @foo: Integer
+        attr_reader bar: String
+        attr_reader baz: String
+        @baz: Symbol
+      end
+      class B < A
+        @foo: String
+        attr_reader bar: String?
+      end
+      class C < B
+      end
+  expected: |
+    types
+    checked: sig/a.rbs app
+      5:8-5:14 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::Symbol <=> ::String"
+      5:8-5:14 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::Symbol <=> ::String"
+      5:8-5:14 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::Symbol <=> ::String"
+      8:8-8:14 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::String <=> ::Integer"
+      8:8-8:14 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::String <=> ::Integer"
+      9:19-9:26 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: (::String | nil) <=> ::String"
+      9:19-9:26 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: (::String | nil) <=> ::String"
+- test: a_singleton_variable_with_a_type_its_parent_does_not_have
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    sig/a.rbs: |
+      class A
+        self.@foo: Integer
+        attr_reader self.bar: String
+      end
+      class B < A
+        self.@foo: String
+        attr_accessor self.bar: Symbol
+      end
+      class C < B
+      end
+  expected: |
+    types
+    checked: sig/a.rbs app
+      6:13-6:19 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::String <=> ::Integer"
+      6:13-6:19 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::String <=> ::Integer"
+      7:26-7:32 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::Symbol <=> ::String"
+      7:26-7:32 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: ::Symbol <=> ::String"
+- test: a_variable_of_a_module_applied_to_the_parameters_of_the_class
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    sig/a.rbs: |
+      module Holds[T]
+        @held: T
+      end
+      class Same[X]
+        include Holds[X]
+        @held: X
+      end
+      class Other[X]
+        include Holds[Integer]
+        @held: X
+      end
+      class Own
+        extend Holds[Integer]
+        self.@held: Integer
+      end
+  expected: |
+    types
+    checked: sig/a.rbs app
+      10:9-10:10 RBS::InstanceVariableTypeError "Instance variable cannot have different type with parents: X <=> ::Integer"
+- test: a_deprecated_interface_or_alias_named_in_a_type
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    sig/a.rbs: |
+      %a{deprecated: use _New} interface _Old
+        def old: () -> void
+      end
+      %a{deprecated} type old = Integer
+      class Uses
+        def m: (_Old, old) -> void
+      end
+      module Needs : _Old
+      end
+  expected: |
+    types
+    checked: sig/a.rbs app
+      6:10-6:14 RBS::DeprecatedTypeName "Type `::_Old` is deprecated: use _New"
+      6:16-6:19 RBS::DeprecatedTypeName "Type `::old` is deprecated"
+      8:15-8:19 RBS::DeprecatedTypeName "Type `::_Old` is deprecated: use _New"
+- test: a_module_whose_self_type_is_not_what_its_mixin_needs
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    sig/a.rbs: |
+      interface _Named
+        def name: () -> String
+                | (Integer) -> Symbol
+        def size: () -> Integer
+      end
+      module Wants : _Named
+      end
+      module Plain
+        include Wants
+      end
+      module Half : Comparable
+        include Wants
+        def name: () -> Integer
+        def size: () -> Integer
+      end
+      class Wrong
+        include Wants
+        def name: () -> Integer
+        def size: () -> Integer
+      end
+  expected: |
+    types
+    checked: sig/a.rbs app
+      9:2-9:15 RBS::ModuleSelfTypeError "Module self type constraint in type `::Plain` doesn't satisfy: `(::Object & ::Plain) <: ::_Named`\n  (::Object & ::Plain) <: ::_Named\n    ::Object <: ::_Named\n      Method `name` is missing"
+      12:2-12:15 RBS::ModuleSelfTypeError "Module self type constraint in type `::Half` doesn't satisfy: `(::Comparable & ::Half) <: ::_Named`\n  (::Comparable & ::Half) <: ::_Named\n    ::Comparable <: ::_Named\n      Method `name` is missing"
+      17:2-17:15 RBS::ModuleSelfTypeError "Module self type constraint in type `::Wrong` doesn't satisfy: `::Wrong <: ::_Named`\n  ::Wrong <: ::_Named\n    #<Steep::Interface::Shape: type=::Wrong, private?=false, methods={!, !=, !~, <=>, ==, ===, __id__, __send__, class, clone, define_singleton_method, display, dup, enum_for, eql?, equal?, extend, freeze, frozen?, hash, inspect, instance_eval, instance_exec, instance_of?, instance_variable_defined?, instance_variable_get, instance_variable_set, instance_variables, is_a?, itself, kind_of?, method, methods, name, nil?, object_id, private_methods, protected_methods, public_method, public_methods, public_send, remove_instance_variable, respond_to?, send, singleton_class, singleton_method, singleton_methods, size, tap, then, to_enum, to_s, yield_self} <: #<Steep::Interface::Shape: type=::_Named, private?=false, methods={name, size}\n      { () -> ::Integer } <: { () -> ::String || (::Integer) -> ::Symbol }\n        { () -> ::Integer } <: () -> ::String\n          () -> ::Integer <: () -> ::String\n            () -> ::Integer <: () -> ::String\n              ::Integer <: ::String\n                ::Numeric <: ::String\n                  ::Object <: ::String"

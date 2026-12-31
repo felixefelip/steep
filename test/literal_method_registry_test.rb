@@ -459,4 +459,21 @@ class LiteralMethodRegistryTest < Minitest::Test
     assert_equal rescanned.to_set, replayed.to_set
     assert replayed.blocked?("::Array#join")
   end
+
+  def test_a_service_keeps_the_project_registry_apart_from_unsaved_sources
+    project = Steep::Project.new(steepfile_path: Pathname.pwd + "Steepfile")
+    Steep::Project::DSL.eval(project) { target(:main) { check "lib/main.rb" } }
+    service = Steep::Services::RubyTypeCheckService.new(project: project)
+    path = Pathname("lib/main.rb")
+
+    service.update(changes: { path => [Steep::Services::ContentChange.string("class String\n  def upcase = \"override\"\nend\n")] })
+
+    assert service.literal_method_registry.blocked?("::String#upcase")
+    refute_same project.literal_method_registry, service.literal_method_registry
+    refute project.literal_method_registry.blocked?("::String#upcase")
+
+    service.update(changes: { path => [Steep::Services::ContentChange.string("class Other; end\n")] })
+
+    refute service.literal_method_registry.blocked?("::String#upcase")
+  end
 end

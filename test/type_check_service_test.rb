@@ -99,9 +99,17 @@ RBS
     end
   end
 
-  def test_literal_method_registry_tracks_unsaved_source_changes
-    service = Services::RubyTypeCheckService.new(project: project)
+  def test_typing_at__reads_unsaved_source_changes
+    service = Services::TypeCheckService.new(project: project)
     service.update(changes: reset_changes)
+
+    upcase = -> do
+      target = project.targets.find { _1.name == :core }
+      factory = service.signature_services.fetch(:core).current_factory
+      typing = service.typing_at(target: target, path: Pathname("lib/core.rb"), factory: factory).call('"a".upcase', line: 1, column: 0)
+      typing.type_of(node: typing.source.node).to_s
+    end
+    assert_equal '"A"', upcase.call
 
     path = Pathname("lib/main.rb")
     service.update(
@@ -113,14 +121,10 @@ RBS
         RUBY
       }
     )
-
-    assert service.literal_method_registry.blocked?("::String#upcase")
-    refute_same project.literal_method_registry, service.literal_method_registry
-    refute project.literal_method_registry.blocked?("::String#upcase")
+    assert_equal "::String", upcase.call
 
     service.update(changes: { path => [ContentChange.string("class Other; end\n")] })
-
-    refute service.literal_method_registry.blocked?("::String#upcase")
+    assert_equal '"A"', upcase.call
   end
 
   def test_typecheck__ruby_syntax_error
