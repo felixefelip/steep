@@ -41,6 +41,10 @@ impl Construction<'_, '_> {
         let Some(ty) = self.recorded_return(ctx, &key, &arguments)? else {
             return Ok(None);
         };
+        let steep = &self.builder.factory.steep;
+        if steep.is(ty, steep.k.any) && steep.open_union(call.return_type) {
+            return Ok(Some(ty));
+        }
         if self.used_as_untyped(ty) {
             return Ok(None);
         }
@@ -145,13 +149,25 @@ impl Construction<'_, '_> {
                     .filter(|&ty| !self.builder.factory.steep.mentions_self(ty)),
                 None => None,
             };
+            let untyped = {
+                let steep = &self.builder.factory.steep;
+                recorded.filter(|&ty| steep.is(ty, steep.k.any))
+            };
             let ty = match recorded {
-                Some(ty) => ty,
-                None if index == 0 => call.return_type,
-                None => match self.declared_return(ctx, *receiver, &call.method_name)? {
-                    Some(ty) => ty,
-                    None => return Ok(None),
-                },
+                Some(ty) if untyped.is_none() => ty,
+                _ => {
+                    let declared = if index == 0 {
+                        Some(call.return_type)
+                    } else {
+                        self.declared_return(ctx, *receiver, &call.method_name)?
+                    };
+                    let Some(declared) = declared else {
+                        return Ok(None);
+                    };
+                    untyped
+                        .filter(|_| self.builder.factory.steep.open_union(declared))
+                        .unwrap_or(declared)
+                }
             };
             types.push(ty);
         }

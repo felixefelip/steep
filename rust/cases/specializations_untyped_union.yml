@@ -123,3 +123,188 @@
       17:6-17:12 definition "::Caller"
       18:6-18:10 definition "::Caller#read"
       19:6-19:23 definition "::Caller#read_with_default"
+- test: a_call_that_takes_only_the_untyped_arm_answers_untyped
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/p.rb: |
+      class Rel
+        def first(limit = nil)
+          if limit
+            [limit]
+          else
+            pick
+          end
+        end
+
+        def last(limit = nil)
+          if limit
+            [limit]
+          else
+            pick
+          end
+        end
+
+        def named(limit = nil)
+          if limit
+            [limit]
+          else
+            :one
+          end
+        end
+
+        def pick = Outside.pick
+
+        def early(limit = nil, stop = false)
+          return 3 if limit.nil?
+          if stop
+            [limit]
+          else
+            pick
+          end
+        end
+      end
+
+      class Feed
+        def first = Rel.new.first
+        def last = Rel.new.last
+        def last_two = Rel.new.last(2)
+        def named = Rel.new.named
+        def early(limit) = Rel.new.early(limit)
+      end
+    sig/p.rbs: |
+      class Outside
+        def self.pick: () -> untyped
+      end
+      class Rel
+        def first: (?untyped limit) -> (untyped | Array[untyped])
+        def last: (?untyped limit) -> (untyped | Array[untyped])
+        def named: (?untyped limit) -> (:one | Array[untyped])
+        def pick: () -> untyped
+        def early: (?untyped limit, ?bool stop) -> (untyped | 3 | Array[untyped])
+      end
+      class Feed
+        def first: () -> untyped
+        def last: () -> untyped
+        def last_two: () -> untyped
+        def named: () -> untyped
+        def early: (Integer? limit) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Rel#first:
+          "()": untyped
+        Rel#last:
+          "()": untyped
+          "(2)": "[2]"
+        Rel#named:
+          "()": ":one"
+      declarations:
+        Rel#early: "(untyped | 3)"
+        Rel#first: untyped
+        Rel#last: "(untyped | [2])"
+        Rel#named: ":one"
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Rel#first()", "Rel#last()", "Rel#last(2)", "Rel#named()"]
+      unrecorded []
+    types
+      app/p.rb
+        1:0-36:3 nil
+        1:0-44:3 nil
+        1:6-1:9 singleton(::Rel)
+        2:2-8:5 ::Symbol
+        2:2-35:5 ::Symbol
+        2:12-2:23 nil
+        2:20-2:23 nil
+        3:4-7:7 untyped
+        3:7-3:12 untyped
+        4:6-4:13 ::Array[untyped]
+        4:7-4:12 untyped
+        6:6-6:10 untyped
+        10:2-16:5 ::Symbol
+        10:11-10:22 nil
+        10:19-10:22 nil
+        11:4-15:7 (untyped | [2])
+        11:7-11:12 untyped
+        12:6-12:13 ::Array[untyped]
+        12:7-12:12 untyped
+        14:6-14:10 untyped
+        18:2-24:5 ::Symbol
+        18:12-18:23 nil
+        18:20-18:23 nil
+        19:4-23:7 :one
+        19:7-19:12 untyped
+        20:6-20:13 ::Array[untyped]
+        20:7-20:12 untyped
+        22:6-22:10 :one
+        26:2-26:25 ::Symbol
+        26:13-26:20 singleton(::Outside)
+        26:13-26:25 untyped
+        28:2-35:5 ::Symbol
+        28:12-28:23 nil
+        28:20-28:23 nil
+        28:25-28:37 false
+        28:32-28:37 false
+        29:4-29:12 bot
+        29:4-29:26 nil
+        29:4-34:7 (untyped | 3)
+        29:11-29:12 3
+        29:16-29:21 untyped
+        29:16-29:26 untyped
+        30:4-34:7 (::Array[untyped] | untyped)
+        30:7-30:11 bool
+        31:6-31:13 ::Array[untyped]
+        31:7-31:12 untyped
+        33:6-33:10 untyped
+        38:0-44:3 nil
+        38:6-38:10 singleton(::Feed)
+        39:2-39:27 ::Symbol
+        39:2-43:41 ::Symbol
+        39:14-39:17 singleton(::Rel)
+        39:14-39:21 ::Rel
+        39:14-39:27 untyped
+        40:2-40:25 ::Symbol
+        40:13-40:16 singleton(::Rel)
+        40:13-40:20 ::Rel
+        40:13-40:25 untyped
+        41:2-41:32 ::Symbol
+        41:17-41:20 singleton(::Rel)
+        41:17-41:24 ::Rel
+        41:17-41:32 [2]
+        41:30-41:31 ::Integer
+        42:2-42:27 ::Symbol
+        42:14-42:17 singleton(::Rel)
+        42:14-42:21 ::Rel
+        42:14-42:27 :one
+        43:2-43:41 ::Symbol
+        43:12-43:17 (::Integer | nil)
+        43:21-43:24 singleton(::Rel)
+        43:21-43:28 ::Rel
+        43:21-43:41 (untyped | 3 | ::Array[untyped])
+        43:35-43:40 (::Integer | nil)
+    checked: sig/p.rbs app
+    checked: app/p.rb
+      calls "[14, 1, 0]"
+      1:6-1:9 definition "::Rel"
+      2:6-2:11 definition "::Rel#first"
+      10:6-10:10 definition "::Rel#last"
+      18:6-18:11 definition "::Rel#named"
+      26:6-26:10 definition "::Rel#pick"
+      28:6-28:11 definition "::Rel#early"
+      38:6-38:10 definition "::Feed"
+      39:6-39:11 definition "::Feed#first"
+      40:6-40:10 definition "::Feed#last"
+      41:6-41:14 definition "::Feed#last_two"
+      42:6-42:11 definition "::Feed#named"
+      43:6-43:11 definition "::Feed#early"

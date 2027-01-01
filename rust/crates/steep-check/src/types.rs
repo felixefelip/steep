@@ -419,6 +419,11 @@ impl Steep {
         }
     }
 
+    /// Whether `untyped` is one of the arms of the union `ty`.
+    pub fn open_union(&self, ty: TypeId) -> bool {
+        self.is(ty, self.k.union) && self.kids(ty).iter().any(|&arm| self.is(arm, self.k.any))
+    }
+
     /// `Intersection.build`.
     pub fn intersection(&mut self, types: &[TypeId]) -> TypeId {
         let mut members = Vec::new();

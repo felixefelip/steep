@@ -142,6 +142,11 @@ pub struct Runner<'c, 'a> {
     /// `@sites`' facts: what each body this generation's `collect` read so
     /// far does with its block.
     facts: RefCell<Vec<(String, BlockFact)>>,
+    /// The methods whose answer, for any call, has `untyped` for an arm.
+    open_answers: RefCell<HashSet<String>>,
+    /// The methods with a literal for a parameter's default, but for an
+    /// `initialize`, which is read as the `.new` it runs in.
+    defaulted: RefCell<HashSet<String>>,
     /// `@sites.unread`, memoized the first time a check asks for it.
     unread: RefCell<Option<BTreeSet<String>>>,
     demanding: RefCell<HashSet<(String, String)>>,
@@ -240,6 +245,8 @@ impl<'c, 'a> Runner<'c, 'a> {
             project_dir: format!("{}/", project_dir.trim_end_matches('/')),
             definitions: RefCell::new(Vec::new()),
             facts: RefCell::new(Vec::new()),
+            open_answers: RefCell::new(HashSet::default()),
+            defaulted: RefCell::new(HashSet::default()),
             unread: RefCell::new(None),
             demanding: RefCell::new(HashSet::default()),
             growth: RefCell::new(Vec::new()),
@@ -568,18 +575,22 @@ impl<'c, 'a> Runner<'c, 'a> {
             }
         }
         let so_far = self.unread_so_far();
-        let harvested = self.harvested.borrow();
         let sites = if asks {
-            c.call_sites(&|key| harvested.harvested(key), &|key| self.is_unread(key))?
+            c.call_sites(&|key| self.specializes_bare(key), &|key| {
+                self.is_unread(key)
+            })?
         } else {
-            c.call_sites(&|key| harvested.harvested(key), &|key| so_far.contains(key))?
+            c.call_sites(&|key| self.specializes_bare(key), &|key| {
+                so_far.contains(key)
+            })?
         };
         let traced_sites = if self.trace.is_some() && self.unread_so_far() != so_far {
-            Some(c.call_sites(&|key| harvested.harvested(key), &|key| so_far.contains(key))?)
+            Some(c.call_sites(&|key| self.specializes_bare(key), &|key| {
+                so_far.contains(key)
+            })?)
         } else {
             None
         };
-        drop(harvested);
         let steep = &c.builder.factory.steep;
         for (key, tuples) in traced_sites.as_ref().unwrap_or(&sites) {
             for arguments in tuples {
@@ -643,7 +654,17 @@ impl<'c, 'a> Runner<'c, 'a> {
                 ivars,
             )));
         }
-        Ok(body_type(c, def_node))
+        Ok(self.known_answer(c, def_node, key))
+    }
+
+    /// `body_type`, and where what the body answers for any call has
+    /// `untyped` for an arm, the arms this call takes even if one is that.
+    fn known_answer(&self, c: &mut Construction, def_node: &Tree, key: &str) -> Option<TypeId> {
+        if !self.open_answers.borrow().contains(key) {
+            return body_type(c, def_node);
+        }
+        let types = end_types(c, def_node)?;
+        Some(c.builder.factory.steep.union(&types))
     }
 
     /// `Runner#run` for one target: the entries found, the declarations and
@@ -1008,6 +1029,8 @@ impl<'c, 'a> Runner<'c, 'a> {
         let mut callees: Vec<(usize, BTreeSet<String>)> = Vec::new();
         let mut checks = Vec::new();
         self.facts.borrow_mut().clear();
+        self.open_answers.borrow_mut().clear();
+        self.defaulted.borrow_mut().clear();
         *self.unread.borrow_mut() = None;
         for file in 0..self.files.len() {
             let (checked, _) =
@@ -1039,8 +1062,18 @@ impl<'c, 'a> Runner<'c, 'a> {
                 for (key, node) in &definitions {
                     *entry(&mut self.definitions.borrow_mut(), key) = (file, *node);
                     // SAFETY: a node of the checked tree.
-                    if let Some(ty) = body_type(c, unsafe { &**node }) {
+                    let node = unsafe { &**node };
+                    let (positionals, keywords) = defaults(c.builder, node);
+                    let initialize = crate::construction::sym(node.children.first()).as_deref()
+                        == Some("initialize");
+                    if !initialize && !(positionals.is_empty() && keywords.is_empty()) {
+                        self.defaulted.borrow_mut().insert(key.clone());
+                    }
+                    if let Some(ty) = body_type(c, node) {
                         let steep = &mut c.builder.factory.steep;
+                        if steep.open_union(ty) {
+                            self.open_answers.borrow_mut().insert(key.clone());
+                        }
                         let written = rbs_writable(steep, ty);
                         *entry(&mut baselines, key) = to_s(steep, written);
                     }
@@ -1052,6 +1085,12 @@ impl<'c, 'a> Runner<'c, 'a> {
         self.publish_receivers();
 
         Ok((baselines, callees, checks))
+    }
+
+    /// Whether a call of `key` that passes nothing is a specialization of its
+    /// body: a method a block defines, or one its defaults say more of.
+    fn specializes_bare(&self, key: &str) -> bool {
+        self.harvested.borrow().harvested(key) || self.defaulted.borrow().contains(key)
     }
 
     /// The tuples the call sites `collect` checked supply, but for the calls
@@ -1089,12 +1128,11 @@ impl<'c, 'a> Runner<'c, 'a> {
             })?;
         }
         for (key, arguments) in unframed {
-            let harvested = self.harvested.borrow().harvested(&key);
             let found = collector::tuples(
                 &mut builder.factory.steep,
                 &key,
                 &arguments,
-                harvested,
+                self.specializes_bare(&key),
                 self.is_unread(&key),
             );
             if found.is_empty() {
@@ -1132,7 +1170,7 @@ impl<'c, 'a> Runner<'c, 'a> {
                 &mut builder.factory.steep,
                 key,
                 arguments,
-                self.harvested.borrow().harvested(key),
+                self.specializes_bare(key),
                 self.is_unread(key),
             )
             .is_empty()
@@ -1518,12 +1556,11 @@ impl<'c, 'a> Runner<'c, 'a> {
                     );
                     continue;
                 }
-                let harvested = self.harvested.borrow().harvested(&key);
                 let found = collector::tuples(
                     &mut builder.factory.steep,
                     &key,
                     &arguments,
-                    harvested,
+                    self.specializes_bare(&key),
                     self.is_unread(&key),
                 );
                 let list = entry(&mut tuples, &key);
@@ -1804,8 +1841,19 @@ fn keep_nested_defs(node: &Tree, inside_kept: bool, kept: &mut HashSet<u32>) {
     }
 }
 
-/// `Returns.body_type`: what a body evaluates to across its ends.
+/// `Returns.body_type`: what a body evaluates to across its ends, none where
+/// one of them is `untyped`.
 fn body_type(c: &mut Construction, def_node: &Tree) -> Option<TypeId> {
+    let types = end_types(c, def_node)?;
+    let steep = &mut c.builder.factory.steep;
+    if types.iter().any(|&ty| steep.kind(ty) == steep.k.any) {
+        return None;
+    }
+    Some(steep.union(&types))
+}
+
+/// The type of each end of a body, none where it has no end or one is not typed.
+fn end_types(c: &mut Construction, def_node: &Tree) -> Option<Vec<TypeId>> {
     let body = crate::exits::pair_body(def_node)?;
     let body_ty = c.typing.borrow().type_of(body)?;
     let mut returns = Vec::new();
@@ -1833,17 +1881,17 @@ fn body_type(c: &mut Construction, def_node: &Tree) -> Option<TypeId> {
         .chain(values)
         .filter(|&ty| steep.kind(ty) != steep.k.bot)
         .collect();
-    if types.is_empty() || types.iter().any(|&ty| steep.kind(ty) == steep.k.any) {
+    if types.is_empty() {
         return None;
     }
-    let kept: Vec<TypeId> = types
+    let kept = types
         .iter()
         .copied()
         .filter(|&ty| {
             !(steep.kind(ty) == steep.k.object_state && types.contains(&steep.kids(ty)[0]))
         })
         .collect();
-    Some(steep.union(&kept))
+    Some(kept)
 }
 
 /// `Collector.defaults`.

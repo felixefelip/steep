@@ -41,6 +41,14 @@ from its sidecars: sig/generated/.steep_specializations.yml
       "(singleton(::Example108::Settings), :plural_names) &-> untyped": nil
       '(singleton_class(::Example108::Settings), "__class_attr_plural_names=", private: true) &-> untyped': '"__class_attr_plural_names="'
       "(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      ? '(untyped, ("__class_attr_plural_names=" | "__class_attr_pluralize_table_names="
+        | "__class_attr__reflections="), private: true) &-> untyped'
+      : untyped
+      ? "(untyped, (:__class_attr_plural_names | :__class_attr_pluralize_table_names
+        | :__class_attr__reflections), private: true) &-> untyped"
+      : untyped
+  declarations:
+    Example108::ClassAttribute.redefine_method: untyped
   selves:
     Example108::Settings.define_setting_reader:
     - singleton(::Example108::Gauge)
@@ -97,7 +105,7 @@ from its sidecars: found by postconditions
 from its sidecars: found by contracts
 from its sidecars: found by specializations
   evals ["lib/example108.rb:65:4"]
-  tuples ["Example108::ClassAttribute.redefine(self, :plural_names, :__class_attr_plural_names, untyped)", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine_method(::Class, \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(::Class, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped"]
+  tuples ["Example108::ClassAttribute.redefine(self, :plural_names, :__class_attr_plural_names, untyped)", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine_method(::Class, \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(::Class, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(untyped, (\"__class_attr_plural_names=\" | \"__class_attr_pluralize_table_names=\" | \"__class_attr__reflections=\"), private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(untyped, (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections), private: true) &-> untyped"]
   unrecorded []
 from the ones written: sig/generated/.steep_defined_methods.yml
   ---
@@ -142,6 +150,14 @@ from the ones written: sig/generated/.steep_specializations.yml
       "(singleton(::Example108::Settings), :plural_names) &-> untyped": nil
       '(singleton_class(::Example108::Settings), "__class_attr_plural_names=", private: true) &-> untyped': '"__class_attr_plural_names="'
       "(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped": "::Symbol"
+      ? '(untyped, ("__class_attr_plural_names=" | "__class_attr_pluralize_table_names="
+        | "__class_attr__reflections="), private: true) &-> untyped'
+      : untyped
+      ? "(untyped, (:__class_attr_plural_names | :__class_attr_pluralize_table_names
+        | :__class_attr__reflections), private: true) &-> untyped"
+      : untyped
+  declarations:
+    Example108::ClassAttribute.redefine_method: untyped
   selves:
     Example108::Settings.define_setting_reader:
     - singleton(::Example108::Gauge)
@@ -198,5 +214,5 @@ from the ones written: found by postconditions
 from the ones written: found by contracts
 from the ones written: found by specializations
   evals ["lib/example108.rb:65:4"]
-  tuples ["Example108::ClassAttribute.redefine(self, :plural_names, :__class_attr_plural_names, untyped)", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine_method(::Class, \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(::Class, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped"]
+  tuples ["Example108::ClassAttribute.redefine(self, :plural_names, :__class_attr_plural_names, untyped)", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) on singleton(::Example108::ClassAttribute) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine(singleton(::Example108::Settings), :plural_names, :__class_attr_plural_names, true) with {::Example108::Settings{@generated_readers: nil}}", "Example108::ClassAttribute.redefine_method(::Class, \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(::Class, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(self, :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton(::Example108::Settings), :plural_names) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), \"__class_attr_plural_names=\", private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(singleton_class(::Example108::Settings), :__class_attr_plural_names, private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(untyped, (\"__class_attr_plural_names=\" | \"__class_attr_pluralize_table_names=\" | \"__class_attr__reflections=\"), private: true) &-> untyped", "Example108::ClassAttribute.redefine_method(untyped, (:__class_attr_plural_names | :__class_attr_pluralize_table_names | :__class_attr__reflections), private: true) &-> untyped"]
   unrecorded []
