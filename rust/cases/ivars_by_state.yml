@@ -1,0 +1,2068 @@
+---
+- test: the_records_an_ivar_holds_are_the_ones_its_object_loads
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Relation
+        attr_reader :model
+        def initialize(model)
+          @model = model
+          @records = nil
+          @loaded = false
+        end
+        def load
+          unless @loaded
+            @records = model.load
+            @loaded = true
+          end
+          self
+        end
+        def records
+          load
+          @records
+        end
+        def first = records&.first
+      end
+      class Feed
+        def self.comment = Relation.new(Comment).first
+        def self.tag = Relation.new(Tag).first
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+      class Relation
+        @model: singleton(Comment) | singleton(Tag)
+        @records: Array[untyped]?
+        @loaded: bool
+
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) model) -> void
+        def load: () -> self
+        def records: () -> Array[untyped]?
+        def first: () -> untyped
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+            "@records": "(::Array[::Comment] | ::Array[::Tag])"
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#first:
+          "() with {@model: singleton(::Comment)}": "::Comment"
+          "() with {@model: singleton(::Tag)}": "::Tag"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}": self
+          "() with {@model: singleton(::Tag)}": self
+        Relation#records:
+          "() with {@model: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@model: singleton(::Tag)}": "::Array[::Tag]"
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+      declarations:
+        Relation#first: "(::Comment | ::Tag)"
+      receivers:
+        app/app.rb:16:17:
+        - "::Relation"
+        app/app.rb:16:23:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:22:4:
+        - "::Relation"
+        app/app.rb:25:14:
+        - "::Relation"
+        app/app.rb:25:23:
+        - "(::Array[untyped] | nil)"
+        app/app.rb:28:43:
+        - "::Relation"
+        app/app.rb:29:35:
+        - "::Relation"
+      exits:
+        Relation#first:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#initialize:
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#records:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+    found by postconditions
+      Relation#first []
+      Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"], ["@records", "(::Array[::Comment] | ::Array[::Tag])"]]
+      Relation#records []
+    found by specializations
+      evals []
+      tuples ["Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-30:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-26:3 nil
+        7:6-7:14 singleton(::Relation)
+        8:2-8:20 ::Array[::Symbol]
+        8:2-25:28 ::Symbol
+        8:14-8:20 :model
+        9:2-13:5 ::Symbol
+        9:17-9:22 (singleton(::Comment) | singleton(::Tag))
+        10:4-10:18 (singleton(::Comment) | singleton(::Tag))
+        10:4-12:19 false
+        10:13-10:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-11:18 nil
+        11:15-11:18 nil
+        12:4-12:19 false
+        12:14-12:19 false
+        14:2-20:5 ::Symbol
+        15:4-18:7 (nil | true)
+        15:4-19:8 self
+        15:11-15:18 bool
+        16:6-16:27 (::Array[::Comment] | ::Array[::Tag])
+        16:6-17:20 true
+        16:17-16:22 (singleton(::Comment) | singleton(::Tag))
+        16:17-16:27 (::Array[::Comment] | ::Array[::Tag])
+        17:6-17:20 true
+        17:16-17:20 true
+        19:4-19:8 self
+        21:2-24:5 ::Symbol
+        22:4-22:8 self
+        22:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        23:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        25:2-25:28 ::Symbol
+        25:14-25:21 (::Array[untyped] | nil)
+        25:14-25:28 (::Comment | ::Tag)
+        27:0-30:3 nil
+        27:6-27:10 singleton(::Feed)
+        28:2-28:48 ::Symbol
+        28:2-29:40 ::Symbol
+        28:6-28:10 self
+        28:21-28:29 singleton(::Relation)
+        28:21-28:42 ::Relation
+        28:21-28:48 ::Comment
+        28:34-28:41 singleton(::Comment)
+        29:2-29:40 ::Symbol
+        29:6-29:10 self
+        29:17-29:25 singleton(::Relation)
+        29:17-29:34 ::Relation
+        29:17-29:40 ::Tag
+        29:30-29:33 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[12, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:14 definition "::Relation"
+      9:6-9:16 definition "::Relation#initialize"
+      14:6-14:10 definition "::Relation#load"
+      21:6-21:13 definition "::Relation#records"
+      25:6-25:11 definition "::Relation#first"
+      27:6-27:10 definition "::Feed"
+      28:11-28:18 definition "::Feed.comment"
+      29:11-29:14 definition "::Feed.tag"
+- test: a_hash_memo_by_key_holds_what_its_object_loads
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Relation
+        attr_reader :model
+        def initialize(model)
+          @model = model
+          @records = nil
+          @loaded = false
+          @offsets = nil
+        end
+        def load
+          unless @loaded
+            @records = model.load
+            @loaded = true
+          end
+          self
+        end
+        def records
+          load
+          @records
+        end
+        def first = find_nth(0)
+        def find_nth(index)
+          @offsets ||= {}
+          @offsets[index] ||= records&.first
+        end
+      end
+      class Feed
+        def self.comment = Relation.new(Comment).first
+        def self.tag = Relation.new(Tag).first
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+      class Relation
+        @model: singleton(Comment) | singleton(Tag)
+        @records: Array[untyped]?
+        @loaded: bool
+        @offsets: Hash[untyped, untyped]?
+
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) model) -> void
+        def load: () -> self
+        def records: () -> Array[untyped]?
+        def first: () -> untyped
+        def find_nth: (Integer index) -> untyped
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: find_nth
+        effects:
+          may_write:
+          - "@loaded"
+          - "@offsets"
+          - "@records"
+      - class: Relation
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          - "@offsets"
+          - "@records"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@offsets": nil
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@offsets"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+            "@records": "(::Array[::Comment] | ::Array[::Tag])"
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#find_nth:
+          "(0) with {@model: singleton(::Comment)}": "::Comment"
+          "(0) with {@model: singleton(::Tag)}": "::Tag"
+        Relation#first:
+          "() with {@model: singleton(::Comment)}": "::Comment"
+          "() with {@model: singleton(::Tag)}": "::Tag"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}": self
+          "() with {@model: singleton(::Tag)}": self
+        Relation#records:
+          "() with {@model: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@model: singleton(::Tag)}": "::Array[::Tag]"
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@offsets": nil
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@offsets": nil
+              "@records": nil
+      declarations:
+        Relation#find_nth: "(::Comment | ::Tag)"
+        Relation#first: "(::Comment | ::Tag)"
+      receivers:
+        app/app.rb:17:17:
+        - "::Relation"
+        app/app.rb:17:23:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:23:4:
+        - "::Relation"
+        app/app.rb:26:14:
+        - "::Relation"
+        app/app.rb:29:24:
+        - "::Relation"
+        app/app.rb:29:33:
+        - "(::Array[untyped] | nil)"
+        app/app.rb:33:43:
+        - "::Relation"
+        app/app.rb:34:35:
+        - "::Relation"
+      exits:
+        Relation#find_nth:
+          "(0) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "(0) with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+          "(::Integer) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "(::Integer) with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#first:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#initialize:
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#records:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+    found by postconditions
+      Relation#find_nth []
+      Relation#first []
+      Relation#initialize [["@loaded", "false"], ["@offsets", "nil"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"], ["@records", "(::Array[::Comment] | ::Array[::Tag])"]]
+      Relation#records []
+    found by specializations
+      evals []
+      tuples ["Relation#find_nth(0) with {@model: singleton(::Comment)}", "Relation#find_nth(0) with {@model: singleton(::Tag)}", "Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-35:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-31:3 nil
+        7:6-7:14 singleton(::Relation)
+        8:2-8:20 ::Array[::Symbol]
+        8:2-30:5 ::Symbol
+        8:14-8:20 :model
+        9:2-14:5 ::Symbol
+        9:17-9:22 (singleton(::Comment) | singleton(::Tag))
+        10:4-10:18 (singleton(::Comment) | singleton(::Tag))
+        10:4-13:18 nil
+        10:13-10:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-11:18 nil
+        11:15-11:18 nil
+        12:4-12:19 false
+        12:14-12:19 false
+        13:4-13:18 nil
+        13:15-13:18 nil
+        15:2-21:5 ::Symbol
+        16:4-19:7 (nil | true)
+        16:4-20:8 self
+        16:11-16:18 bool
+        17:6-17:27 (::Array[::Comment] | ::Array[::Tag])
+        17:6-18:20 true
+        17:17-17:22 (singleton(::Comment) | singleton(::Tag))
+        17:17-17:27 (::Array[::Comment] | ::Array[::Tag])
+        18:6-18:20 true
+        18:16-18:20 true
+        20:4-20:8 self
+        22:2-25:5 ::Symbol
+        23:4-23:8 self
+        23:4-24:12 (::Array[::Comment] | ::Array[::Tag])
+        24:4-24:12 (::Array[::Comment] | ::Array[::Tag])
+        26:2-26:25 ::Symbol
+        26:14-26:25 (::Comment | ::Tag)
+        26:23-26:24 0
+        27:2-30:5 ::Symbol
+        27:15-27:20 ::Integer
+        28:4-28:12 ::Hash[untyped, untyped]
+        28:4-28:19 ::Hash[untyped, untyped]
+        28:4-29:38 (::Comment | ::Tag)
+        28:17-28:19 ::Hash[untyped, untyped]
+        29:4-29:12 ::Hash[untyped, untyped]
+        29:4-29:19 untyped
+        29:4-29:38 (untyped | nil)
+        29:13-29:18 ::Integer
+        29:24-29:31 (::Array[untyped] | nil)
+        29:24-29:38 (untyped | nil)
+        32:0-35:3 nil
+        32:6-32:10 singleton(::Feed)
+        33:2-33:48 ::Symbol
+        33:2-34:40 ::Symbol
+        33:6-33:10 self
+        33:21-33:29 singleton(::Relation)
+        33:21-33:42 ::Relation
+        33:21-33:48 ::Comment
+        33:34-33:41 singleton(::Comment)
+        34:2-34:40 ::Symbol
+        34:6-34:10 self
+        34:17-34:25 singleton(::Relation)
+        34:17-34:34 ::Relation
+        34:17-34:40 ::Tag
+        34:30-34:33 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[15, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:14 definition "::Relation"
+      9:6-9:16 definition "::Relation#initialize"
+      15:6-15:10 definition "::Relation#load"
+      22:6-22:13 definition "::Relation#records"
+      26:6-26:11 definition "::Relation#first"
+      27:6-27:14 definition "::Relation#find_nth"
+      28:17-28:19 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      32:6-32:10 definition "::Feed"
+      33:11-33:18 definition "::Feed.comment"
+      34:11-34:14 definition "::Feed.tag"
+- test: an_element_put_in_keeps_the_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Relation
+        attr_reader :model
+        def initialize(model)
+          @model = model
+          @records = nil
+          @loaded = false
+        end
+        def load
+          unless @loaded
+            @records = model.load
+            @loaded = true
+          end
+          self
+        end
+        def records
+          load
+          @records
+        end
+        def first = records&.first
+        def add(record)
+          @records << record
+        end
+      end
+      class Feed
+        def self.comment = Relation.new(Comment).first
+        def self.tag = Relation.new(Tag).first
+      end
+      Relation.new(Comment).add(Tag.load.first)
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+      class Relation
+        @model: singleton(Comment) | singleton(Tag)
+        @records: Array[untyped]?
+        @loaded: bool
+
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) model) -> void
+        def load: () -> self
+        def records: () -> Array[untyped]?
+        def first: () -> untyped
+        def add: (untyped record) -> untyped
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+            "@records": "(::Array[::Comment] | ::Array[::Tag])"
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#first:
+          "() with {@model: singleton(::Comment)}": "(::Comment | ::Tag)"
+          "() with {@model: singleton(::Tag)}": "(::Comment | ::Tag)"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}": self
+          "() with {@model: singleton(::Tag)}": self
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+      declarations:
+        Relation#first: "(::Comment | ::Tag)"
+      receivers:
+        app/app.rb:16:17:
+        - "::Relation"
+        app/app.rb:16:23:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:22:4:
+        - "::Relation"
+        app/app.rb:25:14:
+        - "::Relation"
+        app/app.rb:25:23:
+        - "(::Array[untyped] | nil)"
+        app/app.rb:31:43:
+        - "::Relation"
+        app/app.rb:32:35:
+        - "::Relation"
+        app/app.rb:34:22:
+        - "::Relation"
+        app/app.rb:34:30:
+        - singleton(::Tag)
+        app/app.rb:34:35:
+        - "::Array[::Tag]"
+      exits:
+        Relation#add:
+          "(::Tag) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+        Relation#first:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#load:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#records:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+    found by postconditions
+      Relation#first []
+      Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"], ["@records", "(::Array[::Comment] | ::Array[::Tag])"]]
+      Relation#records []
+    found by specializations
+      evals []
+      tuples ["Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-34:41 untyped
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-29:3 nil
+        7:6-7:14 singleton(::Relation)
+        8:2-8:20 ::Array[::Symbol]
+        8:2-28:5 ::Symbol
+        8:14-8:20 :model
+        9:2-13:5 ::Symbol
+        9:17-9:22 (singleton(::Comment) | singleton(::Tag))
+        10:4-10:18 (singleton(::Comment) | singleton(::Tag))
+        10:4-12:19 false
+        10:13-10:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-11:18 nil
+        11:15-11:18 nil
+        12:4-12:19 false
+        12:14-12:19 false
+        14:2-20:5 ::Symbol
+        15:4-18:7 (nil | true)
+        15:4-19:8 self
+        15:11-15:18 bool
+        16:6-16:27 (::Array[::Comment] | ::Array[::Tag])
+        16:6-17:20 true
+        16:17-16:22 (singleton(::Comment) | singleton(::Tag))
+        16:17-16:27 (::Array[::Comment] | ::Array[::Tag])
+        17:6-17:20 true
+        17:16-17:20 true
+        19:4-19:8 self
+        21:2-24:5 ::Symbol
+        22:4-22:8 self
+        22:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        23:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        25:2-25:28 ::Symbol
+        25:14-25:21 (::Array[untyped] | nil)
+        25:14-25:28 (::Comment | ::Tag)
+        26:2-28:5 ::Symbol
+        26:10-26:16 untyped
+        27:4-27:12 (::Array[untyped] | nil)
+        27:4-27:22 untyped
+        27:16-27:22 untyped
+        30:0-33:3 nil
+        30:6-30:10 singleton(::Feed)
+        31:2-31:48 ::Symbol
+        31:2-32:40 ::Symbol
+        31:6-31:10 self
+        31:21-31:29 singleton(::Relation)
+        31:21-31:42 ::Relation
+        31:21-31:48 (::Comment | ::Tag)
+        31:34-31:41 singleton(::Comment)
+        32:2-32:40 ::Symbol
+        32:6-32:10 self
+        32:17-32:25 singleton(::Relation)
+        32:17-32:34 ::Relation
+        32:17-32:40 (::Comment | ::Tag)
+        32:30-32:33 singleton(::Tag)
+        34:0-34:8 singleton(::Relation)
+        34:0-34:21 ::Relation
+        34:0-34:41 untyped
+        34:13-34:20 singleton(::Comment)
+        34:26-34:29 singleton(::Tag)
+        34:26-34:34 ::Array[::Tag]
+        34:26-34:40 ::Tag
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[16, 0, 1]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:14 definition "::Relation"
+      9:6-9:16 definition "::Relation#initialize"
+      14:6-14:10 definition "::Relation#load"
+      21:6-21:13 definition "::Relation#records"
+      25:6-25:11 definition "::Relation#first"
+      26:6-26:9 definition "::Relation#add"
+      27:13-27:15 Ruby::NoMethod "Type `(::Array[untyped] | nil)` does not have method `<<`"
+      30:6-30:10 definition "::Feed"
+      31:11-31:18 definition "::Feed.comment"
+      32:11-32:14 definition "::Feed.tag"
+- test: an_ivar_handed_to_a_call_keeps_the_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Relation
+        attr_reader :model
+        def initialize(model)
+          @model = model
+          @records = nil
+          @loaded = false
+        end
+        def load
+          unless @loaded
+            @records = model.load
+            @loaded = true
+          end
+          self
+        end
+        def records
+          load
+          @records
+        end
+        def first = records&.first
+        def fill = Filler.fill(@records)
+      end
+      class Filler
+        def self.fill(records)
+          records << 1
+        end
+      end
+      class Feed
+        def self.comment = Relation.new(Comment).first
+        def self.tag = Relation.new(Tag).first
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+      class Relation
+        @model: singleton(Comment) | singleton(Tag)
+        @records: Array[untyped]?
+        @loaded: bool
+
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) model) -> void
+        def load: () -> self
+        def records: () -> Array[untyped]?
+        def first: () -> untyped
+        def fill: () -> untyped
+      end
+      class Filler
+        def self.fill: (untyped records) -> untyped
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+            "@records": "(::Array[::Comment] | ::Array[::Tag])"
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#first:
+          "() with {@model: singleton(::Comment)}": "(::Comment | ::Tag)"
+          "() with {@model: singleton(::Tag)}": "(::Comment | ::Tag)"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}": self
+          "() with {@model: singleton(::Tag)}": self
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+      declarations:
+        Relation#first: "(::Comment | ::Tag)"
+      receivers:
+        app/app.rb:16:17:
+        - "::Relation"
+        app/app.rb:16:23:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:22:4:
+        - "::Relation"
+        app/app.rb:25:14:
+        - "::Relation"
+        app/app.rb:25:23:
+        - "(::Array[untyped] | nil)"
+        app/app.rb:26:20:
+        - singleton(::Filler)
+        app/app.rb:34:43:
+        - "::Relation"
+        app/app.rb:35:35:
+        - "::Relation"
+      exits:
+        Relation#first:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#load:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#records:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+    found by postconditions
+      Relation#first []
+      Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"], ["@records", "(::Array[::Comment] | ::Array[::Tag])"]]
+      Relation#records []
+    found by specializations
+      evals []
+      tuples ["Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-36:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-27:3 nil
+        7:6-7:14 singleton(::Relation)
+        8:2-8:20 ::Array[::Symbol]
+        8:2-26:34 ::Symbol
+        8:14-8:20 :model
+        9:2-13:5 ::Symbol
+        9:17-9:22 (singleton(::Comment) | singleton(::Tag))
+        10:4-10:18 (singleton(::Comment) | singleton(::Tag))
+        10:4-12:19 false
+        10:13-10:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-11:18 nil
+        11:15-11:18 nil
+        12:4-12:19 false
+        12:14-12:19 false
+        14:2-20:5 ::Symbol
+        15:4-18:7 (nil | true)
+        15:4-19:8 self
+        15:11-15:18 bool
+        16:6-16:27 (::Array[::Comment] | ::Array[::Tag])
+        16:6-17:20 true
+        16:17-16:22 (singleton(::Comment) | singleton(::Tag))
+        16:17-16:27 (::Array[::Comment] | ::Array[::Tag])
+        17:6-17:20 true
+        17:16-17:20 true
+        19:4-19:8 self
+        21:2-24:5 ::Symbol
+        22:4-22:8 self
+        22:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        23:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        25:2-25:28 ::Symbol
+        25:14-25:21 (::Array[untyped] | nil)
+        25:14-25:28 (::Comment | ::Tag)
+        26:2-26:34 ::Symbol
+        26:13-26:19 singleton(::Filler)
+        26:13-26:34 untyped
+        26:25-26:33 (::Array[untyped] | nil)
+        28:0-32:3 nil
+        28:6-28:12 singleton(::Filler)
+        29:2-31:5 ::Symbol
+        29:6-29:10 self
+        29:16-29:23 untyped
+        30:4-30:11 untyped
+        30:4-30:16 untyped
+        30:15-30:16 ::Integer
+        33:0-36:3 nil
+        33:6-33:10 singleton(::Feed)
+        34:2-34:48 ::Symbol
+        34:2-35:40 ::Symbol
+        34:6-34:10 self
+        34:21-34:29 singleton(::Relation)
+        34:21-34:42 ::Relation
+        34:21-34:48 (::Comment | ::Tag)
+        34:34-34:41 singleton(::Comment)
+        35:2-35:40 ::Symbol
+        35:6-35:10 self
+        35:17-35:25 singleton(::Relation)
+        35:17-35:34 ::Relation
+        35:17-35:40 (::Comment | ::Tag)
+        35:30-35:33 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[13, 1, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:14 definition "::Relation"
+      9:6-9:16 definition "::Relation#initialize"
+      14:6-14:10 definition "::Relation#load"
+      21:6-21:13 definition "::Relation#records"
+      25:6-25:11 definition "::Relation#first"
+      26:6-26:10 definition "::Relation#fill"
+      28:6-28:12 definition "::Filler"
+      29:11-29:15 definition "::Filler.fill"
+      33:6-33:10 definition "::Feed"
+      34:11-34:18 definition "::Feed.comment"
+      35:11-35:14 definition "::Feed.tag"
+- test: a_second_writer_adds_what_it_stores
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Relation
+        attr_reader :model
+        def initialize(model)
+          @model = model
+          @records = nil
+          @loaded = false
+        end
+        def load
+          unless @loaded
+            @records = model.load
+            @loaded = true
+          end
+          self
+        end
+        def records
+          load
+          @records
+        end
+        def first = records&.first
+        def reset
+          @records = ["none"]
+        end
+        def held = @records
+      end
+      Relation.new(Comment).reset
+      class Feed
+        def self.comment = Relation.new(Comment).held
+        def self.tag = Relation.new(Tag).held
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+      class Relation
+        @model: singleton(Comment) | singleton(Tag)
+        @records: Array[untyped]?
+        @loaded: bool
+
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) model) -> void
+        def load: () -> self
+        def records: () -> Array[untyped]?
+        def first: () -> untyped
+        def reset: () -> untyped
+        def held: () -> untyped
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: held
+        effects:
+          returns_ivar: "@records"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+            "@records": "(::Array[::Comment] | ::Array[::Tag])"
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+      - class: Relation
+        method: reset
+        unconditional:
+          ivars:
+            "@records": "::Array[::String]"
+          self: "::Relation & ::Relation::AfterReset"
+        effects:
+          may_write:
+          - "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#held:
+          "() with {@model: singleton(::Comment)}": "(nil | ::Array[::Comment] | ::Array[::String])"
+          "() with {@model: singleton(::Tag)}": "(nil | ::Array[::Tag] | ::Array[::String])"
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+      declarations:
+        Relation#held: "(nil | ::Array[::Comment] | ::Array[::String] | ::Array[::Tag])"
+      receivers:
+        app/app.rb:16:17:
+        - "::Relation"
+        app/app.rb:16:23:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:22:4:
+        - "::Relation"
+        app/app.rb:25:14:
+        - "::Relation"
+        app/app.rb:25:23:
+        - "(::Array[untyped] | nil)"
+        app/app.rb:31:22:
+        - "::Relation"
+        app/app.rb:33:43:
+        - "::Relation"
+        app/app.rb:34:35:
+        - "::Relation"
+      exits:
+        Relation#held:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#initialize:
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+        Relation#load:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#reset:
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@records": '["none"]'
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@records": '["none"]'
+              "@model": singleton(::Tag)
+    found by postconditions
+      Relation#first []
+      Relation#held []
+      Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"], ["@records", "(::Array[::Comment] | ::Array[::Tag])"]]
+      Relation#records []
+      Relation#reset [["@records", "::Array[::String]"]]
+    found by specializations
+      evals []
+      tuples ["Relation#held() with {@model: singleton(::Comment)}", "Relation#held() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-35:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-30:3 nil
+        7:6-7:14 singleton(::Relation)
+        8:2-8:20 ::Array[::Symbol]
+        8:2-29:21 ::Symbol
+        8:14-8:20 :model
+        9:2-13:5 ::Symbol
+        9:17-9:22 (singleton(::Comment) | singleton(::Tag))
+        10:4-10:18 (singleton(::Comment) | singleton(::Tag))
+        10:4-12:19 false
+        10:13-10:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-11:18 nil
+        11:15-11:18 nil
+        12:4-12:19 false
+        12:14-12:19 false
+        14:2-20:5 ::Symbol
+        15:4-18:7 (nil | true)
+        15:4-19:8 self
+        15:11-15:18 bool
+        16:6-16:27 (::Array[::Comment] | ::Array[::Tag])
+        16:6-17:20 true
+        16:17-16:22 (singleton(::Comment) | singleton(::Tag))
+        16:17-16:27 (::Array[::Comment] | ::Array[::Tag])
+        17:6-17:20 true
+        17:16-17:20 true
+        19:4-19:8 self
+        21:2-24:5 ::Symbol
+        22:4-22:8 self
+        22:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        23:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        25:2-25:28 ::Symbol
+        25:14-25:21 (::Array[untyped] | nil)
+        25:14-25:28 (untyped | nil)
+        26:2-28:5 ::Symbol
+        27:4-27:23 ::Array[::String]
+        27:15-27:23 ::Array[::String]
+        27:16-27:22 ::String
+        29:2-29:21 ::Symbol
+        29:13-29:21 (nil | ::Array[::Comment] | ::Array[::String] | ::Array[::Tag])
+        31:0-31:8 singleton(::Relation)
+        31:0-31:21 ::Relation
+        31:0-31:27 untyped
+        31:13-31:20 singleton(::Comment)
+        32:0-35:3 nil
+        32:6-32:10 singleton(::Feed)
+        33:2-33:47 ::Symbol
+        33:2-34:39 ::Symbol
+        33:6-33:10 self
+        33:21-33:29 singleton(::Relation)
+        33:21-33:42 ::Relation
+        33:21-33:47 (nil | ::Array[::Comment] | ::Array[::String])
+        33:34-33:41 singleton(::Comment)
+        34:2-34:39 ::Symbol
+        34:6-34:10 self
+        34:17-34:25 singleton(::Relation)
+        34:17-34:34 ::Relation
+        34:17-34:39 (nil | ::Array[::Tag] | ::Array[::String])
+        34:30-34:33 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[14, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:14 definition "::Relation"
+      9:6-9:16 definition "::Relation#initialize"
+      14:6-14:10 definition "::Relation#load"
+      21:6-21:13 definition "::Relation#records"
+      25:6-25:11 definition "::Relation#first"
+      26:6-26:11 definition "::Relation#reset"
+      29:6-29:10 definition "::Relation#held"
+      32:6-32:10 definition "::Feed"
+      33:11-33:18 definition "::Feed.comment"
+      34:11-34:14 definition "::Feed.tag"
+- test: a_model_written_again_keeps_the_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Relation
+        attr_reader :model
+        def initialize(model)
+          @model = model
+          @records = nil
+          @loaded = false
+        end
+        def load
+          unless @loaded
+            @records = model.load
+            @loaded = true
+          end
+          self
+        end
+        def records
+          load
+          @records
+        end
+        def first = records&.first
+        def model!(model)
+          @model = model
+        end
+      end
+      class Feed
+        def self.comment = Relation.new(Comment).first
+        def self.tag = Relation.new(Tag).first
+      end
+      Relation.new(Comment).model!(Tag)
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+      class Relation
+        @model: singleton(Comment) | singleton(Tag)
+        @records: Array[untyped]?
+        @loaded: bool
+
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) model) -> void
+        def load: () -> self
+        def records: () -> Array[untyped]?
+        def first: () -> untyped
+        def model!: (singleton(Comment) | singleton(Tag) model) -> untyped
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+            "@records": "(::Array[::Comment] | ::Array[::Tag])"
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: model!
+        effects:
+          may_write:
+          - "@model"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#model!:
+          "(singleton(::Tag))": singleton(::Tag)
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+      declarations:
+        Relation#model!: singleton(::Tag)
+      receivers:
+        app/app.rb:16:17:
+        - "::Relation"
+        app/app.rb:16:23:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:22:4:
+        - "::Relation"
+        app/app.rb:25:14:
+        - "::Relation"
+        app/app.rb:25:23:
+        - "(::Array[untyped] | nil)"
+        app/app.rb:31:43:
+        - "::Relation"
+        app/app.rb:32:35:
+        - "::Relation"
+        app/app.rb:34:22:
+        - "::Relation"
+    found by postconditions
+      Relation#first []
+      Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"], ["@records", "(::Array[::Comment] | ::Array[::Tag])"]]
+      Relation#model! []
+      Relation#records []
+    found by specializations
+      evals []
+      tuples ["Relation#model!(singleton(::Tag))", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-34:33 singleton(::Tag)
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-29:3 nil
+        7:6-7:14 singleton(::Relation)
+        8:2-8:20 ::Array[::Symbol]
+        8:2-28:5 ::Symbol
+        8:14-8:20 :model
+        9:2-13:5 ::Symbol
+        9:17-9:22 (singleton(::Comment) | singleton(::Tag))
+        10:4-10:18 (singleton(::Comment) | singleton(::Tag))
+        10:4-12:19 false
+        10:13-10:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-11:18 nil
+        11:15-11:18 nil
+        12:4-12:19 false
+        12:14-12:19 false
+        14:2-20:5 ::Symbol
+        15:4-18:7 (nil | true)
+        15:4-19:8 self
+        15:11-15:18 bool
+        16:6-16:27 (::Array[::Comment] | ::Array[::Tag])
+        16:6-17:20 true
+        16:17-16:22 (singleton(::Comment) | singleton(::Tag))
+        16:17-16:27 (::Array[::Comment] | ::Array[::Tag])
+        17:6-17:20 true
+        17:16-17:20 true
+        19:4-19:8 self
+        21:2-24:5 ::Symbol
+        22:4-22:8 self
+        22:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        23:4-23:12 (::Array[::Comment] | ::Array[::Tag])
+        25:2-25:28 ::Symbol
+        25:14-25:21 (::Array[untyped] | nil)
+        25:14-25:28 (untyped | nil)
+        26:2-28:5 ::Symbol
+        26:13-26:18 (singleton(::Comment) | singleton(::Tag))
+        27:4-27:18 singleton(::Tag)
+        27:13-27:18 (singleton(::Comment) | singleton(::Tag))
+        30:0-33:3 nil
+        30:6-30:10 singleton(::Feed)
+        31:2-31:48 ::Symbol
+        31:2-32:40 ::Symbol
+        31:6-31:10 self
+        31:21-31:29 singleton(::Relation)
+        31:21-31:42 ::Relation
+        31:21-31:48 untyped
+        31:34-31:41 singleton(::Comment)
+        32:2-32:40 ::Symbol
+        32:6-32:10 self
+        32:17-32:25 singleton(::Relation)
+        32:17-32:34 ::Relation
+        32:17-32:40 untyped
+        32:30-32:33 singleton(::Tag)
+        34:0-34:8 singleton(::Relation)
+        34:0-34:21 ::Relation
+        34:0-34:33 singleton(::Tag)
+        34:13-34:20 singleton(::Comment)
+        34:29-34:32 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[14, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:14 definition "::Relation"
+      9:6-9:16 definition "::Relation#initialize"
+      14:6-14:10 definition "::Relation#load"
+      21:6-21:13 definition "::Relation#records"
+      25:6-25:11 definition "::Relation#first"
+      26:6-26:12 definition "::Relation#model!"
+      30:6-30:10 definition "::Feed"
+      31:11-31:18 definition "::Feed.comment"
+      32:11-32:14 definition "::Feed.tag"
+- test: ivars_assigned_together_bind_the_arguments
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+      end
+      class Tag
+      end
+      class Association
+        def initialize(owner, klass)
+          @owner, @klass = owner, klass
+          reset
+        end
+        def reset
+          @loaded = false
+        end
+        def klass = @klass
+      end
+      class Feed
+        def self.comment = Association.new(1, Comment).klass
+        def self.tag = Association.new(2, Tag).klass
+      end
+    sig/app.rbs: |
+      class Comment
+      end
+      class Tag
+      end
+      class Association
+        @owner: Integer
+        @klass: singleton(Comment) | singleton(Tag)
+        @loaded: bool
+        def initialize: (Integer owner, singleton(Comment) | singleton(Tag) klass) -> void
+        def reset: () -> bool
+        def klass: () -> (singleton(Comment) | singleton(Tag))
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        effects:
+          may_write:
+          - "@klass"
+          - "@loaded"
+          - "@owner"
+      - class: Association
+        method: klass
+        effects:
+          returns_ivar: "@klass"
+      - class: Association
+        method: reset
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+          self: "::Association & ::Association::AfterReset"
+        effects:
+          may_write:
+          - "@loaded"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#klass:
+          "() with {@klass: singleton(::Comment), @loaded: false, @owner: 1}": singleton(::Comment)
+          "() with {@klass: singleton(::Comment), @owner: 1}": singleton(::Comment)
+          "() with {@klass: singleton(::Tag), @loaded: false, @owner: 2}": singleton(::Tag)
+          "() with {@klass: singleton(::Tag), @owner: 2}": singleton(::Tag)
+        Association#reset:
+          "() with {@klass: singleton(::Comment), @loaded: nil, @owner: 1}": bool
+          "() with {@klass: singleton(::Tag), @loaded: nil, @owner: 2}": bool
+        Association.new:
+          "(1, singleton(::Comment))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Comment)
+              "@loaded": 'false'
+              "@owner": '1'
+          "(2, singleton(::Tag))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Tag)
+              "@loaded": 'false'
+              "@owner": '2'
+      receivers:
+        app/app.rb:16:49:
+        - "::Association"
+        app/app.rb:17:41:
+        - "::Association"
+        app/app.rb:8:4:
+        - "::Association"
+      exits:
+        Association#klass:
+          "() with {@klass: singleton(::Comment), @loaded: false, @owner: 1}":
+            ivars:
+              "@klass": singleton(::Comment)
+              "@loaded": 'false'
+              "@owner": '1'
+          "() with {@klass: singleton(::Comment), @owner: 1}":
+            ivars:
+              "@klass": singleton(::Comment)
+              "@owner": '1'
+          "() with {@klass: singleton(::Tag), @loaded: false, @owner: 2}":
+            ivars:
+              "@klass": singleton(::Tag)
+              "@loaded": 'false'
+              "@owner": '2'
+          "() with {@klass: singleton(::Tag), @owner: 2}":
+            ivars:
+              "@klass": singleton(::Tag)
+              "@owner": '2'
+        Association#reset:
+          "() with {@klass: singleton(::Comment), @loaded: nil, @owner: 1}":
+            ivars:
+              "@owner": '1'
+              "@klass": singleton(::Comment)
+              "@loaded": 'false'
+          "() with {@klass: singleton(::Comment), @owner: 1}":
+            ivars:
+              "@loaded": 'false'
+              "@owner": '1'
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag), @loaded: nil, @owner: 2}":
+            ivars:
+              "@owner": '2'
+              "@klass": singleton(::Tag)
+              "@loaded": 'false'
+          "() with {@klass: singleton(::Tag), @owner: 2}":
+            ivars:
+              "@loaded": 'false'
+              "@owner": '2'
+              "@klass": singleton(::Tag)
+    found by postconditions
+      Association#initialize []
+      Association#klass []
+      Association#reset [["@loaded", "false"]]
+    found by specializations
+      evals []
+      tuples ["Association#klass() with {@klass: singleton(::Comment), @loaded: false, @owner: 1}", "Association#klass() with {@klass: singleton(::Comment), @owner: 1}", "Association#klass() with {@klass: singleton(::Tag), @loaded: false, @owner: 2}", "Association#klass() with {@klass: singleton(::Tag), @owner: 2}", "Association#reset() with {@klass: singleton(::Comment), @loaded: nil, @owner: 1}", "Association#reset() with {@klass: singleton(::Tag), @loaded: nil, @owner: 2}", "Association.new(1, singleton(::Comment))", "Association.new(2, singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-18:3 nil
+        1:6-1:13 singleton(::Comment)
+        3:0-4:3 nil
+        3:6-3:9 singleton(::Tag)
+        5:0-14:3 nil
+        5:6-5:17 singleton(::Association)
+        6:2-9:5 ::Symbol
+        6:2-13:20 ::Symbol
+        6:17-6:22 ::Integer
+        6:24-6:29 (singleton(::Comment) | singleton(::Tag))
+        7:4-7:10 ::Integer
+        7:4-7:33 [::Integer, (singleton(::Comment) | singleton(::Tag))]
+        7:4-8:9 bool
+        7:12-7:18 (singleton(::Comment) | singleton(::Tag))
+        7:21-7:26 ::Integer
+        7:21-7:33 [::Integer, (singleton(::Comment) | singleton(::Tag))]
+        7:28-7:33 (singleton(::Comment) | singleton(::Tag))
+        8:4-8:9 bool
+        10:2-12:5 ::Symbol
+        11:4-11:19 false
+        11:14-11:19 false
+        13:2-13:20 ::Symbol
+        13:14-13:20 (singleton(::Comment) | singleton(::Tag))
+        15:0-18:3 nil
+        15:6-15:10 singleton(::Feed)
+        16:2-16:54 ::Symbol
+        16:2-17:46 ::Symbol
+        16:6-16:10 self
+        16:21-16:32 singleton(::Association)
+        16:21-16:48 ::Association
+        16:21-16:54 singleton(::Comment)
+        16:37-16:38 1
+        16:40-16:47 singleton(::Comment)
+        17:2-17:46 ::Symbol
+        17:6-17:10 self
+        17:17-17:28 singleton(::Association)
+        17:17-17:40 ::Association
+        17:17-17:46 singleton(::Tag)
+        17:33-17:34 2
+        17:36-17:39 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      3:6-3:9 definition "::Tag"
+      5:6-5:17 definition "::Association"
+      6:6-6:16 definition "::Association#initialize"
+      10:6-10:11 definition "::Association#reset"
+      13:6-13:11 definition "::Association#klass"
+      15:6-15:10 definition "::Feed"
+      16:11-16:18 definition "::Feed.comment"
+      17:11-17:14 definition "::Feed.tag"
+- test: an_interface_a_class_only_includes_calls_no_method
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+      end
+      class Tag
+      end
+      class Reflection
+        def initialize(name)
+          @name = name
+          @klass = nil
+        end
+        def klass = @klass ||= found
+        def found = @name == :comments ? Comment : Tag
+        def scope = klass
+      end
+      class Feed
+        def self.comment = held(Reflection.new(:comments))
+        def self.held(reflection) = reflection.klass
+      end
+    sig/app.rbs: |
+      interface _Mixed
+        def scope: () -> untyped
+      end
+      class Comment
+      end
+      class Tag
+      end
+      class Mixes
+        include _Mixed
+      end
+      class Reflection
+        @name: :comments | :tags
+        @klass: singleton(Comment) | singleton(Tag) | nil
+        def initialize: (:comments | :tags name) -> void
+        def klass: () -> (singleton(Comment) | singleton(Tag))
+        def found: () -> (singleton(Comment) | singleton(Tag))
+        def scope: () -> (singleton(Comment) | singleton(Tag))
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.held: (Reflection reflection) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        unconditional:
+          ivars:
+            "@klass": nil
+          self: "::Reflection & ::Reflection::AfterInitialize"
+        effects:
+          may_write:
+          - "@klass"
+          - "@name"
+      - class: Reflection
+        method: klass
+        effects:
+          may_write:
+          - "@klass"
+      - class: Reflection
+        method: scope
+        effects:
+          may_write:
+          - "@klass"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Feed.held:
+          "(::Reflection{@name: :comments})": singleton(::Comment)
+        Reflection#found:
+          "() with {@name: :comments}": singleton(::Comment)
+        Reflection#klass:
+          "() with {@name: :comments}": singleton(::Comment)
+        Reflection.new:
+          "(:comments)":
+            class: "::Reflection"
+            ivars:
+              "@klass": nil
+              "@name": ":comments"
+      declarations:
+        Feed.held: singleton(::Comment)
+      receivers:
+        app/app.rb:10:25:
+        - "::Reflection"
+        app/app.rb:12:14:
+        - "::Reflection"
+        app/app.rb:15:21:
+        - singleton(::Feed)
+        app/app.rb:16:41:
+        - "::Reflection"
+      exits:
+        Reflection#found:
+          "() with {@name: :comments}":
+            ivars:
+              "@name": ":comments"
+        Reflection#klass:
+          "() with {@name: :comments}":
+            ivars:
+              "@klass": singleton(::Comment)
+              "@name": ":comments"
+    found by postconditions
+      Reflection#initialize [["@klass", "nil"]]
+      Reflection#klass []
+      Reflection#scope []
+    found by specializations
+      evals []
+      tuples ["Feed.held(::Reflection{@name: :comments})", "Reflection#found() with {@name: :comments}", "Reflection#klass() with {@name: :comments}", "Reflection.new(:comments)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-17:3 nil
+        1:6-1:13 singleton(::Comment)
+        3:0-4:3 nil
+        3:6-3:9 singleton(::Tag)
+        5:0-13:3 nil
+        5:6-5:16 singleton(::Reflection)
+        6:2-9:5 ::Symbol
+        6:2-12:19 ::Symbol
+        6:17-6:21 (:comments | :tags)
+        7:4-7:16 (:comments | :tags)
+        7:4-8:16 nil
+        7:12-7:16 (:comments | :tags)
+        8:4-8:16 nil
+        8:13-8:16 nil
+        10:2-10:30 ::Symbol
+        10:14-10:20 (singleton(::Comment) | singleton(::Tag))
+        10:14-10:30 (singleton(::Comment) | singleton(::Tag))
+        10:25-10:30 (singleton(::Comment) | singleton(::Tag))
+        11:2-11:48 ::Symbol
+        11:14-11:19 (:comments | :tags)
+        11:14-11:32 logic
+        11:14-11:48 (singleton(::Comment) | singleton(::Tag))
+        11:23-11:32 ::Symbol
+        11:35-11:42 singleton(::Comment)
+        11:45-11:48 singleton(::Tag)
+        12:2-12:19 ::Symbol
+        12:14-12:19 (singleton(::Comment) | singleton(::Tag))
+        14:0-17:3 nil
+        14:6-14:10 singleton(::Feed)
+        15:2-15:52 ::Symbol
+        15:2-16:46 ::Symbol
+        15:6-15:10 self
+        15:21-15:52 singleton(::Comment)
+        15:26-15:36 singleton(::Reflection)
+        15:26-15:51 ::Reflection
+        15:41-15:50 :comments
+        16:2-16:46 ::Symbol
+        16:6-16:10 self
+        16:16-16:26 ::Reflection
+        16:30-16:40 ::Reflection
+        16:30-16:46 singleton(::Comment)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      3:6-3:9 definition "::Tag"
+      5:6-5:16 definition "::Reflection"
+      6:6-6:16 definition "::Reflection#initialize"
+      10:6-10:11 definition "::Reflection#klass"
+      11:6-11:11 definition "::Reflection#found"
+      12:6-12:11 definition "::Reflection#scope"
+      14:6-14:10 definition "::Feed"
+      15:11-15:18 definition "::Feed.comment"
+      16:11-16:15 definition "::Feed.held"

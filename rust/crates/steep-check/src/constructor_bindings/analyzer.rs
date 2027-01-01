@@ -814,11 +814,8 @@ fn ivar_param_bindings(args: Option<&Tree>, body: Option<&Tree>) -> BTreeMap<Sym
             }
         });
     }
-    for stmt in each_stmt(body) {
-        if stmt.kind != "ivasgn" {
-            continue;
-        }
-        let (Some(ivar), Some(rhs)) = (sym_at(stmt, 0), stmt.node(1)) else {
+    for (target, rhs) in each_stmt(body).into_iter().flat_map(assigned_pairs) {
+        let Some(ivar) = sym_at(target, 0).filter(|_| target.kind == "ivasgn") else {
             continue;
         };
         if rhs.kind != "lvar" || writes.get(&ivar) != Some(&1) {
@@ -829,6 +826,37 @@ fn ivar_param_bindings(args: Option<&Tree>, body: Option<&Tree>) -> BTreeMap<Sym
         }
     }
     result
+}
+
+/// Each target an assignment sets, with the value written for it: `@a = x`,
+/// or `@a, @b = x, y` where the two sides pair up.
+fn assigned_pairs(stmt: &Tree) -> Vec<(&Tree, &Tree)> {
+    match stmt.kind {
+        "ivasgn" => stmt
+            .node(1)
+            .map(|value| (stmt, value))
+            .into_iter()
+            .collect(),
+        "masgn" => {
+            let (Some(targets), Some(values)) = (stmt.node(0), stmt.node(1)) else {
+                return Vec::new();
+            };
+            let targets: Vec<&Tree> = kids(targets).collect();
+            let sides: Vec<&Tree> = kids(values).collect();
+            let paired = values.kind == "array"
+                && targets.len() == sides.len()
+                && !targets
+                    .iter()
+                    .chain(&sides)
+                    .any(|node| node.kind == "splat");
+            if paired {
+                targets.into_iter().zip(sides).collect()
+            } else {
+                Vec::new()
+            }
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// `call_positions`.

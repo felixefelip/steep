@@ -459,7 +459,7 @@ impl Construction<'_, '_> {
     }
 
     /// The method types `definition` gives `name`, as one (`MethodType#+`).
-    fn definition_method_type(
+    pub(crate) fn definition_method_type(
         &mut self,
         definition: &Definition,
         name: &str,
@@ -715,7 +715,10 @@ impl Construction<'_, '_> {
             defined: ctx.defined.clone(),
         };
         let new = match &arguments {
-            Some(arguments) => self.escaped_entered_ivars(new, arguments)?,
+            Some(arguments) => {
+                let new = self.escaped_entered_ivars(new, arguments)?;
+                self.ivars_by_state(new, arguments, node)?
+            }
             None => new,
         };
         Ok((new, params))
