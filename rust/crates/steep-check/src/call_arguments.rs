@@ -26,6 +26,7 @@ pub(crate) struct Site {
     pub self_type: Option<TypeId>,
     pub exact_self: Option<TypeId>,
     pub forwarded: Option<Arguments>,
+    pub handed_self: Option<TypeId>,
 }
 
 impl Construction<'_, '_> {
@@ -221,6 +222,7 @@ impl Construction<'_, '_> {
             self_type,
             exact_self,
             forwarded: self.forwarded_arguments(ctx, node),
+            handed_self: self.handed_self(ctx, call, node)?,
         };
         let block_self = exact_self.or(Some(ctx.self_type()));
         self.arguments_of_send(node, call, site, block_self)
@@ -276,6 +278,7 @@ impl Construction<'_, '_> {
             class_states: callee_class_states(steep, call, class_states),
             self_type,
             exact_self,
+            handed_self: facts.as_ref().and_then(|facts| facts.handed_self),
             forwarded: facts.and_then(|facts| facts.forwarded),
         };
         self.arguments_of_send(node, call, site, block_self)
@@ -379,7 +382,7 @@ impl Construction<'_, '_> {
                     return Ok(None);
                 }
                 let name = crate::construction::sym(key.children.first()).unwrap_or_default();
-                let ty = self.site_argument_type(value, site.exact_self)?;
+                let ty = self.site_argument_type(value, site.exact_self, site.handed_self)?;
                 keywords.push((name, ty));
             }
         }
@@ -411,7 +414,7 @@ impl Construction<'_, '_> {
             }
             let ty = match self.site_written_array(arg) {
                 Some(ty) => ty,
-                None => self.site_argument_type(arg, site.exact_self)?,
+                None => self.site_argument_type(arg, site.exact_self, site.handed_self)?,
             };
             positionals.push(ty);
         }
@@ -452,7 +455,7 @@ impl Construction<'_, '_> {
     /// The type of the `self` a call hands on, where its body runs on another
     /// object and would read it as its own. A class handing itself on stays
     /// `self`: its type would say it is no subclass.
-    fn instance_handing_itself(
+    pub(crate) fn instance_handing_itself(
         &self,
         node: &Tree,
         call: &CallRecord,
@@ -534,7 +537,7 @@ impl Construction<'_, '_> {
         }
         let ty = match self.site_written_array(node) {
             Some(ty) => ty,
-            None => self.site_argument_type(node, exact_self)?,
+            None => self.site_argument_type(node, exact_self, None)?,
         };
         let steep = &self.builder.factory.steep;
         let kind = steep.kind(ty);
@@ -614,7 +617,7 @@ impl Construction<'_, '_> {
             if !self.typed(value) {
                 return Ok(None);
             }
-            let ty = self.site_argument_type(value, exact_self)?;
+            let ty = self.site_argument_type(value, exact_self, None)?;
             fields.push((atom, ty));
         }
         let steep = &mut self.builder.factory.steep;
@@ -630,7 +633,12 @@ impl Construction<'_, '_> {
     }
 
     /// `Arguments.argument_type`: the type a call site keys an argument on.
-    fn site_argument_type(&mut self, arg: &Tree, exact_self: Option<TypeId>) -> Res<TypeId> {
+    fn site_argument_type(
+        &mut self,
+        arg: &Tree,
+        exact_self: Option<TypeId>,
+        handed_self: Option<TypeId>,
+    ) -> Res<TypeId> {
         if let Some(written) = self.written_literal(arg) {
             return Ok(written);
         }
@@ -643,6 +651,9 @@ impl Construction<'_, '_> {
             .type_of(arg)
             .ok_or("an argument's type")?;
         if arg.kind == "self" {
+            if let Some(handed) = handed_self {
+                return Ok(handed);
+            }
             if let Some(exact) = exact_self {
                 let steep = &self.builder.factory.steep;
                 if steep.kind(exact) == steep.k.name_instance {

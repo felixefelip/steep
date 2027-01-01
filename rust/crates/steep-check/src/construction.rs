@@ -234,6 +234,7 @@ struct RecordedFacts {
     self_ivars: HashMap<Id, Vec<(String, TypeId)>>,
     class_states: HashMap<Id, Vec<(String, crate::type_env::ClassState)>>,
     forwarded: HashMap<Id, crate::arguments::Arguments>,
+    handed_selves: HashMap<Id, TypeId>,
 }
 
 impl RecordedFacts {
@@ -250,6 +251,9 @@ impl RecordedFacts {
         if let Some(forwarded) = facts.forwarded {
             self.forwarded.insert(id, forwarded);
         }
+        if let Some(handed_self) = facts.handed_self {
+            self.handed_selves.insert(id, handed_self);
+        }
         if !facts.self_ivars.is_empty() {
             self.self_ivars.insert(id, facts.self_ivars);
         }
@@ -260,6 +264,7 @@ impl RecordedFacts {
 
     fn extend(&mut self, other: RecordedFacts) {
         self.self_types.extend(other.self_types);
+        self.handed_selves.extend(other.handed_selves);
         self.exact_selves.extend(other.exact_selves);
         self.keyed_selves.extend(other.keyed_selves);
         self.forwarded.extend(other.forwarded);
@@ -951,6 +956,9 @@ impl Typing {
                 .cloned()
                 .unwrap_or_default(),
             forwarded: layers().find_map(|facts| facts.forwarded.get(&id)).cloned(),
+            handed_self: layers()
+                .find_map(|facts| facts.handed_selves.get(&id))
+                .copied(),
         })
     }
 

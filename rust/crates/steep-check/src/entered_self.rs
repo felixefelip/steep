@@ -2,10 +2,13 @@
 //! its receiver's contents.
 
 use steep_rbs::definition::Res;
-use steep_syntax::Tree;
+use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
-use crate::construction::{sym, Construction, Context, Pair};
+use crate::construction::{sym, CallRecord, Construction, Context, Pair};
+use crate::constructor_bindings::registry::INITIALIZERS;
+use crate::constructor_bindings::Sym;
+use crate::local_assignments::nodes;
 
 impl Construction<'_, '_> {
     /// The ivars of `self` a call made in this body hands on: those the
@@ -28,6 +31,62 @@ impl Construction<'_, '_> {
             }
         }
         ivars
+    }
+
+    /// `self` as a call made on another object hands it on, with the ivars
+    /// that hold whoever else holds it. `None` while it is being built, when
+    /// its ivars are yet to be set, and where its class may be a subclass.
+    pub(crate) fn handed_self(
+        &mut self,
+        ctx: &Context,
+        call: &CallRecord,
+        node: &Tree,
+    ) -> Res<Option<TypeId>> {
+        let Some(method) = &ctx.method else {
+            return Ok(None);
+        };
+        if !hands_self(node) || self.may_be_building(&method.name) {
+            return Ok(None);
+        }
+        let Some(self_type) = self.instance_handing_itself(node, call, Some(ctx.self_type()))
+        else {
+            return Ok(None);
+        };
+        if self.exact_self(ctx).is_none() && self.runs_subclass_bodies(self_type) {
+            return Ok(None);
+        }
+        let ivars = self.entered_self_ivars(ctx);
+        let steep = &mut self.builder.factory.steep;
+        let state = crate::types::object_state(steep, self_type, None, ivars);
+        let held = self.settled_throughout(ctx, state)?;
+        Ok((held != self_type).then_some(held))
+    }
+
+    /// `settled`, for the objects its ivars hold too.
+    fn settled_throughout(&mut self, ctx: &Context, ty: TypeId) -> Res<TypeId> {
+        let settled = self.settled(ctx, ty)?;
+        let steep = &self.builder.factory.steep;
+        if steep.kind(settled) == steep.k.union {
+            let mut members = Vec::new();
+            for member in steep.kids(settled).to_vec() {
+                members.push(self.settled_throughout(ctx, member)?);
+            }
+            return Ok(self.builder.factory.steep.union(&members));
+        }
+        if steep.kind(settled) != steep.k.object_state {
+            return Ok(settled);
+        }
+        let back = steep.kids(settled)[0];
+        let mut ivars = Vec::new();
+        for (ivar, value) in crate::types::state_ivars(steep, settled) {
+            ivars.push((ivar, self.settled_throughout(ctx, value)?));
+        }
+        let steep = &mut self.builder.factory.steep;
+        Ok(crate::types::object_state(steep, back, None, ivars))
+    }
+
+    fn may_be_building(&self, method: &str) -> bool {
+        INITIALIZERS.contains(&method) || self.bindings.borrow().initializing(&Sym::new(method))
     }
 
     /// `EnteredSelf.assigned`: an ivar of a body checked under its
@@ -148,4 +207,19 @@ impl Construction<'_, '_> {
         }
         Ok(current)
     }
+}
+
+/// Whether `self` is written among the arguments of the call at `node`.
+fn hands_self(node: &Tree) -> bool {
+    let node = if node.kind == "block" {
+        node.node(0).unwrap_or(node)
+    } else {
+        node
+    };
+    node.children.iter().skip(1).any(|child| {
+        matches!(child, Child::Node(argument)
+            if argument.kind == "self"
+                || (argument.kind == "kwargs"
+                    && nodes(argument).any(|pair| pair.node(1).is_some_and(|v| v.kind == "self"))))
+    })
 }
