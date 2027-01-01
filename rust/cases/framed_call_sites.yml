@@ -38,6 +38,7 @@
           "(::Symbol) on singleton(::Sub)": ":sub"
           "(:x) on singleton(::Sub)": ":sub"
         Labels.pick:
+          "(singleton(::Sub), ::Symbol)": ":sub"
           "(singleton(::Sub), :x)": ":sub"
       declarations:
         Labels.label: ":sub"
@@ -47,12 +48,12 @@
         - singleton(::Sub)
     found by specializations
       evals []
-      tuples ["Labels.label(::Symbol) on singleton(::Sub)", "Labels.label(:x) on singleton(::Sub)", "Labels.pick(singleton(::Sub), :x)"]
+      tuples ["Labels.label(::Symbol) on singleton(::Sub)", "Labels.label(:x) on singleton(::Sub)", "Labels.pick(singleton(::Sub), ::Symbol)", "Labels.pick(singleton(::Sub), :x)"]
       unrecorded []
     types
       app/app.rb
         1:0-5:3 nil
-        1:0-11:35 ::Symbol
+        1:0-11:35 :sub
         1:6-1:12 singleton(::Labels)
         2:2-2:48 ::Symbol
         2:2-4:23 ::Symbol
@@ -80,7 +81,7 @@
         10:12-10:15 singleton(::Sub)
         10:17-10:19 :x
         11:0-11:6 singleton(::Labels)
-        11:0-11:35 ::Symbol
+        11:0-11:35 :sub
         11:12-11:15 singleton(::Sub)
         11:17-11:21 ::Array[::Symbol]
         11:17-11:28 ::Symbol

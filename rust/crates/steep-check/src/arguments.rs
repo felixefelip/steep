@@ -629,6 +629,7 @@ fn literal_type(steep: &Steep, ty: TypeId) -> bool {
         || kind == steep.k.record
         || kind == steep.k.object_state
         || kind == steep.k.closed_proc
+        || kind == steep.k.singleton
 }
 
 /// A `def`'s parameter nodes.

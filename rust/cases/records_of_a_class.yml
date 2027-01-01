@@ -1,0 +1,654 @@
+---
+- test: a_class_handed_as_an_argument_is_what_the_body_builds
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.build(klass) = klass.allocate
+        def self.one = build(self)
+        def self.many = [1, 2].map { |_| build(self) }
+        def self.some(rows)
+          return [] if rows.empty?
+
+          rows.map { |_| build(self) }
+        end
+        def self.stopped = [1, 2].map { |id| id == 1 ? build(self) : (break []) }
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.comment = Comment.one
+        def self.tag = Tag.one
+      end
+    sig/app.rbs: |
+      class Base
+        def self.build: (untyped klass) -> (Comment | Tag)
+        def self.one: () -> (Comment | Tag)
+        def self.many: () -> Array[Comment | Tag]
+        def self.some: (Array[Integer] rows) -> Array[Comment | Tag]
+        def self.stopped: () -> Array[Comment | Tag]
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.comment: () -> (Comment | Tag)
+        def self.tag: () -> (Comment | Tag)
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "(singleton(::Comment))": "::Comment"
+          "(singleton(::Tag))": "::Tag"
+        Base.one:
+          "() on singleton(::Comment)": "::Comment"
+          "() on singleton(::Tag)": "::Tag"
+      declarations:
+        Base.build: "(::Base | ::Comment | ::Tag)"
+      selves:
+        Base.build:
+        - singleton(::Base)
+        - singleton(::Comment)
+        - singleton(::Tag)
+        Base.one:
+        - singleton(::Comment)
+        - singleton(::Tag)
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Base.build(singleton(::Comment))", "Base.build(singleton(::Tag))", "Base.one() on singleton(::Comment)", "Base.one() on singleton(::Tag)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-19:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:40 ::Symbol
+        2:2-10:75 ::Symbol
+        2:6-2:10 self
+        2:17-2:22 untyped
+        2:26-2:31 untyped
+        2:26-2:40 (::Base | ::Comment | ::Tag)
+        3:2-3:28 ::Symbol
+        3:6-3:10 self
+        3:17-3:28 (::Comment | ::Tag)
+        3:23-3:27 self
+        4:2-4:48 ::Symbol
+        4:6-4:10 self
+        4:18-4:24 ::Array[::Integer]
+        4:18-4:48 ::Array[(::Comment | ::Tag)]
+        4:19-4:20 ::Integer
+        4:22-4:23 ::Integer
+        4:32-4:33 untyped
+        4:35-4:46 (::Comment | ::Tag)
+        4:41-4:45 self
+        5:2-9:5 ::Symbol
+        5:6-5:10 self
+        5:16-5:20 ::Array[::Integer]
+        6:4-6:13 bot
+        6:4-6:28 nil
+        6:4-8:32 ::Array[(::Comment | ::Tag)]
+        6:11-6:13 ::Array[(::Comment | ::Tag)]
+        6:17-6:21 ::Array[::Integer]
+        6:17-6:28 bool
+        8:4-8:8 ::Array[::Integer]
+        8:4-8:32 ::Array[(::Comment | ::Tag)]
+        8:16-8:17 untyped
+        8:19-8:30 (::Comment | ::Tag)
+        8:25-8:29 self
+        10:2-10:75 ::Symbol
+        10:6-10:10 self
+        10:21-10:27 ::Array[::Integer]
+        10:21-10:75 ::Array[(::Comment | ::Tag)]
+        10:22-10:23 ::Integer
+        10:25-10:26 ::Integer
+        10:35-10:37 ::Integer
+        10:39-10:41 ::Integer
+        10:39-10:46 logic
+        10:39-10:73 (::Comment | ::Tag)
+        10:45-10:46 ::Integer
+        10:49-10:60 (::Comment | ::Tag)
+        10:55-10:59 self
+        10:63-10:73 bot
+        10:64-10:72 bot
+        10:70-10:72 ::Array[(::Comment | ::Tag)]
+        12:0-13:3 nil
+        12:6-12:13 singleton(::Comment)
+        12:16-12:20 singleton(::Base)
+        14:0-15:3 nil
+        14:6-14:9 singleton(::Tag)
+        14:12-14:16 singleton(::Base)
+        16:0-19:3 nil
+        16:6-16:10 singleton(::Feed)
+        17:2-17:32 ::Symbol
+        17:2-18:24 ::Symbol
+        17:6-17:10 self
+        17:21-17:28 singleton(::Comment)
+        17:21-17:32 ::Comment
+        18:2-18:24 ::Symbol
+        18:6-18:10 self
+        18:17-18:20 singleton(::Tag)
+        18:17-18:24 ::Tag
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 1, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::Base | ::Comment | ::Tag)` because declared as type `(::Comment | ::Tag)`\n  (::Base | ::Comment | ::Tag) <: (::Comment | ::Tag)\n    ::Base <: (::Comment | ::Tag)\n      ::Base <: ::Comment\n        ::Object <: ::Comment\n          ::BasicObject <: ::Comment"
+      2:11-2:16 definition "::Base.build"
+      3:11-3:14 definition "::Base.one"
+      4:11-4:15 definition "::Base.many"
+      5:11-5:15 definition "::Base.some"
+      10:11-10:18 definition "::Base.stopped"
+      12:6-12:13 definition "::Comment"
+      14:6-14:9 definition "::Tag"
+      16:6-16:10 definition "::Feed"
+      17:11-17:18 definition "::Feed.comment"
+      18:11-18:14 definition "::Feed.tag"
+- test: a_block_narrower_than_the_declaration_types_the_call_it_is_written_at
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.build(klass) = klass.allocate
+        def self.one = build(self)
+        def self.many = [1, 2].map { |_| build(self) }
+        def self.some(rows)
+          return [] if rows.empty?
+
+          rows.map { |_| build(self) }
+        end
+        def self.stopped = [1, 2].map { |id| id == 1 ? build(self) : (break []) }
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.comments = Comment.many
+        def self.tags = Tag.many
+        def self.stopped = Comment.stopped
+      end
+    sig/app.rbs: |
+      class Base
+        def self.build: (untyped klass) -> (Comment | Tag)
+        def self.one: () -> (Comment | Tag)
+        def self.many: () -> Array[Comment | Tag]
+        def self.some: (Array[Integer] rows) -> Array[Comment | Tag]
+        def self.stopped: () -> Array[Comment | Tag]
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.comments: () -> Array[Comment | Tag]
+        def self.tags: () -> Array[Comment | Tag]
+        def self.stopped: () -> Array[Comment | Tag]
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "(singleton(::Comment))": "::Comment"
+          "(singleton(::Tag))": "::Tag"
+        Base.many:
+          "() on singleton(::Comment)": "::Array[::Comment]"
+          "() on singleton(::Tag)": "::Array[::Tag]"
+      declarations:
+        Base.build: "(::Comment | ::Tag | ::Base)"
+        Base.many: "(::Array[::Comment] | ::Array[::Tag])"
+      selves:
+        Base.build:
+        - singleton(::Base)
+        - singleton(::Comment)
+        - singleton(::Tag)
+        Base.many:
+        - singleton(::Comment)
+        - singleton(::Tag)
+        Base.stopped:
+        - singleton(::Comment)
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Base.build(singleton(::Comment))", "Base.build(singleton(::Tag))", "Base.many() on singleton(::Comment)", "Base.many() on singleton(::Tag)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-20:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:40 ::Symbol
+        2:2-10:75 ::Symbol
+        2:6-2:10 self
+        2:17-2:22 untyped
+        2:26-2:31 untyped
+        2:26-2:40 (::Comment | ::Tag | ::Base)
+        3:2-3:28 ::Symbol
+        3:6-3:10 self
+        3:17-3:28 (::Comment | ::Tag)
+        3:23-3:27 self
+        4:2-4:48 ::Symbol
+        4:6-4:10 self
+        4:18-4:24 ::Array[::Integer]
+        4:18-4:48 (::Array[::Comment] | ::Array[::Tag])
+        4:19-4:20 ::Integer
+        4:22-4:23 ::Integer
+        4:32-4:33 untyped
+        4:35-4:46 (::Comment | ::Tag)
+        4:41-4:45 self
+        5:2-9:5 ::Symbol
+        5:6-5:10 self
+        5:16-5:20 ::Array[::Integer]
+        6:4-6:13 bot
+        6:4-6:28 nil
+        6:4-8:32 ::Array[(::Comment | ::Tag)]
+        6:11-6:13 ::Array[(::Comment | ::Tag)]
+        6:17-6:21 ::Array[::Integer]
+        6:17-6:28 bool
+        8:4-8:8 ::Array[::Integer]
+        8:4-8:32 ::Array[(::Comment | ::Tag)]
+        8:16-8:17 untyped
+        8:19-8:30 (::Comment | ::Tag)
+        8:25-8:29 self
+        10:2-10:75 ::Symbol
+        10:6-10:10 self
+        10:21-10:27 ::Array[::Integer]
+        10:21-10:75 ::Array[(::Comment | ::Tag)]
+        10:22-10:23 ::Integer
+        10:25-10:26 ::Integer
+        10:35-10:37 ::Integer
+        10:39-10:41 ::Integer
+        10:39-10:46 logic
+        10:39-10:73 (::Comment | ::Tag)
+        10:45-10:46 ::Integer
+        10:49-10:60 (::Comment | ::Tag)
+        10:55-10:59 self
+        10:63-10:73 bot
+        10:64-10:72 bot
+        10:70-10:72 ::Array[(::Comment | ::Tag)]
+        12:0-13:3 nil
+        12:6-12:13 singleton(::Comment)
+        12:16-12:20 singleton(::Base)
+        14:0-15:3 nil
+        14:6-14:9 singleton(::Tag)
+        14:12-14:16 singleton(::Base)
+        16:0-20:3 nil
+        16:6-16:10 singleton(::Feed)
+        17:2-17:34 ::Symbol
+        17:2-19:36 ::Symbol
+        17:6-17:10 self
+        17:22-17:29 singleton(::Comment)
+        17:22-17:34 ::Array[::Comment]
+        18:2-18:26 ::Symbol
+        18:6-18:10 self
+        18:18-18:21 singleton(::Tag)
+        18:18-18:26 ::Array[::Tag]
+        19:2-19:36 ::Symbol
+        19:6-19:10 self
+        19:21-19:28 singleton(::Comment)
+        19:21-19:36 ::Array[(::Comment | ::Tag)]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[12, 1, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::Comment | ::Tag | ::Base)` because declared as type `(::Comment | ::Tag)`\n  (::Comment | ::Tag | ::Base) <: (::Comment | ::Tag)\n    ::Base <: (::Comment | ::Tag)\n      ::Base <: ::Comment\n        ::Object <: ::Comment\n          ::BasicObject <: ::Comment"
+      2:11-2:16 definition "::Base.build"
+      3:11-3:14 definition "::Base.one"
+      4:11-4:15 definition "::Base.many"
+      5:11-5:15 definition "::Base.some"
+      10:11-10:18 definition "::Base.stopped"
+      12:6-12:13 definition "::Comment"
+      14:6-14:9 definition "::Tag"
+      16:6-16:10 definition "::Feed"
+      17:11-17:19 definition "::Feed.comments"
+      18:11-18:15 definition "::Feed.tags"
+      19:11-19:18 definition "::Feed.stopped"
+- test: an_empty_array_returned_early_widens_nothing
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.build(klass) = klass.allocate
+        def self.one = build(self)
+        def self.many = [1, 2].map { |_| build(self) }
+        def self.some(rows)
+          return [] if rows.empty?
+
+          rows.map { |_| build(self) }
+        end
+        def self.stopped = [1, 2].map { |id| id == 1 ? build(self) : (break []) }
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.comments(ids) = Comment.some(ids)
+        def self.tags(ids) = Tag.some(ids)
+      end
+    sig/app.rbs: |
+      class Base
+        def self.build: (untyped klass) -> (Comment | Tag)
+        def self.one: () -> (Comment | Tag)
+        def self.many: () -> Array[Comment | Tag]
+        def self.some: (Array[Integer] rows) -> Array[Comment | Tag]
+        def self.stopped: () -> Array[Comment | Tag]
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.comments: (Array[Integer] ids) -> Array[Comment | Tag]
+        def self.tags: (Array[Integer] ids) -> Array[Comment | Tag]
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.build:
+          "(singleton(::Comment))": "::Comment"
+          "(singleton(::Tag))": "::Tag"
+        Base.some:
+          "(::Array[::Integer]) on singleton(::Comment)": "::Array[::Comment]"
+          "(::Array[::Integer]) on singleton(::Tag)": "::Array[::Tag]"
+      declarations:
+        Base.build: "(::Base | ::Comment | ::Tag)"
+        Base.some: "(::Array[::Comment] | ::Array[::Tag])"
+      selves:
+        Base.build:
+        - singleton(::Base)
+        - singleton(::Comment)
+        - singleton(::Tag)
+        Base.some:
+        - singleton(::Comment)
+        - singleton(::Tag)
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Base.build(singleton(::Comment))", "Base.build(singleton(::Tag))", "Base.some(::Array[::Integer]) on singleton(::Comment)", "Base.some(::Array[::Integer]) on singleton(::Tag)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-19:3 nil
+        1:6-1:10 singleton(::Base)
+        2:2-2:40 ::Symbol
+        2:2-10:75 ::Symbol
+        2:6-2:10 self
+        2:17-2:22 untyped
+        2:26-2:31 untyped
+        2:26-2:40 (::Base | ::Comment | ::Tag)
+        3:2-3:28 ::Symbol
+        3:6-3:10 self
+        3:17-3:28 (::Comment | ::Tag)
+        3:23-3:27 self
+        4:2-4:48 ::Symbol
+        4:6-4:10 self
+        4:18-4:24 ::Array[::Integer]
+        4:18-4:48 ::Array[(::Comment | ::Tag)]
+        4:19-4:20 ::Integer
+        4:22-4:23 ::Integer
+        4:32-4:33 untyped
+        4:35-4:46 (::Comment | ::Tag)
+        4:41-4:45 self
+        5:2-9:5 ::Symbol
+        5:6-5:10 self
+        5:16-5:20 ::Array[::Integer]
+        6:4-6:13 bot
+        6:4-6:28 nil
+        6:4-8:32 (::Array[::Comment] | ::Array[::Tag])
+        6:11-6:13 ::Array[(::Comment | ::Tag)]
+        6:17-6:21 ::Array[::Integer]
+        6:17-6:28 bool
+        8:4-8:8 ::Array[::Integer]
+        8:4-8:32 ::Array[(::Comment | ::Tag)]
+        8:16-8:17 untyped
+        8:19-8:30 (::Comment | ::Tag)
+        8:25-8:29 self
+        10:2-10:75 ::Symbol
+        10:6-10:10 self
+        10:21-10:27 ::Array[::Integer]
+        10:21-10:75 ::Array[(::Comment | ::Tag)]
+        10:22-10:23 ::Integer
+        10:25-10:26 ::Integer
+        10:35-10:37 ::Integer
+        10:39-10:41 ::Integer
+        10:39-10:46 logic
+        10:39-10:73 (::Comment | ::Tag)
+        10:45-10:46 ::Integer
+        10:49-10:60 (::Comment | ::Tag)
+        10:55-10:59 self
+        10:63-10:73 bot
+        10:64-10:72 bot
+        10:70-10:72 ::Array[(::Comment | ::Tag)]
+        12:0-13:3 nil
+        12:6-12:13 singleton(::Comment)
+        12:16-12:20 singleton(::Base)
+        14:0-15:3 nil
+        14:6-14:9 singleton(::Tag)
+        14:12-14:16 singleton(::Base)
+        16:0-19:3 nil
+        16:6-16:10 singleton(::Feed)
+        17:2-17:44 ::Symbol
+        17:2-18:36 ::Symbol
+        17:6-17:10 self
+        17:20-17:23 ::Array[::Integer]
+        17:27-17:34 singleton(::Comment)
+        17:27-17:44 ::Array[::Comment]
+        17:40-17:43 ::Array[::Integer]
+        18:2-18:36 ::Symbol
+        18:6-18:10 self
+        18:16-18:19 ::Array[::Integer]
+        18:23-18:26 singleton(::Tag)
+        18:23-18:36 ::Array[::Tag]
+        18:32-18:35 ::Array[::Integer]
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 1, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::Base | ::Comment | ::Tag)` because declared as type `(::Comment | ::Tag)`\n  (::Base | ::Comment | ::Tag) <: (::Comment | ::Tag)\n    ::Base <: (::Comment | ::Tag)\n      ::Base <: ::Comment\n        ::Object <: ::Comment\n          ::BasicObject <: ::Comment"
+      2:11-2:16 definition "::Base.build"
+      3:11-3:14 definition "::Base.one"
+      4:11-4:15 definition "::Base.many"
+      5:11-5:15 definition "::Base.some"
+      10:11-10:18 definition "::Base.stopped"
+      12:6-12:13 definition "::Comment"
+      14:6-14:9 definition "::Tag"
+      16:6-16:10 definition "::Feed"
+      17:11-17:19 definition "::Feed.comments"
+      18:11-18:15 definition "::Feed.tags"
+- test: the_arguments_forwarded_by_dots_are_the_ones_the_call_passed
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+      end
+      class Tag
+      end
+      class Relation
+        attr_reader :model, :size
+
+        def self.create(model, ...) = Relation.new(model, ...)
+
+        def initialize(model, label = nil, size: 1)
+          @model = model
+          @label = label
+          @size = size
+        end
+      end
+      class Feed
+        def self.comment = Relation.create(Comment).model
+        def self.tag = Relation.create(Tag, :tags, size: 3).model
+        def self.size = Relation.create(Tag, :tags, size: 3).size
+      end
+    sig/app.rbs: |
+      class Comment
+      end
+      class Tag
+      end
+      class Relation
+        @label: :tags?
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        attr_reader size: Integer
+        def self.create: (singleton(Comment) | singleton(Tag) model, *untyped, **untyped) -> Relation
+        def initialize: (singleton(Comment) | singleton(Tag) model, ?:tags? label, ?size: Integer) -> void
+      end
+      class Feed
+        def self.comment: () -> (singleton(Comment) | singleton(Tag))
+        def self.tag: () -> (singleton(Comment) | singleton(Tag))
+        def self.size: () -> Integer
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: initialize
+        effects:
+          may_write:
+          - "@label"
+          - "@model"
+          - "@size"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@label": nil
+              "@model": singleton(::Comment)
+              "@size": '1'
+          "(singleton(::Tag), :tags, size: 3)":
+            class: "::Relation"
+            ivars:
+              "@label": ":tags"
+              "@model": singleton(::Tag)
+              "@size": '3'
+      receivers:
+        app/app.rb:17:46:
+        - "::Relation"
+        app/app.rb:18:54:
+        - "::Relation"
+        app/app.rb:19:55:
+        - "::Relation"
+    found by postconditions
+      Relation#initialize []
+    found by specializations
+      evals []
+      tuples ["Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag), :tags, size: 3)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-2:3 nil
+        1:0-20:3 nil
+        1:6-1:13 singleton(::Comment)
+        3:0-4:3 nil
+        3:6-3:9 singleton(::Tag)
+        5:0-15:3 nil
+        5:6-5:14 singleton(::Relation)
+        6:2-6:27 ::Array[::Symbol]
+        6:2-14:5 ::Symbol
+        6:14-6:20 :model
+        6:22-6:27 :size
+        8:2-8:56 ::Symbol
+        8:6-8:10 self
+        8:18-8:23 (singleton(::Comment) | singleton(::Tag))
+        8:25-8:28 untyped
+        8:32-8:40 singleton(::Relation)
+        8:32-8:56 ::Relation
+        8:45-8:50 (singleton(::Comment) | singleton(::Tag))
+        10:2-14:5 ::Symbol
+        10:17-10:22 (singleton(::Comment) | singleton(::Tag))
+        10:24-10:35 :tags?
+        10:32-10:35 nil
+        10:37-10:44 1
+        10:43-10:44 1
+        11:4-11:18 (singleton(::Comment) | singleton(::Tag))
+        11:4-13:16 ::Integer
+        11:13-11:18 (singleton(::Comment) | singleton(::Tag))
+        12:4-12:18 :tags?
+        12:13-12:18 :tags?
+        13:4-13:16 ::Integer
+        13:12-13:16 ::Integer
+        16:0-20:3 nil
+        16:6-16:10 singleton(::Feed)
+        17:2-17:51 ::Symbol
+        17:2-19:59 ::Symbol
+        17:6-17:10 self
+        17:21-17:29 singleton(::Relation)
+        17:21-17:45 ::Relation
+        17:21-17:51 (singleton(::Comment) | singleton(::Tag))
+        17:37-17:44 singleton(::Comment)
+        18:2-18:59 ::Symbol
+        18:6-18:10 self
+        18:17-18:25 singleton(::Relation)
+        18:17-18:53 ::Relation
+        18:17-18:59 (singleton(::Comment) | singleton(::Tag))
+        18:33-18:36 singleton(::Tag)
+        18:38-18:43 ::Symbol
+        18:45-18:49 :size
+        18:51-18:52 ::Integer
+        19:2-19:59 ::Symbol
+        19:6-19:10 self
+        19:18-19:26 singleton(::Relation)
+        19:18-19:54 ::Relation
+        19:18-19:59 ::Integer
+        19:34-19:37 singleton(::Tag)
+        19:39-19:44 ::Symbol
+        19:46-19:50 :size
+        19:52-19:53 ::Integer
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 1]"
+      1:6-1:13 definition "::Comment"
+      3:6-3:9 definition "::Tag"
+      5:6-5:14 definition "::Relation"
+      8:11-8:17 definition "::Relation.create"
+      8:52-8:55 Ruby::IncompatibleArgumentForwarding "Cannot forward arguments to `new`:\n  Incompatible arity: (*untyped, **untyped) and (?:tags?, ?size: ::Integer)"
+      10:6-10:16 definition "::Relation#initialize"
+      10:24-10:35 Ruby::IncompatibleAssignment "Cannot assign a value of type `nil` to an expression of type `:tags?`\n  nil <: :tags?"
+      16:6-16:10 definition "::Feed"
+      17:11-17:18 definition "::Feed.comment"
+      18:11-18:14 definition "::Feed.tag"
+      19:11-19:15 definition "::Feed.size"

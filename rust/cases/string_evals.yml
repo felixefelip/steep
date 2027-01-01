@@ -7013,7 +7013,14 @@
     wrote sig/generated/.steep_specializations.yml
       ---
       version: 1
-      methods: {}
+      methods:
+        Base.setup:
+          "() on singleton(::Article)": singleton(::Article)
+        Writer.generate:
+          "(singleton(::Article))": singleton(::Article)
+      declarations:
+        Base.setup: singleton(::Article)
+        Writer.generate: singleton(::Article)
       selves:
         Base.setup:
         - singleton(::Article)
@@ -7031,7 +7038,7 @@
       folded: []
     found by specializations
       evals ["app/base.rb:15:2"]
-      tuples []
+      tuples ["Base.setup() on singleton(::Article)", "Writer.generate(singleton(::Article))"]
       unrecorded []
     types
       app/base.rb
@@ -7060,7 +7067,7 @@
         14:0-16:3 nil
         14:6-14:13 singleton(::Article)
         14:16-14:20 singleton(::Base)
-        15:2-15:7 void
+        15:2-15:7 singleton(::Article)
     checked: sig/base.rbs app
     checked: app/base.rb
       calls "[3, 2, 0]"

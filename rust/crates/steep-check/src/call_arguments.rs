@@ -25,6 +25,7 @@ pub(crate) struct Site {
     pub class_states: Vec<(String, crate::type_env::ClassState)>,
     pub self_type: Option<TypeId>,
     pub exact_self: Option<TypeId>,
+    pub forwarded: Option<Arguments>,
 }
 
 impl Construction<'_, '_> {
@@ -219,6 +220,7 @@ impl Construction<'_, '_> {
             class_states: callee_class_states(steep, call, class_states),
             self_type,
             exact_self,
+            forwarded: self.forwarded_arguments(ctx, node),
         };
         let block_self = exact_self.or(Some(ctx.self_type()));
         self.arguments_of_send(node, call, site, block_self)
@@ -274,6 +276,7 @@ impl Construction<'_, '_> {
             class_states: callee_class_states(steep, call, class_states),
             self_type,
             exact_self,
+            forwarded: facts.and_then(|facts| facts.forwarded),
         };
         self.arguments_of_send(node, call, site, block_self)
     }
@@ -382,6 +385,20 @@ impl Construction<'_, '_> {
         }
         let mut positionals = Vec::new();
         for arg in args {
+            if arg.kind == "forwarded_args" {
+                let Some(mut forwarded) = site.forwarded.clone() else {
+                    return Ok(None);
+                };
+                positionals.append(&mut forwarded.positionals);
+                keywords.append(&mut forwarded.keywords);
+                block_key = forwarded.block;
+                block_return = forwarded.block_return;
+                closed_block = forwarded.closed_block;
+                block_node = forwarded.block_node;
+                block_source = forwarded.block_source;
+                block_captures = forwarded.captures;
+                continue;
+            }
             if arg.kind == "splat" {
                 match self.splatted(arg.node(0).ok_or("a splat's value")?, site.exact_self)? {
                     Some(types) => positionals.extend(types),
@@ -468,6 +485,47 @@ impl Construction<'_, '_> {
         let may_be_nil = steep.kind(ty) == steep.k.union
             && steep.kids(ty).iter().any(|&t| steep.kind(t) == steep.k.nil);
         (!may_be_nil).then_some(true)
+    }
+
+    /// What the `...` a call passes stands for, in a body checked under one
+    /// call: what that call passes after the parameters the method names.
+    pub(crate) fn forwarded_arguments(
+        &mut self,
+        ctx: &crate::construction::Context,
+        node: &Tree,
+    ) -> Option<Arguments> {
+        if !nodes(node).any(|arg| arg.kind == "forwarded_args") {
+            return None;
+        }
+        let def_node = ctx.method.as_ref()?.def_node();
+        let arguments = self.specialization_arguments(def_node)?;
+        let steep = &mut self.builder.factory.steep;
+        if arguments.hands_self(steep) {
+            return None;
+        }
+        let named = crate::arguments::def_params(def_node)?
+            .iter()
+            .position(|param| param.kind == "forward_arg")?;
+        let passed = arguments.passed_keywords(steep);
+        let keywords = steep
+            .kids(passed)
+            .iter()
+            .map(|&field| {
+                let name = steep.types.text(steep.atom(field)).strip_prefix("y:")?;
+                let name = String::from_utf8(crate::literal::unescape(name)).ok()?;
+                Some((name, steep.kids(field)[0]))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(Arguments {
+            positionals: arguments.positionals.iter().skip(named).copied().collect(),
+            keywords,
+            self_type: None,
+            keyword_rest: None,
+            self_ivars: Vec::new(),
+            self_contents: None,
+            class_states: Vec::new(),
+            ..arguments
+        })
     }
 
     /// `Arguments.splatted`: `*value` as the arguments it spreads into,

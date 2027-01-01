@@ -104718,11 +104718,17 @@
       ---
       version: 1
       methods:
+        Inflector.rules:
+          "() on singleton(::Inflector)": "::Inflector::Rules"
+          "() on singleton(::Inflector) with {@rules: nil}": "::Inflector::Rules"
+          "() with {@rules: nil}": "::Inflector::Rules"
         Inflector::Rules.new:
           "()":
             class: "::Inflector::Rules"
             ivars:
               "@singulars": "[]"
+      declarations:
+        Inflector.rules: "::Inflector::Rules"
       receivers:
         app/app.rb:16:25:
         - "::Inflector::Rules"
@@ -104765,7 +104771,7 @@
       Inflector::Rules#initialize []
     found by specializations
       evals ["app/app.rb:27:2", "app/app.rb:28:2"]
-      tuples ["Inflector::Rules.new()"]
+      tuples ["Inflector.rules() on singleton(::Inflector)", "Inflector.rules() on singleton(::Inflector) with {@rules: nil}", "Inflector.rules() with {@rules: nil}", "Inflector::Rules.new()"]
       unrecorded []
     types
       app/app.rb
@@ -104791,7 +104797,7 @@
         15:2-17:5 ::Symbol
         15:6-15:10 self
         16:4-16:10 (::Inflector::Rules | nil)
-        16:4-16:104 (::Inflector::Rules | nil)
+        16:4-16:104 ::Inflector::Rules
         16:15-16:20 singleton(::Inflector::Rules)
         16:15-16:24 ::Inflector::Rules
         16:15-16:104 (::Inflector::Rules | nil)
@@ -104847,7 +104853,6 @@
       3:8-3:13 definition "::Inflector::Rules"
       6:8-6:18 definition "::Inflector::Rules#initialize"
       10:8-10:16 definition "::Inflector::Rules#singular"
-      15:11-15:16 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `(::Inflector::Rules | nil)` because declared as type `::Inflector::Rules`\n  (::Inflector::Rules | nil) <: ::Inflector::Rules\n    nil <: ::Inflector::Rules"
       15:11-15:16 definition "::Inflector.rules"
       21:11-21:24 definition "::Inflector.has_many_like"
       23:49-23:54 Ruby::ImplicitBreakValueMismatch "Breaking without a value may result an error because a value of type `::Array[untyped]` is expected\n  nil <: ::Array[untyped]"

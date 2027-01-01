@@ -18,6 +18,7 @@ from its sidecars: sig/generated/.steep_specializations.yml
   methods:
     Builder.wrap:
       "(self) with {::Registry{@a_module: nil, @z_module: nil}}": self
+      "(singleton(::Item))": singleton(::Item)
       "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}": singleton(::Item)
   declarations:
     Builder.wrap: singleton(::Item)
@@ -71,7 +72,7 @@ from its sidecars: found by postconditions
 from its sidecars: found by contracts
 from its sidecars: found by specializations
   evals []
-  tuples ["Builder.wrap(self) with {::Registry{@a_module: nil, @z_module: nil}}", "Builder.wrap(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}"]
+  tuples ["Builder.wrap(self) with {::Registry{@a_module: nil, @z_module: nil}}", "Builder.wrap(singleton(::Item))", "Builder.wrap(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}"]
   unrecorded []
 from the ones written: sig/generated/.steep_postconditions.yml
   ---
@@ -93,6 +94,7 @@ from the ones written: sig/generated/.steep_specializations.yml
   methods:
     Builder.wrap:
       "(self) with {::Registry{@a_module: nil, @z_module: nil}}": self
+      "(singleton(::Item))": singleton(::Item)
       "(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}": singleton(::Item)
   declarations:
     Builder.wrap: singleton(::Item)
@@ -146,5 +148,5 @@ from the ones written: found by postconditions
 from the ones written: found by contracts
 from the ones written: found by specializations
   evals []
-  tuples ["Builder.wrap(self) with {::Registry{@a_module: nil, @z_module: nil}}", "Builder.wrap(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}"]
+  tuples ["Builder.wrap(self) with {::Registry{@a_module: nil, @z_module: nil}}", "Builder.wrap(singleton(::Item))", "Builder.wrap(singleton(::Item)) with {::Item{@a_module: nil, @z_module: nil}}"]
   unrecorded []

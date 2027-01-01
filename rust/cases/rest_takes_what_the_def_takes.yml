@@ -134,6 +134,10 @@
         Reflection#klass:
           "() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}": '"Xa"'
         Reflection.new:
+          "(singleton(::Post))":
+            class: "::Reflection"
+            ivars:
+              "@owner": singleton(::Post)
           "(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}":
             class: "::Reflection"
             ivars:
@@ -320,7 +324,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.attach(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{}}", "Base.attach(singleton(::Quiet)) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet)) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      tuples ["Base.attach(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet)) on singleton(::Post) with {@cache: ::Store{}}", "Base.attach(singleton(::Quiet)) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet)) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection#klass() with {@owner: singleton(::Post), ::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post))", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{@backend: {  }}}}", "Reflection.new(singleton(::Post)) with {::Post{@cache: ::Store{}}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
       unrecorded []
     types
       app/app.rb
@@ -596,6 +600,11 @@
             class: "::Store"
             ivars:
               "@backend": "{  }"
+        Reflection.new:
+          "(singleton(::Post))":
+            class: "::Reflection"
+            ivars:
+              "@owner": singleton(::Post)
         Store#[]:
           '("a") with {@backend: {  }}': nil
         Store#[]=:
@@ -708,7 +717,7 @@
       Store#initialize []
     found by specializations
       evals []
-      tuples ["Base.attach(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
+      tuples ["Base.attach(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) on singleton(::Post) with {@cache: ::Store{}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{@backend: {  }}}", "Base.attach(singleton(::Quiet), singleton(::Hooked)) with {@cache: ::Store{}}", "Base.compute(\"a\") on singleton(::Post) with {@cache: ::Store{@backend: {  }}}", "Base.compute(\"a\") with {@cache: ::Store{@backend: {  }}}", "Base.inherited(singleton(::Post)) with {::Post{@cache: nil}}", "Reflection.new(singleton(::Post))", "Store#[](\"a\") with {@backend: {  }}", "Store#[]=(\"a\", \"Xa\")", "Store#[]=(\"a\", \"Xa\") with {@backend: {  }}", "Store.new()"]
       unrecorded []
     types
       app/app.rb

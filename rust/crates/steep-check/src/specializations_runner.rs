@@ -1852,13 +1852,16 @@ fn body_type(c: &mut Construction, def_node: &Tree) -> Option<TypeId> {
     Some(steep.union(&types))
 }
 
-/// The type of each end of a body, none where it has no end or one is not typed.
+/// The type of each end of a body, none where it has no end or one is not
+/// typed. A `return []` is typed by the declaration, and holds nothing that
+/// could widen an array another end returns.
 fn end_types(c: &mut Construction, def_node: &Tree) -> Option<Vec<TypeId>> {
     let body = crate::exits::pair_body(def_node)?;
     let body_ty = c.typing.borrow().type_of(body)?;
     let mut returns = Vec::new();
     crate::returned_values::each_return(body, &mut |node| returns.push(node));
     let mut values = Vec::new();
+    let mut empties = Vec::new();
     for node in returns {
         let mut tails = Vec::new();
         crate::returned_values::each_tail(node, false, &mut |tail| tails.push(tail));
@@ -1873,12 +1876,21 @@ fn end_types(c: &mut Construction, def_node: &Tree) -> Option<Vec<TypeId>> {
                 values.push(c.nil());
                 continue;
             }
-            values.push(c.typing.borrow().type_of(tail)?);
+            let ty = c.typing.borrow().type_of(tail)?;
+            if tail.kind == "array" && tail.children.is_empty() && c.is_array_instance(ty) {
+                empties.push(ty);
+            } else {
+                values.push(ty);
+            }
         }
     }
+    values.insert(0, body_ty);
+    if !values.iter().any(|&ty| c.is_array_instance(ty)) {
+        values.append(&mut empties);
+    }
     let steep = &mut c.builder.factory.steep;
-    let types: Vec<TypeId> = std::iter::once(body_ty)
-        .chain(values)
+    let types: Vec<TypeId> = values
+        .into_iter()
         .filter(|&ty| steep.kind(ty) != steep.k.bot)
         .collect();
     if types.is_empty() {

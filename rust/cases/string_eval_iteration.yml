@@ -41,6 +41,7 @@
         Writer.generate:
           "(self, :size)": ":size"
           "(self, :weight)": ":weight"
+          "(singleton(::Base), (:size | :weight))": "(:size | :weight)"
           "(singleton(::Base), :size)": ":size"
           "(singleton(::Base), :weight)": ":weight"
       declarations:
@@ -59,7 +60,7 @@
       - 'app/base.rb:owner.class_eval "def #{name}; 1; end"'
     found by specializations
       evals ["app/base.rb:12:2"]
-      tuples ["Base.readers(:size, :weight)", "Base.readers(:size, :weight) on singleton(::Base)", "Writer.generate(self, :size)", "Writer.generate(self, :weight)", "Writer.generate(singleton(::Base), :size)", "Writer.generate(singleton(::Base), :weight)"]
+      tuples ["Base.readers(:size, :weight)", "Base.readers(:size, :weight) on singleton(::Base)", "Writer.generate(self, :size)", "Writer.generate(self, :weight)", "Writer.generate(singleton(::Base), (:size | :weight))", "Writer.generate(singleton(::Base), :size)", "Writer.generate(singleton(::Base), :weight)"]
       unrecorded []
     types
       app/base.rb

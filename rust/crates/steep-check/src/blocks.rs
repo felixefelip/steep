@@ -760,8 +760,10 @@ impl Construction<'_, '_> {
             return Ok((method_type.function.return_type, ctx.clone()));
         };
 
+        let mut hinted = None;
         if let Some(hint) = hint {
-            let fvs = self.var_names(method_type.function.return_type);
+            let declared = method_type.clone();
+            let fvs = self.var_names(declared.function.return_type);
             if !fvs.is_empty() {
                 let hint_fvs = self.var_names(hint);
                 let self_fvs = self.var_names(ctx.self_type());
@@ -795,6 +797,7 @@ impl Construction<'_, '_> {
                             &constrained,
                         )?;
                         *method_type = solved;
+                        hinted = Some(declared);
                     }
                 }
             }
@@ -843,9 +846,14 @@ impl Construction<'_, '_> {
             errors,
         );
         let layer = self.typing.borrow_mut().take_child();
-        let (mut return_type, solved) = result?;
+        let (mut return_type, body_type) = result?;
         let constr;
-        if solved {
+        if let Some(body_type) = body_type {
+            if let Some(narrowed) =
+                self.narrower_than_hint(ctx, block, hinted.as_ref(), body_type, return_type)?
+            {
+                return_type = narrowed;
+            }
             if let Some(break_type) = annots.break_type {
                 return_type = self.builder.factory.steep.union(&[break_type, return_type]);
             }
@@ -902,7 +910,7 @@ impl Construction<'_, '_> {
         _overload: &crate::shape::Overload,
         _method_name: &str,
         errors: &mut Vec<crate::construction::Pending>,
-    ) -> Res<(TypeId, bool)> {
+    ) -> Res<(TypeId, Option<TypeId>)> {
         for (param, ty) in pairs {
             for single in param.singles() {
                 *block_constr = self
@@ -973,7 +981,7 @@ impl Construction<'_, '_> {
         )?;
         *method_type = solved_type;
         let Some(s) = s else {
-            return Ok((method_type.function.return_type, false));
+            return Ok((method_type.function.return_type, None));
         };
 
         let mut env: crate::type_env::TypeEnv = (*block_constr.env).clone();
@@ -1039,7 +1047,53 @@ impl Construction<'_, '_> {
             ));
             *method_type = self.eliminate_vars(method_type, type_param_names);
         }
-        Ok((method_type.function.return_type, true))
+        Ok((method_type.function.return_type, Some(body_type)))
+    }
+
+    /// What a call answers where the hint fixed the type its block returns
+    /// ahead of the block, and the block returns a narrower one. The hint of
+    /// a specialized body is the declaration of every call of the method.
+    fn narrower_than_hint(
+        &mut self,
+        ctx: &Context,
+        block: &BlockCall<'_>,
+        hinted: Option<&crate::iface::MethodType>,
+        body_type: TypeId,
+        return_type: TypeId,
+    ) -> Res<Option<TypeId>> {
+        let Some(declared) = hinted else {
+            return Ok(None);
+        };
+        let specialized = ctx
+            .method
+            .as_ref()
+            .is_some_and(|method| self.specialization_arguments(method.def_node()).is_some());
+        if !specialized || block.body.is_some_and(crate::yields::jumps) {
+            return Ok(None);
+        }
+        let returned = declared.block.as_ref().map(|b| b.function.return_type);
+        let steep = &self.builder.factory.steep;
+        let Some(returned) = returned.filter(|&ty| steep.kind(ty) == steep.k.var) else {
+            return Ok(None);
+        };
+        if steep.mentions_untyped(body_type)
+            || self.var_names(declared.function.return_type) != self.var_names(returned)
+        {
+            return Ok(None);
+        }
+        let substitution = crate::types::Substitution {
+            dictionary: vec![(self.var_names(returned)[0], body_type)],
+            ..crate::types::Substitution::default()
+        };
+        let narrowed = self
+            .builder
+            .factory
+            .steep
+            .apply(declared.function.return_type, &substitution);
+        Ok(self
+            .check_relation(ctx, narrowed, return_type)?
+            .success()
+            .then_some(narrowed))
     }
 
     fn var_names(&self, ty: TypeId) -> Vec<steep_types::Symbol> {
