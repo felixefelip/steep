@@ -1,0 +1,816 @@
+---
+- test: an_object_handing_itself_to_another_is_the_argument
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Owner
+        def initialize(name)
+          @name = name
+        end
+        def label = "owner"
+        def built = Factory.make(:a, self)
+      end
+      class Feed
+        def self.label = Owner.new(:x).built
+      end
+      class Factory
+        def self.label = 12
+        def self.make(kind, owner) = owner.label
+      end
+    sig/app.rbs: |
+      class Owner
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> String
+        def built: () -> untyped
+      end
+      class Feed
+        def self.label: () -> untyped
+      end
+      class Factory
+        def self.label: () -> Integer
+        def self.make: (Symbol kind, untyped owner) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Owner
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Factory.make:
+          "(:a, ::Owner)": "::String"
+        Owner#built:
+          "() with {@name: :x}": "::String"
+        Owner.new:
+          "(:x)":
+            class: "::Owner"
+            ivars:
+              "@name": ":x"
+      declarations:
+        Factory.make: "::String"
+        Owner#built: "::String"
+      exits:
+        Owner#built:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Owner#initialize []
+    found by specializations
+      evals []
+      tuples ["Factory.make(:a, ::Owner)", "Owner#built() with {@name: :x}", "Owner.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-14:3 nil
+        1:6-1:11 singleton(::Owner)
+        2:2-4:5 ::Symbol
+        2:2-6:36 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:21 ::Symbol
+        5:14-5:21 "owner"
+        6:2-6:36 ::Symbol
+        6:14-6:21 singleton(::Factory)
+        6:14-6:36 ::String
+        6:27-6:29 :a
+        6:31-6:35 self
+        8:0-10:3 nil
+        8:6-8:10 singleton(::Feed)
+        9:2-9:38 ::Symbol
+        9:6-9:10 self
+        9:19-9:24 singleton(::Owner)
+        9:19-9:32 ::Owner
+        9:19-9:38 ::String
+        9:29-9:31 :x
+        11:0-14:3 nil
+        11:6-11:13 singleton(::Factory)
+        12:2-12:21 ::Symbol
+        12:2-13:42 ::Symbol
+        12:6-12:10 self
+        12:19-12:21 12
+        13:2-13:42 ::Symbol
+        13:6-13:10 self
+        13:16-13:20 ::Symbol
+        13:22-13:27 untyped
+        13:31-13:36 untyped
+        13:31-13:42 ::String
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 1, 0]"
+      1:6-1:11 definition "::Owner"
+      2:6-2:16 definition "::Owner#initialize"
+      5:6-5:11 definition "::Owner#label"
+      6:6-6:11 definition "::Owner#built"
+      8:6-8:10 definition "::Feed"
+      9:11-9:16 definition "::Feed.label"
+      11:6-11:13 definition "::Factory"
+      12:11-12:16 definition "::Factory.label"
+      13:11-13:15 definition "::Factory.make"
+- test: an_object_handing_itself_by_dots_is_the_argument
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Owner
+        def initialize(name)
+          @name = name
+        end
+        def label = "owner"
+        def built = Factory.pass(:a, self)
+      end
+      class Feed
+        def self.label = Owner.new(:x).built
+      end
+      class Factory
+        def self.label = 12
+        def self.make(kind, owner) = owner.label
+        def self.pass(...) = make(...)
+      end
+    sig/app.rbs: |
+      class Owner
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> String
+        def built: () -> untyped
+      end
+      class Feed
+        def self.label: () -> untyped
+      end
+      class Factory
+        def self.label: () -> Integer
+        def self.make: (Symbol kind, untyped owner) -> untyped
+        def self.pass: (*untyped) -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Owner
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Factory.make:
+          "(:a, ::Owner)": "::String"
+        Factory.pass:
+          "(:a, ::Owner)": "::String"
+        Owner#built:
+          "() with {@name: :x}": "::String"
+        Owner.new:
+          "(:x)":
+            class: "::Owner"
+            ivars:
+              "@name": ":x"
+      declarations:
+        Factory.make: "::String"
+        Factory.pass: "::String"
+        Owner#built: "::String"
+      exits:
+        Owner#built:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Owner#initialize []
+    found by specializations
+      evals []
+      tuples ["Factory.make(:a, ::Owner)", "Factory.pass(:a, ::Owner)", "Owner#built() with {@name: :x}", "Owner.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-15:3 nil
+        1:6-1:11 singleton(::Owner)
+        2:2-4:5 ::Symbol
+        2:2-6:36 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:21 ::Symbol
+        5:14-5:21 "owner"
+        6:2-6:36 ::Symbol
+        6:14-6:21 singleton(::Factory)
+        6:14-6:36 ::String
+        6:27-6:29 ::Symbol
+        6:31-6:35 self
+        8:0-10:3 nil
+        8:6-8:10 singleton(::Feed)
+        9:2-9:38 ::Symbol
+        9:6-9:10 self
+        9:19-9:24 singleton(::Owner)
+        9:19-9:32 ::Owner
+        9:19-9:38 ::String
+        9:29-9:31 :x
+        11:0-15:3 nil
+        11:6-11:13 singleton(::Factory)
+        12:2-12:21 ::Symbol
+        12:2-14:32 ::Symbol
+        12:6-12:10 self
+        12:19-12:21 12
+        13:2-13:42 ::Symbol
+        13:6-13:10 self
+        13:16-13:20 ::Symbol
+        13:22-13:27 untyped
+        13:31-13:36 untyped
+        13:31-13:42 ::String
+        14:2-14:32 ::Symbol
+        14:6-14:10 self
+        14:16-14:19 untyped
+        14:23-14:32 ::String
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 1, 1]"
+      1:6-1:11 definition "::Owner"
+      2:6-2:16 definition "::Owner#initialize"
+      5:6-5:11 definition "::Owner#label"
+      6:6-6:11 definition "::Owner#built"
+      8:6-8:10 definition "::Feed"
+      9:11-9:16 definition "::Feed.label"
+      11:6-11:13 definition "::Factory"
+      12:11-12:16 definition "::Factory.label"
+      13:11-13:15 definition "::Factory.make"
+      14:11-14:15 definition "::Factory.pass"
+      14:28-14:31 Ruby::IncompatibleArgumentForwarding "Cannot forward arguments to `make`:\n  Incompatible arity: (*untyped) and (::Symbol, untyped)"
+- test: an_object_handing_itself_to_its_own_method_stays_self
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Owner
+        def initialize(name)
+          @name = name
+        end
+        def label = "owner"
+        def built = read(:a, self)
+        def read(kind, owner) = owner.label
+      end
+      class Feed
+        def self.label = Owner.new(:x).built
+      end
+    sig/app.rbs: |
+      class Owner
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def label: () -> String
+        def built: () -> untyped
+        def read: (Symbol kind, untyped owner) -> untyped
+      end
+      class Feed
+        def self.label: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Owner
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Owner#built:
+          "() with {@name: :x}": '"owner"'
+        Owner#read:
+          "(:a, self)": "::String"
+          "(:a, self) with {@name: :x}": '"owner"'
+        Owner.new:
+          "(:x)":
+            class: "::Owner"
+            ivars:
+              "@name": ":x"
+      declarations:
+        Owner#built: '"owner"'
+        Owner#read: '"owner"'
+      exits:
+        Owner#built:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
+        Owner#label:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
+        Owner#read:
+          "(:a, self) with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Owner#initialize []
+    found by specializations
+      evals []
+      tuples ["Owner#built() with {@name: :x}", "Owner#read(:a, self)", "Owner#read(:a, self) with {@name: :x}", "Owner.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-8:3 nil
+        1:0-11:3 nil
+        1:6-1:11 singleton(::Owner)
+        2:2-4:5 ::Symbol
+        2:2-7:37 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:21 ::Symbol
+        5:14-5:21 "owner"
+        6:2-6:28 ::Symbol
+        6:14-6:28 "owner"
+        6:19-6:21 :a
+        6:23-6:27 self
+        7:2-7:37 ::Symbol
+        7:11-7:15 ::Symbol
+        7:17-7:22 untyped
+        7:26-7:31 untyped
+        7:26-7:37 "owner"
+        9:0-11:3 nil
+        9:6-9:10 singleton(::Feed)
+        10:2-10:38 ::Symbol
+        10:6-10:10 self
+        10:19-10:24 singleton(::Owner)
+        10:19-10:32 ::Owner
+        10:19-10:38 "owner"
+        10:29-10:31 :x
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[3, 1, 0]"
+      1:6-1:11 definition "::Owner"
+      2:6-2:16 definition "::Owner#initialize"
+      5:6-5:11 definition "::Owner#label"
+      6:6-6:11 definition "::Owner#built"
+      7:6-7:10 definition "::Owner#read"
+      9:6-9:10 definition "::Feed"
+      10:11-10:16 definition "::Feed.label"
+- test: a_proxy_handed_its_owner_keeps_its_model
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.relation_class = CommentRelation
+      end
+      class Tag
+        def self.relation_class = TagRelation
+      end
+      class Page
+        def self.relation_class = PageRelation
+      end
+      class Relation
+        attr_reader :model
+        def self.create(model, ...) = model.relation_class.new(model, ...)
+        def initialize(model, values: {})
+          @model = model
+        end
+      end
+      class Proxy < Relation
+        def initialize(model, association, **)
+          @association = association
+          super model
+        end
+      end
+      class Association
+        def initialize(klass)
+          @klass = klass
+        end
+        def reader = Proxy.create(@klass, self)
+      end
+      class CommentRelation < Proxy
+      end
+      class TagRelation < Proxy
+      end
+      class PageRelation < Relation
+      end
+      class Feed
+        def self.comment = Association.new(Comment).reader.model
+        def self.tag = Association.new(Tag).reader.model
+        def self.page = Relation.create(Page).model
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.relation_class: () -> singleton(CommentRelation)
+      end
+      class Tag
+        def self.relation_class: () -> singleton(TagRelation)
+      end
+      class Page
+        def self.relation_class: () -> singleton(PageRelation)
+      end
+      class Relation
+        attr_reader model: untyped
+        def self.create: (untyped model, *untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
+        def initialize: (untyped model, ?values: Hash[untyped, untyped]) -> void
+      end
+      class Proxy < Relation
+        @association: Association
+        def initialize: (untyped model, Association association, **untyped) -> void
+      end
+      class Association
+        @klass: singleton(Comment) | singleton(Tag)
+        def initialize: (singleton(Comment) | singleton(Tag) klass) -> void
+        def reader: () -> (CommentRelation | TagRelation)
+      end
+      class CommentRelation < Proxy
+      end
+      class TagRelation < Proxy
+      end
+      class PageRelation < Relation
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+        def self.page: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        effects:
+          may_write:
+          - "@klass"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@association"
+      - class: Relation
+        method: initialize
+        effects:
+          may_write:
+          - "@model"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            class: "::CommentRelation"
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            class: "::TagRelation"
+            ivars:
+              "@model": singleton(::Tag)
+        Association.new:
+          "(singleton(::Comment))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Comment)
+          "(singleton(::Tag))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Tag)
+        Proxy.new:
+          "(singleton(::Comment), ::Association, **{  })":
+            class: "::Proxy"
+            ivars:
+              "@model": singleton(::Comment)
+          "(singleton(::Tag), ::Association, **{  })":
+            class: "::Proxy"
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#initialize:
+          "(singleton(::Comment)) with {@model: nil}": singleton(::Page)
+          "(singleton(::Tag)) with {@model: nil}": singleton(::Tag)
+        Relation.create:
+          "((singleton(::Comment) | singleton(::Tag)), ::Association, **{  })": "(::CommentRelation
+            | ::TagRelation)"
+          "(singleton(::Comment), ::Association, **{  })":
+            class: "::CommentRelation"
+            ivars:
+              "@model": singleton(::Comment)
+          "(singleton(::Page), **{  })":
+            class: "::PageRelation"
+            ivars:
+              "@model": singleton(::Page)
+          "(singleton(::Tag), ::Association, **{  })":
+            class: "::TagRelation"
+            ivars:
+              "@model": singleton(::Tag)
+        Relation.new:
+          "(singleton(::Page))":
+            class: "::Relation"
+            ivars:
+              "@model": singleton(::Page)
+      declarations:
+        Association#reader: "(::CommentRelation | ::TagRelation)"
+        Relation.create: "(::CommentRelation | ::TagRelation | ::PageRelation)"
+      selves:
+        Relation.create:
+        - singleton(::Proxy)
+        - singleton(::Relation)
+      receivers:
+        app/app.rb:36:46:
+        - "::Association"
+        app/app.rb:36:53:
+        - "(::CommentRelation | ::TagRelation)"
+        app/app.rb:37:38:
+        - "::Association"
+        app/app.rb:37:45:
+        - "(::CommentRelation | ::TagRelation)"
+        app/app.rb:38:40:
+        - untyped
+      exits:
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Relation#initialize:
+          "(singleton(::Comment)) with {@model: nil}":
+            ivars:
+              "@model": singleton(::Page)
+          "(singleton(::Tag)) with {@model: nil}":
+            ivars:
+              "@model": singleton(::Tag)
+    found by postconditions
+      Association#initialize []
+      Proxy#initialize []
+      Relation#initialize []
+    found by specializations
+      evals []
+      tuples ["Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy.new(singleton(::Comment), ::Association, **{  })", "Proxy.new(singleton(::Tag), ::Association, **{  })", "Relation#initialize(singleton(::Comment)) with {@model: nil}", "Relation#initialize(singleton(::Tag)) with {@model: nil}", "Relation.create((singleton(::Comment) | singleton(::Tag)), ::Association, **{  })", "Relation.create(singleton(::Comment), ::Association, **{  })", "Relation.create(singleton(::Page), **{  })", "Relation.create(singleton(::Tag), ::Association, **{  })", "Relation.new(singleton(::Page))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-39:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:43 ::Symbol
+        2:6-2:10 self
+        2:28-2:43 singleton(::CommentRelation)
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:39 ::Symbol
+        5:6-5:10 self
+        5:28-5:39 singleton(::TagRelation)
+        7:0-9:3 nil
+        7:6-7:10 singleton(::Page)
+        8:2-8:40 ::Symbol
+        8:6-8:10 self
+        8:28-8:40 singleton(::PageRelation)
+        10:0-16:3 nil
+        10:6-10:14 singleton(::Relation)
+        11:2-11:20 ::Array[::Symbol]
+        11:2-15:5 ::Symbol
+        11:14-11:20 :model
+        12:2-12:68 ::Symbol
+        12:6-12:10 self
+        12:18-12:23 untyped
+        12:25-12:28 untyped
+        12:32-12:37 untyped
+        12:32-12:52 untyped
+        12:32-12:68 (::CommentRelation | ::TagRelation | ::PageRelation)
+        12:57-12:62 untyped
+        12:64-12:67 untyped
+        13:2-15:5 ::Symbol
+        13:17-13:22 untyped
+        13:24-13:34 ::Hash[untyped, untyped]
+        13:32-13:34 ::Hash[untyped, untyped]
+        14:4-14:18 untyped
+        14:13-14:18 untyped
+        17:0-22:3 nil
+        17:6-17:11 singleton(::Proxy)
+        17:14-17:22 singleton(::Relation)
+        18:2-21:5 ::Symbol
+        18:17-18:22 untyped
+        18:24-18:35 ::Association
+        18:37-18:39 untyped
+        19:4-19:30 ::Association
+        19:4-20:15 void
+        19:19-19:30 ::Association
+        20:4-20:15 nil
+        20:4-20:15 void
+        20:10-20:15 untyped
+        23:0-28:3 nil
+        23:6-23:17 singleton(::Association)
+        24:2-26:5 ::Symbol
+        24:2-27:41 ::Symbol
+        24:17-24:22 (singleton(::Comment) | singleton(::Tag))
+        25:4-25:18 (singleton(::Comment) | singleton(::Tag))
+        25:13-25:18 (singleton(::Comment) | singleton(::Tag))
+        27:2-27:41 ::Symbol
+        27:15-27:20 singleton(::Proxy)
+        27:15-27:41 (::CommentRelation | ::TagRelation)
+        27:28-27:34 (singleton(::Comment) | singleton(::Tag))
+        27:36-27:40 self
+        29:0-30:3 nil
+        29:6-29:21 singleton(::CommentRelation)
+        29:24-29:29 singleton(::Proxy)
+        31:0-32:3 nil
+        31:6-31:17 singleton(::TagRelation)
+        31:20-31:25 singleton(::Proxy)
+        33:0-34:3 nil
+        33:6-33:18 singleton(::PageRelation)
+        33:21-33:29 singleton(::Relation)
+        35:0-39:3 nil
+        35:6-35:10 singleton(::Feed)
+        36:2-36:58 ::Symbol
+        36:2-38:45 ::Symbol
+        36:6-36:10 self
+        36:21-36:32 singleton(::Association)
+        36:21-36:45 ::Association
+        36:21-36:52 ::CommentRelation
+        36:21-36:58 singleton(::Comment)
+        36:37-36:44 singleton(::Comment)
+        37:2-37:50 ::Symbol
+        37:6-37:10 self
+        37:17-37:28 singleton(::Association)
+        37:17-37:37 ::Association
+        37:17-37:44 ::TagRelation
+        37:17-37:50 singleton(::Tag)
+        37:33-37:36 singleton(::Tag)
+        38:2-38:45 ::Symbol
+        38:6-38:10 self
+        38:18-38:26 singleton(::Relation)
+        38:18-38:39 ::PageRelation
+        38:18-38:45 singleton(::Page)
+        38:34-38:38 singleton(::Page)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 2, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:25 definition "::Comment.relation_class"
+      4:6-4:9 definition "::Tag"
+      5:11-5:25 definition "::Tag.relation_class"
+      7:6-7:10 definition "::Page"
+      8:11-8:25 definition "::Page.relation_class"
+      10:6-10:14 definition "::Relation"
+      12:11-12:17 definition "::Relation.create"
+      13:6-13:16 definition "::Relation#initialize"
+      17:6-17:11 definition "::Proxy"
+      18:6-18:16 definition "::Proxy#initialize"
+      23:6-23:17 definition "::Association"
+      24:6-24:16 definition "::Association#initialize"
+      27:6-27:12 definition "::Association#reader"
+      29:6-29:21 definition "::CommentRelation"
+      31:6-31:17 definition "::TagRelation"
+      33:6-33:18 definition "::PageRelation"
+      35:6-35:10 definition "::Feed"
+      36:11-36:18 definition "::Feed.comment"
+      37:11-37:14 definition "::Feed.tag"
+      38:11-38:15 definition "::Feed.page"
+- test: dots_forward_the_block_the_call_passed
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Box
+        attr_reader :item
+        def initialize(item, &block)
+          @item = block ? yield : item
+        end
+        def self.make(...) = new(...)
+      end
+      class Feed
+        def self.plain = Box.make(:a).item
+        def self.given = Box.make(:a) { :b }.item
+      end
+    sig/app.rbs: |
+      class Box
+        attr_reader item: untyped
+        def initialize: (untyped item) ?{ () -> untyped } -> void
+        def self.make: (*untyped) ?{ () -> untyped } -> Box
+      end
+      class Feed
+        def self.plain: () -> untyped
+        def self.given: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@item"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Box.make:
+          "(:a)":
+            class: "::Box"
+            ivars:
+              "@item": ":a"
+          "(:a) on singleton(::Box)":
+            class: "::Box"
+            ivars:
+              "@item": ":a"
+        Box.new:
+          "(:a)":
+            class: "::Box"
+            ivars:
+              "@item": ":a"
+      receivers:
+        app/app.rb:10:39:
+        - "::Box"
+        app/app.rb:9:32:
+        - "::Box"
+    found by postconditions
+      Box#initialize []
+    found by specializations
+      evals []
+      tuples ["Box.make(:a)", "Box.make(:a) on singleton(::Box)", "Box.new(:a)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-11:3 nil
+        1:6-1:9 singleton(::Box)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:31 ::Symbol
+        2:14-2:19 :item
+        3:2-5:5 ::Symbol
+        3:17-3:21 untyped
+        3:23-3:29 untyped
+        4:4-4:32 untyped
+        4:12-4:17 (^() -> untyped | nil)
+        4:12-4:32 untyped
+        4:20-4:25 untyped
+        4:28-4:32 untyped
+        6:2-6:31 ::Symbol
+        6:6-6:10 self
+        6:16-6:19 untyped
+        6:23-6:31 ::Box
+        8:0-11:3 nil
+        8:6-8:10 singleton(::Feed)
+        9:2-9:36 ::Symbol
+        9:2-10:43 ::Symbol
+        9:6-9:10 self
+        9:19-9:22 singleton(::Box)
+        9:19-9:31 ::Box
+        9:19-9:36 :a
+        9:28-9:30 ::Symbol
+        10:2-10:43 ::Symbol
+        10:6-10:10 self
+        10:19-10:22 singleton(::Box)
+        10:19-10:38 ::Box
+        10:19-10:43 untyped
+        10:28-10:30 ::Symbol
+        10:34-10:36 ::Symbol
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 1]"
+      1:6-1:9 definition "::Box"
+      3:6-3:16 definition "::Box#initialize"
+      6:11-6:15 definition "::Box.make"
+      6:27-6:30 Ruby::IncompatibleArgumentForwarding "Cannot forward arguments to `new`:\n  Incompatible arity: (*untyped) and (untyped)"
+      8:6-8:10 definition "::Feed"
+      9:11-9:16 definition "::Feed.plain"
+      10:11-10:16 definition "::Feed.given"

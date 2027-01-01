@@ -131,14 +131,15 @@
       methods:
         Host#record:
           ("denied"): '"denied"'
+        Responder.deny:
+          (::Host, "denied"): '"denied"'
       declarations:
         Host#record: '"denied"'
-      selves:
-        Host#record:
-        - singleton(::Responder)
+        Host#refuse: '"denied"'
+        Responder.deny: '"denied"'
     found by specializations
       evals []
-      tuples ["Host#record(\"denied\")"]
+      tuples ["Host#record(\"denied\")", "Responder.deny(::Host, \"denied\")"]
       unrecorded []
     types
       app/app.rb
@@ -151,7 +152,7 @@
         2:24-2:31 "denied"
         3:2-3:45 ::Symbol
         3:15-3:24 singleton(::Responder)
-        3:15-3:45 ::String
+        3:15-3:45 "denied"
         3:30-3:34 self
         3:36-3:44 "denied"
         6:0-8:3 nil

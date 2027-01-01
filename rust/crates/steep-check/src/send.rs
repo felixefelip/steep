@@ -527,7 +527,7 @@ impl Construction<'_, '_> {
         let Some(arguments) = self.specialization_arguments(method.def_node()) else {
             return Ok(None);
         };
-        let given = arguments.block.is_some() || arguments.block_return.is_some();
+        let given = arguments.passes_block();
         Ok(Some(self.literal(if given { "b:true" } else { "b:false" })))
     }
 

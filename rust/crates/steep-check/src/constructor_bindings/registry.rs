@@ -1362,6 +1362,31 @@ impl ConstructorBindingRegistry {
             .get(&sym(method_name))
     }
 
+    /// The name of the body `class_name#method_name` runs: the one its class
+    /// body copies under that name, where that is all the name stands for.
+    pub fn copied(&self, class_name: &str, method_name: &str) -> String {
+        let mut name = method_name.to_string();
+        let mut seen = BTreeSet::new();
+        while seen.insert(name.clone()) && self.definitions_of(class_name, &name) == 1 {
+            match self.aliased(class_name, &name) {
+                Some(copied) => name = copied.as_str().to_string(),
+                None => break,
+            }
+        }
+        name
+    }
+
+    /// Whether `class_name` defines `method_name` once.
+    pub fn sole_body(&self, class_name: &str, method_name: &str) -> bool {
+        self.definitions_of(class_name, method_name) == 1
+    }
+
+    fn definitions_of(&self, class_name: &str, method_name: &str) -> usize {
+        self.methods_of(class_name)
+            .and_then(|methods| methods.get(&sym(method_name)))
+            .map_or(0, Vec::len)
+    }
+
     /// `literal_receiver?`, with the classes that may share an ivar with
     /// the call's (`RunsWhileBuilt.related_to`).
     pub fn literal_receiver_related(&self, call: &Use, related: &dyn Fn(&str) -> bool) -> bool {

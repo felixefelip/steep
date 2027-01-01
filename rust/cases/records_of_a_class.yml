@@ -552,6 +552,13 @@
       ---
       version: 1
       methods:
+        Relation.create:
+          "(singleton(::Comment), **{  })":
+            class: "::Relation"
+            ivars:
+              "@label": nil
+              "@model": singleton(::Comment)
+              "@size": '1'
         Relation.new:
           "(singleton(::Comment))":
             class: "::Relation"
@@ -576,7 +583,7 @@
       Relation#initialize []
     found by specializations
       evals []
-      tuples ["Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag), :tags, size: 3)"]
+      tuples ["Relation.create(singleton(::Comment), **{  })", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag), :tags, size: 3)"]
       unrecorded []
     types
       app/app.rb
@@ -618,7 +625,7 @@
         17:6-17:10 self
         17:21-17:29 singleton(::Relation)
         17:21-17:45 ::Relation
-        17:21-17:51 (singleton(::Comment) | singleton(::Tag))
+        17:21-17:51 singleton(::Comment)
         17:37-17:44 singleton(::Comment)
         18:2-18:59 ::Symbol
         18:6-18:10 self

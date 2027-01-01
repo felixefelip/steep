@@ -565,6 +565,7 @@ from its sidecars: sig/generated/.steep_specializations.yml
     Example102::Inflector.with_rules: '[[::Regexp, "y"], [::Regexp, ""]]'
     Example102::Rules#apply: ("post" | "category")
     Example103::MriBackend#[]: ":x"
+    Example107::Canvas#draw: "(5 | 15 | 20)"
     Example107::Circle#area: '15'
     Example107::Square#area: '20'
     Example114#[]: '"missing"'
@@ -591,11 +592,9 @@ from its sidecars: sig/generated/.steep_specializations.yml
       => 3, :wheel => ::HashMemo::Wheel })"
   selves:
     Example107::Circle#area:
-    - "::Example107::Canvas"
-    Example107::Shape#area:
-    - "::Example107::Canvas"
+    - "::Example107::Shape"
     Example107::Square#area:
-    - "::Example107::Canvas"
+    - "::Example107::Shape"
     Example126::Base#reflection:
     - "::Example126::Post"
     Example126::Base.lookup:
@@ -2897,6 +2896,7 @@ from the ones written: sig/generated/.steep_specializations.yml
     Example102::Inflector.with_rules: '[[::Regexp, "y"], [::Regexp, ""]]'
     Example102::Rules#apply: ("post" | "category")
     Example103::MriBackend#[]: ":x"
+    Example107::Canvas#draw: "(5 | 15 | 20)"
     Example107::Circle#area: '15'
     Example107::Square#area: '20'
     Example114#[]: '"missing"'
@@ -2923,11 +2923,9 @@ from the ones written: sig/generated/.steep_specializations.yml
       => 3, :wheel => ::HashMemo::Wheel })"
   selves:
     Example107::Circle#area:
-    - "::Example107::Canvas"
-    Example107::Shape#area:
-    - "::Example107::Canvas"
+    - "::Example107::Shape"
     Example107::Square#area:
-    - "::Example107::Canvas"
+    - "::Example107::Shape"
     Example126::Base#reflection:
     - "::Example126::Post"
     Example126::Base.lookup:
