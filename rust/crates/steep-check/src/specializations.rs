@@ -93,6 +93,9 @@ pub struct Exit {
     pub params: Vec<(String, Value)>,
     pub keeps_self: bool,
     pub name_error: Option<String>,
+    /// What the body stores in each ivar of `self` it assigns, `None` where
+    /// that is not known. Only the run that found it reads it.
+    pub writes: Option<Vec<(String, Value)>>,
 }
 
 /// A type a sidecar holds: one the port has, or one it has no form for
@@ -127,6 +130,7 @@ pub(crate) fn exit_equality(steep: &mut crate::types::Steep, exit: &Exit) -> Exi
             .map(|(name, ivars)| (name.clone(), values(ivars)))
             .collect(),
         params: values(&exit.params),
+        writes: exit.writes.as_deref().map(&mut values),
         ..exit.clone()
     }
 }
@@ -482,6 +486,7 @@ impl Parser<'_, '_> {
             params,
             keeps_self: matches!(raw.get("keeps_self"), Raw::Bool(true)),
             name_error,
+            writes: None,
         }))
     }
 

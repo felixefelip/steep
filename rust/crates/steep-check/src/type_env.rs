@@ -4,7 +4,7 @@
 //! The constant and gated-return tables Ruby also carries are not here:
 //! nothing that narrows a condition reads or writes them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use indexmap::IndexMap;
 use std::rc::Rc;
@@ -66,6 +66,8 @@ pub struct TypeEnv {
     /// In the order assigned, as Ruby's hashes keep it.
     pub ivars: IndexMap<String, TypeId>,
     pub declared_ivars: Rc<IndexMap<String, TypeId>>,
+    /// The ones declared as what the object the body runs on keeps in them.
+    pub declared_by_state: Rc<BTreeSet<String>>,
     pub pure_calls: Vec<PureCall>,
     pub refined_self: Option<TypeId>,
     /// `constant_types`: the constants an annotation types, by name.
@@ -156,6 +158,18 @@ impl TypeEnv {
 
     pub fn declared_ivar(&self, name: &str) -> Option<TypeId> {
         self.declared_ivars.get(name).copied()
+    }
+
+    /// This env with each of `ivars` declared, and holding, another type.
+    pub fn redeclare_ivars(&self, ivars: &[(String, TypeId)]) -> TypeEnv {
+        let mut env = self.clone();
+        let declared = Rc::make_mut(&mut env.declared_ivars);
+        for (name, ty) in ivars {
+            declared.insert(name.clone(), *ty);
+            env.ivars.insert(name.clone(), *ty);
+            Rc::make_mut(&mut env.declared_by_state).insert(name.clone());
+        }
+        env
     }
 
     /// `TypeEnv#merge` of locals, ivars and pure calls over this env.
@@ -287,6 +301,7 @@ impl TypeEnv {
             declared.insert(name.clone(), *ty);
         }
         env.declared_ivars = Rc::new(declared);
+        env.declared_by_state = Rc::default();
         env.refined_self = None;
         env
     }

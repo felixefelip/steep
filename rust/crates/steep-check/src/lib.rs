@@ -60,6 +60,7 @@ mod held_records;
 pub mod iface;
 pub mod ignores;
 mod iterations;
+mod ivars_by_state;
 mod keep;
 mod keyed_memo;
 mod linked_ivar;

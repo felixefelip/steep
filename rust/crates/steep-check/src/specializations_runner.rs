@@ -983,8 +983,9 @@ impl<'c, 'a> Runner<'c, 'a> {
             for (argument_key, exit) in entries {
                 let exit = crate::specializations::exit_equality(steep, exit);
                 out.push_str(&format!(
-                    "{key}\u{1}{argument_key}\u{1}{}\u{2}",
-                    raw_json(&sidecar_exit(steep, &exit))
+                    "{key}\u{1}{argument_key}\u{1}{}{:?}\u{2}",
+                    raw_json(&sidecar_exit(steep, &exit)),
+                    exit.writes
                 ));
             }
         }

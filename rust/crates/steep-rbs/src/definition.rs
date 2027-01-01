@@ -337,6 +337,7 @@ pub struct Entries {
     type_aliases: HashMap<Name, AliasEntry>,
     pub class_order: Vec<Name>,
     pub interface_order: Vec<Name>,
+    interface_types: HashSet<String>,
     object: Name,
     basic_object: Name,
     class: Name,
@@ -429,6 +430,7 @@ impl Entries {
             type_aliases: HashMap::default(),
             class_order: Vec::new(),
             interface_order: Vec::new(),
+            interface_types: crate::interface_types::typing_values(signatures, types),
             object: names.get("::Object"),
             basic_object: names.get("::BasicObject"),
             class: names.get("::Class"),
@@ -2290,7 +2292,7 @@ impl<'a> Builder<'a> {
     }
 
     /// The methods of every interface the environment declares at the top
-    /// level (`_ToS`, not `Foo::_Bar`), memoized.
+    /// level (`_ToS`, not `Foo::_Bar`) and types a value by, memoized.
     pub fn top_level_interface_method_names(&mut self) -> Rc<HashSet<String>> {
         if let Some(names) = &self.top_level_interface_methods {
             return names.clone();
@@ -2298,7 +2300,7 @@ impl<'a> Builder<'a> {
         let env = self.env;
         let mut names = HashSet::default();
         for name in &env.interface_order {
-            if name[2..].contains("::") {
+            if name[2..].contains("::") || !env.interface_types.contains(name.as_ref()) {
                 continue;
             }
             if let Ok(definition) = self.build_interface(name) {
@@ -3660,6 +3662,26 @@ mod tests {
         .unwrap();
 
         assert!(text.contains("g=public|f|(MethodType |0 (Function 0|0|0|0|||0| (ClassInstance ::Integer)))@::A>::A;"), "{text}");
+    }
+
+    #[test]
+    fn an_interface_only_mixed_in_names_no_method_called_on_a_value() {
+        let (types, entries) = build(
+            "interface _Mixed\n  def scope: () -> void\nend\n\
+             interface _Taken\n  def read: () -> String\nend\n\
+             interface _Self\n  def each: () -> void\nend\n\
+             module Walks : _Self\nend\n\
+             class A\n  include _Mixed\n  def take: (_Taken?) -> void\nend\n",
+        );
+        let mut builder = Builder::new(&entries, types);
+
+        let names = builder.top_level_interface_method_names();
+
+        assert!(
+            names.contains("read") && names.contains("each"),
+            "{names:?}"
+        );
+        assert!(!names.contains("scope"), "{names:?}");
     }
 
     #[test]

@@ -150,6 +150,7 @@ impl Construction<'_, '_> {
                             params: Vec::new(),
                             keeps_self: false,
                             name_error: Some(name_error),
+                            writes: None,
                         },
                     );
                     return Ok(());
@@ -184,6 +185,7 @@ impl Construction<'_, '_> {
         }
         let keeps_self = self.kept_self(new, def_node)?.unwrap_or(false);
         let name_error = self.name_error_of_body(new, body, pair.0)?;
+        let writes = self.ivars_written(new, def_node)?;
         self.typing.borrow_mut().add_exit_ivars(
             def_node,
             Exit {
@@ -195,6 +197,7 @@ impl Construction<'_, '_> {
                     .collect(),
                 keeps_self,
                 name_error,
+                writes,
             },
         );
         Ok(())
@@ -298,6 +301,7 @@ impl Construction<'_, '_> {
             }
         }
         let keeps_self = self.kept_self(ctx, def_node)?.unwrap_or(false);
+        let writes = self.ivars_written(ctx, def_node)?;
         self.typing.borrow_mut().add_exit_ivars(
             def_node,
             Exit {
@@ -309,6 +313,7 @@ impl Construction<'_, '_> {
                     .collect(),
                 keeps_self,
                 name_error: None,
+                writes,
             },
         );
         Ok(())

@@ -255,6 +255,13 @@ impl Construction<'_, '_> {
         )
     }
 
+    /// Whether the project writes a call that may run `name`, or Ruby runs it.
+    pub(crate) fn may_run(&mut self, name: &str) -> bool {
+        INITIALIZERS.contains(&name)
+            || self.called_implicitly(name)
+            || self.bindings.borrow().may_call(&Sym::new(name))
+    }
+
     /// `HashMutation.writes_to`: the writes made to `ivar`'s hash, where no
     /// method of `instance` but `initialize` assigns `ivar` or lets its hash
     /// out, and every other use only reads it or writes it by key. `kept`:

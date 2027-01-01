@@ -7,6 +7,7 @@ pub mod constant_resolver;
 pub mod definition;
 pub mod env;
 pub mod fragment;
+mod interface_types;
 pub mod loading;
 pub mod render;
 

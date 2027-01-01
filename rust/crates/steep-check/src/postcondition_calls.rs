@@ -163,6 +163,7 @@ impl Construction<'_, '_> {
                 .filter_map(|(name, text)| Some((name.clone(), self.sidecar_type(text)?)))
                 .collect();
             if !updates.is_empty() {
+                let updates = self.facts_by_state(&ctx, updates)?;
                 let env = ctx.env.refine_types(&[], &updates, &[]);
                 ctx = ctx.with_env(env);
             }

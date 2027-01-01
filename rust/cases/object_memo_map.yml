@@ -1671,11 +1671,17 @@
           "(:a) with {@default_proc: nil}":
             ivars:
               "@default_proc": nil
+          "(untyped) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
         MBackend#[]=:
           "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
             ivars:
               "@default_proc": nil
           "(:a, :x) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+          "(untyped, untyped) with {@default_proc: nil}":
             ivars:
               "@default_proc": nil
         MBackend#initialize:
@@ -1691,6 +1697,9 @@
               "@default_proc": nil
               "@write_lock": nil
             keeps_self: true
+          "(untyped) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
         MLocked#[]=:
           "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
             ivars:
@@ -2935,11 +2944,17 @@
           "(:a) with {@default_proc: nil}":
             ivars:
               "@default_proc": nil
+          "(untyped) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
         MBackend#[]=:
           "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
             ivars:
               "@default_proc": nil
           "(:a, :x) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
+          "(untyped, untyped) with {@default_proc: nil}":
             ivars:
               "@default_proc": nil
         MBackend#initialize:
@@ -2955,6 +2970,9 @@
               "@default_proc": nil
               "@write_lock": nil
             keeps_self: true
+          "(untyped) with {@default_proc: nil}":
+            ivars:
+              "@default_proc": nil
         MLocked#[]=:
           "(:a, :x) on ::MMap[untyped, untyped] with {@default_proc: nil}":
             ivars:
