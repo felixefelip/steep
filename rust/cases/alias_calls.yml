@@ -1,0 +1,606 @@
+---
+- test: an_alias_runs_the_body_it_copies
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def initialize(name)
+          @name = name
+        end
+        def pick(kind) = kind
+        def named = @name
+        alias choose pick
+        alias_method :called, :named
+      end
+      class Feed
+        def self.argument = Picker.new(:x).choose(:b)
+        def self.state = Picker.new(:x).called
+        def self.other = Picker.new(:y).called
+      end
+    sig/app.rbs: |
+      class Picker
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def pick: (Symbol kind) -> Symbol
+        def named: () -> Symbol
+        alias choose pick
+        alias called named
+      end
+      class Feed
+        def self.argument: () -> untyped
+        def self.state: () -> untyped
+        def self.other: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Picker
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Picker
+        method: named
+        effects:
+          returns_ivar: "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Picker#named:
+          "() with {@name: :x}": ":x"
+          "() with {@name: :y}": ":y"
+        Picker#pick:
+          "(:b) with {@name: :x}": ":b"
+        Picker.new:
+          "(:x)":
+            class: "::Picker"
+            ivars:
+              "@name": ":x"
+          "(:y)":
+            class: "::Picker"
+            ivars:
+              "@name": ":y"
+      declarations:
+        Picker#named: "(:x | :y)"
+        Picker#pick: ":b"
+      exits:
+        Picker#named:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
+          "() with {@name: :y}":
+            ivars:
+              "@name": ":y"
+        Picker#pick:
+          "(:b) with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Picker#initialize []
+      Picker#named []
+    found by specializations
+      evals []
+      tuples ["Picker#named() with {@name: :x}", "Picker#named() with {@name: :y}", "Picker#pick(:b) with {@name: :x}", "Picker.new(:x)", "Picker.new(:y)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-14:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-4:5 ::Symbol
+        2:2-8:30 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:23 ::Symbol
+        5:11-5:15 ::Symbol
+        5:19-5:23 :b
+        6:2-6:19 ::Symbol
+        6:14-6:19 (:x | :y)
+        7:2-7:19 nil
+        8:2-8:30 ::Symbol
+        8:15-8:22 :called
+        8:24-8:30 :named
+        10:0-14:3 nil
+        10:6-10:10 singleton(::Feed)
+        11:2-11:47 ::Symbol
+        11:2-13:40 ::Symbol
+        11:6-11:10 self
+        11:22-11:28 singleton(::Picker)
+        11:22-11:36 ::Picker
+        11:22-11:47 :b
+        11:33-11:35 :x
+        11:44-11:46 :b
+        12:2-12:40 ::Symbol
+        12:6-12:10 self
+        12:19-12:25 singleton(::Picker)
+        12:19-12:33 ::Picker
+        12:19-12:40 :x
+        12:30-12:32 :x
+        13:2-13:40 ::Symbol
+        13:6-13:10 self
+        13:19-13:25 singleton(::Picker)
+        13:19-13:33 ::Picker
+        13:19-13:40 :y
+        13:30-13:32 :y
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[7, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:16 definition "::Picker#initialize"
+      5:6-5:10 definition "::Picker#pick"
+      6:6-6:11 definition "::Picker#named"
+      10:6-10:10 definition "::Feed"
+      11:11-11:19 definition "::Feed.argument"
+      12:11-12:16 definition "::Feed.state"
+      13:11-13:16 definition "::Feed.other"
+- test: an_alias_of_an_alias_runs_the_same_body
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def initialize(name)
+          @name = name
+        end
+        def pick(kind) = kind
+        def named = @name
+        alias choose pick
+        alias elect choose
+      end
+      class Feed
+        def self.argument = Picker.new(:x).elect(:c)
+      end
+    sig/app.rbs: |
+      class Picker
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def pick: (Symbol kind) -> Symbol
+        def named: () -> Symbol
+        alias choose pick
+        alias elect choose
+      end
+      class Feed
+        def self.argument: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Picker
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Picker
+        method: named
+        effects:
+          returns_ivar: "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Picker#pick:
+          "(:c) with {@name: :x}": ":c"
+        Picker.new:
+          "(:x)":
+            class: "::Picker"
+            ivars:
+              "@name": ":x"
+      declarations:
+        Picker#pick: ":c"
+      exits:
+        Picker#pick:
+          "(:c) with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Picker#initialize []
+      Picker#named []
+    found by specializations
+      evals []
+      tuples ["Picker#pick(:c) with {@name: :x}", "Picker.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-12:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-4:5 ::Symbol
+        2:2-8:20 nil
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:23 ::Symbol
+        5:11-5:15 ::Symbol
+        5:19-5:23 :c
+        6:2-6:19 ::Symbol
+        6:14-6:19 ::Symbol
+        7:2-7:19 nil
+        8:2-8:20 nil
+        10:0-12:3 nil
+        10:6-10:10 singleton(::Feed)
+        11:2-11:46 ::Symbol
+        11:6-11:10 self
+        11:22-11:28 singleton(::Picker)
+        11:22-11:36 ::Picker
+        11:22-11:46 :c
+        11:33-11:35 :x
+        11:43-11:45 :c
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:16 definition "::Picker#initialize"
+      5:6-5:10 definition "::Picker#pick"
+      6:6-6:11 definition "::Picker#named"
+      10:6-10:10 definition "::Feed"
+      11:11-11:19 definition "::Feed.argument"
+- test: an_alias_copies_an_inherited_body
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def initialize(name)
+          @name = name
+        end
+        def pick(kind) = kind
+        def named = @name
+      end
+      class Wide < Picker
+        alias width pick
+      end
+      class Feed
+        def self.argument = Wide.new(:x).width(:d)
+      end
+    sig/app.rbs: |
+      class Picker
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def pick: (Symbol kind) -> Symbol
+        def named: () -> Symbol
+      end
+      class Wide < Picker
+        alias width pick
+      end
+      class Feed
+        def self.argument: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Picker
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Picker
+        method: named
+        effects:
+          returns_ivar: "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Picker#pick:
+          "(:d) with {@name: :x}": ":d"
+        Picker.new:
+          "(:x)":
+            class: "::Picker"
+            ivars:
+              "@name": ":x"
+      declarations:
+        Picker#pick: ":d"
+      exits:
+        Picker#pick:
+          "(:d) with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Picker#initialize []
+      Picker#named []
+    found by specializations
+      evals []
+      tuples ["Picker#pick(:d) with {@name: :x}", "Picker.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-13:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-4:5 ::Symbol
+        2:2-6:19 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:23 ::Symbol
+        5:11-5:15 ::Symbol
+        5:19-5:23 :d
+        6:2-6:19 ::Symbol
+        6:14-6:19 ::Symbol
+        8:0-10:3 nil
+        8:6-8:10 singleton(::Wide)
+        8:13-8:19 singleton(::Picker)
+        9:2-9:18 nil
+        11:0-13:3 nil
+        11:6-11:10 singleton(::Feed)
+        12:2-12:44 ::Symbol
+        12:6-12:10 self
+        12:22-12:26 singleton(::Wide)
+        12:22-12:34 ::Wide
+        12:22-12:44 :d
+        12:31-12:33 :x
+        12:41-12:43 :d
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:16 definition "::Picker#initialize"
+      5:6-5:10 definition "::Picker#pick"
+      6:6-6:11 definition "::Picker#named"
+      8:6-8:10 definition "::Wide"
+      11:6-11:10 definition "::Feed"
+      12:11-12:19 definition "::Feed.argument"
+- test: an_alias_keeps_its_body_under_a_subclass_override
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def initialize(name)
+          @name = name
+        end
+        def pick(kind) = kind
+        def named = @name
+        alias choose pick
+      end
+      class Louder < Picker
+        def pick(kind) = :loud
+      end
+      class Feed
+        def self.aliased = Louder.new(:x).choose(:e)
+        def self.own = Louder.new(:x).pick(:f)
+      end
+    sig/app.rbs: |
+      class Picker
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def pick: (Symbol kind) -> Symbol
+        def named: () -> Symbol
+        alias choose pick
+      end
+      class Louder < Picker
+        def pick: (Symbol kind) -> Symbol
+      end
+      class Feed
+        def self.aliased: () -> untyped
+        def self.own: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Picker
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Picker
+        method: named
+        effects:
+          returns_ivar: "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Picker#pick:
+          "(:e) with {@name: :x}": ":e"
+        Picker.new:
+          "(:x)":
+            class: "::Picker"
+            ivars:
+              "@name": ":x"
+      declarations:
+        Picker#pick: ":e"
+      exits:
+        Louder#pick:
+          "(:f) with {@name: :x}":
+            ivars:
+              "@name": ":x"
+        Picker#pick:
+          "(:e) with {@name: :x}":
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Picker#initialize []
+      Picker#named []
+    found by specializations
+      evals []
+      tuples ["Picker#pick(:e) with {@name: :x}", "Picker.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-8:3 nil
+        1:0-15:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-4:5 ::Symbol
+        2:2-7:19 nil
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:23 ::Symbol
+        5:11-5:15 ::Symbol
+        5:19-5:23 :e
+        6:2-6:19 ::Symbol
+        6:14-6:19 ::Symbol
+        7:2-7:19 nil
+        9:0-11:3 nil
+        9:6-9:12 singleton(::Louder)
+        9:15-9:21 singleton(::Picker)
+        10:2-10:24 ::Symbol
+        10:11-10:15 ::Symbol
+        10:19-10:24 :loud
+        12:0-15:3 nil
+        12:6-12:10 singleton(::Feed)
+        13:2-13:46 ::Symbol
+        13:2-14:40 ::Symbol
+        13:6-13:10 self
+        13:21-13:27 singleton(::Louder)
+        13:21-13:35 ::Louder
+        13:21-13:46 :e
+        13:32-13:34 :x
+        13:43-13:45 :e
+        14:2-14:40 ::Symbol
+        14:6-14:10 self
+        14:17-14:23 singleton(::Louder)
+        14:17-14:31 ::Louder
+        14:17-14:40 ::Symbol
+        14:28-14:30 :x
+        14:37-14:39 :f
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[4, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:16 definition "::Picker#initialize"
+      5:6-5:10 definition "::Picker#pick"
+      6:6-6:11 definition "::Picker#named"
+      9:6-9:12 definition "::Louder"
+      10:6-10:10 definition "::Louder#pick"
+      12:6-12:10 definition "::Feed"
+      13:11-13:18 definition "::Feed.aliased"
+      14:11-14:14 definition "::Feed.own"
+- test: an_alias_of_a_method_defined_again_keeps_the_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Picker
+        def initialize(name)
+          @name = name
+        end
+        def pick(kind) = kind
+        def named = @name
+        alias choose pick
+        def pick(kind) = :again
+      end
+      class Feed
+        def self.aliased = Picker.new(:x).choose(:e)
+      end
+    sig/app.rbs: |
+      class Picker
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def pick: (Symbol kind) -> Symbol
+        def named: () -> Symbol
+        alias choose pick
+      end
+      class Feed
+        def self.aliased: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Picker
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+      - class: Picker
+        method: named
+        effects:
+          returns_ivar: "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Picker.new:
+          "(:x)":
+            class: "::Picker"
+            ivars:
+              "@name": ":x"
+    found by postconditions
+      Picker#initialize []
+      Picker#named []
+    found by specializations
+      evals []
+      tuples ["Picker.new(:x)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-12:3 nil
+        1:6-1:12 singleton(::Picker)
+        2:2-4:5 ::Symbol
+        2:2-8:25 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        5:2-5:23 ::Symbol
+        5:11-5:15 ::Symbol
+        5:19-5:23 ::Symbol
+        6:2-6:19 ::Symbol
+        6:14-6:19 ::Symbol
+        7:2-7:19 nil
+        8:2-8:25 ::Symbol
+        8:11-8:15 ::Symbol
+        8:19-8:25 :again
+        10:0-12:3 nil
+        10:6-10:10 singleton(::Feed)
+        11:2-11:46 ::Symbol
+        11:6-11:10 self
+        11:21-11:27 singleton(::Picker)
+        11:21-11:35 ::Picker
+        11:21-11:46 ::Symbol
+        11:32-11:34 :x
+        11:43-11:45 :e
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[2, 0, 0]"
+      1:6-1:12 definition "::Picker"
+      2:6-2:16 definition "::Picker#initialize"
+      5:6-5:10 definition "::Picker#pick"
+      6:6-6:11 definition "::Picker#named"
+      8:6-8:10 definition "::Picker#pick"
+      10:6-10:10 definition "::Feed"
+      11:11-11:18 definition "::Feed.aliased"

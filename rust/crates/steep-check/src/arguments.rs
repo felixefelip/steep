@@ -4,7 +4,7 @@
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
-use crate::iface::{MethodType, Pos};
+use crate::iface::{Keywords, MethodType, Params, Pos};
 
 use crate::type_text::to_s;
 use crate::types::Steep;
@@ -394,6 +394,57 @@ impl Arguments {
             .map(|(atom, ty)| steep.intern(steep.k.field, atom, &[*ty]))
             .collect();
         steep.intern(steep.k.record, "", &kids)
+    }
+
+    /// What the `...` of `def_node` stands for in this call: what it passes
+    /// after the parameters the method names.
+    pub fn forwarded(self, steep: &mut Steep, def_node: &Tree) -> Option<Arguments> {
+        let named = def_params(def_node)?
+            .iter()
+            .position(|param| param.kind == "forward_arg")?;
+        let passed = self.passed_keywords(steep);
+        let keywords = steep
+            .kids(passed)
+            .iter()
+            .map(|&field| {
+                let name = steep.types.text(steep.atom(field)).strip_prefix("y:")?;
+                let name = String::from_utf8(crate::literal::unescape(name)).ok()?;
+                Some((name, steep.kids(field)[0]))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(Arguments {
+            positionals: self.positionals.iter().skip(named).copied().collect(),
+            keywords,
+            self_type: None,
+            keyword_rest: None,
+            self_ivars: Vec::new(),
+            self_contents: None,
+            class_states: Vec::new(),
+            ..self
+        })
+    }
+
+    /// The parameters that take these arguments and nothing else.
+    pub fn as_params(&self, steep: &mut Steep) -> Params {
+        Params {
+            positionals: self
+                .positionals
+                .iter()
+                .map(|&ty| (Pos::Required, ty))
+                .collect(),
+            keywords: Keywords {
+                requireds: self
+                    .keywords
+                    .iter()
+                    .map(|(name, ty)| (steep.types.symbol(name), *ty))
+                    .collect(),
+                ..Keywords::default()
+            },
+        }
+    }
+
+    pub fn passes_block(&self) -> bool {
+        self.block.is_some() || self.block_return.is_some()
     }
 
     /// `resolve_self`: every `self` among the arguments read as

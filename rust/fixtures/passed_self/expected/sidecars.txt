@@ -2,8 +2,6 @@ from its sidecars: sig/generated/.steep_specializations.yml
   ---
   version: 1
   methods: {}
-  declarations:
-    Namer#label: '"Namer_label"'
   selves:
     Namer#label:
     - singleton(::Namer)
@@ -29,8 +27,6 @@ from the ones written: sig/generated/.steep_specializations.yml
   ---
   version: 1
   methods: {}
-  declarations:
-    Namer#label: '"Namer_label"'
   selves:
     Namer#label:
     - singleton(::Namer)

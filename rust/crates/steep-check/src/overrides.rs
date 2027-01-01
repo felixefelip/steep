@@ -242,7 +242,8 @@ impl Construction<'_, '_> {
 
     /// `Overrides#source_key`: the key of the nearest body the source
     /// defines, `None` where that body is defined in a branch its class body
-    /// may not take.
+    /// may not take. An alias runs the body it copies, which its class or an
+    /// ancestor of it defines, whatever a subclass names the same.
     fn source_key(&mut self, class: &str, singleton: bool, method: &str) -> Option<Option<String>> {
         let Some(ancestors) = self
             .builder
@@ -253,27 +254,48 @@ impl Construction<'_, '_> {
             return Some(None);
         };
         let bindings = self.bindings.borrow();
+        let mut method = method.to_string();
+        let mut named = None;
         for (ancestor, on_class) in ancestors {
             let owner = ancestor.trim_start_matches("::");
             let defines = if on_class && method == "new" {
                 !bindings.initializers_for(owner).is_empty()
             } else {
-                bindings.defines(&ancestor, method, on_class)
+                bindings.defines(&ancestor, &method, on_class)
             };
-            if defines {
-                let conditional = if on_class && method == "new" {
-                    bindings.conditional(owner, "initialize", false)
-                } else {
-                    bindings.conditional(owner, method, on_class)
-                };
-                if conditional {
-                    return None;
-                }
-                let separator = if on_class { "." } else { "#" };
-                return Some(Some(format!("{owner}{separator}{method}")));
+            if !defines {
+                continue;
             }
+            let conditional = if on_class && method == "new" {
+                bindings.conditional(owner, "initialize", false)
+            } else {
+                bindings.conditional(owner, &method, on_class)
+            };
+            if conditional {
+                return None;
+            }
+            let separator = if on_class { "." } else { "#" };
+            let key = format!("{owner}{separator}{method}");
+            if on_class {
+                return Some(Some(key));
+            }
+            let copied = bindings.copied(owner, &method);
+            if copied == method {
+                return Some(Some(key));
+            }
+            let key = named.get_or_insert(key);
+            if bindings.defines(&ancestor, &copied, false) {
+                let sole = bindings.sole_body(owner, &copied);
+                let conditional = bindings.conditional(owner, &copied, false);
+                return Some(Some(if sole && !conditional {
+                    format!("{owner}#{copied}")
+                } else {
+                    key.clone()
+                }));
+            }
+            method = copied;
         }
-        Some(None)
+        Some(named)
     }
 
     /// `Specializations.declared_return`: the union of what `receiver`'s

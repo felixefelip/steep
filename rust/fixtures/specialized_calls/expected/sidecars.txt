@@ -95,10 +95,6 @@ from its sidecars: sig/generated/.steep_specializations.yml
     Example105::Animal#introduce:
     - "::Example105Cat"
     - "::Example105Dog"
-    Example19#halt:
-    - singleton(::Example19::Responder)
-    Example19#record:
-    - singleton(::Example19::Responder)
   receivers:
     lib/example19.rb:100:4:
     - "::Example19"
@@ -252,10 +248,6 @@ from the ones written: sig/generated/.steep_specializations.yml
     Example105::Animal#introduce:
     - "::Example105Cat"
     - "::Example105Dog"
-    Example19#halt:
-    - singleton(::Example19::Responder)
-    Example19#record:
-    - singleton(::Example19::Responder)
   receivers:
     lib/example19.rb:100:4:
     - "::Example19"

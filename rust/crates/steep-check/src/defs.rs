@@ -563,7 +563,7 @@ impl Construction<'_, '_> {
             }
         }
 
-        let params = match &method_type {
+        let mut params = match &method_type {
             Some(method_type) => {
                 let steep = &mut self.builder.factory.steep;
                 let keyword_rest = arguments.as_ref().map(|a| a.passed_keywords(steep));
@@ -578,6 +578,18 @@ impl Construction<'_, '_> {
             }
             None => MethodParams::empty(&params_of(args_node)),
         };
+
+        if let (Some(ForwardArg::Typed(forwarded, block)), Some(arguments)) =
+            (&mut params.forward_arg, &arguments)
+        {
+            let steep = &mut self.builder.factory.steep;
+            if let Some(passed) = arguments.clone().forwarded(steep, node) {
+                *forwarded = passed.as_params(steep);
+            }
+            if !arguments.passes_block() {
+                *block = None;
+            }
+        }
 
         let any = self.base_of(|k| k.any);
         let return_type = annots
@@ -776,7 +788,7 @@ impl Construction<'_, '_> {
         let Some(arguments) = arguments.filter(|_| param.kind == ParamKind::Block) else {
             return self.param_var_type(param);
         };
-        if arguments.block.is_none() && arguments.block_return.is_none() {
+        if !arguments.passes_block() {
             return self.base_of(|k| k.nil);
         }
         let Some(block) = &param.block else {

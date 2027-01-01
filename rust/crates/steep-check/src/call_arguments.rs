@@ -415,13 +415,18 @@ impl Construction<'_, '_> {
             };
             positionals.push(ty);
         }
-        let positionals: Vec<TypeId> = positionals
-            .into_iter()
-            .map(|ty| self.unsolved_as_untyped(ty))
-            .collect();
+        let handed_self = Substitution {
+            self_type: self.instance_handing_itself(node, call, block_self),
+            ..Substitution::default()
+        };
+        let mut argument = |ty: TypeId| {
+            let ty = self.builder.factory.steep.apply(ty, &handed_self);
+            self.unsolved_as_untyped(ty)
+        };
+        let positionals: Vec<TypeId> = positionals.into_iter().map(&mut argument).collect();
         let keywords: Vec<(String, TypeId)> = keywords
             .into_iter()
-            .map(|(name, ty)| (name, self.unsolved_as_untyped(ty)))
+            .map(|(name, ty)| (name, argument(ty)))
             .collect();
         let narrows_classes = self.narrows_classes(call, &positionals, &keywords);
         let (keywords, keyword_rest) = self.split_keyword_rest(call, keywords);
@@ -442,6 +447,21 @@ impl Construction<'_, '_> {
             block_source,
             ..Arguments::default()
         }))
+    }
+
+    /// The type of the `self` a call hands on, where its body runs on another
+    /// object and would read it as its own. A class handing itself on stays
+    /// `self`: its type would say it is no subclass.
+    fn instance_handing_itself(
+        &self,
+        node: &Tree,
+        call: &CallRecord,
+        self_type: Option<TypeId>,
+    ) -> Option<TypeId> {
+        let steep = &self.builder.factory.steep;
+        let on_self =
+            crate::evals::on_self(node) || steep.kind(call.receiver_type) == steep.k.self_type;
+        self_type.filter(|&ty| !on_self && steep.kind(ty) == steep.k.name_instance)
     }
 
     /// `Specializations.block_return`: what a block written at a call
@@ -503,29 +523,7 @@ impl Construction<'_, '_> {
         if arguments.hands_self(steep) {
             return None;
         }
-        let named = crate::arguments::def_params(def_node)?
-            .iter()
-            .position(|param| param.kind == "forward_arg")?;
-        let passed = arguments.passed_keywords(steep);
-        let keywords = steep
-            .kids(passed)
-            .iter()
-            .map(|&field| {
-                let name = steep.types.text(steep.atom(field)).strip_prefix("y:")?;
-                let name = String::from_utf8(crate::literal::unescape(name)).ok()?;
-                Some((name, steep.kids(field)[0]))
-            })
-            .collect::<Option<Vec<_>>>()?;
-        Some(Arguments {
-            positionals: arguments.positionals.iter().skip(named).copied().collect(),
-            keywords,
-            self_type: None,
-            keyword_rest: None,
-            self_ivars: Vec::new(),
-            self_contents: None,
-            class_states: Vec::new(),
-            ..arguments
-        })
+        arguments.forwarded(steep, def_node)
     }
 
     /// `Arguments.splatted`: `*value` as the arguments it spreads into,
