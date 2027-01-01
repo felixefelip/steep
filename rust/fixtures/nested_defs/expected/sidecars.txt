@@ -13,6 +13,8 @@ from its sidecars: sig/generated/.steep_specializations.yml
   selves:
     Module#include:
     - singleton(::Host)
+    Module#included:
+    - singleton(::Slots)
     Slots#slot:
     - "::Host"
   receivers:
@@ -40,6 +42,8 @@ from the ones written: sig/generated/.steep_specializations.yml
   selves:
     Module#include:
     - singleton(::Host)
+    Module#included:
+    - singleton(::Slots)
     Slots#slot:
     - "::Host"
   receivers:

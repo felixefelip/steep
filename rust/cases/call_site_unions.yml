@@ -1326,6 +1326,7 @@
             nil"
           "() on singleton(::Example34::Baz) &-> :age": "^(*untyped) [self: (singleton(::Example34::Bar)
             | ::Module)] -> :age"
+          "(singleton(::Example34::Bar))": "(:age | nil)"
           "(singleton(::Example34::Bar)) on singleton(::Example34::Baz)": "(:age | nil)"
       declarations:
         Example34::Foo#included: "(:age | nil | ^(*untyped) [self: (singleton(::Example34::Bar)
@@ -1352,7 +1353,7 @@
       Example34::Foo#included []
     found by specializations
       evals []
-      tuples ["Example34::Foo#included() &-> :age", "Example34::Foo#included() &-> nil", "Example34::Foo#included() on singleton(::Example34::Baz) &-> :age", "Example34::Foo#included(singleton(::Example34::Bar)) on singleton(::Example34::Baz)"]
+      tuples ["Example34::Foo#included() &-> :age", "Example34::Foo#included() &-> nil", "Example34::Foo#included() on singleton(::Example34::Baz) &-> :age", "Example34::Foo#included(singleton(::Example34::Bar))", "Example34::Foo#included(singleton(::Example34::Bar)) on singleton(::Example34::Baz)"]
       unrecorded []
     types
       app/app.rb

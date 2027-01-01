@@ -743,6 +743,10 @@ impl Steep {
             || self.kids(id).iter().any(|&kid| self.mentions_self(kid))
     }
 
+    pub fn mentions_untyped(&self, id: TypeId) -> bool {
+        self.kind(id) == self.k.any || self.kids(id).iter().any(|&kid| self.mentions_untyped(kid))
+    }
+
     /// The names a `MethodType` node binds, from its atom (`names|block`).
     pub fn method_type_params(&mut self, method_type: TypeId) -> Vec<Symbol> {
         let atom = self.types.text(self.atom(method_type)).to_string();

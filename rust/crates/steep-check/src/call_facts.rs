@@ -7,6 +7,7 @@ use steep_rbs::definition::Res;
 use steep_syntax::Tree;
 use steep_types::TypeId;
 
+use crate::arguments::Arguments;
 use crate::construction::{CallKind, CallRecord, Construction, Context};
 use crate::constructor_bindings::Sym;
 use crate::type_env::ClassState;
@@ -18,6 +19,8 @@ pub struct CallFacts {
     pub keyed_self: Option<TypeId>,
     pub self_ivars: Vec<(String, TypeId)>,
     pub class_states: Vec<(String, ClassState)>,
+    /// What the `...` the call passes stands for.
+    pub forwarded: Option<Arguments>,
 }
 
 impl Construction<'_, '_> {
@@ -35,6 +38,7 @@ impl Construction<'_, '_> {
             keyed_self: self.keyed_self(entered, call, node)?,
             self_ivars: self.call_ivars(entered, call)?,
             class_states: self.class_states_of_call(entered, call, node)?,
+            forwarded: self.forwarded_arguments(entered, node),
         })
     }
 

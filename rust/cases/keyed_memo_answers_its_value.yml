@@ -460,6 +460,8 @@
       ---
       version: 1
       methods:
+        Factory#build:
+          "(singleton(::Other))": "::Other"
         Locales#[]:
           "(:en)": "::Array[:en]"
           "(:en) with {@defaults: [], @map: {  }}": "[:en]"
@@ -514,7 +516,7 @@
         app/p.rb:46:6:
         - "::P"
         app/p.rb:48:27:
-        - untyped
+        - singleton(::Other)
         app/p.rb:4:4:
         - "::Locales"
         app/p.rb:54:6:
@@ -564,12 +566,12 @@
       Other#map []
     found by specializations
       evals []
-      tuples ["Locales#[](:en)", "Locales#[](:en) with {@defaults: [], @map: {  }}", "Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()"]
+      tuples ["Factory#build(singleton(::Other))", "Locales#[](:en)", "Locales#[](:en) with {@defaults: [], @map: {  }}", "Locales#compute(:en)", "Locales#compute(:en) with {@defaults: [], @map: {  }}", "Locales#defaults=([])", "Locales#defaults=([]) with {@defaults: nil, @map: {  }}", "Locales.new()"]
       unrecorded []
     types
       app/p.rb
         1:0-28:3 nil
-        1:0-54:18 untyped
+        1:0-54:18 ::Other
         1:6-1:13 singleton(::Locales)
         1:16-1:20 singleton(::Hash)
         2:2-6:5 ::Symbol
@@ -681,7 +683,7 @@
         52:2-52:16 self
         52:9-52:16 singleton(::Factory)
         54:0-54:5 singleton(::Maker)
-        54:0-54:18 untyped
+        54:0-54:18 ::Other
         54:12-54:17 singleton(::Other)
     checked: sig/p.rbs app
     checked: app/p.rb

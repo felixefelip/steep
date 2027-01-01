@@ -2613,6 +2613,15 @@
             proc(&{939eb0f200ceb408}), []: {  }}}}"
           : '"missing"'
         Held.inherited:
+          "(singleton(::HeldChild))":
+            class: "::Labels"
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
           "(singleton(::HeldChild)) with {::HeldChild{@cache: nil}}":
             class: "::Labels"
             ivars:
@@ -2678,10 +2687,14 @@
           : ivars: {}
           "(:missing) on singleton(::HeldChild) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{[]: {  }}}}":
             ivars: {}
+          "(:missing) on singleton(::HeldChild) with {@cache: ::Labels{}}":
+            ivars: {}
           ? "(:missing) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc:
             proc(&{939eb0f200ceb408}), []: {  }}}}"
           : ivars: {}
           "(:missing) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{[]: {  }}}}":
+            ivars: {}
+          "(:missing) with {@cache: ::Labels{}}":
             ivars: {}
         Held.inherited:
           "(singleton(::HeldChild)) with {::HeldChild{@cache: nil}}":
@@ -2723,7 +2736,7 @@
       Labels#initialize [["@backend", "::Hash[untyped, untyped]{[]: {  }}"]]
     found by specializations
       evals []
-      tuples ["Hash#default(:missing) with {@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}", "Hash.new() &{939eb0f200ceb408}", "Held.cached(:missing) on singleton(::HeldChild) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}}}", "Held.cached(:missing) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}}}", "Held.inherited(singleton(::HeldChild)) with {::HeldChild{@cache: nil}}", "Held.reveal(\"missing\")", "Labels#[](:missing) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}}", "Labels#[](:missing) with {@backend: ::Hash[untyped, untyped]{[]: {  }}}", "Labels.new()"]
+      tuples ["Hash#default(:missing) with {@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}", "Hash.new() &{939eb0f200ceb408}", "Held.cached(:missing) on singleton(::HeldChild) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}}}", "Held.cached(:missing) with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}}}", "Held.inherited(singleton(::HeldChild))", "Held.inherited(singleton(::HeldChild)) with {::HeldChild{@cache: nil}}", "Held.reveal(\"missing\")", "Labels#[](:missing) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408}), []: {  }}}", "Labels#[](:missing) with {@backend: ::Hash[untyped, untyped]{[]: {  }}}", "Labels.new()"]
       unrecorded []
     types
       app/app.rb
@@ -2757,7 +2770,7 @@
         9:2-12:3 ::Symbol
         9:6-9:10 self
         10:2-10:6 singleton(::Held)
-        10:2-10:34 untyped
+        10:2-10:34 ::Labels
         10:2-11:5 nil
         10:12-10:22 ::Symbol
         10:24-10:33 singleton(::HeldChild)

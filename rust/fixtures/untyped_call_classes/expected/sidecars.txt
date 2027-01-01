@@ -10,7 +10,11 @@ from its sidecars: sig/generated/.steep_postconditions.yml
 from its sidecars: sig/generated/.steep_specializations.yml
   ---
   version: 1
-  methods: {}
+  methods:
+    Maker.create:
+      "(singleton(::Maker))": singleton(::Maker)
+  declarations:
+    Maker.create: singleton(::Maker)
   receivers:
     lib/maker.rb:14:4:
     - singleton(::Maker)
@@ -28,8 +32,6 @@ from its sidecars: sig/generated/.steep_specializations.yml
     Registry.current:
       "() on singleton(::Registry) with {@current: nil}":
         ivars: {}
-      "() with {@current: nil}":
-        ivars: {}
   loaded:
     "::Registry":
       "@current": nil
@@ -38,7 +40,7 @@ from its sidecars: found by postconditions
 from its sidecars: found by contracts
 from its sidecars: found by specializations
   evals []
-  tuples []
+  tuples ["Maker.create(singleton(::Maker))"]
   unrecorded []
 from the ones written: sig/generated/.steep_postconditions.yml
   ---
@@ -52,7 +54,11 @@ from the ones written: sig/generated/.steep_postconditions.yml
 from the ones written: sig/generated/.steep_specializations.yml
   ---
   version: 1
-  methods: {}
+  methods:
+    Maker.create:
+      "(singleton(::Maker))": singleton(::Maker)
+  declarations:
+    Maker.create: singleton(::Maker)
   receivers:
     lib/maker.rb:14:4:
     - singleton(::Maker)
@@ -70,8 +76,6 @@ from the ones written: sig/generated/.steep_specializations.yml
     Registry.current:
       "() on singleton(::Registry) with {@current: nil}":
         ivars: {}
-      "() with {@current: nil}":
-        ivars: {}
   loaded:
     "::Registry":
       "@current": nil
@@ -80,5 +84,5 @@ from the ones written: found by postconditions
 from the ones written: found by contracts
 from the ones written: found by specializations
   evals []
-  tuples []
+  tuples ["Maker.create(singleton(::Maker))"]
   unrecorded []
