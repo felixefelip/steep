@@ -160,7 +160,9 @@ impl<'r> SiteReader<'r> {
         };
         // SAFETY: a node of a source the run keeps.
         let def_node = unsafe { &*def_node };
-        runner.with_construction(builder, checked, |c| Ok(super::body_type(c, def_node)))
+        runner.with_construction(builder, checked, |c| {
+            Ok(runner.known_answer(c, def_node, key))
+        })
     }
 
     /// `foreign_selves`: the `self`s every call of `key` runs its body on,

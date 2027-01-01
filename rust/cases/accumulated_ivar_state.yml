@@ -1996,10 +1996,6 @@
             class: "::Inflector::Rules"
             ivars:
               "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
-          '() with {@instances: { :en => ::Inflector::Rules{@singulars: [[/s\z/, ""]]} }}':
-            class: "::Inflector::Rules"
-            ivars:
-              "@singulars": '[[::Regexp, ""]]'
         Inflector::Rules#singular:
           '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}': '[[::Regexp, "y"], [::Regexp,
             ""]]'
@@ -2096,14 +2092,6 @@
                     class: "::Inflector::Rules"
                     ivars:
                       "@singulars": '[[::Regexp, ""]]'
-          "() with {@instances: {  }}":
-            ivars:
-              "@instances":
-                record:
-                  ":en":
-                    class: "::Inflector::Rules"
-                    ivars:
-                      "@singulars": "[]"
           "() with {@instances: { :en => ::Inflector::Rules }}":
             ivars:
               "@instances": "{ :en => ::Inflector::Rules }"
@@ -2115,14 +2103,6 @@
                     class: "::Inflector::Rules"
                     ivars:
                       "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
-          '() with {@instances: { :en => ::Inflector::Rules{@singulars: [[/s\z/, ""]]} }}':
-            ivars:
-              "@instances":
-                record:
-                  ":en":
-                    class: "::Inflector::Rules"
-                    ivars:
-                      "@singulars": '[[::Regexp, ""]]'
         Inflector::Rules#singular:
           '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
             ivars:
@@ -2152,7 +2132,7 @@
       Inflector::Rules#initialize []
     found by specializations
       evals ["app/app.rb:28:2", "app/app.rb:29:2"]
-      tuples ["Inflector.has_many_like(:categories) on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.has_many_like(:categories) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.has_many_like(:posts) on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.has_many_like(:posts) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.instance() on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.instance() on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inflector.instance() with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.instance() with {@instances: { :en => ::Inflector::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inflector::Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Inflector::Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Inflector::Rules.new()"]
+      tuples ["Inflector.has_many_like(:categories) on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.has_many_like(:categories) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.has_many_like(:posts) on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.has_many_like(:posts) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.instance() on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector.instance() on singleton(::Inflector) with {@instances: { :en => ::Inflector::Rules{@singulars: [[/s\\z/, \"\"]]} }}", "Inflector.instance() with {@instances: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}", "Inflector::Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Inflector::Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Inflector::Rules.new()"]
       unrecorded []
     types
       app/app.rb
@@ -2294,10 +2274,6 @@
             class: "::Inflector::Rules"
             ivars:
               "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
-          '() with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/s\z/, ""]]} }}}':
-            class: "::Inflector::Rules"
-            ivars:
-              "@singulars": '[[::Regexp, ""]]'
         Inflector::Rules#singular:
           '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}': '[[::Regexp, "y"], [::Regexp,
             ""]]'
@@ -2445,17 +2421,6 @@
                           "@singulars": '[[::Regexp, ""]]'
           "() on singleton(::Inflector) with {@instances: ::Map{}}":
             ivars: {}
-          "() with {@instances: ::Map{@backend: {  }}}":
-            ivars:
-              "@instances":
-                class: "::Map"
-                ivars:
-                  "@backend":
-                    record:
-                      ":en":
-                        class: "::Inflector::Rules"
-                        ivars:
-                          "@singulars": "[]"
           "() with {@instances: ::Map{@backend: { :en => ::Inflector::Rules }}}":
             ivars:
               "@instances": "::Map"
@@ -2470,17 +2435,6 @@
                         class: "::Inflector::Rules"
                         ivars:
                           "@singulars": '[[::Regexp, "y"], [::Regexp, ""]]'
-          '() with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/s\z/, ""]]} }}}':
-            ivars:
-              "@instances":
-                class: "::Map"
-                ivars:
-                  "@backend":
-                    record:
-                      ":en":
-                        class: "::Inflector::Rules"
-                        ivars:
-                          "@singulars": '[[::Regexp, ""]]'
           "() with {@instances: ::Map{}}":
             ivars: {}
         Inflector::Rules#singular:
@@ -2562,7 +2516,7 @@
       Map#initialize []
     found by specializations
       evals ["app/app.rb:42:2", "app/app.rb:43:2"]
-      tuples ["Inflector.has_many_like(:categories) on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.has_many_like(:categories) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.has_many_like(:posts) on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.has_many_like(:posts) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.instance() on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.instance() on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Inflector.instance() with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.instance() with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Inflector::Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Inflector::Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Inflector::Rules.new()", "Map#[](:en) with {@backend: {  }}", "Map.new()"]
+      tuples ["Inflector.has_many_like(:categories) on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.has_many_like(:categories) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.has_many_like(:posts) on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.has_many_like(:posts) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.instance() on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector.instance() on singleton(::Inflector) with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/s\\z/, \"\"]]} }}}", "Inflector.instance() with {@instances: ::Map{@backend: { :en => ::Inflector::Rules{@singulars: [[/ies\\z/, \"y\"], [/s\\z/, \"\"]]} }}}", "Inflector::Rules#singular(/ies\\z/, \"y\") with {@singulars: [[/s\\z/, \"\"]]}", "Inflector::Rules#singular(/s\\z/, \"\") with {@singulars: []}", "Inflector::Rules.new()", "Map#[](:en) with {@backend: {  }}", "Map.new()"]
       unrecorded []
     types
       app/app.rb

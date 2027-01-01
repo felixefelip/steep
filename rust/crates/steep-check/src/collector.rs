@@ -307,15 +307,16 @@ fn call_node(node: &Tree) -> bool {
     )
 }
 
-/// `Collector.tuples`: the tuples a call site specializes `key` under.
+/// `Collector.tuples`: the tuples a call site specializes `key` under;
+/// `bare`: whether a call that passes nothing is one.
 pub fn tuples(
     steep: &mut crate::types::Steep,
     key: &str,
     arguments: &crate::arguments::Arguments,
-    harvested: bool,
+    bare: bool,
     unread: bool,
 ) -> Vec<crate::arguments::Arguments> {
-    if (key.ends_with(".new") || harvested) && arguments.is_empty() && arguments.block.is_none() {
+    if (key.ends_with(".new") || bare) && arguments.is_empty() && arguments.block.is_none() {
         return vec![arguments.clone()];
     }
     let tuples = arguments.tuples(steep);
@@ -478,7 +479,7 @@ impl crate::construction::Construction<'_, '_> {
     /// `Collector.call_sites`: the tuples each method's call sites supply.
     pub fn call_sites(
         &mut self,
-        harvested: &dyn Fn(&str) -> bool,
+        bare: &dyn Fn(&str) -> bool,
         unread: &dyn Fn(&str) -> bool,
     ) -> Res<Vec<(String, Vec<crate::arguments::Arguments>)>> {
         let mut result: Vec<(String, Vec<crate::arguments::Arguments>)> = Vec::new();
@@ -490,7 +491,7 @@ impl crate::construction::Construction<'_, '_> {
                 &mut self.builder.factory.steep,
                 &site.key,
                 &arguments,
-                harvested(&site.key),
+                bare(&site.key),
                 unread(&site.key),
             );
             let index = match result.iter().position(|(key, _)| *key == site.key) {
