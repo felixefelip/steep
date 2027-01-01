@@ -1,0 +1,2250 @@
+---
+- test: an_owner_hands_itself_with_what_it_holds
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Proxy
+        def initialize(association)
+          @association = association
+        end
+        def records = @association.load_target
+        def first = records.first
+      end
+      class Association
+        def initialize(klass)
+          @klass = klass
+        end
+        def reader = Proxy.new(self)
+        def load_target = @klass.load
+      end
+      class Feed
+        def self.target = Association.new(Comment).load_target
+        def self.comment = Association.new(Comment).reader.first
+        def self.tag = Association.new(Tag).reader.first
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+
+      class Proxy
+        @association: Association
+
+        def initialize: (Association association) -> void
+        def records: () -> (Array[Comment] | Array[Tag])
+        def first: () -> (Comment | Tag)
+      end
+
+      class Association
+        @klass: singleton(Comment) | singleton(Tag)
+
+        def initialize: ((singleton(::Comment) | singleton(::Tag)) klass) -> void
+        def reader: () -> Proxy
+        def load_target: () -> (Array[Comment] | Array[Tag])
+      end
+
+      class Feed
+        def self.target: () -> untyped
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        effects:
+          may_write:
+          - "@klass"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@association"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#load_target:
+          "() with {@klass: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@klass: singleton(::Tag)}": "::Array[::Tag]"
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Association.new:
+          "(singleton(::Comment))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Comment)
+          "(singleton(::Tag))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Tag)
+        Proxy#first:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Comment"
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Tag"
+        Proxy#records:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Array[::Comment]"
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Array[::Tag]"
+        Proxy.new:
+          "(::Association{@klass: singleton(::Comment)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "(::Association{@klass: singleton(::Tag)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+      receivers:
+        app/app.rb:11:29:
+        - "::Association"
+        app/app.rb:12:14:
+        - "::Proxy"
+        app/app.rb:12:22:
+        - "(::Array[::Comment] | ::Array[::Tag])"
+        app/app.rb:22:45:
+        - "::Association"
+        app/app.rb:23:53:
+        - "::Proxy"
+        app/app.rb:24:45:
+        - "::Proxy"
+      exits:
+        Association#load_target:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Proxy#first:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Proxy#records:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+    found by postconditions
+      Association#initialize []
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Association#load_target() with {@klass: singleton(::Comment)}", "Association#load_target() with {@klass: singleton(::Tag)}", "Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy#first() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#first() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy.new(::Association{@klass: singleton(::Comment)})", "Proxy.new(::Association{@klass: singleton(::Tag)})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-25:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-13:3 nil
+        7:6-7:11 singleton(::Proxy)
+        8:2-10:5 ::Symbol
+        8:2-12:27 ::Symbol
+        8:17-8:28 ::Association
+        9:4-9:30 ::Association
+        9:19-9:30 ::Association
+        11:2-11:40 ::Symbol
+        11:16-11:28 ::Association
+        11:16-11:40 (::Array[::Comment] | ::Array[::Tag])
+        12:2-12:27 ::Symbol
+        12:14-12:21 (::Array[::Comment] | ::Array[::Tag])
+        12:14-12:27 (::Comment | ::Tag)
+        14:0-20:3 nil
+        14:6-14:17 singleton(::Association)
+        15:2-17:5 ::Symbol
+        15:2-19:31 ::Symbol
+        15:17-15:22 (singleton(::Comment) | singleton(::Tag))
+        16:4-16:18 (singleton(::Comment) | singleton(::Tag))
+        16:13-16:18 (singleton(::Comment) | singleton(::Tag))
+        18:2-18:30 ::Symbol
+        18:15-18:20 singleton(::Proxy)
+        18:15-18:30 ::Proxy
+        18:25-18:29 self
+        19:2-19:31 ::Symbol
+        19:20-19:26 (singleton(::Comment) | singleton(::Tag))
+        19:20-19:31 (::Array[::Comment] | ::Array[::Tag])
+        21:0-25:3 nil
+        21:6-21:10 singleton(::Feed)
+        22:2-22:56 ::Symbol
+        22:2-24:50 ::Symbol
+        22:6-22:10 self
+        22:20-22:31 singleton(::Association)
+        22:20-22:44 ::Association
+        22:20-22:56 ::Array[::Comment]
+        22:36-22:43 singleton(::Comment)
+        23:2-23:58 ::Symbol
+        23:6-23:10 self
+        23:21-23:32 singleton(::Association)
+        23:21-23:45 ::Association
+        23:21-23:52 ::Proxy
+        23:21-23:58 ::Comment
+        23:37-23:44 singleton(::Comment)
+        24:2-24:50 ::Symbol
+        24:6-24:10 self
+        24:17-24:28 singleton(::Association)
+        24:17-24:37 ::Association
+        24:17-24:44 ::Proxy
+        24:17-24:50 ::Tag
+        24:33-24:36 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[15, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:11 definition "::Proxy"
+      8:6-8:16 definition "::Proxy#initialize"
+      11:6-11:13 definition "::Proxy#records"
+      12:6-12:11 definition "::Proxy#first"
+      14:6-14:17 definition "::Association"
+      15:6-15:16 definition "::Association#initialize"
+      18:6-18:12 definition "::Association#reader"
+      19:6-19:17 definition "::Association#load_target"
+      21:6-21:10 definition "::Feed"
+      22:11-22:17 definition "::Feed.target"
+      23:11-23:18 definition "::Feed.comment"
+      24:11-24:14 definition "::Feed.tag"
+- test: an_owner_hands_itself_by_keyword
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Proxy
+        def initialize(association:)
+          @association = association
+        end
+        def records = @association.load_target
+        def first = records.first
+      end
+      class Association
+        def initialize(klass)
+          @klass = klass
+        end
+        def reader = Proxy.new(association: self)
+        def load_target = @klass.load
+      end
+      class Feed
+        def self.target = Association.new(Comment).load_target
+        def self.comment = Association.new(Comment).reader.first
+        def self.tag = Association.new(Tag).reader.first
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+
+      class Proxy
+        @association: Association
+
+        def initialize: (association: Association) -> void
+        def records: () -> (Array[Comment] | Array[Tag])
+        def first: () -> (Comment | Tag)
+      end
+
+      class Association
+        @klass: singleton(Comment) | singleton(Tag)
+
+        def initialize: ((singleton(::Comment) | singleton(::Tag)) klass) -> void
+        def reader: () -> Proxy
+        def load_target: () -> (Array[Comment] | Array[Tag])
+      end
+
+      class Feed
+        def self.target: () -> untyped
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        effects:
+          may_write:
+          - "@klass"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@association"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#load_target:
+          "() with {@klass: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@klass: singleton(::Tag)}": "::Array[::Tag]"
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Association.new:
+          "(singleton(::Comment))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Comment)
+          "(singleton(::Tag))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Tag)
+        Proxy#first:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Comment"
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Tag"
+        Proxy#records:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Array[::Comment]"
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Array[::Tag]"
+        Proxy.new:
+          "(association: ::Association{@klass: singleton(::Comment)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "(association: ::Association{@klass: singleton(::Tag)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+      receivers:
+        app/app.rb:11:29:
+        - "::Association"
+        app/app.rb:12:14:
+        - "::Proxy"
+        app/app.rb:12:22:
+        - "(::Array[::Comment] | ::Array[::Tag])"
+        app/app.rb:22:45:
+        - "::Association"
+        app/app.rb:23:53:
+        - "::Proxy"
+        app/app.rb:24:45:
+        - "::Proxy"
+      exits:
+        Association#load_target:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Proxy#first:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Proxy#records:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+    found by postconditions
+      Association#initialize []
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Association#load_target() with {@klass: singleton(::Comment)}", "Association#load_target() with {@klass: singleton(::Tag)}", "Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy#first() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#first() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy.new(association: ::Association{@klass: singleton(::Comment)})", "Proxy.new(association: ::Association{@klass: singleton(::Tag)})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-25:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-13:3 nil
+        7:6-7:11 singleton(::Proxy)
+        8:2-10:5 ::Symbol
+        8:2-12:27 ::Symbol
+        8:17-8:29 ::Association
+        9:4-9:30 ::Association
+        9:19-9:30 ::Association
+        11:2-11:40 ::Symbol
+        11:16-11:28 ::Association
+        11:16-11:40 (::Array[::Comment] | ::Array[::Tag])
+        12:2-12:27 ::Symbol
+        12:14-12:21 (::Array[::Comment] | ::Array[::Tag])
+        12:14-12:27 (::Comment | ::Tag)
+        14:0-20:3 nil
+        14:6-14:17 singleton(::Association)
+        15:2-17:5 ::Symbol
+        15:2-19:31 ::Symbol
+        15:17-15:22 (singleton(::Comment) | singleton(::Tag))
+        16:4-16:18 (singleton(::Comment) | singleton(::Tag))
+        16:13-16:18 (singleton(::Comment) | singleton(::Tag))
+        18:2-18:43 ::Symbol
+        18:15-18:20 singleton(::Proxy)
+        18:15-18:43 ::Proxy
+        18:25-18:36 :association
+        18:38-18:42 self
+        19:2-19:31 ::Symbol
+        19:20-19:26 (singleton(::Comment) | singleton(::Tag))
+        19:20-19:31 (::Array[::Comment] | ::Array[::Tag])
+        21:0-25:3 nil
+        21:6-21:10 singleton(::Feed)
+        22:2-22:56 ::Symbol
+        22:2-24:50 ::Symbol
+        22:6-22:10 self
+        22:20-22:31 singleton(::Association)
+        22:20-22:44 ::Association
+        22:20-22:56 ::Array[::Comment]
+        22:36-22:43 singleton(::Comment)
+        23:2-23:58 ::Symbol
+        23:6-23:10 self
+        23:21-23:32 singleton(::Association)
+        23:21-23:45 ::Association
+        23:21-23:52 ::Proxy
+        23:21-23:58 ::Comment
+        23:37-23:44 singleton(::Comment)
+        24:2-24:50 ::Symbol
+        24:6-24:10 self
+        24:17-24:28 singleton(::Association)
+        24:17-24:37 ::Association
+        24:17-24:44 ::Proxy
+        24:17-24:50 ::Tag
+        24:33-24:36 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[15, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:11 definition "::Proxy"
+      8:6-8:16 definition "::Proxy#initialize"
+      11:6-11:13 definition "::Proxy#records"
+      12:6-12:11 definition "::Proxy#first"
+      14:6-14:17 definition "::Association"
+      15:6-15:16 definition "::Association#initialize"
+      18:6-18:12 definition "::Association#reader"
+      19:6-19:17 definition "::Association#load_target"
+      21:6-21:10 definition "::Feed"
+      22:11-22:17 definition "::Feed.target"
+      23:11-23:18 definition "::Feed.comment"
+      24:11-24:14 definition "::Feed.tag"
+- test: an_owner_hands_itself_by_dots_to_a_kept_proxy
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment
+        def self.load = [allocate]
+      end
+      class Tag
+        def self.load = [allocate]
+      end
+      class Proxy
+        def self.create(...) = Proxy.new(...)
+        def initialize(association)
+          @association = association
+        end
+        def records = @association.load_target
+        def first = records.first
+      end
+      class Association
+        def initialize(klass)
+          @klass = klass
+          @proxy = nil
+        end
+        def reader = @proxy ||= Proxy.create(self)
+        def load_target = @klass.load
+      end
+      class Feed
+        def self.target = Association.new(Comment).load_target
+        def self.comment = Association.new(Comment).reader.first
+        def self.tag = Association.new(Tag).reader.first
+      end
+    sig/app.rbs: |
+      class Comment
+        def self.load: () -> Array[Comment]
+      end
+
+      class Tag
+        def self.load: () -> Array[Tag]
+      end
+
+      class Proxy
+        @association: Association
+
+        def self.create: (Association association) -> Proxy
+
+        def initialize: (Association association) -> void
+        def records: () -> (Array[Comment] | Array[Tag])
+        def first: () -> (Comment | Tag)
+      end
+
+      class Association
+        @klass: singleton(Comment) | singleton(Tag)
+        @proxy: Proxy?
+
+        def initialize: ((singleton(::Comment) | singleton(::Tag)) klass) -> void
+        def reader: () -> Proxy
+        def load_target: () -> (Array[Comment] | Array[Tag])
+      end
+
+      class Feed
+        def self.target: () -> untyped
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        unconditional:
+          ivars:
+            "@proxy": nil
+          self: "::Association & ::Association::AfterInitialize"
+        effects:
+          may_write:
+          - "@klass"
+          - "@proxy"
+      - class: Association
+        method: reader
+        effects:
+          may_write:
+          - "@proxy"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@association"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#load_target:
+          "() with {@klass: singleton(::Comment), @proxy: nil}": "::Array[::Comment]"
+          "() with {@klass: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@klass: singleton(::Tag)}": "::Array[::Tag]"
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Association.new:
+          "(singleton(::Comment))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Comment)
+              "@proxy": nil
+          "(singleton(::Tag))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Tag)
+              "@proxy": nil
+        Proxy#first:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Comment"
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Tag"
+        Proxy#records:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Array[::Comment]"
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Array[::Tag]"
+        Proxy.create:
+          "(::Association{@klass: singleton(::Comment)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "(::Association{@klass: singleton(::Tag)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Proxy.new:
+          "(::Association{@klass: singleton(::Comment)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "(::Association{@klass: singleton(::Tag)})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+      receivers:
+        app/app.rb:12:29:
+        - "::Association"
+        app/app.rb:13:14:
+        - "::Proxy"
+        app/app.rb:13:22:
+        - "(::Array[::Comment] | ::Array[::Tag])"
+        app/app.rb:24:45:
+        - "::Association"
+        app/app.rb:25:46:
+        - "::Association"
+        app/app.rb:25:53:
+        - "::Proxy"
+        app/app.rb:26:38:
+        - "::Association"
+        app/app.rb:26:45:
+        - "::Proxy"
+      exits:
+        Association#load_target:
+          "() with {@klass: singleton(::Comment), @proxy: nil}":
+            ivars:
+              "@klass": singleton(::Comment)
+              "@proxy": nil
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Association#reader:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@proxy":
+                class: "::Proxy"
+                ivars:
+                  "@association":
+                    class: "::Association"
+                    ivars:
+                      "@klass": singleton(::Comment)
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@proxy":
+                class: "::Proxy"
+                ivars:
+                  "@association":
+                    class: "::Association"
+                    ivars:
+                      "@klass": singleton(::Tag)
+              "@klass": singleton(::Tag)
+        Proxy#first:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+        Proxy#records:
+          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+    found by postconditions
+      Association#initialize [["@proxy", "nil"]]
+      Association#reader []
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Association#load_target() with {@klass: singleton(::Comment), @proxy: nil}", "Association#load_target() with {@klass: singleton(::Comment)}", "Association#load_target() with {@klass: singleton(::Tag)}", "Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy#first() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#first() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy.create(::Association{@klass: singleton(::Comment)})", "Proxy.create(::Association{@klass: singleton(::Tag)})", "Proxy.new(::Association{@klass: singleton(::Comment)})", "Proxy.new(::Association{@klass: singleton(::Tag)})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-27:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:2-2:28 ::Symbol
+        2:6-2:10 self
+        2:18-2:28 ::Array[::Comment]
+        2:19-2:27 ::Comment
+        4:0-6:3 nil
+        4:6-4:9 singleton(::Tag)
+        5:2-5:28 ::Symbol
+        5:6-5:10 self
+        5:18-5:28 ::Array[::Tag]
+        5:19-5:27 ::Tag
+        7:0-14:3 nil
+        7:6-7:11 singleton(::Proxy)
+        8:2-8:39 ::Symbol
+        8:2-13:27 ::Symbol
+        8:6-8:10 self
+        8:18-8:21 untyped
+        8:25-8:30 singleton(::Proxy)
+        8:25-8:39 ::Proxy
+        9:2-11:5 ::Symbol
+        9:17-9:28 ::Association
+        10:4-10:30 ::Association
+        10:19-10:30 ::Association
+        12:2-12:40 ::Symbol
+        12:16-12:28 ::Association
+        12:16-12:40 (::Array[::Comment] | ::Array[::Tag])
+        13:2-13:27 ::Symbol
+        13:14-13:21 (::Array[::Comment] | ::Array[::Tag])
+        13:14-13:27 (::Comment | ::Tag)
+        15:0-22:3 nil
+        15:6-15:17 singleton(::Association)
+        16:2-19:5 ::Symbol
+        16:2-21:31 ::Symbol
+        16:17-16:22 (singleton(::Comment) | singleton(::Tag))
+        17:4-17:18 (singleton(::Comment) | singleton(::Tag))
+        17:4-18:16 nil
+        17:13-17:18 (singleton(::Comment) | singleton(::Tag))
+        18:4-18:16 nil
+        18:13-18:16 nil
+        20:2-20:44 ::Symbol
+        20:15-20:21 ::Proxy
+        20:15-20:44 ::Proxy
+        20:26-20:31 singleton(::Proxy)
+        20:26-20:44 ::Proxy
+        20:39-20:43 self
+        21:2-21:31 ::Symbol
+        21:20-21:26 (singleton(::Comment) | singleton(::Tag))
+        21:20-21:31 (::Array[::Comment] | ::Array[::Tag])
+        23:0-27:3 nil
+        23:6-23:10 singleton(::Feed)
+        24:2-24:56 ::Symbol
+        24:2-26:50 ::Symbol
+        24:6-24:10 self
+        24:20-24:31 singleton(::Association)
+        24:20-24:44 ::Association
+        24:20-24:56 ::Array[::Comment]
+        24:36-24:43 singleton(::Comment)
+        25:2-25:58 ::Symbol
+        25:6-25:10 self
+        25:21-25:32 singleton(::Association)
+        25:21-25:45 ::Association
+        25:21-25:52 ::Proxy
+        25:21-25:58 ::Comment
+        25:37-25:44 singleton(::Comment)
+        26:2-26:50 ::Symbol
+        26:6-26:10 self
+        26:17-26:28 singleton(::Association)
+        26:17-26:37 ::Association
+        26:17-26:44 ::Proxy
+        26:17-26:50 ::Tag
+        26:33-26:36 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[16, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:11-2:15 definition "::Comment.load"
+      4:6-4:9 definition "::Tag"
+      5:11-5:15 definition "::Tag.load"
+      7:6-7:11 definition "::Proxy"
+      8:11-8:17 definition "::Proxy.create"
+      9:6-9:16 definition "::Proxy#initialize"
+      12:6-12:13 definition "::Proxy#records"
+      13:6-13:11 definition "::Proxy#first"
+      15:6-15:17 definition "::Association"
+      16:6-16:16 definition "::Association#initialize"
+      20:6-20:12 definition "::Association#reader"
+      21:6-21:17 definition "::Association#load_target"
+      23:6-23:10 definition "::Feed"
+      24:11-24:17 definition "::Feed.target"
+      25:11-25:18 definition "::Feed.comment"
+      26:11-26:14 definition "::Feed.tag"
+- test: an_ivar_written_after_the_handing_keeps_the_declaration
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+        end
+        def kind = @owner.kind
+        def mode = @owner.mode
+      end
+      class Owner
+        attr_reader :kind, :mode
+        def initialize(kind, mode)
+          @kind = kind
+          @mode = mode
+        end
+        def proxy = Proxy.new(self)
+        def switch!
+          @mode = :later
+        end
+      end
+      class Feed
+        def self.kind = Owner.new(:a, :first).proxy.kind
+        def self.kind_b = Owner.new(:b, :first).proxy.kind
+        def self.mode
+          owner = Owner.new(:a, :first)
+          proxy = owner.proxy
+          owner.switch!
+          proxy.mode
+        end
+      end
+      Feed.mode
+    sig/app.rbs: |
+      class Proxy
+        @owner: Owner
+
+        def initialize: (Owner owner) -> void
+        def kind: () -> (:a | :b)
+        def mode: () -> (:first | Symbol)
+      end
+
+      class Owner
+        attr_reader kind: (:a | :b)
+        attr_reader mode: :first | Symbol
+
+        def initialize: ((:a | :b) kind, :first mode) -> void
+        def proxy: () -> Proxy
+        def switch!: () -> :later
+
+        class AfterInitialize
+          attr_reader mode: :first
+        end
+
+        class AfterSwitch
+          attr_reader mode: Symbol
+        end
+      end
+
+      class Feed
+        def self.kind: () -> untyped
+        def self.kind_b: () -> untyped
+        def self.mode: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Owner
+        method: initialize
+        unconditional:
+          ivars:
+            "@mode": ":first"
+          self: "::Owner & ::Owner::AfterInitialize"
+        effects:
+          may_write:
+          - "@kind"
+          - "@mode"
+      - class: Owner
+        method: switch!
+        unconditional:
+          ivars:
+            "@mode": "::Symbol"
+          self: "::Owner & ::Owner::AfterSwitch"
+        effects:
+          may_write:
+          - "@mode"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Owner#proxy:
+          "() with {@kind: :a, @mode: :first}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+          "() with {@kind: :a}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+          "() with {@kind: :b}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+        Owner#switch!:
+          "() with {@kind: :a, @mode: :first}": "::Symbol"
+        Owner.new:
+          "(:a, :first)":
+            class: "::Owner"
+            ivars:
+              "@kind": ":a"
+              "@mode": ":first"
+          "(:b, :first)":
+            class: "::Owner"
+            ivars:
+              "@kind": ":b"
+              "@mode": ":first"
+        Proxy#kind:
+          "() with {@owner: ::Owner{@kind: :a}}": ":a"
+          "() with {@owner: ::Owner{@kind: :b}}": ":b"
+        Proxy.new:
+          "(::Owner{@kind: :a})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+          "(::Owner{@kind: :b})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+      declarations:
+        Owner#switch!: "::Symbol"
+      receivers:
+        app/app.rb:20:46:
+        - "::Proxy"
+        app/app.rb:21:48:
+        - "::Proxy"
+        app/app.rb:25:10:
+        - "::Owner"
+        app/app.rb:26:10:
+        - "::Proxy"
+        app/app.rb:29:5:
+        - singleton(::Feed)
+        app/app.rb:5:20:
+        - "::Owner"
+        app/app.rb:6:20:
+        - "::Owner"
+      exits:
+        Owner#proxy:
+          "() with {@kind: :a, @mode: :first}":
+            ivars:
+              "@kind": ":a"
+              "@mode": ":first"
+          "() with {@kind: :a}":
+            ivars:
+              "@kind": ":a"
+          "() with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+        Owner#switch!:
+          "() with {@kind: :a, @mode: :first}":
+            ivars:
+              "@kind": ":a"
+              "@mode": ":later"
+          "() with {@kind: :a}":
+            ivars:
+              "@mode": ":later"
+              "@kind": ":a"
+        Proxy#kind:
+          "() with {@owner: ::Owner{@kind: :a}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+          "() with {@owner: ::Owner{@kind: :b}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+        Proxy#mode:
+          "() with {@owner: ::Owner{@kind: :a}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+    found by postconditions
+      Owner#initialize [["@mode", ":first"]]
+      Owner#switch! [["@mode", "::Symbol"]]
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Owner#proxy() with {@kind: :a, @mode: :first}", "Owner#proxy() with {@kind: :a}", "Owner#proxy() with {@kind: :b}", "Owner#switch!() with {@kind: :a, @mode: :first}", "Owner.new(:a, :first)", "Owner.new(:b, :first)", "Proxy#kind() with {@owner: ::Owner{@kind: :a}}", "Proxy#kind() with {@owner: ::Owner{@kind: :b}}", "Proxy.new(::Owner{@kind: :a})", "Proxy.new(::Owner{@kind: :b})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-29:9 untyped
+        1:6-1:11 singleton(::Proxy)
+        2:2-4:5 ::Symbol
+        2:2-6:24 ::Symbol
+        2:17-2:22 ::Owner
+        3:4-3:18 ::Owner
+        3:13-3:18 ::Owner
+        5:2-5:24 ::Symbol
+        5:13-5:19 ::Owner
+        5:13-5:24 (:a | :b)
+        6:2-6:24 ::Symbol
+        6:13-6:19 ::Owner
+        6:13-6:24 (:first | ::Symbol)
+        8:0-18:3 nil
+        8:6-8:11 singleton(::Owner)
+        9:2-9:26 ::Array[::Symbol]
+        9:2-17:5 ::Symbol
+        9:14-9:19 :kind
+        9:21-9:26 :mode
+        10:2-13:5 ::Symbol
+        10:17-10:21 (:a | :b)
+        10:23-10:27 :first
+        11:4-11:16 (:a | :b)
+        11:4-12:16 :first
+        11:12-11:16 (:a | :b)
+        12:4-12:16 :first
+        12:12-12:16 :first
+        14:2-14:29 ::Symbol
+        14:14-14:19 singleton(::Proxy)
+        14:14-14:29 ::Proxy
+        14:24-14:28 self
+        15:2-17:5 ::Symbol
+        16:4-16:18 ::Symbol
+        16:12-16:18 :later
+        19:0-28:3 nil
+        19:6-19:10 singleton(::Feed)
+        20:2-20:50 ::Symbol
+        20:2-27:5 ::Symbol
+        20:6-20:10 self
+        20:18-20:23 singleton(::Owner)
+        20:18-20:39 ::Owner
+        20:18-20:45 ::Proxy
+        20:18-20:50 :a
+        20:28-20:30 :a
+        20:32-20:38 :first
+        21:2-21:52 ::Symbol
+        21:6-21:10 self
+        21:20-21:25 singleton(::Owner)
+        21:20-21:41 ::Owner
+        21:20-21:47 ::Proxy
+        21:20-21:52 :b
+        21:30-21:32 :b
+        21:34-21:40 :first
+        22:2-27:5 ::Symbol
+        22:6-22:10 self
+        23:4-23:33 ::Owner
+        23:4-26:14 (:first | ::Symbol)
+        23:12-23:17 singleton(::Owner)
+        23:12-23:33 ::Owner
+        23:22-23:24 :a
+        23:26-23:32 :first
+        24:4-24:23 ::Proxy
+        24:12-24:17 ::Owner
+        24:12-24:23 ::Proxy
+        25:4-25:9 ::Owner
+        25:4-25:17 ::Symbol
+        26:4-26:9 ::Proxy
+        26:4-26:14 (:first | ::Symbol)
+        29:0-29:4 singleton(::Feed)
+        29:0-29:9 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[15, 0, 0]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      5:6-5:10 definition "::Proxy#kind"
+      6:6-6:10 definition "::Proxy#mode"
+      8:6-8:11 definition "::Owner"
+      10:6-10:16 definition "::Owner#initialize"
+      14:6-14:11 definition "::Owner#proxy"
+      15:6-15:13 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `::Symbol` because declared as type `:later`\n  ::Symbol <: :later"
+      15:6-15:13 definition "::Owner#switch!"
+      19:6-19:10 definition "::Feed"
+      20:11-20:15 definition "::Feed.kind"
+      21:11-21:17 definition "::Feed.kind_b"
+      22:11-22:15 definition "::Feed.mode"
+- test: an_owner_being_built_hands_no_state
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+        end
+        def kind = @owner.kind
+      end
+      class Owner
+        attr_reader :kind, :proxy
+        def initialize(kind)
+          @proxy = build
+          @kind = kind
+        end
+        def build = Proxy.new(self)
+      end
+      class Feed
+        def self.kind = Owner.new(:a).proxy.kind
+        def self.kind_b = Owner.new(:b).build.kind
+      end
+    sig/app.rbs: |
+      class Proxy
+        @owner: Owner
+
+        def initialize: (Owner owner) -> void
+        def kind: () -> (:a | :b)
+      end
+
+      class Owner
+        attr_reader kind: (:a | :b)
+        attr_reader proxy: Proxy
+
+        def initialize: ((:a | :b) kind) -> void
+        def build: () -> Proxy
+      end
+
+      class Feed
+        def self.kind: () -> untyped
+        def self.kind_b: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Owner
+        method: initialize
+        effects:
+          may_write:
+          - "@kind"
+          - "@proxy"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Owner#build:
+          "() with {@kind: :b}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+          "() with {@kind: nil, @proxy: nil}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": nil
+                  "@proxy": nil
+        Owner.new:
+          "(:a)":
+            class: "::Owner"
+            ivars:
+              "@kind": ":a"
+              "@proxy":
+                class: "::Proxy"
+                ivars:
+                  "@owner":
+                    class: "::Owner"
+                    ivars:
+                      "@kind": nil
+                      "@proxy": nil
+          "(:b)":
+            class: "::Owner"
+            ivars:
+              "@kind": ":b"
+              "@proxy":
+                class: "::Proxy"
+                ivars:
+                  "@owner":
+                    class: "::Owner"
+                    ivars:
+                      "@kind": nil
+                      "@proxy": nil
+        Proxy.new:
+          "(::Owner{@kind: :b})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+          "(::Owner{@kind: nil, @proxy: nil})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": nil
+                  "@proxy": nil
+      receivers:
+        app/app.rb:10:13:
+        - "::Owner"
+        app/app.rb:16:32:
+        - "::Owner"
+        app/app.rb:16:38:
+        - "::Proxy"
+        app/app.rb:17:34:
+        - "::Owner"
+        app/app.rb:17:40:
+        - "::Proxy"
+        app/app.rb:5:20:
+        - "::Owner"
+      exits:
+        Owner#build:
+          "() with {@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}}":
+            ivars:
+              "@kind": ":b"
+          "() with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+          "() with {@kind: nil, @proxy: nil}":
+            ivars:
+              "@kind": nil
+              "@proxy": nil
+        Proxy#kind:
+          "() with {@owner: ::Owner{@kind: nil, @proxy: nil}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": nil
+                  "@proxy": nil
+    found by postconditions
+      Owner#initialize []
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Owner#build() with {@kind: :b}", "Owner#build() with {@kind: nil, @proxy: nil}", "Owner.new(:a)", "Owner.new(:b)", "Proxy.new(::Owner{@kind: :b})", "Proxy.new(::Owner{@kind: nil, @proxy: nil})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-18:3 nil
+        1:6-1:11 singleton(::Proxy)
+        2:2-4:5 ::Symbol
+        2:2-5:24 ::Symbol
+        2:17-2:22 ::Owner
+        3:4-3:18 ::Owner
+        3:13-3:18 ::Owner
+        5:2-5:24 ::Symbol
+        5:13-5:19 ::Owner
+        5:13-5:24 (:a | :b)
+        7:0-14:3 nil
+        7:6-7:11 singleton(::Owner)
+        8:2-8:27 ::Array[::Symbol]
+        8:2-13:29 ::Symbol
+        8:14-8:19 :kind
+        8:21-8:27 :proxy
+        9:2-12:5 ::Symbol
+        9:17-9:21 (:a | :b)
+        10:4-10:18 ::Proxy
+        10:4-11:16 (:a | :b)
+        10:13-10:18 ::Proxy
+        11:4-11:16 (:a | :b)
+        11:12-11:16 (:a | :b)
+        13:2-13:29 ::Symbol
+        13:14-13:19 singleton(::Proxy)
+        13:14-13:29 ::Proxy
+        13:24-13:28 self
+        15:0-18:3 nil
+        15:6-15:10 singleton(::Feed)
+        16:2-16:42 ::Symbol
+        16:2-17:44 ::Symbol
+        16:6-16:10 self
+        16:18-16:23 singleton(::Owner)
+        16:18-16:31 ::Owner
+        16:18-16:37 ::Proxy
+        16:18-16:42 (:a | :b)
+        16:28-16:30 :a
+        17:2-17:44 ::Symbol
+        17:6-17:10 self
+        17:20-17:25 singleton(::Owner)
+        17:20-17:33 ::Owner
+        17:20-17:39 ::Proxy
+        17:20-17:44 (:a | :b)
+        17:30-17:32 :b
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[10, 0, 0]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      5:6-5:10 definition "::Proxy#kind"
+      7:6-7:11 definition "::Owner"
+      9:6-9:16 definition "::Owner#initialize"
+      13:6-13:11 definition "::Owner#build"
+      15:6-15:10 definition "::Feed"
+      16:11-16:15 definition "::Feed.kind"
+      17:11-17:17 definition "::Feed.kind_b"
+- test: a_chain_of_owners_handing_themselves_ends
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Node
+        attr_reader :parent, :name
+        def initialize(parent, name)
+          @parent = parent
+          @name = name
+        end
+        def child = Node.new(self, :leaf)
+        def down(count) = count.zero? ? name : child.down(count - 1)
+      end
+      class Feed
+        def self.name = Node.new(nil, :root).down(rand(9))
+        def self.parent = Node.new(nil, :root).child.parent.name
+      end
+    sig/app.rbs: |
+      class Node
+        attr_reader parent: Node?
+        attr_reader name: (:leaf | :root)
+
+        def initialize: (Node? parent, (:leaf | :root) name) -> void
+        def child: () -> Node
+        def down: (Integer count) -> (:leaf | :root | untyped)
+      end
+
+      class Feed
+        def self.name: () -> untyped
+        def self.parent: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Node
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+          - "@parent"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Node#child:
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf}}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":leaf"
+          "() with {@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :leaf}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+          "() with {@name: :root, @parent: nil}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":root"
+                  "@parent": nil
+        Node#down:
+          "(::Integer) with {@name: :root, @parent: nil}": "(:root | :leaf | untyped)"
+        Node.new:
+          "(::Node, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+          "(::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":leaf"
+          "(::Node{@name: :leaf}, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+          "(::Node{@name: :root, @parent: nil}, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":root"
+                  "@parent": nil
+          "(nil, :root)":
+            class: "::Node"
+            ivars:
+              "@name": ":root"
+              "@parent": nil
+      receivers:
+        app/app.rb:11:39:
+        - "::Node"
+        app/app.rb:12:47:
+        - "::Node"
+        app/app.rb:12:54:
+        - "(::Node | nil)"
+        app/app.rb:8:34:
+        - "::Node"
+        app/app.rb:8:47:
+        - "::Node"
+      exits:
+        Node#child:
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}":
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf}}":
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}":
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :leaf}":
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :root, @parent: nil}":
+            ivars:
+              "@name": ":root"
+              "@parent": nil
+        Node#down:
+          "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}":
+            ivars:
+              "@name": ":leaf"
+          "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf}}":
+            ivars:
+              "@name": ":leaf"
+          "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}":
+            ivars:
+              "@name": ":leaf"
+          "(::Integer) with {@name: :leaf}":
+            ivars:
+              "@name": ":leaf"
+          "(::Integer) with {@name: :root, @parent: nil}":
+            ivars:
+              "@name": ":root"
+              "@parent": nil
+    found by postconditions
+      Node#initialize []
+    found by specializations
+      evals []
+      tuples ["Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}", "Node#child() with {@name: :leaf}", "Node#child() with {@name: :root, @parent: nil}", "Node#down(::Integer) with {@name: :root, @parent: nil}", "Node.new(::Node, :leaf)", "Node.new(::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}, :leaf)", "Node.new(::Node{@name: :leaf}, :leaf)", "Node.new(::Node{@name: :root, @parent: nil}, :leaf)", "Node.new(nil, :root)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-13:3 nil
+        1:6-1:10 singleton(::Node)
+        2:2-2:28 ::Array[::Symbol]
+        2:2-8:62 ::Symbol
+        2:14-2:21 :parent
+        2:23-2:28 :name
+        3:2-6:5 ::Symbol
+        3:17-3:23 (::Node | nil)
+        3:25-3:29 (:leaf | :root)
+        4:4-4:20 (::Node | nil)
+        4:4-5:16 (:leaf | :root)
+        4:14-4:20 (::Node | nil)
+        5:4-5:16 (:leaf | :root)
+        5:12-5:16 (:leaf | :root)
+        7:2-7:35 ::Symbol
+        7:14-7:18 singleton(::Node)
+        7:14-7:35 ::Node
+        7:23-7:27 self
+        7:29-7:34 :leaf
+        8:2-8:62 ::Symbol
+        8:11-8:16 ::Integer
+        8:20-8:25 ::Integer
+        8:20-8:31 bool
+        8:20-8:62 (:leaf | :root | untyped)
+        8:34-8:38 (:leaf | :root)
+        8:41-8:46 ::Node
+        8:41-8:62 (:leaf | :root | untyped)
+        8:52-8:57 ::Integer
+        8:52-8:61 ::Integer
+        8:60-8:61 1
+        10:0-13:3 nil
+        10:6-10:10 singleton(::Feed)
+        11:2-11:52 ::Symbol
+        11:2-12:58 ::Symbol
+        11:6-11:10 self
+        11:18-11:22 singleton(::Node)
+        11:18-11:38 ::Node
+        11:18-11:52 (:leaf | :root | untyped)
+        11:27-11:30 nil
+        11:32-11:37 :root
+        11:44-11:51 ::Integer
+        11:49-11:50 9
+        12:2-12:58 ::Symbol
+        12:6-12:10 self
+        12:20-12:24 singleton(::Node)
+        12:20-12:40 ::Node
+        12:20-12:46 ::Node
+        12:20-12:53 ::Node
+        12:20-12:58 :root
+        12:29-12:32 nil
+        12:34-12:39 :root
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[14, 0, 0]"
+      1:6-1:10 definition "::Node"
+      3:6-3:16 definition "::Node#initialize"
+      7:6-7:11 definition "::Node#child"
+      8:6-8:10 definition "::Node#down"
+      10:6-10:10 definition "::Feed"
+      11:11-11:15 definition "::Feed.name"
+      12:11-12:17 definition "::Feed.parent"
+- test: a_subclass_handing_itself_runs_its_own_methods
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+        end
+        def label = @owner.label
+      end
+      class Owner
+        def initialize(kind)
+          @kind = kind
+        end
+        def label = @kind
+        def proxy = Proxy.new(self)
+        def other = proxy
+      end
+      class Loud < Owner
+        def label = :loud
+      end
+      class Feed
+        def self.plain = Owner.new(:a).proxy.label
+        def self.loud = Loud.new(:a).proxy.label
+        def self.plain_o = Owner.new(:b).other.label
+        def self.loud_o = Loud.new(:b).other.label
+      end
+    sig/app.rbs: |
+      class Proxy
+        @owner: Owner
+
+        def initialize: (Owner owner) -> void
+        def label: () -> (:a | :b | :loud)
+      end
+
+      class Owner
+        @kind: :a | :b
+
+        def initialize: ((:a | :b) kind) -> void
+        def label: () -> (:a | :b)
+        def proxy: () -> Proxy
+        def other: () -> Proxy
+      end
+
+      class Loud < Owner
+        def label: () -> :loud
+      end
+
+      class Feed
+        def self.plain: () -> untyped
+        def self.loud: () -> untyped
+        def self.plain_o: () -> untyped
+        def self.loud_o: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Owner
+        method: initialize
+        effects:
+          may_write:
+          - "@kind"
+      - class: Owner
+        method: label
+        effects:
+          returns_ivar: "@kind"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Owner#label:
+          "() with {@kind: :a}": ":a"
+        Owner#other:
+          "() on ::Loud with {@kind: :b}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":b"
+        Owner#proxy:
+          "() on ::Loud with {@kind: :a}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":a"
+          "() on ::Loud with {@kind: :b}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":b"
+          "() on ::Owner with {@kind: :a}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+        Owner.new:
+          "(:a)":
+            class: "::Owner"
+            ivars:
+              "@kind": ":a"
+          "(:b)":
+            class: "::Owner"
+            ivars:
+              "@kind": ":b"
+        Proxy#label:
+          "() with {@owner: ::Loud{@kind: :a}}": ":loud"
+          "() with {@owner: ::Loud{@kind: :b}}": ":loud"
+          "() with {@owner: ::Owner{@kind: :a}}": ":a"
+        Proxy.new:
+          "(::Loud{@kind: :a})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":a"
+          "(::Loud{@kind: :b})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":b"
+          "(::Owner{@kind: :a})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+      declarations:
+        Proxy#label: "(:a | :loud | :b)"
+      receivers:
+        app/app.rb:19:39:
+        - "::Proxy"
+        app/app.rb:20:37:
+        - "::Proxy"
+        app/app.rb:21:41:
+        - "::Proxy"
+        app/app.rb:22:39:
+        - "::Proxy"
+        app/app.rb:5:21:
+        - "::Owner"
+      exits:
+        Loud#label:
+          "() with {@kind: :a}":
+            ivars:
+              "@kind": ":a"
+          "() with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+        Owner#label:
+          "() with {@kind: :a}":
+            ivars:
+              "@kind": ":a"
+        Owner#other:
+          "() on ::Loud with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+          "() on ::Owner with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+          "() with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+        Owner#proxy:
+          "() on ::Loud with {@kind: :a}":
+            ivars:
+              "@kind": ":a"
+          "() on ::Loud with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+          "() on ::Owner with {@kind: :a}":
+            ivars:
+              "@kind": ":a"
+          "() with {@kind: :a}":
+            ivars:
+              "@kind": ":a"
+          "() with {@kind: :b}":
+            ivars:
+              "@kind": ":b"
+        Proxy#label:
+          "() with {@owner: ::Loud{@kind: :a}}":
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":a"
+          "() with {@owner: ::Loud{@kind: :b}}":
+            ivars:
+              "@owner":
+                class: "::Loud"
+                ivars:
+                  "@kind": ":b"
+          "() with {@owner: ::Owner{@kind: :a}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":a"
+    found by postconditions
+      Owner#initialize []
+      Owner#label []
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Owner#label() with {@kind: :a}", "Owner#other() on ::Loud with {@kind: :b}", "Owner#proxy() on ::Loud with {@kind: :a}", "Owner#proxy() on ::Loud with {@kind: :b}", "Owner#proxy() on ::Owner with {@kind: :a}", "Owner.new(:a)", "Owner.new(:b)", "Proxy#label() with {@owner: ::Loud{@kind: :a}}", "Proxy#label() with {@owner: ::Loud{@kind: :b}}", "Proxy#label() with {@owner: ::Owner{@kind: :a}}", "Proxy.new(::Loud{@kind: :a})", "Proxy.new(::Loud{@kind: :b})", "Proxy.new(::Owner{@kind: :a})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-6:3 nil
+        1:0-23:3 nil
+        1:6-1:11 singleton(::Proxy)
+        2:2-4:5 ::Symbol
+        2:2-5:26 ::Symbol
+        2:17-2:22 ::Owner
+        3:4-3:18 ::Owner
+        3:13-3:18 ::Owner
+        5:2-5:26 ::Symbol
+        5:14-5:20 ::Owner
+        5:14-5:26 (:a | :loud | :b)
+        7:0-14:3 nil
+        7:6-7:11 singleton(::Owner)
+        8:2-10:5 ::Symbol
+        8:2-13:19 ::Symbol
+        8:17-8:21 (:a | :b)
+        9:4-9:16 (:a | :b)
+        9:12-9:16 (:a | :b)
+        11:2-11:19 ::Symbol
+        11:14-11:19 (:a | :b)
+        12:2-12:29 ::Symbol
+        12:14-12:19 singleton(::Proxy)
+        12:14-12:29 ::Proxy
+        12:24-12:28 self
+        13:2-13:19 ::Symbol
+        13:14-13:19 ::Proxy
+        15:0-17:3 nil
+        15:6-15:10 singleton(::Loud)
+        15:13-15:18 singleton(::Owner)
+        16:2-16:19 ::Symbol
+        16:14-16:19 :loud
+        18:0-23:3 nil
+        18:6-18:10 singleton(::Feed)
+        19:2-19:44 ::Symbol
+        19:2-22:44 ::Symbol
+        19:6-19:10 self
+        19:19-19:24 singleton(::Owner)
+        19:19-19:32 ::Owner
+        19:19-19:38 ::Proxy
+        19:19-19:44 :a
+        19:29-19:31 :a
+        20:2-20:42 ::Symbol
+        20:6-20:10 self
+        20:18-20:22 singleton(::Loud)
+        20:18-20:30 ::Loud
+        20:18-20:36 ::Proxy
+        20:18-20:42 :loud
+        20:27-20:29 :a
+        21:2-21:46 ::Symbol
+        21:6-21:10 self
+        21:21-21:26 singleton(::Owner)
+        21:21-21:34 ::Owner
+        21:21-21:40 ::Proxy
+        21:21-21:46 (:a | :b | :loud)
+        21:31-21:33 :b
+        22:2-22:44 ::Symbol
+        22:6-22:10 self
+        22:20-22:24 singleton(::Loud)
+        22:20-22:32 ::Loud
+        22:20-22:38 ::Proxy
+        22:20-22:44 :loud
+        22:29-22:31 :b
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[15, 0, 0]"
+      1:6-1:11 definition "::Proxy"
+      2:6-2:16 definition "::Proxy#initialize"
+      5:6-5:11 definition "::Proxy#label"
+      7:6-7:11 definition "::Owner"
+      8:6-8:16 definition "::Owner#initialize"
+      11:6-11:11 definition "::Owner#label"
+      12:6-12:11 definition "::Owner#proxy"
+      13:6-13:11 definition "::Owner#other"
+      15:6-15:10 definition "::Loud"
+      16:6-16:11 definition "::Loud#label"
+      18:6-18:10 definition "::Feed"
+      19:11-19:16 definition "::Feed.plain"
+      20:11-20:15 definition "::Feed.loud"
+      21:11-21:18 definition "::Feed.plain_o"
+      22:11-22:17 definition "::Feed.loud_o"
+- test: an_object_the_owner_holds_may_change
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Box
+        attr_reader :value
+        def put(value)
+          @value = value
+        end
+        def initialize(value)
+          @value = value
+        end
+      end
+      class Proxy
+        def initialize(owner)
+          @owner = owner
+        end
+        def value = @owner.box.value
+      end
+      class Owner
+        attr_reader :box
+        def initialize(box)
+          @box = box
+        end
+        def proxy = Proxy.new(self)
+      end
+      class Feed
+        def self.value
+          box = Box.new(:old)
+          proxy = Owner.new(box).proxy
+          box.put(:new)
+          proxy.value
+        end
+      end
+      Feed.value
+    sig/app.rbs: |
+      class Box
+        attr_reader value: :old | :new
+
+        def put: (:new value) -> :new
+        def initialize: (:old value) -> void
+
+        class AfterInitialize
+          attr_reader value: :old
+        end
+
+        class AfterPut
+          attr_reader value: :new
+        end
+      end
+
+      class Proxy
+        @owner: Owner
+
+        def initialize: (Owner owner) -> void
+        def value: () -> (:old | :new)
+      end
+
+      class Owner
+        attr_reader box: Box
+
+        def initialize: (Box box) -> void
+        def proxy: () -> Proxy
+      end
+
+      class Feed
+        def self.value: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Box
+        method: initialize
+        unconditional:
+          ivars:
+            "@value": ":old"
+          self: "::Box & ::Box::AfterInitialize"
+        effects:
+          may_write:
+          - "@value"
+      - class: Box
+        method: put
+        unconditional:
+          ivars:
+            "@value": ":new"
+          self: "::Box & ::Box::AfterPut"
+        effects:
+          may_write:
+          - "@value"
+      - class: Owner
+        method: initialize
+        effects:
+          may_write:
+          - "@box"
+      - class: Proxy
+        method: initialize
+        effects:
+          may_write:
+          - "@owner"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Box.new:
+          "(:old)":
+            class: "::Box"
+            ivars:
+              "@value": ":old"
+        Owner#proxy:
+          "() with {@box: ::Box{@value: :old}}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@box": "::Box"
+        Owner.new:
+          "(::Box{@value: :old})":
+            class: "::Owner"
+            ivars:
+              "@box":
+                class: "::Box"
+                ivars:
+                  "@value": ":old"
+        Proxy.new:
+          "(::Owner{@box: ::Box})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@box": "::Box"
+      receivers:
+        app/app.rb:14:21:
+        - "::Owner"
+        app/app.rb:14:25:
+        - "::Box"
+        app/app.rb:27:8:
+        - "::Box"
+        app/app.rb:28:10:
+        - "::Proxy"
+        app/app.rb:31:5:
+        - singleton(::Feed)
+      exits:
+        Box#put:
+          "(:new) with {@value: :old}":
+            ivars:
+              "@value": ":new"
+        Owner#proxy:
+          "() with {@box: ::Box{@value: :old}}":
+            ivars: {}
+        Proxy#value:
+          "() with {@owner: ::Owner{@box: ::Box}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@box": "::Box"
+    found by postconditions
+      Box#initialize [["@value", ":old"]]
+      Box#put [["@value", ":new"]]
+      Owner#initialize []
+      Proxy#initialize []
+    found by specializations
+      evals []
+      tuples ["Box.new(:old)", "Owner#proxy() with {@box: ::Box{@value: :old}}", "Owner.new(::Box{@value: :old})", "Proxy.new(::Owner{@box: ::Box})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-31:10 untyped
+        1:6-1:9 singleton(::Box)
+        2:2-2:20 ::Array[::Symbol]
+        2:2-8:5 ::Symbol
+        2:14-2:20 :value
+        3:2-5:5 ::Symbol
+        3:10-3:15 :new
+        4:4-4:18 :new
+        4:13-4:18 :new
+        6:2-8:5 ::Symbol
+        6:17-6:22 :old
+        7:4-7:18 :old
+        7:13-7:18 :old
+        10:0-15:3 nil
+        10:6-10:11 singleton(::Proxy)
+        11:2-13:5 ::Symbol
+        11:2-14:30 ::Symbol
+        11:17-11:22 ::Owner
+        12:4-12:18 ::Owner
+        12:13-12:18 ::Owner
+        14:2-14:30 ::Symbol
+        14:14-14:20 ::Owner
+        14:14-14:24 ::Box
+        14:14-14:30 (:old | :new)
+        16:0-22:3 nil
+        16:6-16:11 singleton(::Owner)
+        17:2-17:18 ::Array[::Symbol]
+        17:2-21:29 ::Symbol
+        17:14-17:18 :box
+        18:2-20:5 ::Symbol
+        18:17-18:20 ::Box
+        19:4-19:14 ::Box
+        19:11-19:14 ::Box
+        21:2-21:29 ::Symbol
+        21:14-21:19 singleton(::Proxy)
+        21:14-21:29 ::Proxy
+        21:24-21:28 self
+        23:0-30:3 nil
+        23:6-23:10 singleton(::Feed)
+        24:2-29:5 ::Symbol
+        24:6-24:10 self
+        25:4-25:23 ::Box
+        25:4-28:15 (:old | :new)
+        25:10-25:13 singleton(::Box)
+        25:10-25:23 ::Box
+        25:18-25:22 :old
+        26:4-26:32 ::Proxy
+        26:12-26:17 singleton(::Owner)
+        26:12-26:26 ::Owner
+        26:12-26:32 ::Proxy
+        26:22-26:25 ::Box
+        27:4-27:7 ::Box
+        27:4-27:17 :new
+        27:12-27:16 :new
+        28:4-28:9 ::Proxy
+        28:4-28:15 (:old | :new)
+        31:0-31:4 singleton(::Feed)
+        31:0-31:10 untyped
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 0, 0]"
+      1:6-1:9 definition "::Box"
+      3:6-3:9 definition "::Box#put"
+      6:6-6:16 definition "::Box#initialize"
+      10:6-10:11 definition "::Proxy"
+      11:6-11:16 definition "::Proxy#initialize"
+      14:6-14:11 definition "::Proxy#value"
+      16:6-16:11 definition "::Owner"
+      18:6-18:16 definition "::Owner#initialize"
+      21:6-21:11 definition "::Owner#proxy"
+      23:6-23:10 definition "::Feed"
+      24:11-24:16 definition "::Feed.value"

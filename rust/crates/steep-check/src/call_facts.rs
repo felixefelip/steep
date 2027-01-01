@@ -21,6 +21,8 @@ pub struct CallFacts {
     pub class_states: Vec<(String, ClassState)>,
     /// What the `...` the call passes stands for.
     pub forwarded: Option<Arguments>,
+    /// The object handing itself on in the call, with what it holds.
+    pub handed_self: Option<TypeId>,
 }
 
 impl Construction<'_, '_> {
@@ -39,6 +41,7 @@ impl Construction<'_, '_> {
             self_ivars: self.call_ivars(entered, call)?,
             class_states: self.class_states_of_call(entered, call, node)?,
             forwarded: self.forwarded_arguments(entered, node),
+            handed_self: self.handed_self(entered, call, node)?,
         })
     }
 
@@ -275,9 +278,13 @@ impl Construction<'_, '_> {
     /// class where a subclass could run another body.
     fn built_as(&mut self, receiver_type: TypeId, receiver: TypeId) -> bool {
         let steep = &self.builder.factory.steep;
-        if crate::types::state_in(steep, receiver_type).is_none() {
-            return false;
-        }
+        crate::types::state_in(steep, receiver_type).is_some()
+            && self.runs_subclass_bodies(receiver)
+    }
+
+    /// Whether a subclass of `receiver`'s class defines a method.
+    pub(crate) fn runs_subclass_bodies(&self, receiver: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
         let name = steep.types.text(steep.atom(receiver)).to_string();
         let bindings = self.bindings.borrow();
         self.descendants

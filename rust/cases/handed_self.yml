@@ -54,6 +54,7 @@
       methods:
         Factory.make:
           "(:a, ::Owner)": "::String"
+          "(:a, ::Owner{@name: :x})": "::String"
         Owner#built:
           "() with {@name: :x}": "::String"
         Owner.new:
@@ -69,11 +70,15 @@
           "() with {@name: :x}":
             ivars:
               "@name": ":x"
+        Owner#label:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
     found by postconditions
       Owner#initialize []
     found by specializations
       evals []
-      tuples ["Factory.make(:a, ::Owner)", "Owner#built() with {@name: :x}", "Owner.new(:x)"]
+      tuples ["Factory.make(:a, ::Owner)", "Factory.make(:a, ::Owner{@name: :x})", "Owner#built() with {@name: :x}", "Owner.new(:x)"]
       unrecorded []
     types
       app/app.rb
@@ -181,8 +186,10 @@
       methods:
         Factory.make:
           "(:a, ::Owner)": "::String"
+          "(:a, ::Owner{@name: :x})": "::String"
         Factory.pass:
           "(:a, ::Owner)": "::String"
+          "(:a, ::Owner{@name: :x})": "::String"
         Owner#built:
           "() with {@name: :x}": "::String"
         Owner.new:
@@ -199,11 +206,15 @@
           "() with {@name: :x}":
             ivars:
               "@name": ":x"
+        Owner#label:
+          "() with {@name: :x}":
+            ivars:
+              "@name": ":x"
     found by postconditions
       Owner#initialize []
     found by specializations
       evals []
-      tuples ["Factory.make(:a, ::Owner)", "Factory.pass(:a, ::Owner)", "Owner#built() with {@name: :x}", "Owner.new(:x)"]
+      tuples ["Factory.make(:a, ::Owner)", "Factory.make(:a, ::Owner{@name: :x})", "Factory.pass(:a, ::Owner)", "Factory.pass(:a, ::Owner{@name: :x})", "Owner#built() with {@name: :x}", "Owner.new(:x)"]
       unrecorded []
     types
       app/app.rb
@@ -491,10 +502,18 @@
           "() with {@klass: singleton(::Comment)}":
             class: "::CommentRelation"
             ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
               "@model": singleton(::Comment)
           "() with {@klass: singleton(::Tag)}":
             class: "::TagRelation"
             ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
               "@model": singleton(::Tag)
         Association.new:
           "(singleton(::Comment))":
@@ -506,31 +525,47 @@
             ivars:
               "@klass": singleton(::Tag)
         Proxy.new:
-          "(singleton(::Comment), ::Association, **{  })":
+          "(singleton(::Comment), ::Association{@klass: singleton(::Comment)}, **{  })":
             class: "::Proxy"
             ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
               "@model": singleton(::Comment)
-          "(singleton(::Tag), ::Association, **{  })":
+          "(singleton(::Tag), ::Association{@klass: singleton(::Tag)}, **{  })":
             class: "::Proxy"
             ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
               "@model": singleton(::Tag)
         Relation#initialize:
-          "(singleton(::Comment)) with {@model: nil}": singleton(::Page)
-          "(singleton(::Tag)) with {@model: nil}": singleton(::Tag)
+          "(singleton(::Comment)) with {@association: ::Association{@klass: singleton(::Comment)}, @model: nil}": singleton(::Page)
+          "(singleton(::Tag)) with {@association: ::Association{@klass: singleton(::Tag)}, @model: nil}": singleton(::Tag)
         Relation.create:
           "((singleton(::Comment) | singleton(::Tag)), ::Association, **{  })": "(::CommentRelation
             | ::TagRelation)"
-          "(singleton(::Comment), ::Association, **{  })":
+          "(singleton(::Comment), ::Association{@klass: singleton(::Comment)}, **{  })":
             class: "::CommentRelation"
             ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
               "@model": singleton(::Comment)
           "(singleton(::Page), **{  })":
             class: "::PageRelation"
             ivars:
               "@model": singleton(::Page)
-          "(singleton(::Tag), ::Association, **{  })":
+          "(singleton(::Tag), ::Association{@klass: singleton(::Tag)}, **{  })":
             class: "::TagRelation"
             ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
               "@model": singleton(::Tag)
         Relation.new:
           "(singleton(::Page))":
@@ -564,19 +599,23 @@
             ivars:
               "@klass": singleton(::Tag)
         Relation#initialize:
-          "(singleton(::Comment)) with {@model: nil}":
+          "(singleton(::Comment)) with {@association: ::Association{@klass: singleton(::Comment)}, @model: nil}":
             ivars:
               "@model": singleton(::Page)
-          "(singleton(::Tag)) with {@model: nil}":
+          "(singleton(::Tag)) with {@association: ::Association{@klass: singleton(::Tag)}, @model: nil}":
             ivars:
               "@model": singleton(::Tag)
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
     found by postconditions
       Association#initialize []
       Proxy#initialize []
       Relation#initialize []
     found by specializations
       evals []
-      tuples ["Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy.new(singleton(::Comment), ::Association, **{  })", "Proxy.new(singleton(::Tag), ::Association, **{  })", "Relation#initialize(singleton(::Comment)) with {@model: nil}", "Relation#initialize(singleton(::Tag)) with {@model: nil}", "Relation.create((singleton(::Comment) | singleton(::Tag)), ::Association, **{  })", "Relation.create(singleton(::Comment), ::Association, **{  })", "Relation.create(singleton(::Page), **{  })", "Relation.create(singleton(::Tag), ::Association, **{  })", "Relation.new(singleton(::Page))"]
+      tuples ["Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy.new(singleton(::Comment), ::Association{@klass: singleton(::Comment)}, **{  })", "Proxy.new(singleton(::Tag), ::Association{@klass: singleton(::Tag)}, **{  })", "Relation#initialize(singleton(::Comment)) with {@association: ::Association{@klass: singleton(::Comment)}, @model: nil}", "Relation#initialize(singleton(::Tag)) with {@association: ::Association{@klass: singleton(::Tag)}, @model: nil}", "Relation.create((singleton(::Comment) | singleton(::Tag)), ::Association, **{  })", "Relation.create(singleton(::Comment), ::Association{@klass: singleton(::Comment)}, **{  })", "Relation.create(singleton(::Page), **{  })", "Relation.create(singleton(::Tag), ::Association{@klass: singleton(::Tag)}, **{  })", "Relation.new(singleton(::Page))"]
       unrecorded []
     types
       app/app.rb
