@@ -614,13 +614,8 @@ impl Construction<'_, '_> {
     /// an interface the environment declares at the top level names.
     pub(crate) fn called_implicitly(&mut self, name: &str) -> bool {
         let builder = &mut self.builder.factory.builder;
-        if builder
-            .build_instance(&"::Class".into())
-            .is_ok_and(|definition| definition.method(name).is_some())
-        {
-            return true;
-        }
-        builder.top_level_interface_method_names().contains(name)
+        builder.core_class_method_names().contains(name)
+            || builder.top_level_interface_method_names().contains(name)
     }
 
     /// `Receivers.uses_on`: the uses of `name` whose receiver may be a value

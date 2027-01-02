@@ -202,6 +202,8 @@ pub struct Use {
     pub key_param: Option<usize>,
     pub on_param: Option<usize>,
     pub hands_self: Option<bool>,
+    /// The name an `alias` gives the method, and whether on the class object.
+    pub aliased: Option<MethodOf>,
 }
 
 impl Use {

@@ -1846,6 +1846,7 @@ pub struct Builder<'a> {
     singleton_cache: HashMap<Name, Rc<Definition>>,
     interface_cache: HashMap<Name, Rc<Definition>>,
     top_level_interface_methods: Option<Rc<HashSet<String>>>,
+    core_class_methods: Option<Rc<HashSet<String>>>,
 }
 
 impl<'a> Builder<'a> {
@@ -1871,6 +1872,7 @@ impl<'a> Builder<'a> {
             singleton_cache: HashMap::default(),
             interface_cache: HashMap::default(),
             top_level_interface_methods: None,
+            core_class_methods: None,
         }
     }
 
@@ -2289,6 +2291,40 @@ impl<'a> Builder<'a> {
                 Ancestor::Instance(name, args) if &**name == owner => Some(args.clone()),
                 _ => None,
             })
+    }
+
+    /// The methods of a class object that Ruby's own signatures declare, by
+    /// being beside `Class#allocate`, and not a library that reopens `Class`.
+    pub fn core_class_method_names(&mut self) -> Rc<HashSet<String>> {
+        if let Some(names) = &self.core_class_methods {
+            return names.clone();
+        }
+        let mut names = HashSet::default();
+        if let Ok(definition) = self.build_instance(&"::Class".into()) {
+            let directories = |method: &Method| -> Vec<Option<String>> {
+                let defs = method.defs().iter();
+                defs.map(|def| {
+                    let (path, _) = def.type_location()?;
+                    Some(path.rsplit_once('/').map_or("", |(dir, _)| dir).to_string())
+                })
+                .collect()
+            };
+            let core = definition.method("allocate").map(directories);
+            let core = core.as_deref().and_then(|core| core.last()?.as_ref());
+            for (name, method) in definition.methods.iter() {
+                let directories = directories(method);
+                let of_ruby = core.is_none()
+                    || directories
+                        .iter()
+                        .any(|dir| dir.is_none() || dir.as_ref() == core);
+                if of_ruby {
+                    names.insert(name.to_string());
+                }
+            }
+        }
+        let names = Rc::new(names);
+        self.core_class_methods = Some(names.clone());
+        names
     }
 
     /// The methods of every interface the environment declares at the top
