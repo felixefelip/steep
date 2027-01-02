@@ -12,7 +12,7 @@ use crate::construction::{CallKind, CallRecord, Construction, Context};
 use crate::constructor_bindings::Sym;
 use crate::type_env::ClassState;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CallFacts {
     pub self_type: TypeId,
     pub exact_self: Option<TypeId>,
@@ -23,6 +23,20 @@ pub struct CallFacts {
     pub forwarded: Option<Arguments>,
     /// The object handing itself on in the call, with what it holds.
     pub handed_self: Option<TypeId>,
+    /// The facts of the call on each class its receiver may be
+    /// (`per_receiver`).
+    pub receivers: Vec<(TypeId, CallFacts)>,
+}
+
+impl CallFacts {
+    /// The facts of the call made on `receiver`.
+    pub fn on_receiver(mut self, receiver: TypeId) -> CallFacts {
+        let at = self.receivers.iter().position(|(ty, _)| *ty == receiver);
+        match at {
+            Some(at) => self.receivers.swap_remove(at).1,
+            None => self,
+        }
+    }
 }
 
 impl Construction<'_, '_> {
@@ -34,7 +48,13 @@ impl Construction<'_, '_> {
         node: &Tree,
         self_type: TypeId,
     ) -> Res<CallFacts> {
+        let mut receivers = Vec::new();
+        for each in self.per_receiver(call).into_iter().flatten() {
+            let facts = self.call_facts(entered, &each, node, self_type)?;
+            receivers.push((each.receiver_type, facts));
+        }
         Ok(CallFacts {
+            receivers,
             self_type,
             exact_self: self.exact_self(entered),
             keyed_self: self.keyed_self(entered, call, node)?,
@@ -42,6 +62,35 @@ impl Construction<'_, '_> {
             class_states: self.class_states_of_call(entered, call, node)?,
             forwarded: self.forwarded_arguments(entered, node),
             handed_self: self.handed_self(entered, call, node)?,
+        })
+    }
+
+    /// The call made on each class its receiver may be, `None` where the
+    /// receiver is not a union of classes and their instances or the call
+    /// builds an object.
+    pub(crate) fn per_receiver(&self, call: &CallRecord) -> Option<Vec<CallRecord>> {
+        let steep = &self.builder.factory.steep;
+        if call.kind != CallKind::Typed
+            || call.initializes
+            || call.decl_names.len() != 1
+            || steep.kind(call.receiver_type) != steep.k.union
+        {
+            return None;
+        }
+        let members = steep.kids(call.receiver_type);
+        let classes = members.iter().all(|&receiver| {
+            let back = crate::types::state_in(steep, receiver)
+                .map_or(receiver, |state| steep.kids(state)[0]);
+            steep.kind(back) == steep.k.singleton || steep.kind(back) == steep.k.name_instance
+        });
+        classes.then(|| {
+            members
+                .iter()
+                .map(|&receiver_type| CallRecord {
+                    receiver_type,
+                    ..call.clone()
+                })
+                .collect()
         })
     }
 

@@ -1,0 +1,326 @@
+---
+- test: a_call_on_one_of_two_classes_is_read_on_each
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.label = name
+      end
+
+      class Comment < Base
+      end
+
+      class Tag < Base
+      end
+
+      class Feed
+        def self.label(flag) = (flag ? Comment : Tag).label
+      end
+
+      Feed.label(rand > 0.5)
+    sig/app.rbs: |
+      class Base
+        def self.label: () -> String?
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Feed
+        def self.label: (bool flag) -> String?
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.label:
+          "() on singleton(::Comment)": '"Comment"'
+          "() on singleton(::Tag)": '"Tag"'
+      declarations:
+        Base.label: ("Comment" | "Tag")
+        Feed.label: ("Comment" | "Tag")
+      selves:
+        Base.label:
+        - singleton(::Comment)
+        - singleton(::Tag)
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Base.label() on singleton(::Comment)", "Base.label() on singleton(::Tag)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-15:22 (::String | nil)
+        1:6-1:10 singleton(::Base)
+        2:2-2:23 ::Symbol
+        2:6-2:10 self
+        2:19-2:23 ("Comment" | "Tag")
+        5:0-6:3 nil
+        5:6-5:13 singleton(::Comment)
+        5:16-5:20 singleton(::Base)
+        8:0-9:3 nil
+        8:6-8:9 singleton(::Tag)
+        8:12-8:16 singleton(::Base)
+        11:0-13:3 nil
+        11:6-11:10 singleton(::Feed)
+        12:2-12:53 ::Symbol
+        12:6-12:10 self
+        12:17-12:21 bool
+        12:25-12:47 (singleton(::Comment) | singleton(::Tag))
+        12:25-12:53 ("Comment" | "Tag")
+        12:26-12:30 bool
+        12:26-12:46 (singleton(::Comment) | singleton(::Tag))
+        12:33-12:40 singleton(::Comment)
+        12:43-12:46 singleton(::Tag)
+        15:0-15:4 singleton(::Feed)
+        15:0-15:22 (::String | nil)
+        15:11-15:15 ::Float
+        15:11-15:21 bool
+        15:18-15:21 ::Float
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 definition "::Base.label"
+      5:6-5:13 definition "::Comment"
+      8:6-8:9 definition "::Tag"
+      11:6-11:10 definition "::Feed"
+      12:11-12:16 definition "::Feed.label"
+- test: a_call_on_one_of_two_objects_is_read_on_each
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Box
+        def initialize(content)
+          @content = content
+        end
+
+        def content = @content
+      end
+
+      class Feed
+        def self.content(flag) = (flag ? Box.new(:a) : Box.new(:b)).content
+      end
+
+      Feed.content(rand > 0.5)
+    sig/app.rbs: |
+      class Box
+        @content: Symbol
+        def initialize: (Symbol content) -> void
+        def content: () -> Symbol
+      end
+      class Feed
+        def self.content: (bool flag) -> Symbol
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Box
+        method: content
+        effects:
+          returns_ivar: "@content"
+      - class: Box
+        method: initialize
+        effects:
+          may_write:
+          - "@content"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Box#content:
+          "() with {@content: :a}": ":a"
+          "() with {@content: :b}": ":b"
+        Box.new:
+          "(:a)":
+            class: "::Box"
+            ivars:
+              "@content": ":a"
+          "(:b)":
+            class: "::Box"
+            ivars:
+              "@content": ":b"
+      declarations:
+        Box#content: "(:a | :b)"
+        Feed.content: "(:a | :b)"
+      receivers:
+        app/app.rb:10:62:
+        - "::Box"
+        app/app.rb:13:5:
+        - singleton(::Feed)
+      exits:
+        Box#content:
+          "() with {@content: :a}":
+            ivars:
+              "@content": ":a"
+          "() with {@content: :b}":
+            ivars:
+              "@content": ":b"
+    found by postconditions
+      Box#content []
+      Box#initialize []
+    found by specializations
+      evals []
+      tuples ["Box#content() with {@content: :a}", "Box#content() with {@content: :b}", "Box.new(:a)", "Box.new(:b)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-13:24 ::Symbol
+        1:6-1:9 singleton(::Box)
+        2:2-4:5 ::Symbol
+        2:2-6:24 ::Symbol
+        2:17-2:24 ::Symbol
+        3:4-3:22 ::Symbol
+        3:15-3:22 ::Symbol
+        6:2-6:24 ::Symbol
+        6:16-6:24 (:a | :b)
+        9:0-11:3 nil
+        9:6-9:10 singleton(::Feed)
+        10:2-10:69 ::Symbol
+        10:6-10:10 self
+        10:19-10:23 bool
+        10:27-10:61 ::Box
+        10:27-10:69 (:a | :b)
+        10:28-10:32 bool
+        10:28-10:60 ::Box
+        10:35-10:38 singleton(::Box)
+        10:35-10:46 ::Box
+        10:43-10:45 :a
+        10:49-10:52 singleton(::Box)
+        10:49-10:60 ::Box
+        10:57-10:59 :b
+        13:0-13:4 singleton(::Feed)
+        13:0-13:24 ::Symbol
+        13:13-13:17 ::Float
+        13:13-13:23 bool
+        13:20-13:23 ::Float
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:9 definition "::Box"
+      2:6-2:16 definition "::Box#initialize"
+      6:6-6:13 definition "::Box#content"
+      9:6-9:10 definition "::Feed"
+      10:11-10:18 definition "::Feed.content"
+- test: a_class_with_no_answer_of_its_own_leaves_the_call_as_declared
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Base
+        def self.label = name ? name : gets
+      end
+
+      class Comment < Base
+      end
+
+      class Tag < Base
+        def self.name = gets
+      end
+
+      class Feed
+        def self.label(flag) = (flag ? Comment : Tag).label
+      end
+
+      Feed.label(rand > 0.5)
+    sig/app.rbs: |
+      class Base
+        def self.label: () -> String?
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+        def self.name: () -> String?
+      end
+      class Feed
+        def self.label: (bool flag) -> String?
+      end
+  expected: |
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Base.label:
+          "() on singleton(::Comment)": '"Comment"'
+      declarations:
+        Base.label: ("Comment" | ::String | nil)
+      selves:
+        Base.label:
+        - singleton(::Comment)
+        - singleton(::Tag)
+    found by postconditions
+    found by specializations
+      evals []
+      tuples ["Base.label() on singleton(::Comment)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-3:3 nil
+        1:0-16:22 (::String | nil)
+        1:6-1:10 singleton(::Base)
+        2:2-2:37 ::Symbol
+        2:6-2:10 self
+        2:19-2:23 (::String | nil)
+        2:19-2:37 ("Comment" | ::String | nil)
+        2:26-2:30 ::String
+        2:33-2:37 (::String | nil)
+        5:0-6:3 nil
+        5:6-5:13 singleton(::Comment)
+        5:16-5:20 singleton(::Base)
+        8:0-10:3 nil
+        8:6-8:9 singleton(::Tag)
+        8:12-8:16 singleton(::Base)
+        9:2-9:22 ::Symbol
+        9:6-9:10 self
+        9:18-9:22 (::String | nil)
+        12:0-14:3 nil
+        12:6-12:10 singleton(::Feed)
+        13:2-13:53 ::Symbol
+        13:6-13:10 self
+        13:17-13:21 bool
+        13:25-13:47 (singleton(::Comment) | singleton(::Tag))
+        13:25-13:53 (::String | nil)
+        13:26-13:30 bool
+        13:26-13:46 (singleton(::Comment) | singleton(::Tag))
+        13:33-13:40 singleton(::Comment)
+        13:43-13:46 singleton(::Tag)
+        16:0-16:4 singleton(::Feed)
+        16:0-16:22 (::String | nil)
+        16:11-16:15 ::Float
+        16:11-16:21 bool
+        16:18-16:21 ::Float
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:10 definition "::Base"
+      2:11-2:16 definition "::Base.label"
+      5:6-5:13 definition "::Comment"
+      8:6-8:9 definition "::Tag"
+      9:11-9:15 definition "::Tag.name"
+      12:6-12:10 definition "::Feed"
+      13:11-13:16 definition "::Feed.label"

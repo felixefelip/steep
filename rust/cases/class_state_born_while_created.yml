@@ -255,6 +255,9 @@
         Holder#add: singleton(::Relation)
         Holder#proxy: "::Relation"
       selves:
+        Class#inherited:
+        - singleton(::CollectionProxy)
+        - singleton(::Relation)
         Creating#create:
         - singleton(::CollectionProxy)
         DelegateCache#add_delegate:
@@ -943,6 +946,9 @@
         DelegateCache#reset: "::Array[(singleton(::Relation) | singleton(::CollectionProxy))]"
         Holder#again: "::Array[(singleton(::Relation) | singleton(::CollectionProxy))]"
       selves:
+        Class#inherited:
+        - singleton(::CollectionProxy)
+        - singleton(::Relation)
         Creating#create:
         - singleton(::CollectionProxy)
         DelegateCache#inherited:
@@ -1497,6 +1503,9 @@
         Creating#create: "::CollectionProxy"
         Holder#proxy: "::CollectionProxy"
       selves:
+        Class#inherited:
+        - singleton(::CollectionProxy)
+        - singleton(::Relation)
         Creating#create:
         - singleton(::CollectionProxy)
         DelegateCache#inherited:

@@ -24,6 +24,16 @@ impl Construction<'_, '_> {
         if is_setter_name(&call.method_name) {
             return Ok(None);
         }
+        if let Some(calls) = self.per_receiver(call) {
+            let mut types = Vec::new();
+            for call in &calls {
+                match self.specialized_return(ctx, node, receiver, call, block)? {
+                    Some(ty) => types.push(ty),
+                    None => return Ok(None),
+                }
+            }
+            return Ok(Some(self.builder.factory.steep.union(&types)));
+        }
         let Some(runs) = self.runs(ctx, node, receiver, call.receiver_type, &call.decl_names)?
         else {
             return Ok(None);

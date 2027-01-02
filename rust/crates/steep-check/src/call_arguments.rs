@@ -251,7 +251,11 @@ impl Construction<'_, '_> {
             };
             return self.recorded_arguments(explicit, &call);
         }
-        let facts = self.typing.borrow().facts_of(node);
+        let facts = self
+            .typing
+            .borrow()
+            .facts_of(node)
+            .map(|facts| facts.on_receiver(call.receiver_type));
         let (self_ivars, class_states, self_type, exact_self, block_self) = match &facts {
             Some(facts) => (
                 facts.self_ivars.clone(),

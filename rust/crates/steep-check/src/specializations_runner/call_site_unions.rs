@@ -27,6 +27,7 @@ struct Site {
     file: usize,
     node: *const Tree,
     arguments: Option<Arguments>,
+    callee: Option<TypeId>,
 }
 
 /// The `self` a call runs a body on, where it is known, and its arguments.
@@ -339,15 +340,10 @@ impl<'r> SiteReader<'r> {
                 if !own {
                     continue;
                 }
-                let checked = self.typing(runner, builder, site.file)?.ok_or("a typing")?;
-                // SAFETY: a node of the source, or one its typing keeps.
-                let node = unsafe { &*checked.typing.borrow().checked_call_node(node) };
-                let callee =
-                    runner.with_construction(builder, &checked, |c| Ok(c.callee_self(node)))?;
-                selves.push(callee);
+                selves.push(site.callee);
                 match site.arguments {
                     Some(arguments) => {
-                        calls.push((callee, arguments.clone()));
+                        calls.push((site.callee, arguments.clone()));
                         push_unique(&mut read, arguments, &mut builder.factory.steep);
                     }
                     None => return Ok(None),
@@ -378,31 +374,36 @@ impl<'r> SiteReader<'r> {
                 {
                     continue;
                 }
-                let ran = match &call {
-                    Some(call) => {
-                        runner.with_construction(builder, checked, |c| c.runs_at(node, call))?
+                let Some(call) = call else {
+                    if own {
+                        return Ok(None);
                     }
-                    None => None,
-                };
-                let runs_here = match ran {
-                    Some(ran) => ran.iter().any(|(ran, _)| names.contains(ran)),
-                    None => own,
-                };
-                if !runs_here {
                     continue;
-                }
-                let callee =
-                    runner.with_construction(builder, checked, |c| Ok(c.callee_self(node)))?;
-                selves.push(callee);
-                let Some(call) = call else { return Ok(None) };
-                match runner
-                    .with_construction(builder, checked, |c| c.recorded_arguments(node, &call))?
-                {
-                    Some(arguments) => {
-                        calls.push((callee, arguments.clone()));
-                        push_unique(&mut read, arguments, &mut builder.factory.steep);
+                };
+                let made = runner.with_construction(builder, checked, |c| {
+                    c.calls_made(&call)
+                        .into_iter()
+                        .map(|call| {
+                            let ran = c.runs_at(node, &call)?;
+                            let arguments = c.recorded_arguments(node, &call)?;
+                            Ok((ran, c.callee_of(node, &call), arguments))
+                        })
+                        .collect::<Res<Vec<_>>>()
+                })?;
+                for (ran, callee, arguments) in made {
+                    let runs_here = match ran {
+                        Some(ran) => ran.iter().any(|(ran, _)| names.contains(ran)),
+                        None => own,
+                    };
+                    if !runs_here {
+                        continue;
                     }
-                    None => return Ok(None),
+                    selves.push(callee);
+                    let Some(arguments) = arguments else {
+                        return Ok(None);
+                    };
+                    calls.push((callee, arguments.clone()));
+                    push_unique(&mut read, arguments, &mut builder.factory.steep);
                 }
             }
         }
@@ -538,6 +539,7 @@ impl<'r> SiteReader<'r> {
                                 file,
                                 node: site.node,
                                 arguments: site.arguments,
+                                callee: site.callee,
                             },
                         )
                     })
