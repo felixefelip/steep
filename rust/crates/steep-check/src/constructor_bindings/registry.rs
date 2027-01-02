@@ -95,6 +95,12 @@ impl StoringClosure {
     /// `made_in`: the method a call is made in, and the class it is
     /// written in.
     fn made_in(call: &Use, in_place: &dyn Fn(&Use) -> bool) -> Option<(Sym, (String, bool))> {
+        if let Some((alias, singleton)) = &call.aliased {
+            return Some((
+                alias.clone(),
+                (call.owner.clone().unwrap_or_default(), *singleton),
+            ));
+        }
         let (name, singleton) = match &call.enclosing {
             Some(enclosing) => (enclosing.clone(), call.singleton.unwrap_or(false)),
             None => {
@@ -1018,8 +1024,9 @@ impl ConstructorBindingRegistry {
                 wanted.push(sym("new"));
             }
             let named = self.calls_named(&wanted);
-            let (escapes, others): (Vec<Use>, Vec<Use>) =
-                named.into_iter().partition(|call| call.is("escape"));
+            let (escapes, others): (Vec<Use>, Vec<Use>) = named
+                .into_iter()
+                .partition(|call| call.is("escape") && call.aliased.is_none());
             let calls = closure.reached(&others, reaching);
             let made_in: Vec<Option<(Sym, (String, bool))>> = calls
                 .iter()

@@ -184,7 +184,7 @@ impl<'a, 't> Analyzer<'a, 't> {
                 for name in kids(node) {
                     if self.named(name) {
                         let called = Sym::new(literal_text(name).unwrap_or_default());
-                        let alias = self.alias_use(node, called.clone());
+                        let alias = self.alias_use(node, called.clone(), node.node(0));
                         self.push(called, vec![alias]);
                     }
                 }
@@ -399,7 +399,7 @@ impl<'a, 't> Analyzer<'a, 't> {
                 let found = if METHOD_OBJECTS.contains(&name.as_str()) {
                     self.method_object_use(node, &called)
                 } else if aliased {
-                    self.alias_use(node, called.clone())
+                    self.alias_use(node, called.clone(), arguments.first().copied())
                 } else {
                     Use::escape()
                 };
@@ -451,14 +451,35 @@ impl<'a, 't> Analyzer<'a, 't> {
         arguments[1..].to_vec()
     }
 
-    fn alias_use(&self, node: &Tree, name: Sym) -> Use {
+    fn alias_use(&self, node: &Tree, name: Sym, alias: Option<&Tree>) -> Use {
         if !(self.statements.contains(&id(node)) || self.in_class_statement(node)) {
             return Use::escape();
         }
+        let alias = alias.and_then(literal_text).map(Sym::new);
         Use {
             owner: Some(self.owner_of(node)),
+            aliased: alias.zip(self.on_class_object(node)),
             ..Use::new("escape", Some(name))
         }
+    }
+
+    /// Whether a statement of a class body is made on the class object, by a
+    /// `class << self`; `None` in the `class <<` of anything else.
+    fn on_class_object(&self, node: &Tree) -> Option<bool> {
+        let mut current = self.parent(node);
+        while let Some(up) = current {
+            match up.kind {
+                "class" | "module" => return Some(false),
+                "sclass" => {
+                    return up
+                        .node(0)
+                        .is_some_and(|on| on.kind == "self")
+                        .then_some(true)
+                }
+                _ => current = self.parent(up),
+            }
+        }
+        Some(false)
     }
 
     fn record(&mut self, name: Sym, node: &'t Tree, parent: Option<&'t Tree>, in_statement: bool) {
