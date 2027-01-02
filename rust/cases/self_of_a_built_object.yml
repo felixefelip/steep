@@ -1,0 +1,193 @@
+---
+- test: a_call_on_self_runs_the_body_of_the_class_that_was_built
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Relation
+        def initialize(name)
+          @name = name
+        end
+
+        def to_a = records
+        def records = @name.to_s
+      end
+
+      class Proxy < Relation
+        def records = :proxied
+      end
+
+      class Plain < Relation
+      end
+
+      class Feed
+        def self.relation = Relation.new(:comment).to_a
+        def self.plain = Plain.new(:tag).to_a
+        def self.proxy = Proxy.new(:tag).to_a
+      end
+    sig/app.rbs: |
+      class Relation
+        @name: Symbol
+        def initialize: (Symbol name) -> void
+        def to_a: () -> (String | Symbol)
+        def records: () -> (String | Symbol)
+      end
+      class Proxy < Relation
+        def records: () -> Symbol
+      end
+      class Plain < Relation
+      end
+      class Feed
+        def self.relation: () -> (String | Symbol)
+        def self.plain: () -> (String | Symbol)
+        def self.proxy: () -> (String | Symbol)
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Relation
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Relation#records:
+          "() with {@name: :comment}": '"comment"'
+          "() with {@name: :tag}": '"tag"'
+        Relation#to_a:
+          "() on ::Plain with {@name: :tag}": '"tag"'
+          "() on ::Proxy with {@name: :tag}": "::Symbol"
+          "() on ::Relation with {@name: :comment}": '"comment"'
+          "() with {@name: :comment}": ("comment" | ::Symbol)
+          "() with {@name: :tag}": ("tag" | ::Symbol)
+        Relation.new:
+          "(:comment)":
+            class: "::Relation"
+            ivars:
+              "@name": ":comment"
+          "(:tag)":
+            class: "::Relation"
+            ivars:
+              "@name": ":tag"
+      declarations:
+        Relation#records: ("comment" | "tag")
+        Relation#to_a: ("comment" | "tag" | ::Symbol)
+      selves:
+        Relation#records:
+        - "::Plain"
+        - "::Relation"
+      receivers:
+        app/app.rb:18:45:
+        - "::Relation"
+        app/app.rb:19:35:
+        - "::Plain"
+        app/app.rb:20:35:
+        - "::Proxy"
+        app/app.rb:6:13:
+        - "::Relation"
+      exits:
+        Proxy#records:
+          "() with {@name: :comment}":
+            ivars:
+              "@name": ":comment"
+          "() with {@name: :tag}":
+            ivars:
+              "@name": ":tag"
+        Relation#records:
+          "() with {@name: :comment}":
+            ivars:
+              "@name": ":comment"
+          "() with {@name: :tag}":
+            ivars:
+              "@name": ":tag"
+        Relation#to_a:
+          "() on ::Plain with {@name: :tag}":
+            ivars:
+              "@name": ":tag"
+          "() on ::Proxy with {@name: :tag}":
+            ivars:
+              "@name": ":tag"
+          "() on ::Relation with {@name: :comment}":
+            ivars:
+              "@name": ":comment"
+          "() with {@name: :comment}":
+            ivars:
+              "@name": ":comment"
+          "() with {@name: :tag}":
+            ivars:
+              "@name": ":tag"
+    found by postconditions
+      Relation#initialize []
+    found by specializations
+      evals []
+      tuples ["Relation#records() with {@name: :comment}", "Relation#records() with {@name: :tag}", "Relation#to_a() on ::Plain with {@name: :tag}", "Relation#to_a() on ::Proxy with {@name: :tag}", "Relation#to_a() on ::Relation with {@name: :comment}", "Relation#to_a() with {@name: :comment}", "Relation#to_a() with {@name: :tag}", "Relation.new(:comment)", "Relation.new(:tag)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-8:3 nil
+        1:0-21:3 nil
+        1:6-1:14 singleton(::Relation)
+        2:2-4:5 ::Symbol
+        2:2-7:26 ::Symbol
+        2:17-2:21 ::Symbol
+        3:4-3:16 ::Symbol
+        3:12-3:16 ::Symbol
+        6:2-6:20 ::Symbol
+        6:13-6:20 ("comment" | "tag" | ::Symbol)
+        7:2-7:26 ::Symbol
+        7:16-7:21 ::Symbol
+        7:16-7:26 ("comment" | "tag")
+        10:0-12:3 nil
+        10:6-10:11 singleton(::Proxy)
+        10:14-10:22 singleton(::Relation)
+        11:2-11:24 ::Symbol
+        11:16-11:24 :proxied
+        14:0-15:3 nil
+        14:6-14:11 singleton(::Plain)
+        14:14-14:22 singleton(::Relation)
+        17:0-21:3 nil
+        17:6-17:10 singleton(::Feed)
+        18:2-18:49 ::Symbol
+        18:2-20:39 ::Symbol
+        18:6-18:10 self
+        18:22-18:30 singleton(::Relation)
+        18:22-18:44 ::Relation
+        18:22-18:49 "comment"
+        18:35-18:43 :comment
+        19:2-19:39 ::Symbol
+        19:6-19:10 self
+        19:19-19:24 singleton(::Plain)
+        19:19-19:34 ::Plain
+        19:19-19:39 "tag"
+        19:29-19:33 :tag
+        20:2-20:39 ::Symbol
+        20:6-20:10 self
+        20:19-20:24 singleton(::Proxy)
+        20:19-20:34 ::Proxy
+        20:19-20:39 ::Symbol
+        20:29-20:33 :tag
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 0, 0]"
+      1:6-1:14 definition "::Relation"
+      2:6-2:16 definition "::Relation#initialize"
+      6:6-6:10 definition "::Relation#to_a"
+      7:6-7:13 definition "::Relation#records"
+      10:6-10:11 definition "::Proxy"
+      11:6-11:13 definition "::Proxy#records"
+      14:6-14:11 definition "::Plain"
+      17:6-17:10 definition "::Feed"
+      18:11-18:19 definition "::Feed.relation"
+      19:11-19:16 definition "::Feed.plain"
+      20:11-20:16 definition "::Feed.proxy"
