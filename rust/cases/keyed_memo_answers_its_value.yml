@@ -1001,6 +1001,11 @@
           "(:locales) with {@locals: nil}":
             ivars:
               "@locals": nil
+        Locals#[]=:
+          "(::Symbol, untyped) with {@locals: nil}":
+            ivars: {}
+            typed:
+              "@locals": "::Hash[::Symbol, untyped]"
         Locals.current:
           "() on singleton(::Locals) with {@main: nil}":
             ivars: {}

@@ -116,6 +116,58 @@ impl Construction<'_, '_> {
         .contains(&kind)
     }
 
+    /// `env`, where the arm that left `skipped` is ruled out only by the
+    /// declared type of the condition: RBS leaves out the `nil` an element
+    /// read may answer, so what that arm stores in an ivar may be there too.
+    fn with_ivars_of_doubtful(
+        &mut self,
+        ctx: Context,
+        (cond, cond_type): (&Tree, TypeId),
+        skipped: Option<(TypeId, &TypeEnv)>,
+    ) -> Context {
+        let Some((ty, skipped)) = skipped else {
+            return ctx;
+        };
+        if self.is_known_truthy(cond, cond_type) || self.is_kind(ty, |k| k.bot) {
+            return ctx;
+        }
+        let mut ivars = Vec::new();
+        for (name, &held) in &ctx.env.ivars {
+            let other = skipped.name(name).filter(|&other| other != held);
+            if let Some(other) = other {
+                let either = self.builder.factory.steep.union(&[held, other]);
+                ivars.push((name.clone(), either));
+            }
+        }
+        if ivars.is_empty() {
+            return ctx;
+        }
+        ctx.with_env(ctx.env.refine_types(&[], &ivars, &[]))
+    }
+
+    /// Whether `cond` is truthy by a value that is known, and not only by
+    /// its declared type: what a collection known to hold it answers, or a
+    /// type that says the value.
+    fn is_known_truthy(&self, cond: &Tree, ty: TypeId) -> bool {
+        let steep = &self.builder.factory.steep;
+        let typing = self.typing.borrow();
+        let mut cond = cond;
+        while cond.kind == "begin" && cond.children.len() == 1 {
+            let Some(inner) = cond.node(0) else { break };
+            cond = inner;
+        }
+        if let Some(call) = typing.call_of(cond) {
+            let receiver = steep.kind(call.receiver_type);
+            if [steep.k.record, steep.k.tuple, steep.k.object_state].contains(&receiver) {
+                return true;
+            }
+            if call.leaves_nil_out {
+                return false;
+            }
+        }
+        self.computed_truthy(ty) || steep.kind(ty) == steep.k.closed_proc
+    }
+
     /// `record_arm`: the arm a conditional `Accumulators` or
     /// `LocalAssignments` reads is decided to take.
     fn record_arm(&mut self, node: &Tree, cond_type: TypeId, truthy: &Outcome, falsy: &Outcome) {
@@ -236,6 +288,12 @@ impl Construction<'_, '_> {
             let joined = constr.env.join(&refs, &mut self.builder.factory.steep);
             constr.with_env(joined)
         };
+        let skipped = match &false_pair {
+            Some((ty, after)) => (*ty, &*after.env),
+            None => (self.base_of(|k| k.nil), &*falsy.env),
+        };
+        let skipped = (falsy.unreachable && !truthy.unreachable).then_some(skipped);
+        let constr = self.with_ivars_of_doubtful(constr, (cond, cond_type), skipped);
 
         for (unreachable, clause, truthy_clause) in [
             (truthy.unreachable, true_clause, true),
@@ -293,7 +351,6 @@ impl Construction<'_, '_> {
         let self_type = ctx.self_type();
         let (left_truthy, left_falsy) =
             self.logic_eval(ctx, &constr.env.clone(), left, self_type)?;
-        let _ = left_type;
 
         let (taken, other) = if and {
             (&left_truthy, &left_falsy)
@@ -355,6 +412,12 @@ impl Construction<'_, '_> {
             ty = typing.make_logic_env(&mut self.builder.factory.steep, truthy, falsy, ty);
         }
         let constr = right_ctx.with_env((*env).clone());
+        let skipped = match (left_falsy.unreachable, and) {
+            (true, true) => Some((left_type, &*left_falsy.env)),
+            (true, false) => Some((right_type, &*right_ctx.env)),
+            (false, _) => None,
+        };
+        let constr = self.with_ivars_of_doubtful(constr, (left, left_type), skipped);
         self.typing.borrow_mut().add_typing(node, ty);
         Ok((ty, constr))
     }

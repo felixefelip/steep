@@ -46,6 +46,12 @@ pub(crate) fn decl_locations(overload: &Overload) -> Vec<Option<DeclLocation>> {
         .collect()
 }
 
+/// Whether the method may answer a `nil` its declaration does not say.
+fn leaves_nil_out(overload: &Overload) -> bool {
+    let mut annotations = overload.defs.iter().flat_map(|def| def.annotations.iter());
+    annotations.any(|annotation| &**annotation == "implicitly-returns-nil")
+}
+
 /// Whether every decl of an overload is an attribute.
 fn attrs(overload: &Overload) -> bool {
     !overload.defs.is_empty() && overload.defs.iter().all(|def| def.attr_ivar.is_some())
@@ -93,6 +99,7 @@ pub(crate) struct Call {
     initializes: bool,
     /// Every decl is an attribute.
     attrs: bool,
+    leaves_nil_out: bool,
     /// The method type the call was typed with, its solution applied.
     actual_method_type: Option<TypeId>,
     /// `MethodCall::Special`: a typing rule of its own answered it.
@@ -172,6 +179,7 @@ fn call_record(call: &Call, method_name: &str, receiver_type: TypeId) -> CallRec
         decl_names: call.decl_names.clone(),
         initializes: call.initializes,
         attrs: call.attrs,
+        leaves_nil_out: call.leaves_nil_out,
         actual_method_type: call.actual_method_type,
         special: call.special,
     }
@@ -1076,6 +1084,7 @@ impl Construction<'_, '_> {
                 decl_names: decls.names,
                 initializes: decls.initializes,
                 attrs: decls.attrs,
+                leaves_nil_out: decls.leaves_nil_out,
                 actual_method_type: decls.actual_method_type,
                 special: decls.special,
             },
@@ -1247,6 +1256,10 @@ impl Construction<'_, '_> {
                         }
                     };
                 }
+                call.return_type = crate::types::untracked_elements(
+                    &mut self.builder.factory.steep,
+                    call.return_type,
+                );
                 call.return_type = self.state_read(
                     &constr,
                     call.return_type,
@@ -1438,6 +1451,7 @@ impl Construction<'_, '_> {
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
                 attrs: call.attrs,
+                leaves_nil_out: call.leaves_nil_out,
             },
             constr,
         );
@@ -1567,6 +1581,7 @@ impl Construction<'_, '_> {
                 names: call.decl_names.clone(),
                 initializes: call.initializes,
                 attrs: call.attrs,
+                leaves_nil_out: call.leaves_nil_out,
             },
             ctx,
         );
@@ -2487,6 +2502,7 @@ impl Construction<'_, '_> {
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
                 attrs: attrs(overload),
+                leaves_nil_out: leaves_nil_out(overload),
                 actual_method_type: Some(actual_method_type),
                 special: true,
                 errors: Vec::new(),
@@ -2560,6 +2576,7 @@ impl Construction<'_, '_> {
                 backing_ivar: backing_ivar(overload),
                 initializes: initializes(overload),
                 attrs: attrs(overload),
+                leaves_nil_out: leaves_nil_out(overload),
                 actual_method_type: Some(actual_method_type),
                 special: true,
                 errors: Vec::new(),
@@ -2730,6 +2747,7 @@ impl Construction<'_, '_> {
             backing_ivar,
             initializes: initializes(overload),
             attrs: attrs(overload),
+            leaves_nil_out: leaves_nil_out(overload),
             kind: if errors.is_empty() {
                 CallKind::Typed
             } else {

@@ -1476,7 +1476,10 @@ from its sidecars: sig/generated/.steep_specializations.yml
           "::Example126::Post":
             "@types": "{  }"
     Example84::Reflection#rename:
-      "((:articles | :replies)) with {@name: (:posts | :comments)}":
+      "((:articles | :replies)) with {@name: :comments}":
+        ivars:
+          "@name": "(:articles | :replies)"
+      "((:articles | :replies)) with {@name: :posts}":
         ivars:
           "@name": "(:articles | :replies)"
       "(:articles) with {@name: :posts}":
@@ -3811,7 +3814,10 @@ from the ones written: sig/generated/.steep_specializations.yml
           "::Example126::Post":
             "@types": "{  }"
     Example84::Reflection#rename:
-      "((:articles | :replies)) with {@name: (:posts | :comments)}":
+      "((:articles | :replies)) with {@name: :comments}":
+        ivars:
+          "@name": "(:articles | :replies)"
+      "((:articles | :replies)) with {@name: :posts}":
         ivars:
           "@name": "(:articles | :replies)"
       "(:articles) with {@name: :posts}":

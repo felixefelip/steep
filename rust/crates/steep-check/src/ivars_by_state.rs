@@ -52,7 +52,8 @@ struct Writer {
 
 impl Construction<'_, '_> {
     /// `ctx`, where a body checked under `arguments` starts, with each ivar
-    /// it reads declared as what an object holding those ivars keeps in it.
+    /// it reads declared as what an object holding those ivars keeps in it,
+    /// one of them still holding what it does at the start.
     pub(crate) fn ivars_by_state(
         &mut self,
         ctx: Context,
@@ -66,7 +67,6 @@ impl Construction<'_, '_> {
         let instance = steep.types.text(steep.atom(ctx.self_type())).to_string();
         let read: Vec<(String, TypeId)> = ivars_read(def_node)
             .into_iter()
-            .filter(|ivar| !arguments.self_ivars.iter().any(|(known, _)| known == ivar))
             .filter_map(|ivar| {
                 let declared = ctx.env.declared_ivar(&ivar)?;
                 self.narrowable(declared).then_some((ivar, declared))
@@ -102,8 +102,11 @@ impl Construction<'_, '_> {
             })
             .collect();
         let ctx = ctx.with_env(env);
-        let facts = self.facts_by_state(&ctx, facts)?;
-        let env = ctx.env.refine_types(&[], &facts, &[]);
+        let (mut held, facts): (Vec<_>, Vec<_>) = facts
+            .into_iter()
+            .partition(|(ivar, _)| arguments.self_ivars.iter().any(|(known, _)| known == ivar));
+        held.extend(self.facts_by_state(&ctx, facts)?);
+        let env = ctx.env.refine_types(&[], &held, &[]);
         Ok(ctx.with_env(env))
     }
 

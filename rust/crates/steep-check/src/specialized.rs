@@ -59,8 +59,12 @@ impl Construction<'_, '_> {
             return Ok(None);
         }
         if call.initializes {
-            let kept = self.constructed_contents(ctx, node, ty, &arguments)?;
-            return Ok(Some(self.constructed(kept, call.return_type)));
+            let mut built = Vec::new();
+            for state in self.union_members(ty) {
+                let kept = self.constructed_contents(ctx, node, state, &arguments)?;
+                built.push(self.constructed(kept, call.return_type));
+            }
+            return Ok(Some(self.builder.factory.steep.union(&built)));
         }
         let mut ty = ty;
         if self.builder.factory.steep.mentions_self(ty) {
@@ -454,6 +458,15 @@ impl Construction<'_, '_> {
             return self.builder.factory.steep.union(&members);
         }
         ty
+    }
+
+    pub(crate) fn union_members(&self, ty: TypeId) -> Vec<TypeId> {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(ty) == steep.k.union {
+            steep.kids(ty).to_vec()
+        } else {
+            vec![ty]
+        }
     }
 
     /// `Specializations.constructed`: what `Klass.new` recorded under the

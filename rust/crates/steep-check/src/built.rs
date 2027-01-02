@@ -38,6 +38,13 @@ impl Construction<'_, '_> {
         arguments: &[&Tree],
         call: &crate::construction::CallRecord,
     ) -> Res<TypeId> {
+        if self.is_kind(return_type, |k| k.union) {
+            let mut built = Vec::new();
+            for state in self.union_members(return_type) {
+                built.push(self.built(ctx, node, state, arguments, call)?);
+            }
+            return Ok(self.builder.factory.steep.union(&built));
+        }
         let steep = &self.builder.factory.steep;
         let constructed = crate::types::state_in(steep, return_type);
         let instance_type = constructed.map_or(return_type, |state| steep.kids(state)[0]);
@@ -154,6 +161,18 @@ impl Construction<'_, '_> {
     ) -> Res<Option<TypeId>> {
         if !arguments.is_empty() {
             return Ok(None);
+        }
+        if self.is_kind(receiver_type, |k| k.union) {
+            let mut values = Vec::new();
+            for member in self.union_members(receiver_type) {
+                let value =
+                    self.held_ivar_value(ctx, member, method_name, backing_ivar, arguments)?;
+                let Some(value) = value else {
+                    return Ok(None);
+                };
+                values.push(value);
+            }
+            return Ok(Some(self.builder.factory.steep.union(&values)));
         }
         let steep = &self.builder.factory.steep;
         let held = crate::types::state_in(steep, receiver_type);
@@ -299,9 +318,11 @@ impl Construction<'_, '_> {
                 if !(records || crate::types::contents_state(steep, value)) {
                     continue;
                 }
-                if self
-                    .mutation_held(ctx, &instance, &ivar, value, true)?
-                    .is_some()
+                let known = records && self.fixed(value);
+                if known
+                    || self
+                        .mutation_held(ctx, &instance, &ivar, value, true)?
+                        .is_some()
                 {
                     match kept.iter_mut().find(|(name, _)| *name == ivar) {
                         Some(slot) => slot.1 = value,

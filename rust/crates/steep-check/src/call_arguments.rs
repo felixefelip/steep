@@ -65,16 +65,47 @@ impl Construction<'_, '_> {
         let Some(call) = self.typing.borrow().call_of(node).cloned() else {
             return Ok(None);
         };
+        self.exit_of_call(ctx, node, &call, under)
+    }
+
+    /// `exit_of`, where the receiver is the object holding `state`, one of
+    /// those it may be.
+    pub(crate) fn exit_on(
+        &mut self,
+        ctx: &crate::construction::Context,
+        node: &Tree,
+        state: TypeId,
+    ) -> Res<Option<Exit>> {
+        let call = self.typing.borrow().call_of(node).cloned();
+        let each = call.and_then(|call| self.per_receiver(&call));
+        let Some(each) = each.filter(|_| self.specializations.has_exits()) else {
+            return self.exit_of(ctx, node);
+        };
+        let steep = &self.builder.factory.steep;
+        let on = |call: &CallRecord| crate::types::state_in(steep, call.receiver_type);
+        let Some(call) = each.into_iter().find(|call| on(call) == Some(state)) else {
+            return Ok(None);
+        };
+        self.exit_of_call(ctx, node, &call, |arguments, _| arguments.stateful())
+    }
+
+    fn exit_of_call(
+        &mut self,
+        ctx: &crate::construction::Context,
+        node: &Tree,
+        call: &CallRecord,
+        under: impl Fn(&Arguments, &crate::types::Steep) -> bool,
+    ) -> Res<Option<Exit>> {
         if call.kind != CallKind::Typed || call.decl_names.len() != 1 {
             return Ok(None);
         }
-        let Some(arguments) = self.recorded_arguments(node, &call)? else {
+        let Some(arguments) = self.recorded_arguments(node, call)? else {
             return Ok(None);
         };
         if !under(&arguments, &self.builder.factory.steep) {
             return Ok(None);
         }
-        let Some(key) = self.exit_key(ctx, &call, node, &arguments)? else {
+        let Some(key) = self.exit_key(ctx, call, node, &arguments)? else {
             return Ok(None);
         };
         self.recorded_exit(ctx, &key, &arguments)
@@ -92,7 +123,7 @@ impl Construction<'_, '_> {
             return Ok(None);
         };
         let values = if on_self {
-            exit.ivars
+            exit.ivars.into_iter().chain(exit.typed).collect()
         } else {
             let self_type = ctx.self_type();
             let steep = &self.builder.factory.steep;

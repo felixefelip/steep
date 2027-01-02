@@ -910,6 +910,36 @@ pub fn state_in(steep: &Steep, ty: TypeId) -> Option<TypeId> {
     None
 }
 
+/// `ty`, where it is an instance of a generic class, with each object its
+/// arguments name read as its class: nothing follows what such a container
+/// is given later.
+pub fn untracked_elements(steep: &mut Steep, ty: TypeId) -> TypeId {
+    let k = &steep.k;
+    let (union, generic) = (k.union, k.name_instance);
+    let kind = steep.kind(ty);
+    if (kind != union && kind != generic) || steep.kids(ty).is_empty() {
+        return ty;
+    }
+    crate::specializations_runner::map_children(steep, ty, |steep, child| {
+        if kind == union {
+            untracked_elements(steep, child)
+        } else {
+            without_state(steep, child)
+        }
+    })
+}
+
+fn without_state(steep: &mut Steep, ty: TypeId) -> TypeId {
+    let kind = steep.kind(ty);
+    if kind == steep.k.object_state {
+        return steep.kids(ty)[0];
+    }
+    if kind == steep.k.union {
+        return crate::specializations_runner::map_children(steep, ty, without_state);
+    }
+    untracked_elements(steep, ty)
+}
+
 /// `HashMutation.contents_state?`.
 pub fn contents_state(steep: &Steep, ty: TypeId) -> bool {
     steep.kind(ty) == steep.k.object_state && steep.types.text(steep.atom(ty)).starts_with('1')

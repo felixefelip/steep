@@ -211,12 +211,13 @@ impl Construction<'_, '_> {
         if kind == steep.k.literal && reach.observes_self {
             return Ok(Some(receiver));
         }
+        let exact = exact_self.is_some() && self.receives_self(call)
+            || crate::types::state_in(&self.builder.factory.steep, call.receiver_type).is_some();
+        if exact && self.overridden_below(receiver, &call.method_name, &reach) {
+            return Ok(Some(receiver));
+        }
         if !reach.observes_self {
-            let exact = exact_self.is_some() && self.receives_self(call)
-                || crate::types::state_in(&self.builder.factory.steep, call.receiver_type)
-                    .is_some();
-            let keyed = exact && self.overridden_below(receiver, &call.method_name, &reach);
-            return Ok(keyed.then_some(receiver));
+            return Ok(None);
         }
         let alike = self.inherited_alike(receiver, &call.method_name, &reach);
         Ok((alike || self.built_as(call.receiver_type, receiver)).then_some(receiver))

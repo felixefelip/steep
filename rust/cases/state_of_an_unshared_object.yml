@@ -1,0 +1,1763 @@
+---
+- test: a_value_an_object_nothing_else_holds_was_given_outlives_the_call
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Comment; end
+      class Tag; end
+
+      class Relation
+        attr_reader :model, :loaded
+
+        def initialize(model)
+          @model = model
+          @loaded = false
+          @records = nil
+        end
+
+        def records
+          load
+          @records
+        end
+
+        def load
+          if !loaded
+            @records = exec_queries
+            @loaded = true
+          end
+          self
+        end
+
+        def exec_queries = [model.new]
+      end
+
+      class Proxy < Relation
+        def exec_queries = nil
+      end
+
+      class Association
+        attr_reader :klass
+
+        def initialize(klass)
+          @klass = klass
+        end
+
+        def find_target = Relation.new(klass).records
+      end
+
+      class Feed
+        def self.comments = Association.new(Comment).find_target
+        def self.tags = Association.new(Tag).find_target
+        def self.proxied = Proxy.new(Tag).records
+      end
+    sig/app.rbs: |
+      class Comment
+      end
+      class Tag
+      end
+      class Relation
+        @records: Array[untyped]?
+        attr_reader model: singleton(Comment) | singleton(Tag)
+        attr_reader loaded: bool
+        def initialize: ((singleton(Comment) | singleton(Tag)) model) -> void
+        def records: () -> Array[untyped]?
+        def load: () -> self
+        def exec_queries: () -> Array[untyped]?
+      end
+      class Proxy < Relation
+        def exec_queries: () -> nil
+      end
+      class Association
+        attr_reader klass: singleton(Comment) | singleton(Tag)
+        def initialize: ((singleton(Comment) | singleton(Tag)) klass) -> void
+        def find_target: () -> Array[untyped]?
+      end
+      class Feed
+        def self.comments: () -> Array[untyped]?
+        def self.tags: () -> Array[untyped]?
+        def self.proxied: () -> Array[untyped]?
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        effects:
+          may_write:
+          - "@klass"
+      - class: Relation
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+            "@records": nil
+          self: "::Relation & ::Relation::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@model"
+          - "@records"
+      - class: Relation
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+          self: "::Relation & ::Relation::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+      - class: Relation
+        method: records
+        effects:
+          may_write:
+          - "@loaded"
+          - "@records"
+          returns_ivar: "@records"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#find_target:
+          "() with {@klass: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@klass: singleton(::Tag)}": "::Array[::Tag]"
+        Association.new:
+          "(singleton(::Comment))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Comment)
+          "(singleton(::Tag))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::Tag)
+        Relation#exec_queries:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
+          "() with {@model: singleton(::Comment)}": "::Array[::Comment]"
+          "() with {@model: singleton(::Tag)}": "::Array[::Tag]"
+        Relation#load:
+          "() on ::Proxy with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
+          "() on ::Proxy with {@model: singleton(::Tag)}": self
+          "() on ::Relation with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() on ::Relation with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
+          "() on ::Relation with {@model: (singleton(::Comment) | singleton(::Tag))}": self
+          "() on ::Relation with {@model: singleton(::Comment)}": self
+          "() on ::Relation with {@model: singleton(::Tag)}": self
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
+          "() with {@model: (singleton(::Comment) | singleton(::Tag))}": self
+          "() with {@model: singleton(::Comment)}": self
+          "() with {@model: singleton(::Tag)}": self
+        Relation#records:
+          "() on ::Proxy with {@loaded: false, @model: singleton(::Tag), @records: nil}": nil
+          "() on ::Proxy with {@model: singleton(::Tag)}": "(nil | ::Array[::Tag])"
+          "() on ::Relation with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() on ::Relation with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
+          "() on ::Relation with {@model: (singleton(::Comment) | singleton(::Tag))}": "(nil
+            | ::Array[(::Comment | ::Tag)])"
+          "() on ::Relation with {@model: singleton(::Comment)}": "(nil | ::Array[::Comment])"
+          "() on ::Relation with {@model: singleton(::Tag)}": "(nil | ::Array[::Tag])"
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "(nil
+            | ::Array[::Comment])"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "(nil | ::Array[::Tag])"
+          "() with {@model: (singleton(::Comment) | singleton(::Tag))}": "(nil | ::Array[(::Comment
+            | ::Tag)])"
+          "() with {@model: singleton(::Comment)}": "(nil | ::Array[::Comment])"
+          "() with {@model: singleton(::Tag)}": "(nil | ::Array[::Tag])"
+        Relation.new:
+          "(singleton(::Comment))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "(singleton(::Tag))":
+            class: "::Relation"
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+      declarations:
+        Association#find_target: "(::Array[::Comment] | ::Array[::Tag])"
+        Relation#exec_queries: "(::Array[::Comment] | ::Array[::Tag])"
+        Relation#records: "(::Array[::Comment] | ::Array[::Tag] | nil)"
+      selves:
+        Relation#load:
+        - "::Proxy"
+        - "::Relation"
+      receivers:
+        app/app.rb:14:4:
+        - "::Relation"
+        app/app.rb:19:8:
+        - "::Relation"
+        app/app.rb:26:22:
+        - "::Relation"
+        app/app.rb:40:33:
+        - "::Association"
+        app/app.rb:40:40:
+        - "::Relation"
+        app/app.rb:44:47:
+        - "::Association"
+        app/app.rb:45:39:
+        - "::Association"
+        app/app.rb:46:36:
+        - "::Proxy"
+      exits:
+        Association#find_target:
+          "() with {@klass: singleton(::Comment)}":
+            ivars:
+              "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag)}":
+            ivars:
+              "@klass": singleton(::Tag)
+        Proxy#exec_queries:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+          "() with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#exec_queries:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
+          "() with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#initialize:
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+        Relation#load:
+          "() on ::Proxy with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+              "@records": nil
+          "() on ::Proxy with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+          "() on ::Relation with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() on ::Relation with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
+          "() on ::Relation with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "() on ::Relation with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() on ::Relation with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+          "() with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+        Relation#records:
+          "() on ::Proxy with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+              "@records": nil
+          "() on ::Proxy with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+          "() on ::Relation with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() on ::Relation with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
+          "() on ::Relation with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "() on ::Relation with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() on ::Relation with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+          "() with {@model: (singleton(::Comment) | singleton(::Tag))}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "() with {@model: singleton(::Comment)}":
+            ivars:
+              "@model": singleton(::Comment)
+          "() with {@model: singleton(::Tag)}":
+            ivars:
+              "@model": singleton(::Tag)
+    found by postconditions
+      Association#initialize []
+      Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
+      Relation#load [["@loaded", "true"]]
+      Relation#records []
+    found by specializations
+      evals []
+      tuples ["Association#find_target() with {@klass: singleton(::Comment)}", "Association#find_target() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Relation#exec_queries() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#exec_queries() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#exec_queries() with {@model: singleton(::Comment)}", "Relation#exec_queries() with {@model: singleton(::Tag)}", "Relation#load() on ::Proxy with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() on ::Proxy with {@model: singleton(::Tag)}", "Relation#load() on ::Relation with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() on ::Relation with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() on ::Relation with {@model: (singleton(::Comment) | singleton(::Tag))}", "Relation#load() on ::Relation with {@model: singleton(::Comment)}", "Relation#load() on ::Relation with {@model: singleton(::Tag)}", "Relation#load() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() with {@model: (singleton(::Comment) | singleton(::Tag))}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() on ::Proxy with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#records() on ::Proxy with {@model: singleton(::Tag)}", "Relation#records() on ::Relation with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() on ::Relation with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#records() on ::Relation with {@model: (singleton(::Comment) | singleton(::Tag))}", "Relation#records() on ::Relation with {@model: singleton(::Comment)}", "Relation#records() on ::Relation with {@model: singleton(::Tag)}", "Relation#records() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#records() with {@model: (singleton(::Comment) | singleton(::Tag))}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-1:18 nil
+        1:0-47:3 nil
+        1:6-1:13 singleton(::Comment)
+        2:0-2:14 nil
+        2:6-2:9 singleton(::Tag)
+        4:0-27:3 nil
+        4:6-4:14 singleton(::Relation)
+        5:2-5:29 ::Array[::Symbol]
+        5:2-26:32 ::Symbol
+        5:14-5:20 :model
+        5:22-5:29 :loaded
+        7:2-11:5 ::Symbol
+        7:17-7:22 (singleton(::Comment) | singleton(::Tag))
+        8:4-8:18 (singleton(::Comment) | singleton(::Tag))
+        8:4-10:18 nil
+        8:13-8:18 (singleton(::Comment) | singleton(::Tag))
+        9:4-9:19 false
+        9:14-9:19 false
+        10:4-10:18 nil
+        10:15-10:18 nil
+        13:2-16:5 ::Symbol
+        14:4-14:8 self
+        14:4-15:12 (::Array[::Comment] | ::Array[::Tag] | nil)
+        15:4-15:12 (::Array[untyped] | nil)
+        18:2-24:5 ::Symbol
+        19:4-22:7 (true | nil)
+        19:4-23:8 self
+        19:7-19:14 logic
+        19:8-19:14 bool
+        20:6-20:29 (::Array[untyped] | nil)
+        20:6-21:20 true
+        20:17-20:29 (::Array[untyped] | nil)
+        21:6-21:20 true
+        21:16-21:20 true
+        23:4-23:8 self
+        26:2-26:32 ::Symbol
+        26:21-26:32 (::Array[::Comment] | ::Array[::Tag])
+        26:22-26:27 (singleton(::Comment) | singleton(::Tag))
+        26:22-26:31 (::Comment | ::Tag)
+        29:0-31:3 nil
+        29:6-29:11 singleton(::Proxy)
+        29:14-29:22 singleton(::Relation)
+        30:2-30:24 ::Symbol
+        30:21-30:24 nil
+        33:0-41:3 nil
+        33:6-33:17 singleton(::Association)
+        34:2-34:20 ::Array[::Symbol]
+        34:2-40:47 ::Symbol
+        34:14-34:20 :klass
+        36:2-38:5 ::Symbol
+        36:17-36:22 (singleton(::Comment) | singleton(::Tag))
+        37:4-37:18 (singleton(::Comment) | singleton(::Tag))
+        37:13-37:18 (singleton(::Comment) | singleton(::Tag))
+        40:2-40:47 ::Symbol
+        40:20-40:28 singleton(::Relation)
+        40:20-40:39 ::Relation
+        40:20-40:47 (::Array[::Comment] | ::Array[::Tag])
+        40:33-40:38 (singleton(::Comment) | singleton(::Tag))
+        43:0-47:3 nil
+        43:6-43:10 singleton(::Feed)
+        44:2-44:58 ::Symbol
+        44:2-46:43 ::Symbol
+        44:6-44:10 self
+        44:22-44:33 singleton(::Association)
+        44:22-44:46 ::Association
+        44:22-44:58 ::Array[::Comment]
+        44:38-44:45 singleton(::Comment)
+        45:2-45:50 ::Symbol
+        45:6-45:10 self
+        45:18-45:29 singleton(::Association)
+        45:18-45:38 ::Association
+        45:18-45:50 ::Array[::Tag]
+        45:34-45:37 singleton(::Tag)
+        46:2-46:43 ::Symbol
+        46:6-46:10 self
+        46:21-46:26 singleton(::Proxy)
+        46:21-46:35 ::Proxy
+        46:21-46:43 nil
+        46:31-46:34 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[17, 0, 0]"
+      1:6-1:13 definition "::Comment"
+      2:6-2:9 definition "::Tag"
+      4:6-4:14 definition "::Relation"
+      7:6-7:16 definition "::Relation#initialize"
+      13:6-13:13 definition "::Relation#records"
+      18:6-18:10 definition "::Relation#load"
+      26:6-26:18 definition "::Relation#exec_queries"
+      29:6-29:11 definition "::Proxy"
+      30:6-30:18 definition "::Proxy#exec_queries"
+      33:6-33:17 definition "::Association"
+      36:6-36:16 definition "::Association#initialize"
+      40:6-40:17 definition "::Association#find_target"
+      43:6-43:10 definition "::Feed"
+      44:11-44:19 definition "::Feed.comments"
+      45:11-45:15 definition "::Feed.tags"
+      46:11-46:18 definition "::Feed.proxied"
+- test: an_arm_only_the_declared_type_rules_out_may_have_stored
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reader
+        def initialize(names, name)
+          @names = names
+          @name = name
+          @loaded = false
+        end
+
+        def load
+          @loaded = true
+          @name
+        end
+
+        def either(index)
+          @names[index] || load
+          @loaded
+        end
+
+        def grouped(index)
+          (@names[index]) || load
+          @loaded
+        end
+
+        def branch(index)
+          if @names[index]
+            1
+          else
+            load
+          end
+          @loaded
+        end
+
+        def unlessed(index)
+          load unless @names[index]
+          @loaded
+        end
+      end
+
+      class List
+        def initialize(names, name)
+          @names = names
+          @name = name
+          @loaded = false
+        end
+
+        def load
+          @loaded = true
+          @name
+        end
+
+        def first
+          @names.first || load
+          @loaded
+        end
+      end
+
+      class Feed
+        def self.names = { a: :b }.merge(c: :d)
+        def self.either = Reader.new(names, :a).either(:z)
+        def self.grouped = Reader.new(names, :a).grouped(:z)
+        def self.branch = Reader.new(names, :a).branch(:z)
+        def self.unlessed = Reader.new(names, :a).unlessed(:z)
+        def self.list = List.new(names.keys, :a).first
+        def self.known = List.new([:a], :a).first
+      end
+    sig/app.rbs: |
+      class Reader
+        @names: Hash[Symbol, Symbol]
+        @name: Symbol
+        @loaded: bool
+        def initialize: (Hash[Symbol, Symbol] names, Symbol name) -> void
+        def load: () -> Symbol
+        def either: (Symbol index) -> bool
+        def grouped: (Symbol index) -> bool
+        def branch: (Symbol index) -> bool
+        def unlessed: (Symbol index) -> bool
+      end
+      class List
+        @names: Array[Symbol]
+        @name: Symbol
+        @loaded: bool
+        def initialize: (Array[Symbol] names, Symbol name) -> void
+        def load: () -> Symbol
+        def first: () -> bool
+      end
+      class Feed
+        def self.names: () -> Hash[Symbol, Symbol]
+        def self.either: () -> bool
+        def self.grouped: () -> bool
+        def self.branch: () -> bool
+        def self.unlessed: () -> bool
+        def self.list: () -> bool
+        def self.known: () -> bool
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: List
+        method: first
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@loaded"
+      - class: List
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+          self: "::List & ::List::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@name"
+          - "@names"
+      - class: List
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+          self: "::List & ::List::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@name"
+      - class: Reader
+        method: branch
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@loaded"
+      - class: Reader
+        method: either
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@loaded"
+      - class: Reader
+        method: grouped
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@loaded"
+      - class: Reader
+        method: initialize
+        unconditional:
+          ivars:
+            "@loaded": 'false'
+          self: "::Reader & ::Reader::AfterInitialize"
+        effects:
+          may_write:
+          - "@loaded"
+          - "@name"
+          - "@names"
+      - class: Reader
+        method: load
+        unconditional:
+          ivars:
+            "@loaded": 'true'
+          self: "::Reader & ::Reader::AfterLoad"
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@name"
+      - class: Reader
+        method: unlessed
+        effects:
+          may_write:
+          - "@loaded"
+          returns_ivar: "@loaded"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        List#first:
+          "() with {@loaded: false, @name: :a}": "(false | true)"
+        List#load:
+          "() with {@loaded: false, @name: :a}": ":a"
+          "() with {@name: :a}": ":a"
+        List.new:
+          "(::Array[::Symbol], :a)":
+            class: "::List"
+            ivars:
+              "@loaded": 'false'
+              "@name": ":a"
+          "([:a], :a)":
+            class: "::List"
+            ivars:
+              "@loaded": 'false'
+              "@name": ":a"
+              "@names": "[:a]"
+        Reader#branch:
+          "(:z) with {@loaded: false, @name: :a}": "(false | true)"
+        Reader#either:
+          "(:z) with {@loaded: false, @name: :a}": "(false | true)"
+        Reader#grouped:
+          "(:z) with {@loaded: false, @name: :a}": "(false | true)"
+        Reader#load:
+          "() with {@loaded: false, @name: :a}": ":a"
+          "() with {@name: :a}": ":a"
+        Reader#unlessed:
+          "(:z) with {@loaded: false, @name: :a}": "(false | true)"
+        Reader.new:
+          "(::Hash[::Symbol, ::Symbol], :a)":
+            class: "::Reader"
+            ivars:
+              "@loaded": 'false'
+              "@name": ":a"
+      declarations:
+        List#first: "(false | true)"
+        List#load: ":a"
+        Reader#branch: "(false | true)"
+        Reader#either: "(false | true)"
+        Reader#grouped: "(false | true)"
+        Reader#load: ":a"
+        Reader#unlessed: "(false | true)"
+      receivers:
+        app/app.rb:14:21:
+        - "::Reader"
+        app/app.rb:19:23:
+        - "::Reader"
+        app/app.rb:27:6:
+        - "::Reader"
+        app/app.rb:33:4:
+        - "::Reader"
+        app/app.rb:51:11:
+        - "::Array[::Symbol]"
+        app/app.rb:51:20:
+        - "::List"
+        app/app.rb:58:42:
+        - "::Reader"
+        app/app.rb:59:43:
+        - "::Reader"
+        app/app.rb:60:42:
+        - "::Reader"
+        app/app.rb:61:44:
+        - "::Reader"
+        app/app.rb:62:43:
+        - "::List"
+        app/app.rb:63:38:
+        - "::List"
+      exits:
+        List#first:
+          "() with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@name": ":a"
+          "() with {@name: :a}":
+            ivars:
+              "@name": ":a"
+        List#load:
+          "() with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": 'true'
+              "@name": ":a"
+          "() with {@name: :a}":
+            ivars:
+              "@loaded": 'true'
+              "@name": ":a"
+        Reader#branch:
+          "(:z) with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@name": ":a"
+          "(:z) with {@name: :a}":
+            ivars:
+              "@name": ":a"
+        Reader#either:
+          "(:z) with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@name": ":a"
+          "(:z) with {@name: :a}":
+            ivars:
+              "@name": ":a"
+        Reader#grouped:
+          "(:z) with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@name": ":a"
+          "(:z) with {@name: :a}":
+            ivars:
+              "@name": ":a"
+        Reader#load:
+          "() with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": 'true'
+              "@name": ":a"
+          "() with {@name: :a}":
+            ivars:
+              "@loaded": 'true'
+              "@name": ":a"
+        Reader#unlessed:
+          "(:z) with {@loaded: false, @name: :a}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@name": ":a"
+          "(:z) with {@name: :a}":
+            ivars:
+              "@name": ":a"
+    found by postconditions
+      List#first []
+      List#initialize [["@loaded", "false"]]
+      List#load [["@loaded", "true"]]
+      Reader#branch []
+      Reader#either []
+      Reader#grouped []
+      Reader#initialize [["@loaded", "false"]]
+      Reader#load [["@loaded", "true"]]
+      Reader#unlessed []
+    found by specializations
+      evals []
+      tuples ["List#first() with {@loaded: false, @name: :a}", "List#load() with {@loaded: false, @name: :a}", "List#load() with {@name: :a}", "List.new(::Array[::Symbol], :a)", "List.new([:a], :a)", "Reader#branch(:z) with {@loaded: false, @name: :a}", "Reader#either(:z) with {@loaded: false, @name: :a}", "Reader#grouped(:z) with {@loaded: false, @name: :a}", "Reader#load() with {@loaded: false, @name: :a}", "Reader#load() with {@name: :a}", "Reader#unlessed(:z) with {@loaded: false, @name: :a}", "Reader.new(::Hash[::Symbol, ::Symbol], :a)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-36:3 nil
+        1:0-64:3 nil
+        1:6-1:12 singleton(::Reader)
+        2:2-6:5 ::Symbol
+        2:2-35:5 ::Symbol
+        2:17-2:22 ::Hash[::Symbol, ::Symbol]
+        2:24-2:28 ::Symbol
+        3:4-3:18 ::Hash[::Symbol, ::Symbol]
+        3:4-5:19 false
+        3:13-3:18 ::Hash[::Symbol, ::Symbol]
+        4:4-4:16 ::Symbol
+        4:12-4:16 ::Symbol
+        5:4-5:19 false
+        5:14-5:19 false
+        8:2-11:5 ::Symbol
+        9:4-9:18 true
+        9:4-10:9 :a
+        9:14-9:18 true
+        10:4-10:9 ::Symbol
+        13:2-16:5 ::Symbol
+        13:13-13:18 ::Symbol
+        14:4-14:10 ::Hash[::Symbol, ::Symbol]
+        14:4-14:17 ::Symbol
+        14:4-14:25 ::Symbol
+        14:4-15:11 (false | true)
+        14:11-14:16 ::Symbol
+        14:21-14:25 ::Symbol
+        15:4-15:11 (bool | true)
+        18:2-21:5 ::Symbol
+        18:14-18:19 ::Symbol
+        19:4-19:19 ::Symbol
+        19:4-19:27 ::Symbol
+        19:4-20:11 (false | true)
+        19:5-19:11 ::Hash[::Symbol, ::Symbol]
+        19:5-19:18 ::Symbol
+        19:12-19:17 ::Symbol
+        19:23-19:27 ::Symbol
+        20:4-20:11 (bool | true)
+        23:2-30:5 ::Symbol
+        23:13-23:18 ::Symbol
+        24:4-28:7 ::Integer
+        24:4-29:11 (false | true)
+        24:7-24:13 ::Hash[::Symbol, ::Symbol]
+        24:7-24:20 ::Symbol
+        24:14-24:19 ::Symbol
+        25:6-25:7 ::Integer
+        27:6-27:10 ::Symbol
+        29:4-29:11 (bool | true)
+        32:2-35:5 ::Symbol
+        32:15-32:20 ::Symbol
+        33:4-33:8 ::Symbol
+        33:4-33:29 nil
+        33:4-34:11 (false | true)
+        33:16-33:22 ::Hash[::Symbol, ::Symbol]
+        33:16-33:29 ::Symbol
+        33:23-33:28 ::Symbol
+        34:4-34:11 (bool | true)
+        38:0-54:3 nil
+        38:6-38:10 singleton(::List)
+        39:2-43:5 ::Symbol
+        39:2-53:5 ::Symbol
+        39:17-39:22 ::Array[::Symbol]
+        39:24-39:28 ::Symbol
+        40:4-40:18 ::Array[::Symbol]
+        40:4-42:19 false
+        40:13-40:18 ::Array[::Symbol]
+        41:4-41:16 ::Symbol
+        41:12-41:16 ::Symbol
+        42:4-42:19 false
+        42:14-42:19 false
+        45:2-48:5 ::Symbol
+        46:4-46:18 true
+        46:4-47:9 :a
+        46:14-46:18 true
+        47:4-47:9 ::Symbol
+        50:2-53:5 ::Symbol
+        51:4-51:10 ::Array[::Symbol]
+        51:4-51:16 ::Symbol
+        51:4-51:24 ::Symbol
+        51:4-52:11 (false | true)
+        51:20-51:24 ::Symbol
+        52:4-52:11 (bool | true)
+        56:0-64:3 nil
+        56:6-56:10 singleton(::Feed)
+        57:2-57:41 ::Symbol
+        57:2-63:43 ::Symbol
+        57:6-57:10 self
+        57:19-57:28 ::Hash[::Symbol, ::Symbol]
+        57:19-57:41 ::Hash[::Symbol, ::Symbol]
+        57:21-57:22 ::Symbol
+        57:24-57:26 ::Symbol
+        57:35-57:36 ::Symbol
+        57:35-57:40 ::Hash[::Symbol, ::Symbol]
+        57:38-57:40 ::Symbol
+        58:2-58:52 ::Symbol
+        58:6-58:10 self
+        58:20-58:26 singleton(::Reader)
+        58:20-58:41 ::Reader
+        58:20-58:52 (false | true)
+        58:31-58:36 ::Hash[::Symbol, ::Symbol]
+        58:38-58:40 :a
+        58:49-58:51 :z
+        59:2-59:54 ::Symbol
+        59:6-59:10 self
+        59:21-59:27 singleton(::Reader)
+        59:21-59:42 ::Reader
+        59:21-59:54 (false | true)
+        59:32-59:37 ::Hash[::Symbol, ::Symbol]
+        59:39-59:41 :a
+        59:51-59:53 :z
+        60:2-60:52 ::Symbol
+        60:6-60:10 self
+        60:20-60:26 singleton(::Reader)
+        60:20-60:41 ::Reader
+        60:20-60:52 (false | true)
+        60:31-60:36 ::Hash[::Symbol, ::Symbol]
+        60:38-60:40 :a
+        60:49-60:51 :z
+        61:2-61:56 ::Symbol
+        61:6-61:10 self
+        61:22-61:28 singleton(::Reader)
+        61:22-61:43 ::Reader
+        61:22-61:56 (false | true)
+        61:33-61:38 ::Hash[::Symbol, ::Symbol]
+        61:40-61:42 :a
+        61:53-61:55 :z
+        62:2-62:48 ::Symbol
+        62:6-62:10 self
+        62:18-62:22 singleton(::List)
+        62:18-62:42 ::List
+        62:18-62:48 (false | true)
+        62:27-62:32 ::Hash[::Symbol, ::Symbol]
+        62:27-62:37 ::Array[::Symbol]
+        62:39-62:41 :a
+        63:2-63:43 ::Symbol
+        63:6-63:10 self
+        63:19-63:23 singleton(::List)
+        63:19-63:37 ::List
+        63:19-63:43 (false | true)
+        63:28-63:32 ::Array[:a]
+        63:29-63:31 :a
+        63:34-63:36 :a
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[29, 0, 0]"
+      1:6-1:12 definition "::Reader"
+      2:6-2:16 definition "::Reader#initialize"
+      8:6-8:10 definition "::Reader#load"
+      13:6-13:12 definition "::Reader#either"
+      18:6-18:13 definition "::Reader#grouped"
+      23:6-23:12 definition "::Reader#branch"
+      26:4-26:8 Ruby::UnreachableBranch "The branch is unreachable"
+      32:6-32:14 definition "::Reader#unlessed"
+      33:9-33:15 Ruby::UnreachableBranch "The branch is unreachable"
+      38:6-38:10 definition "::List"
+      39:6-39:16 definition "::List#initialize"
+      45:6-45:10 definition "::List#load"
+      50:6-50:11 definition "::List#first"
+      56:6-56:10 definition "::Feed"
+      57:11-57:16 definition "::Feed.names"
+      58:11-58:17 definition "::Feed.either"
+      59:11-59:18 definition "::Feed.grouped"
+      60:11-60:17 definition "::Feed.branch"
+      61:11-61:19 definition "::Feed.unlessed"
+      62:11-62:15 definition "::Feed.list"
+      63:11-63:16 definition "::Feed.known"
+- test: the_length_of_a_class_s_name_decides_nothing
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module AModuleWithALongName
+        class AnotherNamespaceInsideOfIt
+          class CommentLeftOnAPost
+          end
+
+          class TagPutOnAPost
+          end
+        end
+      end
+
+      class Association
+        attr_reader :klass
+
+        def initialize(klass)
+          @klass = klass
+        end
+
+        def find_target = Loader.new(self).load
+      end
+
+      class Loader
+        def initialize(association)
+          @association = association
+        end
+
+        def load = [@association.klass.new]
+      end
+
+      class Feed
+        def self.comments = Association.new(AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost).find_target
+        def self.tags = Association.new(AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost).find_target
+      end
+    sig/app.rbs: |
+      module AModuleWithALongName
+        class AnotherNamespaceInsideOfIt
+          class CommentLeftOnAPost
+          end
+          class TagPutOnAPost
+          end
+        end
+      end
+      class Association
+        attr_reader klass: untyped
+        def initialize: (untyped klass) -> void
+        def find_target: () -> Array[untyped]
+      end
+      class Loader
+        @association: Association
+        def initialize: (Association association) -> void
+        def load: () -> Array[untyped]
+      end
+      class Feed
+        def self.comments: () -> Array[untyped]
+        def self.tags: () -> Array[untyped]
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Association
+        method: initialize
+        effects:
+          may_write:
+          - "@klass"
+      - class: Loader
+        method: initialize
+        effects:
+          may_write:
+          - "@association"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Association#find_target:
+          "() with {@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)}": "::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost]"
+          "() with {@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)}": "::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost]"
+        Association.new:
+          "(singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)
+          "(singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost))":
+            class: "::Association"
+            ivars:
+              "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)
+        Loader#load:
+          "() with {@association: ::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)}}": "::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost]"
+          "() with {@association: ::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)}}": "::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost]"
+        Loader.new:
+          "(::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)})":
+            class: "::Loader"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)
+          "(::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)})":
+            class: "::Loader"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)
+      declarations:
+        Association#find_target: "(::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost]
+          | ::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost])"
+        Loader#load: "(::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost]
+          | ::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost])"
+      receivers:
+        app/app.rb:18:37:
+        - "::Loader"
+        app/app.rb:26:27:
+        - "::Association"
+        app/app.rb:30:108:
+        - "::Association"
+        app/app.rb:31:99:
+        - "::Association"
+      exits:
+        Association#find_target:
+          "() with {@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)}":
+            ivars:
+              "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)
+          "() with {@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)}":
+            ivars:
+              "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)
+        Loader#load:
+          "() with {@association: ::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)
+          "() with {@association: ::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)}}":
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)
+    found by postconditions
+      Association#initialize []
+      Loader#initialize []
+    found by specializations
+      evals []
+      tuples ["Association#find_target() with {@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)}", "Association#find_target() with {@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)}", "Association.new(singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost))", "Association.new(singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost))", "Loader#load() with {@association: ::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)}}", "Loader#load() with {@association: ::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)}}", "Loader.new(::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)})", "Loader.new(::Association{@klass: singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)})"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-9:3 nil
+        1:0-32:3 nil
+        1:7-1:27 singleton(::AModuleWithALongName)
+        2:2-8:5 nil
+        2:8-2:34 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt)
+        3:4-4:7 nil
+        3:4-7:7 nil
+        3:10-3:28 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)
+        6:4-7:7 nil
+        6:10-6:23 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)
+        11:0-19:3 nil
+        11:6-11:17 singleton(::Association)
+        12:2-12:20 ::Array[::Symbol]
+        12:2-18:41 ::Symbol
+        12:14-12:20 :klass
+        14:2-16:5 ::Symbol
+        14:17-14:22 untyped
+        15:4-15:18 untyped
+        15:13-15:18 untyped
+        18:2-18:41 ::Symbol
+        18:20-18:26 singleton(::Loader)
+        18:20-18:36 ::Loader
+        18:20-18:41 (::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost] | ::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost])
+        18:31-18:35 self
+        21:0-27:3 nil
+        21:6-21:12 singleton(::Loader)
+        22:2-24:5 ::Symbol
+        22:2-26:37 ::Symbol
+        22:17-22:28 ::Association
+        23:4-23:30 ::Association
+        23:19-23:30 ::Association
+        26:2-26:37 ::Symbol
+        26:13-26:37 (::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost] | ::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost])
+        26:14-26:26 ::Association
+        26:14-26:32 untyped
+        26:14-26:36 untyped
+        29:0-32:3 nil
+        29:6-29:10 singleton(::Feed)
+        30:2-30:119 ::Symbol
+        30:2-31:110 ::Symbol
+        30:6-30:10 self
+        30:22-30:33 singleton(::Association)
+        30:22-30:107 ::Association
+        30:22-30:119 ::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost]
+        30:38-30:58 singleton(::AModuleWithALongName)
+        30:38-30:86 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt)
+        30:38-30:106 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost)
+        31:2-31:110 ::Symbol
+        31:6-31:10 self
+        31:18-31:29 singleton(::Association)
+        31:18-31:98 ::Association
+        31:18-31:110 ::Array[::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost]
+        31:34-31:54 singleton(::AModuleWithALongName)
+        31:34-31:82 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt)
+        31:34-31:97 singleton(::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[8, 1, 0]"
+      1:7-1:27 definition "::AModuleWithALongName"
+      2:8-2:34 definition "::AModuleWithALongName::AnotherNamespaceInsideOfIt"
+      3:10-3:28 definition "::AModuleWithALongName::AnotherNamespaceInsideOfIt::CommentLeftOnAPost"
+      6:10-6:23 definition "::AModuleWithALongName::AnotherNamespaceInsideOfIt::TagPutOnAPost"
+      11:6-11:17 definition "::Association"
+      14:6-14:16 definition "::Association#initialize"
+      18:6-18:17 definition "::Association#find_target"
+      21:6-21:12 definition "::Loader"
+      22:6-22:16 definition "::Loader#initialize"
+      26:6-26:10 definition "::Loader#load"
+      29:6-29:10 definition "::Feed"
+      30:11-30:19 definition "::Feed.comments"
+      31:11-31:15 definition "::Feed.tags"
+- test: a_call_leaves_each_of_the_objects_a_local_may_hold_as_it_ran_on_it
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+        attr_reader :name, :old
+
+        def initialize(name)
+          @name = name
+          @old = :none
+        end
+
+        def rename(to)
+          @old = @name
+          @name = to
+        end
+
+        def remember
+          @old = @name
+        end
+      end
+
+      class Example
+        def self.kept(name, as)
+          reflection = Reflection.new(name)
+          reflection.rename(as)
+          reflection.old
+        end
+
+        def self.generic(klass)
+          reflection = Reflection.new(klass == 1 ? :posts : :comments)
+          reflection.remember
+          reflection.old
+        end
+
+        def self.plain(klass)
+          reflection = Reflection.new(klass == 1 ? :posts : :comments)
+          reflection.name
+        end
+
+        def self.sixth = plain(rand(2))
+        def self.third = kept(:comments, :replies)
+        def self.fourth = kept(:posts, :articles)
+        def self.fifth = generic(rand(2))
+      end
+    sig/app.rbs: |
+      class Reflection
+        @name: Symbol
+        @old: Symbol
+        attr_reader name: Symbol
+        attr_reader old: Symbol
+        def initialize: (Symbol name) -> void
+        def rename: (Symbol to) -> Symbol
+        def remember: () -> Symbol
+      end
+      class Example
+        def self.kept: (Symbol name, Symbol as) -> Symbol
+        def self.generic: (Integer klass) -> Symbol
+        def self.plain: (Integer klass) -> Symbol
+        def self.sixth: () -> Symbol
+        def self.third: () -> Symbol
+        def self.fourth: () -> Symbol
+        def self.fifth: () -> Symbol
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        unconditional:
+          ivars:
+            "@old": ":none"
+          self: "::Reflection & ::Reflection::AfterInitialize"
+        effects:
+          may_write:
+          - "@name"
+          - "@old"
+      - class: Reflection
+        method: remember
+        effects:
+          may_write:
+          - "@old"
+      - class: Reflection
+        method: rename
+        effects:
+          may_write:
+          - "@name"
+          - "@old"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Example.kept:
+          "(:comments, :replies)": ":comments"
+          "(:posts, :articles)": ":posts"
+        Reflection#remember:
+          "() with {@name: (:posts | :comments)}": "(:posts | :comments)"
+          "() with {@name: :comments, @old: :none}": ":comments"
+          "() with {@name: :posts, @old: :none}": ":posts"
+        Reflection#rename:
+          "(:articles) with {@name: :posts, @old: :none}": ":articles"
+          "(:articles) with {@name: :posts}": ":articles"
+          "(:replies) with {@name: :comments, @old: :none}": ":replies"
+          "(:replies) with {@name: :comments}": ":replies"
+        Reflection.new:
+          "(:comments)":
+            class: "::Reflection"
+            ivars:
+              "@name": ":comments"
+              "@old": ":none"
+          "(:posts)":
+            class: "::Reflection"
+            ivars:
+              "@name": ":posts"
+              "@old": ":none"
+      declarations:
+        Example.generic: "(:posts | :comments)"
+        Example.kept: "(:comments | :posts)"
+        Reflection#remember: "(:posts | :comments)"
+        Reflection#rename: "(:replies | :articles)"
+      receivers:
+        app/app.rb:22:15:
+        - "::Reflection"
+        app/app.rb:23:15:
+        - "::Reflection"
+        app/app.rb:28:15:
+        - "::Reflection"
+        app/app.rb:29:15:
+        - "::Reflection"
+        app/app.rb:34:15:
+        - "::Reflection"
+        app/app.rb:37:19:
+        - singleton(::Example)
+        app/app.rb:38:19:
+        - singleton(::Example)
+        app/app.rb:39:20:
+        - singleton(::Example)
+        app/app.rb:40:19:
+        - singleton(::Example)
+      exits:
+        Reflection#remember:
+          "() with {@name: (:posts | :comments)}":
+            ivars:
+              "@old": "(:posts | :comments)"
+              "@name": "(:posts | :comments)"
+          "() with {@name: :comments, @old: :none}":
+            ivars:
+              "@name": ":comments"
+              "@old": ":comments"
+          "() with {@name: :posts, @old: :none}":
+            ivars:
+              "@name": ":posts"
+              "@old": ":posts"
+        Reflection#rename:
+          "(:articles) with {@name: :posts, @old: :none}":
+            ivars:
+              "@name": ":articles"
+              "@old": ":posts"
+          "(:articles) with {@name: :posts}":
+            ivars:
+              "@old": ":posts"
+              "@name": ":articles"
+          "(:replies) with {@name: :comments, @old: :none}":
+            ivars:
+              "@name": ":replies"
+              "@old": ":comments"
+          "(:replies) with {@name: :comments}":
+            ivars:
+              "@old": ":comments"
+              "@name": ":replies"
+    found by postconditions
+      Reflection#initialize [["@old", ":none"]]
+      Reflection#remember []
+      Reflection#rename []
+    found by specializations
+      evals []
+      tuples ["Example.kept(:comments, :replies)", "Example.kept(:posts, :articles)", "Reflection#remember() with {@name: (:posts | :comments)}", "Reflection#remember() with {@name: :comments, @old: :none}", "Reflection#remember() with {@name: :posts, @old: :none}", "Reflection#rename(:articles) with {@name: :posts, @old: :none}", "Reflection#rename(:articles) with {@name: :posts}", "Reflection#rename(:replies) with {@name: :comments, @old: :none}", "Reflection#rename(:replies) with {@name: :comments}", "Reflection.new(:comments)", "Reflection.new(:posts)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-17:3 nil
+        1:0-41:3 nil
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:25 ::Array[::Symbol]
+        2:2-16:5 ::Symbol
+        2:14-2:19 :name
+        2:21-2:25 :old
+        4:2-7:5 ::Symbol
+        4:17-4:21 ::Symbol
+        5:4-5:16 ::Symbol
+        5:4-6:16 :none
+        5:12-5:16 ::Symbol
+        6:4-6:16 :none
+        6:11-6:16 :none
+        9:2-12:5 ::Symbol
+        9:13-9:15 ::Symbol
+        10:4-10:16 ::Symbol
+        10:4-11:14 (:replies | :articles)
+        10:11-10:16 ::Symbol
+        11:4-11:14 ::Symbol
+        11:12-11:14 ::Symbol
+        14:2-16:5 ::Symbol
+        15:4-15:16 (:posts | :comments)
+        15:11-15:16 ::Symbol
+        19:0-41:3 nil
+        19:6-19:13 singleton(::Example)
+        20:2-24:5 ::Symbol
+        20:2-40:35 ::Symbol
+        20:6-20:10 self
+        20:16-20:20 ::Symbol
+        20:22-20:24 ::Symbol
+        21:4-21:37 ::Reflection
+        21:4-23:18 (:comments | :posts)
+        21:17-21:27 singleton(::Reflection)
+        21:17-21:37 ::Reflection
+        21:32-21:36 ::Symbol
+        22:4-22:14 ::Reflection
+        22:4-22:25 ::Symbol
+        22:22-22:24 ::Symbol
+        23:4-23:14 ::Reflection
+        23:4-23:18 ::Symbol
+        26:2-30:5 ::Symbol
+        26:6-26:10 self
+        26:19-26:24 ::Integer
+        27:4-27:64 ::Reflection
+        27:4-29:18 (:posts | :comments)
+        27:17-27:27 singleton(::Reflection)
+        27:17-27:64 ::Reflection
+        27:32-27:37 ::Integer
+        27:32-27:42 logic
+        27:32-27:63 (:posts | :comments)
+        27:41-27:42 ::Integer
+        27:45-27:51 :posts
+        27:54-27:63 :comments
+        28:4-28:14 ::Reflection
+        28:4-28:23 (:posts | :comments)
+        29:4-29:14 ::Reflection
+        29:4-29:18 (:posts | :comments)
+        32:2-35:5 ::Symbol
+        32:6-32:10 self
+        32:17-32:22 ::Integer
+        33:4-33:64 ::Reflection
+        33:4-34:19 (:posts | :comments)
+        33:17-33:27 singleton(::Reflection)
+        33:17-33:64 ::Reflection
+        33:32-33:37 ::Integer
+        33:32-33:42 logic
+        33:32-33:63 (:posts | :comments)
+        33:41-33:42 ::Integer
+        33:45-33:51 :posts
+        33:54-33:63 :comments
+        34:4-34:14 ::Reflection
+        34:4-34:19 (:posts | :comments)
+        37:2-37:33 ::Symbol
+        37:6-37:10 self
+        37:19-37:33 ::Symbol
+        37:25-37:32 ::Integer
+        37:30-37:31 2
+        38:2-38:44 ::Symbol
+        38:6-38:10 self
+        38:19-38:44 :comments
+        38:24-38:33 :comments
+        38:35-38:43 :replies
+        39:2-39:43 ::Symbol
+        39:6-39:10 self
+        39:20-39:43 :posts
+        39:25-39:31 :posts
+        39:33-39:42 :articles
+        40:2-40:35 ::Symbol
+        40:6-40:10 self
+        40:19-40:35 ::Symbol
+        40:27-40:34 ::Integer
+        40:32-40:33 2
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[17, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      4:6-4:16 definition "::Reflection#initialize"
+      9:6-9:12 definition "::Reflection#rename"
+      14:6-14:14 definition "::Reflection#remember"
+      19:6-19:13 definition "::Example"
+      20:11-20:15 definition "::Example.kept"
+      26:11-26:18 definition "::Example.generic"
+      32:11-32:16 definition "::Example.plain"
+      37:11-37:16 definition "::Example.sixth"
+      38:11-38:16 definition "::Example.third"
+      39:11-39:17 definition "::Example.fourth"
+      40:11-40:16 definition "::Example.fifth"
+- test: a_hash_a_method_builds_out_of_a_record_takes_any_object_of_the_class
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+
+        def initialize(name)
+          @name = name
+        end
+      end
+
+      class Registry
+        def self.added(name, reflection)
+          { comments: Reflection.new(:comments) }.except(name).merge!(name => reflection)
+        end
+      end
+
+      class Feed
+        def self.added = Registry.added(:tags, Reflection.new(:tags))
+      end
+    sig/app.rbs: |
+      class Reflection
+        attr_reader name: Symbol
+        def initialize: (Symbol name) -> void
+      end
+      class Registry
+        def self.added: (Symbol name, Reflection reflection) -> Hash[Symbol, Reflection]
+      end
+      class Feed
+        def self.added: () -> Hash[Symbol, Reflection]
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Reflection.new:
+          "(:comments)":
+            class: "::Reflection"
+            ivars:
+              "@name": ":comments"
+          "(:tags)":
+            class: "::Reflection"
+            ivars:
+              "@name": ":tags"
+    found by postconditions
+      Reflection#initialize []
+    found by specializations
+      evals []
+      tuples ["Reflection.new(:comments)", "Reflection.new(:tags)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-7:3 nil
+        1:0-17:3 nil
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-6:5 ::Symbol
+        2:14-2:19 :name
+        4:2-6:5 ::Symbol
+        4:17-4:21 ::Symbol
+        5:4-5:16 ::Symbol
+        5:12-5:16 ::Symbol
+        9:0-13:3 nil
+        9:6-9:14 singleton(::Registry)
+        10:2-12:5 ::Symbol
+        10:6-10:10 self
+        10:17-10:21 ::Symbol
+        10:23-10:33 ::Reflection
+        11:4-11:43 ::Hash[::Symbol, ::Reflection]
+        11:4-11:56 ::Hash[::Symbol, ::Reflection]
+        11:4-11:83 ::Hash[::Symbol, ::Reflection]
+        11:6-11:14 ::Symbol
+        11:16-11:26 singleton(::Reflection)
+        11:16-11:41 ::Reflection
+        11:31-11:40 :comments
+        11:51-11:55 ::Symbol
+        11:64-11:68 ::Symbol
+        11:64-11:82 ::Hash[::Symbol, ::Reflection]
+        11:72-11:82 ::Reflection
+        15:0-17:3 nil
+        15:6-15:10 singleton(::Feed)
+        16:2-16:63 ::Symbol
+        16:6-16:10 self
+        16:19-16:27 singleton(::Registry)
+        16:19-16:63 ::Hash[::Symbol, ::Reflection]
+        16:34-16:39 :tags
+        16:41-16:51 singleton(::Reflection)
+        16:41-16:62 ::Reflection
+        16:56-16:61 :tags
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      4:6-4:16 definition "::Reflection#initialize"
+      9:6-9:14 definition "::Registry"
+      10:11-10:16 definition "::Registry.added"
+      15:6-15:10 definition "::Feed"
+      16:11-16:16 definition "::Feed.added"
+- test: a_marker_stays_on_a_local_that_may_hold_either_object
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      class Reflection
+        attr_reader :name
+
+        def initialize(name)
+          @name = name
+        end
+
+        def rename(to)
+          @name = to
+        end
+      end
+
+      class Example
+        def self.renamed(name, as)
+          reflection = Reflection.new(name)
+          reflection.rename(as)
+          reflection
+        end
+
+        def self.first = renamed(:posts, :articles)
+        def self.second = renamed(:comments, :replies)
+      end
+    sig/app.rbs: |
+      class Reflection
+        attr_reader name: :posts | :comments | :articles | :replies
+        def initialize: ((:posts | :comments) name) -> void
+        def rename: ((:articles | :replies) to) -> (:articles | :replies)
+
+        class AfterRename
+          attr_reader name: :articles | :replies
+        end
+      end
+      class Example
+        def self.renamed: ((:posts | :comments) name, (:articles | :replies) as) -> Reflection
+        def self.first: () -> Reflection
+        def self.second: () -> Reflection
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Reflection
+        method: initialize
+        unconditional:
+          ivars:
+            "@name": "(:posts | :comments)"
+          self: "::Reflection & ::Reflection::AfterInitialize"
+        effects:
+          may_write:
+          - "@name"
+      - class: Reflection
+        method: rename
+        unconditional:
+          ivars:
+            "@name": "(:articles | :replies)"
+          self: "::Reflection & ::Reflection::AfterRename"
+        effects:
+          may_write:
+          - "@name"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        Reflection#rename:
+          "(:articles)": ":articles"
+          "(:replies)": ":replies"
+        Reflection.new:
+          "(:comments)":
+            class: "::Reflection"
+            ivars:
+              "@name": ":comments"
+          "(:posts)":
+            class: "::Reflection"
+            ivars:
+              "@name": ":posts"
+      receivers:
+        app/app.rb:16:15:
+        - "::Reflection"
+        app/app.rb:20:19:
+        - singleton(::Example)
+        app/app.rb:21:20:
+        - singleton(::Example)
+    found by postconditions
+      Reflection#initialize [["@name", "(:posts | :comments)"]]
+      Reflection#rename [["@name", "(:articles | :replies)"]]
+    found by specializations
+      evals []
+      tuples ["Reflection#rename(:articles)", "Reflection#rename(:replies)", "Reflection.new(:comments)", "Reflection.new(:posts)"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-11:3 nil
+        1:0-22:3 nil
+        1:6-1:16 singleton(::Reflection)
+        2:2-2:19 ::Array[::Symbol]
+        2:2-10:5 ::Symbol
+        2:14-2:19 :name
+        4:2-6:5 ::Symbol
+        4:17-4:21 (:posts | :comments)
+        5:4-5:16 (:posts | :comments)
+        5:12-5:16 (:posts | :comments)
+        8:2-10:5 ::Symbol
+        8:13-8:15 (:articles | :replies)
+        9:4-9:14 (:articles | :replies)
+        9:12-9:14 (:articles | :replies)
+        13:0-22:3 nil
+        13:6-13:13 singleton(::Example)
+        14:2-18:5 ::Symbol
+        14:2-21:48 ::Symbol
+        14:6-14:10 self
+        14:19-14:23 (:posts | :comments)
+        14:25-14:27 (:articles | :replies)
+        15:4-15:37 ::Reflection
+        15:4-17:14 (::Reflection & ::Reflection::AfterRename)
+        15:17-15:27 singleton(::Reflection)
+        15:17-15:37 ::Reflection
+        15:32-15:36 (:posts | :comments)
+        16:4-16:14 ::Reflection
+        16:4-16:25 (:articles | :replies)
+        16:22-16:24 (:articles | :replies)
+        17:4-17:14 (::Reflection & ::Reflection::AfterRename)
+        20:2-20:45 ::Symbol
+        20:6-20:10 self
+        20:19-20:45 ::Reflection
+        20:27-20:33 :posts
+        20:35-20:44 :articles
+        21:2-21:48 ::Symbol
+        21:6-21:10 self
+        21:20-21:48 ::Reflection
+        21:28-21:37 :comments
+        21:39-21:47 :replies
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 0]"
+      1:6-1:16 definition "::Reflection"
+      4:6-4:16 definition "::Reflection#initialize"
+      8:6-8:12 definition "::Reflection#rename"
+      13:6-13:13 definition "::Example"
+      14:11-14:18 definition "::Example.renamed"
+      20:11-20:16 definition "::Example.first"
+      21:11-21:17 definition "::Example.second"

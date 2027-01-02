@@ -205,7 +205,7 @@ impl Arguments {
     }
 
     /// `alternatives`: one `Arguments` per choice a union of literals
-    /// passed leaves open.
+    /// or classes passed leaves open.
     pub fn alternatives(&self, steep: &Steep) -> Vec<Arguments> {
         let values: Vec<TypeId> = self
             .positionals
@@ -220,7 +220,7 @@ impl Arguments {
                     && steep
                         .kids(ty)
                         .iter()
-                        .all(|&t| steep.kind(t) == steep.k.literal);
+                        .all(|&t| [steep.k.literal, steep.k.singleton].contains(&steep.kind(t)));
                 if union {
                     steep.kids(ty).to_vec()
                 } else {

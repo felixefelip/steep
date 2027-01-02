@@ -2078,7 +2078,21 @@ fn widened(
         || arguments
             .argument_types(steep)
             .iter()
-            .any(|&ty| to_s(steep, ty).len() > LITERAL_WIDTH)
+            .any(|&ty| to_s(steep, ty).len() > width_of(steep, ty))
+}
+
+/// How long the text of an argument may grow: what an object holds as far
+/// here as on a receiver, and a class, which no generation grows, however
+/// long its name is.
+fn width_of(steep: &Steep, ty: TypeId) -> usize {
+    let kind = steep.kind(ty);
+    if kind == steep.k.object_state {
+        STATE_WIDTH
+    } else if kind == steep.k.singleton {
+        usize::MAX
+    } else {
+        LITERAL_WIDTH
+    }
 }
 
 /// `Specializations.widen_literals`.
@@ -2286,6 +2300,9 @@ fn sidecar_exit(steep: &mut crate::types::Steep, exit: &Exit) -> crate::postcond
         )
     };
     let mut pairs = vec![(Raw::Str("ivars".into()), values(&exit.ivars))];
+    if !exit.typed.is_empty() {
+        pairs.push((Raw::Str("typed".into()), values(&exit.typed)));
+    }
     if !exit.classes.is_empty() {
         pairs.push((
             Raw::Str("classes".into()),

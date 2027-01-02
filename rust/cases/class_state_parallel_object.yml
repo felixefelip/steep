@@ -7870,6 +7870,8 @@
               "@regex_array": "[]"
           "(::String) with {@regex_array: [/\\bfish\\Z/i]}":
             ivars: {}
+            typed:
+              "@regex_array": "::Array[::Regexp]"
           "(::String) with {@regex_array: []}":
             ivars:
               "@regex_array": "[]"

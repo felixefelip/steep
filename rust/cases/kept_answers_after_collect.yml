@@ -164,6 +164,8 @@
               "::Thread":
                 "@__rbs_infer__main": nil
         Thread#[]=:
+          "((:settings | ::interned), untyped) with {@__rbs_infer__locals: nil}":
+            ivars: {}
           "(:settings, untyped) with {::Thread{@__rbs_infer__main: nil}}":
             ivars: {}
             classes:
