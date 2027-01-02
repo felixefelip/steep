@@ -1,0 +1,576 @@
+---
+- test: a_hook_only_an_extended_module_defines_runs_on_the_subclass
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module DelegateCache
+        def cache_key = @cache[:a]
+
+        def initialize_cache
+          @cache = { a: :comment_proxy }
+        end
+
+        def inherited(child_class)
+          child_class.initialize_cache
+          super
+        end
+      end
+
+      class Base
+        extend DelegateCache
+
+        def self.build
+          class_eval "def #{cache_key}; end"
+        end
+      end
+
+      class Comment < Base
+        build
+      end
+    sig/app.rbs: |
+      module DelegateCache : Class
+        @cache: Hash[Symbol, Symbol]?
+        def cache_key: () -> Symbol
+        def initialize_cache: () -> void
+        def inherited: (Class child_class) -> void
+      end
+      class Base
+        extend DelegateCache
+        def self.build: () -> void
+      end
+      class Comment < Base
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: DelegateCache
+        method: initialize_cache
+        unconditional:
+          ivars:
+            "@cache": "::Hash[:a, :comment_proxy]"
+          self: "::DelegateCache & ::DelegateCache::AfterInitializeCache"
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods:
+        DelegateCache#initialize_cache:
+          "() on singleton(::Comment) with {@cache: nil}": "::Hash[::Symbol, ::Symbol]"
+          "() with {@cache: nil}": "::Hash[::Symbol, ::Symbol]"
+      selves:
+        Base.build:
+        - singleton(::Comment)
+        DelegateCache#cache_key:
+        - singleton(::Comment)
+        DelegateCache#inherited:
+        - singleton(::Base)
+      receivers:
+        app/app.rb:18:22:
+        - singleton(::Base)
+        app/app.rb:23:2:
+        - singleton(::Comment)
+        app/app.rb:9:16:
+        - "::Class"
+      exits:
+        DelegateCache#inherited:
+          "(singleton(::Comment)) with {::Comment{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Comment": {}
+        DelegateCache#initialize_cache:
+          "() on singleton(::Comment) with {@cache: nil}":
+            ivars:
+              "@cache": "{ :a => :comment_proxy }"
+          "() with {@cache: nil}":
+            ivars:
+              "@cache": "{ :a => :comment_proxy }"
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:23:2:
+        -
+      folded: []
+    found by postconditions
+      DelegateCache#initialize_cache [["@cache", "::Hash[:a, :comment_proxy]"]]
+    found by specializations
+      evals ["app/app.rb:23:2"]
+      tuples ["DelegateCache#initialize_cache() on singleton(::Comment) with {@cache: nil}", "DelegateCache#initialize_cache() with {@cache: nil}"]
+      unrecorded []
+    types
+      app/app.rb
+        1:0-12:3 nil
+        1:0-24:3 nil
+        1:7-1:20 singleton(::DelegateCache)
+        2:2-2:28 ::Symbol
+        2:2-11:5 ::Symbol
+        2:18-2:24 (::Hash[::Symbol, ::Symbol] | nil)
+        2:18-2:28 untyped
+        2:25-2:27 ::Symbol
+        4:2-6:5 ::Symbol
+        5:4-5:34 ::Hash[:a, :comment_proxy]
+        5:13-5:34 ::Hash[:a, :comment_proxy]
+        5:15-5:16 :a
+        5:18-5:32 :comment_proxy
+        8:2-11:5 ::Symbol
+        8:16-8:27 ::Class
+        9:4-9:15 ::Class
+        9:4-9:32 untyped
+        9:4-10:9 void
+        10:4-10:9 ::Class
+        10:4-10:9 nil
+        10:4-10:9 void
+        14:0-20:3 nil
+        14:6-14:10 singleton(::Base)
+        15:2-15:22 self
+        15:2-19:5 ::Symbol
+        15:9-15:22 singleton(::DelegateCache)
+        17:2-19:5 ::Symbol
+        17:6-17:10 self
+        18:4-18:38 untyped
+        18:15-18:38 ::String
+        18:16-18:20 ::String
+        18:20-18:32 ::Symbol
+        18:22-18:31 ::Symbol
+        18:32-18:37 ::String
+        22:0-24:3 nil
+        22:6-22:13 singleton(::Comment)
+        22:16-22:20 ::Symbol
+        22:16-22:20 self
+        22:16-22:20 singleton(::Base)
+        22:16-22:20 void
+        23:2-23:7 void
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[6, 0, 2]"
+      1:7-1:20 definition "::DelegateCache"
+      2:6-2:15 definition "::DelegateCache#cache_key"
+      2:24-2:28 Ruby::NoMethod "Type `(::Hash[::Symbol, ::Symbol] | nil)` does not have method `[]`"
+      4:6-4:22 definition "::DelegateCache#initialize_cache"
+      8:6-8:15 definition "::DelegateCache#inherited"
+      9:16-9:32 Ruby::NoMethod "Type `::Class` does not have method `initialize_cache`"
+      14:6-14:10 definition "::Base"
+      17:11-17:16 definition "::Base.build"
+      22:6-22:13 definition "::Comment"
+- test: a_hook_the_class_itself_extends_does_not_run_as_it_is_created
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module DelegateCache
+        def cache_key = @cache[:a]
+
+        def initialize_cache
+          @cache = { a: :comment_proxy }
+        end
+
+        def inherited(child_class)
+          child_class.initialize_cache
+          super
+        end
+      end
+
+      class Base
+        def self.build
+          class_eval "def #{cache_key}; end"
+        end
+      end
+
+      class Comment < Base
+        extend DelegateCache
+        build
+      end
+    sig/app.rbs: |
+      module DelegateCache : Class
+        @cache: Hash[Symbol, Symbol]?
+        def cache_key: () -> Symbol
+        def initialize_cache: () -> void
+        def inherited: (Class child_class) -> void
+      end
+      class Base
+        def self.cache_key: () -> Symbol
+        def self.build: () -> void
+      end
+      class Comment < Base
+        extend DelegateCache
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: DelegateCache
+        method: initialize_cache
+        unconditional:
+          ivars:
+            "@cache": "::Hash[:a, :comment_proxy]"
+          self: "::DelegateCache & ::DelegateCache::AfterInitializeCache"
+        effects:
+          may_write:
+          - "@cache"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Base.build:
+        - singleton(::Comment)
+        DelegateCache#cache_key:
+        - singleton(::Comment)
+      receivers:
+        app/app.rb:16:22:
+        - singleton(::Base)
+        app/app.rb:22:2:
+        - singleton(::Comment)
+        app/app.rb:9:16:
+        - "::Class"
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:22:2:
+        -
+      folded: []
+    found by postconditions
+      DelegateCache#initialize_cache [["@cache", "::Hash[:a, :comment_proxy]"]]
+    found by specializations
+      evals ["app/app.rb:22:2"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-12:3 nil
+        1:0-23:3 nil
+        1:7-1:20 singleton(::DelegateCache)
+        2:2-2:28 ::Symbol
+        2:2-11:5 ::Symbol
+        2:18-2:24 (::Hash[::Symbol, ::Symbol] | nil)
+        2:18-2:28 untyped
+        2:25-2:27 ::Symbol
+        4:2-6:5 ::Symbol
+        5:4-5:34 ::Hash[:a, :comment_proxy]
+        5:13-5:34 ::Hash[:a, :comment_proxy]
+        5:15-5:16 :a
+        5:18-5:32 :comment_proxy
+        8:2-11:5 ::Symbol
+        8:16-8:27 ::Class
+        9:4-9:15 ::Class
+        9:4-9:32 untyped
+        9:4-10:9 void
+        10:4-10:9 ::Class
+        10:4-10:9 nil
+        10:4-10:9 void
+        14:0-18:3 nil
+        14:6-14:10 singleton(::Base)
+        15:2-17:5 ::Symbol
+        15:6-15:10 self
+        16:4-16:38 untyped
+        16:15-16:38 ::String
+        16:16-16:20 ::String
+        16:20-16:32 ::Symbol
+        16:22-16:31 ::Symbol
+        16:32-16:37 ::String
+        20:0-23:3 nil
+        20:6-20:13 singleton(::Comment)
+        20:16-20:20 singleton(::Base)
+        21:2-21:22 self
+        21:2-22:7 void
+        21:9-21:22 singleton(::DelegateCache)
+        22:2-22:7 void
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[5, 0, 2]"
+      1:7-1:20 definition "::DelegateCache"
+      2:6-2:15 definition "::DelegateCache#cache_key"
+      2:24-2:28 Ruby::NoMethod "Type `(::Hash[::Symbol, ::Symbol] | nil)` does not have method `[]`"
+      4:6-4:22 definition "::DelegateCache#initialize_cache"
+      8:6-8:15 definition "::DelegateCache#inherited"
+      9:16-9:32 Ruby::NoMethod "Type `::Class` does not have method `initialize_cache`"
+      14:6-14:10 definition "::Base"
+      15:11-15:16 definition "::Base.build"
+      20:6-20:13 definition "::Comment"
+- test: a_class_object_looked_up_in_a_cache_the_hook_fills_is_known
+  infer:
+  - postconditions
+  - specializations
+  files:
+    Steepfile: |
+      target :app do
+        signature "sig"
+        check "app"
+      end
+    app/app.rb: |
+      module Cache
+        def proxy_class(klass) = @cache[klass]
+
+        def fill
+          @cache = cache = {}
+          [Proxy].each { |klass| cache[klass] = const_set(:Made, Class.new(klass)) }
+        end
+
+        def inherited(child)
+          child.fill
+          super
+        end
+      end
+
+      class Base
+        extend Cache
+      end
+
+      class Proxy
+        def self.create(klass) = klass.proxy_class(self).new(klass)
+
+        def initialize(klass)
+          @klass = klass
+        end
+      end
+
+      class Comment < Base
+      end
+
+      class Tag < Base
+      end
+
+      class Feed
+        def self.comment = Proxy.create(Comment)
+        def self.tag = Proxy.create(Tag)
+      end
+    sig/app.rbs: |
+      module Cache : Class
+        @cache: Hash[untyped, untyped]?
+        def proxy_class: (singleton(Proxy) klass) -> untyped
+        def fill: () -> void
+        def inherited: (untyped child) -> untyped
+      end
+      class Base
+        extend Cache
+      end
+      class Proxy
+        @klass: singleton(Comment) | singleton(Tag)
+        def self.create: ((singleton(Comment) | singleton(Tag)) klass) -> untyped
+        def initialize: (untyped klass) -> void
+      end
+      class Comment < Base
+      end
+      class Tag < Base
+      end
+      class Comment::Made < Proxy
+      end
+      class Tag::Made < Proxy
+      end
+      class Feed
+        def self.comment: () -> untyped
+        def self.tag: () -> untyped
+      end
+  expected: |
+    wrote sig/generated/.steep_postconditions.yml
+      ---
+      version: 1
+      postconditions:
+      - class: Cache
+        method: fill
+        unconditional:
+          ivars:
+            "@cache": "::Hash[untyped, untyped]"
+          self: "::Cache & ::Cache::AfterFill"
+        effects:
+          may_write:
+          - "@cache"
+      - class: Proxy
+        method: initialize
+        unconditional:
+          ivars:
+            "@klass": untyped
+          self: "::Proxy & ::Proxy::AfterInitialize"
+        effects:
+          may_write:
+          - "@klass"
+    wrote sig/generated/.steep_specializations.yml
+      ---
+      version: 1
+      methods: {}
+      selves:
+        Cache#inherited:
+        - singleton(::Base)
+        Cache#proxy_class:
+        - singleton(::Comment)
+        - singleton(::Tag)
+      receivers:
+        app/app.rb:10:10:
+        - singleton(::Comment)
+        - singleton(::Tag)
+        app/app.rb:20:33:
+        - "(singleton(::Comment) | singleton(::Tag))"
+        app/app.rb:34:27:
+        - singleton(::Proxy)
+        app/app.rb:35:23:
+        - singleton(::Proxy)
+      exits:
+        Cache#fill:
+          "() on singleton(::Comment) with {@cache: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Proxy): singleton(::Comment::Made)
+          "() on singleton(::Tag) with {@cache: nil}":
+            ivars:
+              "@cache":
+                record:
+                  singleton(::Proxy): singleton(::Tag::Made)
+          "() with {@cache: nil}":
+            ivars: {}
+        Cache#inherited:
+          "(singleton(::Comment)) with {::Comment{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Comment": {}
+          "(singleton(::Comment)) with {::Comment{}}":
+            ivars: {}
+            classes:
+              "::Comment": {}
+          "(singleton(::Tag)) with {::Tag{@cache: nil}}":
+            ivars: {}
+            classes:
+              "::Tag": {}
+          "(singleton(::Tag)) with {::Tag{}}":
+            ivars: {}
+            classes:
+              "::Tag": {}
+    wrote sig/generated/.steep_string_evals.yml
+      ---
+      version: 4
+      call_sites:
+        app/app.rb:27:16:
+        - source: |-
+            class Made < ::Proxy
+            end
+          target: "::Comment"
+        app/app.rb:30:12:
+        - source: |-
+            class Made < ::Proxy
+            end
+          target: "::Tag"
+      folded: []
+    found by postconditions
+      Cache#fill [["@cache", "::Hash[untyped, untyped]"]]
+      Proxy#initialize [["@klass", "untyped"]]
+    found by specializations
+      evals ["app/app.rb:27:16", "app/app.rb:30:12"]
+      tuples []
+      unrecorded []
+    types
+      app/app.rb
+        1:0-13:3 nil
+        1:0-36:3 nil
+        1:7-1:12 singleton(::Cache)
+        2:2-2:40 ::Symbol
+        2:2-12:5 ::Symbol
+        2:18-2:23 singleton(::Proxy)
+        2:27-2:33 (::Hash[untyped, untyped] | nil)
+        2:27-2:40 untyped
+        2:34-2:39 singleton(::Proxy)
+        4:2-7:5 ::Symbol
+        5:4-5:23 ::Hash[untyped, untyped]
+        5:4-6:78 ::Array[singleton(::Proxy)]
+        5:13-5:23 ::Hash[untyped, untyped]
+        5:21-5:23 ::Hash[untyped, untyped]
+        6:4-6:11 ::Array[singleton(::Proxy)]
+        6:4-6:78 ::Array[singleton(::Proxy)]
+        6:5-6:10 singleton(::Proxy)
+        6:20-6:25 singleton(::Proxy)
+        6:27-6:32 ::Hash[untyped, untyped]
+        6:27-6:76 singleton(::Proxy)
+        6:33-6:38 singleton(::Proxy)
+        6:42-6:76 singleton(::Proxy)
+        6:52-6:57 :Made
+        6:59-6:64 singleton(::Class)
+        6:59-6:75 singleton(::Proxy)
+        6:69-6:74 singleton(::Proxy)
+        9:2-12:5 ::Symbol
+        9:16-9:21 untyped
+        10:4-10:9 untyped
+        10:4-10:14 untyped
+        10:4-11:9 void
+        11:4-11:9 nil
+        11:4-11:9 untyped
+        11:4-11:9 void
+        15:0-17:3 nil
+        15:6-15:10 singleton(::Base)
+        16:2-16:14 self
+        16:9-16:14 singleton(::Cache)
+        19:0-25:3 nil
+        19:6-19:11 singleton(::Proxy)
+        20:2-20:61 ::Symbol
+        20:2-24:5 ::Symbol
+        20:6-20:10 self
+        20:18-20:23 (singleton(::Comment) | singleton(::Tag))
+        20:27-20:32 (singleton(::Comment) | singleton(::Tag))
+        20:27-20:50 untyped
+        20:27-20:61 untyped
+        20:45-20:49 self
+        20:55-20:60 (singleton(::Comment) | singleton(::Tag))
+        22:2-24:5 ::Symbol
+        22:17-22:22 untyped
+        23:4-23:18 untyped
+        23:13-23:18 untyped
+        27:0-28:3 nil
+        27:6-27:13 singleton(::Comment)
+        27:16-27:20 ::Symbol
+        27:16-27:20 self
+        27:16-27:20 singleton(::Base)
+        27:16-27:20 untyped
+        30:0-31:3 nil
+        30:6-30:9 singleton(::Tag)
+        30:12-30:16 ::Symbol
+        30:12-30:16 self
+        30:12-30:16 singleton(::Base)
+        30:12-30:16 untyped
+        33:0-36:3 nil
+        33:6-33:10 singleton(::Feed)
+        34:2-34:42 ::Symbol
+        34:2-35:34 ::Symbol
+        34:6-34:10 self
+        34:21-34:26 singleton(::Proxy)
+        34:21-34:42 untyped
+        34:34-34:41 singleton(::Comment)
+        35:2-35:34 ::Symbol
+        35:6-35:10 self
+        35:17-35:22 singleton(::Proxy)
+        35:17-35:34 untyped
+        35:30-35:33 singleton(::Tag)
+    checked: sig/app.rbs app
+    checked: app/app.rb
+      calls "[11, 2, 1]"
+      1:7-1:12 definition "::Cache"
+      2:6-2:17 definition "::Cache#proxy_class"
+      2:33-2:40 Ruby::NoMethod "Type `(::Hash[untyped, untyped] | nil)` does not have method `[]`"
+      4:6-4:10 definition "::Cache#fill"
+      5:21-5:23 Ruby::UnannotatedEmptyCollection "Empty hash doesn't have type annotation"
+      9:6-9:15 definition "::Cache#inherited"
+      15:6-15:10 definition "::Base"
+      19:6-19:11 definition "::Proxy"
+      20:11-20:17 definition "::Proxy.create"
+      22:6-22:16 definition "::Proxy#initialize"
+      27:6-27:13 definition "::Comment"
+      30:6-30:9 definition "::Tag"
+      33:6-33:10 definition "::Feed"
+      34:11-34:18 definition "::Feed.comment"
+      35:11-35:14 definition "::Feed.tag"

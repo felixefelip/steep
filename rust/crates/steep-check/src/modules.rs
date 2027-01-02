@@ -577,18 +577,7 @@ impl Construction<'_, '_> {
         if self.bindings.borrow().class_body_count(&singleton) > 1 {
             return Ok(false);
         }
-        let Some(ancestors) = self
-            .builder
-            .factory
-            .builder
-            .ancestor_chain(&singleton, true)
-        else {
-            return Ok(false);
-        };
-        Ok(ancestors
-            .iter()
-            .skip(1)
-            .any(|(name, _)| self.bindings.borrow().defines(name, "inherited", true)))
+        Ok(self.superclass_hooks(&singleton))
     }
 
     /// `Inherited.body_exit`'s hook run: the body starts with

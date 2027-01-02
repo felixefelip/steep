@@ -709,6 +709,26 @@ impl Construction<'_, '_> {
         Ok(true)
     }
 
+    /// Whether creating `singleton`'s class runs an `inherited` the project
+    /// writes: one its superclass answers to, by its own `def self.` or by a
+    /// module it extends. What the class itself extends comes later.
+    pub(crate) fn superclass_hooks(&mut self, singleton: &str) -> bool {
+        let ancestors = self
+            .builder
+            .factory
+            .builder
+            .ancestor_chain(singleton, true)
+            .unwrap_or_default();
+        let bindings = self.bindings.borrow();
+        ancestors
+            .iter()
+            .skip_while(|(_, on_class)| !on_class)
+            .skip(1)
+            .skip_while(|(_, on_class)| !on_class)
+            .take_while(|(name, on_class)| *on_class || name.trim_start_matches("::") != "Class")
+            .any(|(name, on_class)| bindings.defines(name, "inherited", *on_class))
+    }
+
     /// `ClassMemos.entered_class`: the memos' ivars start `nil` in the one
     /// class body that runs code, where no `inherited` of the project's has
     /// run on the class first, unless that hook is checked ahead of the body.
@@ -721,17 +741,11 @@ impl Construction<'_, '_> {
         if self.bindings.borrow().class_body_count(&singleton) > 1 {
             return Ok(ctx);
         }
-        let Some(ancestors) = self
-            .builder
-            .factory
-            .builder
-            .ancestor_chain(&singleton, true)
-        else {
-            return Ok(ctx);
-        };
-        let hooked = ancestors
-            .iter()
-            .any(|(name, _)| self.bindings.borrow().defines(name, "inherited", true));
+        let hooked = self.superclass_hooks(&singleton)
+            || self
+                .bindings
+                .borrow()
+                .defines(&singleton, "inherited", true);
         if !inherited_runs && hooked {
             return Ok(ctx);
         }
