@@ -9,7 +9,7 @@ use steep_syntax::{Child, Tree};
 use steep_types::TypeId;
 
 use crate::annotation::Annotation;
-use crate::construction::CallKind;
+use crate::construction::{CallKind, CallRecord};
 use crate::returned_values::LAMBDA_BODIES;
 
 type Id = *const Tree;
@@ -338,6 +338,8 @@ pub struct CallSite {
     pub key: String,
     pub arguments: Option<crate::arguments::Arguments>,
     pub node: *const Tree,
+    /// The `self` the body runs on (`CalleeSelf.of`), where it is known.
+    pub callee: Option<TypeId>,
 }
 
 /// `BlockReads.body_facts`: `None` where the body reads its block's value,
@@ -403,25 +405,48 @@ impl crate::construction::Construction<'_, '_> {
             let Some(call) = self.typing.borrow().call_of(node).cloned() else {
                 continue;
             };
-            let runs = self.runs_at(node, &call)?;
-            let arguments = match &runs {
-                Some(_) if call_node(node) => self.recorded_arguments(node, &call)?,
-                _ => None,
-            };
-            let id = self.typing.borrow().written_super(id);
-            if let (Some(runs), Some(arguments)) = (&runs, &arguments) {
-                for (key, _) in runs {
-                    sites.push(CallSite {
-                        key: key.clone(),
-                        arguments: Some(arguments.clone()),
-                        node: id,
-                    });
-                }
-                continue;
+            for call in self.calls_made(&call) {
+                self.call_sites_of(id, &call, every_call, sites)?;
             }
-            if !every_call || !matches!(call.kind, CallKind::Typed | CallKind::Error) {
-                continue;
+        }
+        Ok(())
+    }
+
+    /// The calls `call` may be, one per class its receiver may be.
+    pub(crate) fn calls_made(&self, call: &CallRecord) -> Vec<CallRecord> {
+        self.per_receiver(call)
+            .unwrap_or_else(|| vec![call.clone()])
+    }
+
+    /// The sites of `call`, recorded at the node `id`.
+    fn call_sites_of(
+        &mut self,
+        id: Id,
+        call: &CallRecord,
+        every_call: bool,
+        sites: &mut Vec<CallSite>,
+    ) -> Res<()> {
+        // SAFETY: a node of the checked tree, or one the typing keeps.
+        let node = unsafe { &*id };
+        let runs = self.runs_at(node, call)?;
+        let arguments = match &runs {
+            Some(_) if call_node(node) => self.recorded_arguments(node, call)?,
+            _ => None,
+        };
+        let callee = self.callee_of(node, call);
+        let id = self.typing.borrow().written_super(id);
+        if let (Some(runs), Some(arguments)) = (&runs, &arguments) {
+            for (key, _) in runs {
+                sites.push(CallSite {
+                    key: key.clone(),
+                    arguments: Some(arguments.clone()),
+                    node: id,
+                    callee,
+                });
             }
+            return Ok(());
+        }
+        if every_call && matches!(call.kind, CallKind::Typed | CallKind::Error) {
             let mut called: Vec<String> = Vec::new();
             for name in &call.decl_names {
                 let name = name.trim_start_matches("::").to_string();
@@ -434,6 +459,7 @@ impl crate::construction::Construction<'_, '_> {
                     key,
                     arguments: None,
                     node: id,
+                    callee,
                 });
             }
         }
@@ -522,12 +548,13 @@ impl crate::construction::Construction<'_, '_> {
 
     /// `CalleeSelf.of`: the `self` the body a call reaches runs on.
     pub fn callee_self(&mut self, node: &Tree) -> Option<TypeId> {
-        let recorded = self
-            .typing
-            .borrow()
-            .call_of(node)
-            .map(|call| call.receiver_type);
-        let mut ty = self.literal_receiver(node).or(recorded)?;
+        let call = self.typing.borrow().call_of(node).cloned()?;
+        self.callee_of(node, &call)
+    }
+
+    /// `callee_self` of `call`, made at `node`.
+    pub(crate) fn callee_of(&mut self, node: &Tree, call: &CallRecord) -> Option<TypeId> {
+        let mut ty = self.literal_receiver(node).unwrap_or(call.receiver_type);
         let steep = &self.builder.factory.steep;
         if steep.kind(ty) == steep.k.self_type {
             ty = self.typing.borrow().facts_of(node)?.self_type;

@@ -28,7 +28,7 @@ pub enum ParamDefault {
     },
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Arguments {
     pub positionals: Vec<TypeId>,
     /// The keywords the call wrote, by name, in its order.

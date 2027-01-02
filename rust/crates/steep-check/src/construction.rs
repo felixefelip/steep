@@ -235,6 +235,7 @@ struct RecordedFacts {
     class_states: HashMap<Id, Vec<(String, crate::type_env::ClassState)>>,
     forwarded: HashMap<Id, crate::arguments::Arguments>,
     handed_selves: HashMap<Id, TypeId>,
+    receivers: HashMap<Id, Vec<(TypeId, crate::call_facts::CallFacts)>>,
 }
 
 impl RecordedFacts {
@@ -254,6 +255,9 @@ impl RecordedFacts {
         if let Some(handed_self) = facts.handed_self {
             self.handed_selves.insert(id, handed_self);
         }
+        if !facts.receivers.is_empty() {
+            self.receivers.insert(id, facts.receivers);
+        }
         if !facts.self_ivars.is_empty() {
             self.self_ivars.insert(id, facts.self_ivars);
         }
@@ -265,6 +269,7 @@ impl RecordedFacts {
     fn extend(&mut self, other: RecordedFacts) {
         self.self_types.extend(other.self_types);
         self.handed_selves.extend(other.handed_selves);
+        self.receivers.extend(other.receivers);
         self.exact_selves.extend(other.exact_selves);
         self.keyed_selves.extend(other.keyed_selves);
         self.forwarded.extend(other.forwarded);
@@ -441,6 +446,8 @@ impl Layer {
                 .retain(|node, fact| theirs.exact_selves.get(node) == Some(fact));
             mine.keyed_selves
                 .retain(|node, fact| theirs.keyed_selves.get(node) == Some(fact));
+            mine.receivers
+                .retain(|node, fact| theirs.receivers.get(node) == Some(fact));
             mine.self_ivars
                 .retain(|node, fact| theirs.self_ivars.get(node) == Some(fact));
             mine.class_states
@@ -959,6 +966,10 @@ impl Typing {
             handed_self: layers()
                 .find_map(|facts| facts.handed_selves.get(&id))
                 .copied(),
+            receivers: layers()
+                .find_map(|facts| facts.receivers.get(&id))
+                .cloned()
+                .unwrap_or_default(),
         })
     }
 
