@@ -991,7 +991,7 @@
         method: switch!
         unconditional:
           ivars:
-            "@mode": "::Symbol"
+            "@mode": ":later"
           self: "::Owner & ::Owner::AfterSwitch"
         effects:
           may_write:
@@ -1027,8 +1027,6 @@
                 class: "::Owner"
                 ivars:
                   "@kind": ":b"
-        Owner#switch!:
-          "() with {@kind: :a, @mode: :first}": "::Symbol"
         Owner.new:
           "(:a, :first)":
             class: "::Owner"
@@ -1058,8 +1056,6 @@
                 class: "::Owner"
                 ivars:
                   "@kind": ":b"
-      declarations:
-        Owner#switch!: "::Symbol"
       receivers:
         app/app.rb:20:46:
         - "::Proxy"
@@ -1118,11 +1114,11 @@
                   "@kind": ":a"
     found by postconditions
       Owner#initialize [["@mode", ":first"]]
-      Owner#switch! [["@mode", "::Symbol"]]
+      Owner#switch! [["@mode", ":later"]]
       Proxy#initialize []
     found by specializations
       evals []
-      tuples ["Owner#proxy() with {@kind: :a, @mode: :first}", "Owner#proxy() with {@kind: :a}", "Owner#proxy() with {@kind: :b}", "Owner#switch!() with {@kind: :a, @mode: :first}", "Owner.new(:a, :first)", "Owner.new(:b, :first)", "Proxy#kind() with {@owner: ::Owner{@kind: :a}}", "Proxy#kind() with {@owner: ::Owner{@kind: :b}}", "Proxy.new(::Owner{@kind: :a})", "Proxy.new(::Owner{@kind: :b})"]
+      tuples ["Owner#proxy() with {@kind: :a, @mode: :first}", "Owner#proxy() with {@kind: :a}", "Owner#proxy() with {@kind: :b}", "Owner.new(:a, :first)", "Owner.new(:b, :first)", "Proxy#kind() with {@owner: ::Owner{@kind: :a}}", "Proxy#kind() with {@owner: ::Owner{@kind: :b}}", "Proxy.new(::Owner{@kind: :a})", "Proxy.new(::Owner{@kind: :b})"]
       unrecorded []
     types
       app/app.rb
@@ -1159,7 +1155,7 @@
         14:14-14:29 ::Proxy
         14:24-14:28 self
         15:2-17:5 ::Symbol
-        16:4-16:18 ::Symbol
+        16:4-16:18 :later
         16:12-16:18 :later
         19:0-28:3 nil
         19:6-19:10 singleton(::Feed)
@@ -1192,7 +1188,7 @@
         24:12-24:17 ::Owner
         24:12-24:23 ::Proxy
         25:4-25:9 ::Owner
-        25:4-25:17 ::Symbol
+        25:4-25:17 :later
         26:4-26:9 ::Proxy
         26:4-26:14 (:first | ::Symbol)
         29:0-29:4 singleton(::Feed)
@@ -1207,7 +1203,6 @@
       8:6-8:11 definition "::Owner"
       10:6-10:16 definition "::Owner#initialize"
       14:6-14:11 definition "::Owner#proxy"
-      15:6-15:13 Ruby::MethodBodyTypeMismatch "Cannot allow method body have type `::Symbol` because declared as type `:later`\n  ::Symbol <: :later"
       15:6-15:13 definition "::Owner#switch!"
       19:6-19:10 definition "::Feed"
       20:11-20:15 definition "::Feed.kind"

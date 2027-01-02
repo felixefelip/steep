@@ -3997,7 +3997,7 @@
         method: always
         unconditional:
           ivars:
-            "@scratch": "::Integer"
+            "@scratch": '2'
           self: "::DJController & ::DJController::AfterAlways"
           consts:
             DJStore.thing: "::DJThing"
@@ -4047,7 +4047,7 @@
         method: truthy_only
         unconditional:
           ivars:
-            "@scratch": "::Integer"
+            "@scratch": '1'
           self: "::DJController & ::DJController::AfterTruthyOnly"
         effects:
           may_write:
@@ -4059,23 +4059,23 @@
       - class: DJController
         method: give_up
         ivars:
-          "@scratch": "::Integer"
+          "@scratch": '1'
       - class: DJController
         method: halt
         ivars:
-          "@scratch": "::Integer"
+          "@scratch": '1'
       - class: DJController
         method: or_halt
         ivars:
-          "@scratch": "::Integer"
+          "@scratch": '1'
     found by postconditions
-      DJController#always [["@scratch", "::Integer"]]
+      DJController#always [["@scratch", "2"]]
       DJController#give_up []
       DJController#halt [["@halted", "true"]]
       DJController#loose []
       DJController#or_halt []
       DJController#run []
-      DJController#truthy_only [["@scratch", "::Integer"]]
+      DJController#truthy_only [["@scratch", "1"]]
     types
       app/dj.rb
         1:0-35:3 nil
@@ -6691,7 +6691,7 @@
         method: run_age
         unconditional:
           ivars:
-            "@value": "::Integer"
+            "@value": '42'
           self: "::IVHost & ::IVHost::AfterRunAge"
         effects:
           may_write:
@@ -6706,7 +6706,7 @@
           may_write:
           - "@name"
     found by postconditions
-      IVHost#run_age [["@value", "::Integer"]]
+      IVHost#run_age [["@value", "42"]]
       IVHost#run_name [["@name", "::String"]]
     types
       app/iv.rb

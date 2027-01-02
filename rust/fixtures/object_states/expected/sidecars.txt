@@ -14,6 +14,10 @@ from its sidecars: sig/generated/.steep_postconditions.yml
       - "@current"
   - class: Example102::FallbackChains
     method: initialize
+    unconditional:
+      ivars:
+        "@default": ":en"
+      self: "::Example102::FallbackChains & ::Example102::FallbackChains::AfterInitialize"
     effects:
       may_write:
       - "@default"
@@ -2299,7 +2303,7 @@ from its sidecars: sig/generated/.steep_string_evals.yml
 from its sidecars: found by postconditions
   ClassMemo::Registry.instance []
   ClassMemo::Settings.current []
-  Example102::FallbackChains#initialize []
+  Example102::FallbackChains#initialize [["@default", ":en"]]
   Example102::Inflector.with_rules []
   Example102::Locales.fallback_chains []
   Example102::Rules#initialize []
@@ -2345,6 +2349,10 @@ from the ones written: sig/generated/.steep_postconditions.yml
       - "@current"
   - class: Example102::FallbackChains
     method: initialize
+    unconditional:
+      ivars:
+        "@default": ":en"
+      self: "::Example102::FallbackChains & ::Example102::FallbackChains::AfterInitialize"
     effects:
       may_write:
       - "@default"
@@ -4630,7 +4638,7 @@ from the ones written: sig/generated/.steep_string_evals.yml
 from the ones written: found by postconditions
   ClassMemo::Registry.instance []
   ClassMemo::Settings.current []
-  Example102::FallbackChains#initialize []
+  Example102::FallbackChains#initialize [["@default", ":en"]]
   Example102::Inflector.with_rules []
   Example102::Locales.fallback_chains []
   Example102::Rules#initialize []

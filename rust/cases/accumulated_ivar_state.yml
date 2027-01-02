@@ -5115,6 +5115,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -5586,7 +5590,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -7263,6 +7267,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -7746,7 +7754,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -8024,6 +8032,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -8502,7 +8514,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -10445,6 +10457,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -11051,7 +11067,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -11311,6 +11327,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -11857,7 +11877,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -12164,6 +12184,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -12708,7 +12732,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -13016,6 +13040,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -13533,7 +13561,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -16336,6 +16364,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -17002,7 +17034,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -23424,6 +23456,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -24021,7 +24057,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -24848,7 +24884,6 @@
         unconditional:
           ivars:
             "@extra": "[]"
-          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -25732,7 +25767,6 @@
         unconditional:
           ivars:
             "@extra": "[]"
-          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -28203,7 +28237,6 @@
         unconditional:
           ivars:
             "@extra": "[]"
-          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -49529,6 +49562,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -50127,7 +50164,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -52148,6 +52185,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -52748,7 +52789,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -56301,6 +56342,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -56898,7 +56943,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -68501,6 +68546,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -68878,7 +68927,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -72775,6 +72824,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -73373,7 +73426,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -85240,6 +85293,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -85710,7 +85767,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -85935,6 +85992,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -86413,7 +86474,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -86641,6 +86702,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -87113,7 +87178,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -87339,6 +87404,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -87807,7 +87876,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -88024,6 +88093,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -88492,7 +88565,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -88713,6 +88786,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -89181,7 +89258,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -90967,6 +91044,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -91441,7 +91522,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -94915,6 +94996,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -95581,7 +95666,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -96290,6 +96375,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -96758,7 +96847,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -105391,6 +105480,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -106029,7 +106122,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -107265,6 +107358,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -107878,7 +107975,7 @@
       folded:
       - 'app/app.rb:class_eval "def #{result}_ids; []; end"'
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []
@@ -108920,6 +109017,10 @@
       postconditions:
       - class: Fallbacks
         method: initialize
+        unconditional:
+          ivars:
+            "@default": ":en"
+          self: "::Fallbacks & ::Fallbacks::AfterInitialize"
         effects:
           may_write:
           - "@default"
@@ -109236,7 +109337,7 @@
         -
       folded: []
     found by postconditions
-      Fallbacks#initialize []
+      Fallbacks#initialize [["@default", ":en"]]
       Inflector.instances []
       Inflector::Rules#initialize []
       Locales.fallbacks []

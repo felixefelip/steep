@@ -115,12 +115,20 @@
       postconditions:
       - class: Locals
         method: initialize
+        unconditional:
+          ivars:
+            "@name": ":main"
+          self: "::Locals & ::Locals::AfterInitialize"
         effects:
           may_write:
           - "@locals"
           - "@name"
       - class: OrWritten
         method: initialize
+        unconditional:
+          ivars:
+            "@name": ":main"
+          self: "::OrWritten & ::OrWritten::AfterInitialize"
         effects:
           may_write:
           - "@locals"
@@ -157,6 +165,10 @@
           - "@held"
       - class: Written
         method: initialize
+        unconditional:
+          ivars:
+            "@name": ":main"
+          self: "::Written & ::Written::AfterInitialize"
         effects:
           may_write:
           - "@locals"
@@ -229,15 +241,15 @@
               "@locals": "{  }"
               "@name": ":main"
     found by postconditions
-      Locals#initialize []
-      OrWritten#initialize []
+      Locals#initialize [["@name", ":main"]]
+      OrWritten#initialize [["@name", ":main"]]
       P#held []
       P#or_held []
       P#or_written []
       P#write []
       P#write_by_or []
       P#written []
-      Written#initialize []
+      Written#initialize [["@name", ":main"]]
     found by specializations
       evals []
       tuples ["Locals#[](:k) with {@locals: {  }, @name: :main}", "Locals.new()", "OrWritten.new()", "Written.new()"]
@@ -495,12 +507,20 @@
       postconditions:
       - class: Locals
         method: initialize
+        unconditional:
+          ivars:
+            "@name": ":main"
+          self: "::Locals & ::Locals::AfterInitialize"
         effects:
           may_write:
           - "@locals"
           - "@name"
       - class: OrWritten
         method: initialize
+        unconditional:
+          ivars:
+            "@name": ":main"
+          self: "::OrWritten & ::OrWritten::AfterInitialize"
         effects:
           may_write:
           - "@locals"
@@ -537,6 +557,10 @@
           - "@held"
       - class: Written
         method: initialize
+        unconditional:
+          ivars:
+            "@name": ":main"
+          self: "::Written & ::Written::AfterInitialize"
         effects:
           may_write:
           - "@locals"
@@ -609,15 +633,15 @@
               "@locals": "{  }"
               "@name": ":main"
     found by postconditions
-      Locals#initialize []
-      OrWritten#initialize []
+      Locals#initialize [["@name", ":main"]]
+      OrWritten#initialize [["@name", ":main"]]
       P#held []
       P#or_held []
       P#or_written []
       P#write []
       P#write_by_or []
       P#written []
-      Written#initialize []
+      Written#initialize [["@name", ":main"]]
     found by specializations
       evals []
       tuples ["Locals#[](:k) with {@locals: {  }, @name: :main}", "Locals.new()", "OrWritten.new()", "Written.new()"]

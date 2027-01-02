@@ -77,6 +77,10 @@
           - "@tag"
       - class: E
         method: renamed
+        unconditional:
+          ivars:
+            "@tag": ":en"
+          self: "::E & ::E::AfterRenamed"
         effects:
           may_write:
           - "@tag"
@@ -123,7 +127,7 @@
     found by postconditions
       D#initialize []
       E#initialize []
-      E#renamed []
+      E#renamed [["@tag", ":en"]]
     found by specializations
       evals []
       tuples ["D#itself_() with {@tag: :fr}", "D#selfs() with {@tag: :fr}", "D.new(:fr)", "E.new(:fr)"]
@@ -285,6 +289,10 @@
           - "@tag"
       - class: E
         method: renamed
+        unconditional:
+          ivars:
+            "@tag": ":en"
+          self: "::E & ::E::AfterRenamed"
         effects:
           may_write:
           - "@tag"
@@ -331,7 +339,7 @@
     found by postconditions
       D#initialize []
       E#initialize []
-      E#renamed []
+      E#renamed [["@tag", ":en"]]
     found by specializations
       evals []
       tuples ["D#itself_() with {@tag: :fr}", "D#selfs() with {@tag: :fr}", "D.new(:fr)", "E.new(:fr)"]
