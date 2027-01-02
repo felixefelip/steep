@@ -1644,7 +1644,11 @@ impl Construction<'_, '_> {
             "ivasgn" | "cvasgn" => {
                 let name = sym(node.children.first()).ok_or("ivar name")?;
                 let rhs = node.node(1).ok_or("assigned value")?;
-                let hint = ctx.env.name(&name);
+                let held = ctx
+                    .env
+                    .name(&name)
+                    .filter(|&held| !self.holds_literal(held));
+                let hint = held.or_else(|| ctx.env.declared_ivar(&name));
                 let (rhs_type, ctx) = self.synthesize(ctx, rhs, hint, false)?;
                 let pair = self.ivasgn(&ctx, node, &name, rhs_type)?;
                 let pair = self.born(pair, &name, rhs)?;
@@ -2235,6 +2239,20 @@ impl Construction<'_, '_> {
                 self.kind_is(ty, |k| k.literal).then_some(ty)
             }
         }
+    }
+
+    /// Whether `ty` is written values, which say nothing of the next one.
+    fn holds_literal(&mut self, ty: TypeId) -> bool {
+        let steep = self.steep();
+        let members = match steep.kind(ty) == steep.k.union {
+            true => steep.kids(ty).to_vec(),
+            false => vec![ty],
+        };
+        let mut written = members
+            .iter()
+            .filter(|&&m| steep.kind(m) != steep.k.nil)
+            .peekable();
+        written.peek().is_some() && written.all(|&m| steep.kind(m) == steep.k.literal)
     }
 
     /// `TypeConstruction#ivasgn`.

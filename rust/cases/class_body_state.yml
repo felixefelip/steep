@@ -1423,6 +1423,10 @@
           - "@settings"
       - class: Panel
         method: show
+        unconditional:
+          ivars:
+            "@settings": '1'
+          self: "::Panel & ::Panel::AfterShow"
         effects:
           may_write:
           - "@settings"
@@ -1522,7 +1526,7 @@
       - 'app/app.rb:class_eval("def #{settings.name}; end")'
     found by postconditions
       Base.settings []
-      Panel#show []
+      Panel#show [["@settings", "1"]]
       Settings#name= []
     found by specializations
       evals ["app/app.rb:13:2"]

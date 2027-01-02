@@ -83,7 +83,7 @@
         method: initialize
         unconditional:
           ivars:
-            "@name": "::Symbol"
+            "@name": ":main"
           self: "::Main & ::Main::AfterInitialize"
         effects:
           may_write:
@@ -192,7 +192,7 @@
         "::Written":
           "@main": nil
     found by postconditions
-      Main#initialize [["@name", "::Symbol"]]
+      Main#initialize [["@name", ":main"]]
       Main#name []
       Main.current []
       Written#put []
@@ -389,7 +389,7 @@
         method: initialize
         unconditional:
           ivars:
-            "@name": "::Symbol"
+            "@name": ":main"
           self: "::Main & ::Main::AfterInitialize"
         effects:
           may_write:
@@ -498,7 +498,7 @@
         "::Written":
           "@main": nil
     found by postconditions
-      Main#initialize [["@name", "::Symbol"]]
+      Main#initialize [["@name", ":main"]]
       Main#name []
       Main.current []
       Written#put []

@@ -13,6 +13,7 @@ use steep_types::TypeId;
 use crate::builder::{Builder, Config};
 use crate::construction::{CallKind, CallRecord, Typing};
 use crate::logic::Interpreter;
+use crate::reaching_writes::{self, Reaching};
 use crate::subtyping::Constraints;
 use crate::type_env::{PureCall, TypeEnv};
 
@@ -93,7 +94,7 @@ fn sym(child: Option<&Child>) -> Option<String> {
     }
 }
 
-fn nodes(node: &Tree) -> impl Iterator<Item = &Tree> {
+pub(crate) fn nodes(node: &Tree) -> impl Iterator<Item = &Tree> {
     node.children.iter().filter_map(|child| match child {
         Child::Node(tree) => Some(tree),
         _ => None,
@@ -108,7 +109,7 @@ fn walk<'t>(node: &'t Tree, out: &mut Vec<&'t Tree>) {
     }
 }
 
-fn preorder(node: &Tree) -> Vec<&Tree> {
+pub(crate) fn preorder(node: &Tree) -> Vec<&Tree> {
     let mut out = Vec::new();
     walk(node, &mut out);
     out
@@ -531,7 +532,7 @@ impl<'i, 'a> Inferrer<'i, 'a> {
     }
 
     fn entry(&mut self, def: Def<'_>, class_name: &str, singleton: bool) -> Option<InferredEntry> {
-        let ivars = self.ivar_refinements(def, class_name, singleton);
+        let (ivars, exact) = self.ivar_refinements(def, class_name, singleton);
         let (when_true_ivars, when_true_methods) =
             self.when_true_refinements(def, class_name, singleton);
         let returns_establishes = self.return_establishments(def);
@@ -586,7 +587,11 @@ impl<'i, 'a> Inferrer<'i, 'a> {
                 )
             })
         };
-        let self_type_string = if ivars.is_empty() { None } else { marker() };
+        let self_type_string = if ivars.is_empty() || !exact {
+            None
+        } else {
+            marker()
+        };
         let when_true_self_type_string =
             if when_true_ivars.is_empty() && when_true_methods.is_empty() {
                 None
@@ -964,14 +969,20 @@ impl<'i, 'a> Inferrer<'i, 'a> {
 
     // ---- collectors
 
+    /// The ivars the body assigns a narrower type than they are declared, and
+    /// whether the method's marker, which types each ivar as all the body
+    /// assigns it, says no more than what holds where the body leaves.
+    ///
+    /// A symbol or an integer is told apart from the others of its class only
+    /// where every way out of the body leaves it assigned.
     fn ivar_refinements(
         &mut self,
         def: Def<'_>,
         class_name: &str,
         singleton: bool,
-    ) -> Vec<(String, TypeId)> {
+    ) -> (Vec<(String, TypeId)>, bool) {
         let Some(body) = def.body else {
-            return Vec::new();
+            return (Vec::new(), false);
         };
         let mut last_writes: Vec<(String, TypeId)> = Vec::new();
         for node in preorder(body) {
@@ -986,19 +997,87 @@ impl<'i, 'a> Inferrer<'i, 'a> {
             }
         }
         if last_writes.is_empty() {
-            return Vec::new();
+            return (Vec::new(), false);
         }
         let declared = self.declared_ivars(class_name, singleton);
         let mut result = Vec::new();
-        for (name, rhs) in last_writes {
+        let mut exact = true;
+        for (name, last) in last_writes {
             let Some(&(_, declared)) = declared.iter().find(|(n, _)| *n == name) else {
                 continue;
             };
-            if self.strict_subtype(rhs, declared) {
-                result.push((name, rhs));
+            let left = self.left_at_exit(body, &name);
+            let values = self.union_of(&left.values, Self::written_value_type);
+            let narrower = values.filter(|&values| {
+                self.strict_subtype(values, declared) && !self.strict_subtype(declared, values)
+            });
+            let assigned = !left.other;
+            if let Some(values) = narrower.filter(|_| assigned && !left.ran_others) {
+                result.push((name, values));
+            } else if self.strict_subtype(last, declared) {
+                result.push((name, last));
+            } else if narrower.is_some() {
+                exact = false;
+                if let Some(held) = assigned
+                    .then(|| self.union_of(&left.values, Self::intrinsic_type_of))
+                    .flatten()
+                    .and_then(|class| self.members_within(declared, class))
+                {
+                    result.push((name, held));
+                }
             }
         }
-        result
+        (result, exact)
+    }
+
+    fn left_at_exit<'t>(&self, body: &'t Tree, ivar: &str) -> Reaching<'t> {
+        reaching_writes::at_exit(body, ivar, &|node| {
+            self.type_of(node).is_some_and(|ty| self.is(ty, |k| k.bot))
+        })
+    }
+
+    /// The union of the types of `values`, where each has one.
+    fn union_of(
+        &mut self,
+        values: &[&Tree],
+        type_of: fn(&mut Self, &Tree) -> Option<TypeId>,
+    ) -> Option<TypeId> {
+        let types = values
+            .iter()
+            .map(|value| type_of(self, value))
+            .collect::<Option<Vec<_>>>()?;
+        (!types.is_empty()).then(|| self.steep().union(&types))
+    }
+
+    /// The members of the union `ty` that are values of `class`, where some
+    /// are not.
+    fn members_within(&mut self, ty: TypeId, class: TypeId) -> Option<TypeId> {
+        let members = self.union_members(ty);
+        let held: Vec<TypeId> = members
+            .iter()
+            .copied()
+            .filter(|&member| self.same(member, class) || self.strict_subtype(member, class))
+            .collect();
+        (held.len() < members.len()).then(|| self.steep().union(&held))
+    }
+
+    /// `intrinsic_type_of`, with the value of a symbol or an integer. A
+    /// string may be changed in place, so the one written is not its value.
+    fn written_value_type(&mut self, node: &Tree) -> Option<TypeId> {
+        if matches!(node.kind, "sym" | "int") {
+            let atom = crate::construction::literal_atom(node)?;
+            let k = self.builder.factory.steep.k.literal;
+            return Some(self.steep().intern(k, &atom, &[]));
+        }
+        self.intrinsic_type_of(node)
+    }
+
+    fn union_members(&self, ty: TypeId) -> Vec<TypeId> {
+        if self.is(ty, |k| k.union) {
+            self.kids(ty)
+        } else {
+            vec![ty]
+        }
     }
 
     /// `collect_when_true_nonnil_refinements`.

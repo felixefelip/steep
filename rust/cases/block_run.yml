@@ -74,14 +74,14 @@
         11:4-11:6 (0 | ::Integer)
         14:2-18:5 ::Symbol
         15:4-15:12 "b"
-        15:4-17:6 ("b" | ::String)
+        15:4-17:6 ("b" | "a")
         15:9-15:12 "b"
         16:4-16:10 singleton(::Runner)
         16:4-16:14 ::Runner
         16:4-16:33 void
-        16:23-16:31 ::String
-        16:28-16:31 ::String
-        17:4-17:6 ("b" | ::String)
+        16:23-16:31 "a"
+        16:28-16:31 "a"
+        17:4-17:6 ("b" | "a")
     checked: sig/app.rbs app
     checked: app/test.rb
       calls "[7, 0, 0]"

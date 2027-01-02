@@ -21,6 +21,10 @@ from its sidecars: sig/generated/.steep_postconditions.yml
       - "@instance"
   - class: Entry
     method: initialize
+    unconditional:
+      ivars:
+        "@name": ":entry"
+      self: "::Entry & ::Entry::AfterInitialize"
     effects:
       may_write:
       - "@name"
@@ -470,7 +474,7 @@ from its sidecars: found by postconditions
   Chain#add []
   Chain#initialize []
   Chain.instance []
-  Entry#initialize []
+  Entry#initialize [["@name", ":entry"]]
   Tag#initialize []
 from its sidecars: found by contracts
 from its sidecars: found by specializations
@@ -500,6 +504,10 @@ from the ones written: sig/generated/.steep_postconditions.yml
       - "@instance"
   - class: Entry
     method: initialize
+    unconditional:
+      ivars:
+        "@name": ":entry"
+      self: "::Entry & ::Entry::AfterInitialize"
     effects:
       may_write:
       - "@name"
@@ -949,7 +957,7 @@ from the ones written: found by postconditions
   Chain#add []
   Chain#initialize []
   Chain.instance []
-  Entry#initialize []
+  Entry#initialize [["@name", ":entry"]]
   Tag#initialize []
 from the ones written: found by contracts
 from the ones written: found by specializations

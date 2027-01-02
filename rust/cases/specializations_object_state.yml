@@ -2311,6 +2311,10 @@
           - "@labels"
       - class: P20Map
         method: initialize
+        unconditional:
+          ivars:
+            "@lock": '1'
+          self: "::P20Map & ::P20Map::AfterInitialize"
         effects:
           may_write:
           - "@lock"
@@ -2465,7 +2469,7 @@
       P20Box#initialize []
       P20Labels#fallback []
       P20Labels#initialize [["@fallback", "nil"], ["@labels", "::Hash[:a, \"x\"]"]]
-      P20Map#initialize []
+      P20Map#initialize [["@lock", "1"]]
     found by specializations
       evals []
       tuples ["P20Backend#get(:a) with {@entries: ::Hash[untyped, :none]{[]: { :a => :x }}, @lock: 1}", "P20Backend#get(:a) with {@entries: { :a => :x }, @lock: 1}", "P20Backend#get(:b) with {@entries: { :a => :x }, @lock: 1}", "P20Backend#initialize(:none) with {@entries: nil, @lock: nil}", "P20Backend#initialize(nil) with {@entries: nil, @lock: nil}", "P20Backend#put(:a, :x)", "P20Backend#put(:a, :x) with {@entries: ::Hash[untyped, :none]{[]: {  }}, @lock: 1}", "P20Backend#put(:a, :x) with {@entries: {  }, @lock: 1}", "P20Backend#set_entries(:none) with {@entries: nil, @lock: nil}", "P20Backend#set_entries(nil) with {@entries: nil, @lock: nil}", "P20Box#get(:a) with {@entries: { :a => :x }}", "P20Box#put(:a, :x)", "P20Box#put(:a, :x) with {@entries: {  }}", "P20Box.new()", "P20Labels#fallback() with {@fallback: nil}", "P20Labels.new()", "P20Map.new()", "P20Map.new(:none)"]
@@ -3134,6 +3138,10 @@
           - "@labels"
       - class: P20Map
         method: initialize
+        unconditional:
+          ivars:
+            "@lock": '1'
+          self: "::P20Map & ::P20Map::AfterInitialize"
         effects:
           may_write:
           - "@lock"
@@ -3268,7 +3276,7 @@
       P20Box#initialize []
       P20Labels#fallback []
       P20Labels#initialize [["@fallback", "nil"], ["@labels", "::Hash[:a, \"x\"]"]]
-      P20Map#initialize []
+      P20Map#initialize [["@lock", "1"]]
     found by specializations
       evals []
       tuples ["P20Backend#initialize(:none) with {@entries: nil, @lock: nil}", "P20Backend#initialize(nil) with {@entries: nil, @lock: nil}", "P20Backend#put(:a, :x)", "P20Backend#put(:a, :x) with {@lock: 1}", "P20Backend#set_entries(:none) with {@entries: nil, @lock: nil}", "P20Backend#set_entries(nil) with {@entries: nil, @lock: nil}", "P20Box#get(:a) with {@entries: { :a => :x }}", "P20Box#put(:a, :x)", "P20Box#put(:a, :x) with {@entries: {  }}", "P20Box.new()", "P20Labels#fallback() with {@fallback: nil}", "P20Labels.new()", "P20Map.new()", "P20Map.new(:none)"]
@@ -3635,6 +3643,10 @@
           - "@labels"
       - class: P20Map
         method: initialize
+        unconditional:
+          ivars:
+            "@lock": '1'
+          self: "::P20Map & ::P20Map::AfterInitialize"
         effects:
           may_write:
           - "@lock"
@@ -3780,7 +3792,7 @@
       P20Box#initialize []
       P20Labels#fallback []
       P20Labels#initialize [["@fallback", "nil"], ["@labels", "::Hash[:a, \"x\"]"]]
-      P20Map#initialize []
+      P20Map#initialize [["@lock", "1"]]
     found by specializations
       evals []
       tuples ["P20Backend#initialize(:none) with {@entries: nil, @lock: nil}", "P20Backend#initialize(nil) with {@entries: nil, @lock: nil}", "P20Backend#put(:a, :x)", "P20Backend#put(:a, :x) with {@lock: 1}", "P20Backend#set_entries(:none) with {@entries: nil, @lock: nil}", "P20Backend#set_entries(nil) with {@entries: nil, @lock: nil}", "P20Backend#share({  })", "P20Backend#share({  }) with {@lock: 1}", "P20Box#get(:a) with {@entries: { :a => :x }}", "P20Box#put(:a, :x)", "P20Box#put(:a, :x) with {@entries: {  }}", "P20Box.new()", "P20Labels#fallback() with {@fallback: nil}", "P20Labels.new()", "P20Map.new()", "P20Map.new(:none)"]
@@ -5928,6 +5940,10 @@
           - "@labels"
       - class: P20Map
         method: initialize
+        unconditional:
+          ivars:
+            "@lock": '1'
+          self: "::P20Map & ::P20Map::AfterInitialize"
         effects:
           may_write:
           - "@lock"
@@ -6084,7 +6100,7 @@
       P20Box#initialize []
       P20Labels#fallback []
       P20Labels#initialize [["@fallback", "nil"], ["@labels", "::Hash[:a, \"x\"]"]]
-      P20Map#initialize []
+      P20Map#initialize [["@lock", "1"]]
     found by specializations
       evals []
       tuples ["P20Backend#get(:a) with {@entries: { :a => :x }, @lock: 1}", "P20Backend#get(:b) with {@entries: { :a => :x }, @lock: 1}", "P20Backend#initialize(:none) with {@entries: nil, @lock: nil}", "P20Backend#initialize(nil) with {@entries: nil, @lock: nil}", "P20Backend#put(:a, :x)", "P20Backend#put(:a, :x) with {@entries: ::Hash[untyped, :none]{}, @lock: 1}", "P20Backend#put(:a, :x) with {@entries: {  }, @lock: 1}", "P20Backend#set_entries(:none) with {@entries: nil, @lock: nil}", "P20Backend#set_entries(nil) with {@entries: nil, @lock: nil}", "P20Box#get(:a) with {@entries: { :a => :x }}", "P20Box#put(:a, :x)", "P20Box#put(:a, :x) with {@entries: {  }}", "P20Box.new()", "P20Labels#fallback() with {@fallback: nil}", "P20Labels.new()", "P20Map.new()", "P20Map.new(:none)"]
@@ -10956,6 +10972,10 @@
           - "@labels"
       - class: P20Map
         method: initialize
+        unconditional:
+          ivars:
+            "@lock": '1'
+          self: "::P20Map & ::P20Map::AfterInitialize"
         effects:
           may_write:
           - "@lock"
@@ -11128,7 +11148,7 @@
       P20Box#initialize []
       P20Labels#fallback []
       P20Labels#initialize [["@fallback", "nil"], ["@labels", "::Hash[:a, \"x\"]"]]
-      P20Map#initialize []
+      P20Map#initialize [["@lock", "1"]]
     found by specializations
       evals []
       tuples ["P20Backend#get(:a) with {@entries: ::Hash[untyped, :none]{[]: { :a => :x }}, @lock: 1}", "P20Backend#initialize(:none) with {@entries: nil, @lock: nil}", "P20Backend#initialize(nil) with {@entries: nil, @lock: nil}", "P20Backend#put(:a, :x)", "P20Backend#put(:a, :x) with {@entries: ::Hash[untyped, :none]{[]: {  }}, @lock: 1}", "P20Backend#put(:a, :x) with {@entries: ::Hash[untyped, nil]{}, @lock: 1}", "P20Backend#set_entries(:none) with {@entries: nil, @lock: nil}", "P20Backend#set_entries(nil) with {@entries: nil, @lock: nil}", "P20Box#get(:a) with {@entries: { :a => :x }}", "P20Box#put(:a, :x)", "P20Box#put(:a, :x) with {@entries: {  }}", "P20Box.new()", "P20Labels#fallback() with {@fallback: nil}", "P20Labels.new()", "P20Map.new()", "P20Map.new(:none)"]
