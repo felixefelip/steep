@@ -212,7 +212,11 @@ impl Construction<'_, '_> {
             return Ok(Some(receiver));
         }
         if !reach.observes_self {
-            return Ok(None);
+            let exact = exact_self.is_some() && self.receives_self(call)
+                || crate::types::state_in(&self.builder.factory.steep, call.receiver_type)
+                    .is_some();
+            let keyed = exact && self.overridden_below(receiver, &call.method_name, &reach);
+            return Ok(keyed.then_some(receiver));
         }
         let alike = self.inherited_alike(receiver, &call.method_name, &reach);
         Ok((alike || self.built_as(call.receiver_type, receiver)).then_some(receiver))
@@ -329,6 +333,38 @@ impl Construction<'_, '_> {
         let steep = &self.builder.factory.steep;
         crate::types::state_in(steep, receiver_type).is_some()
             && self.runs_subclass_bodies(receiver)
+    }
+
+    fn receives_self(&self, call: &CallRecord) -> bool {
+        let steep = &self.builder.factory.steep;
+        steep.kind(call.receiver_type) == steep.k.self_type
+    }
+
+    /// Whether a method the one `called` names makes on `self` runs one body
+    /// or another by the subclass of the class that defines `called`.
+    fn overridden_below(
+        &mut self,
+        receiver: TypeId,
+        called: &str,
+        reach: &crate::class_calls::Reach,
+    ) -> bool {
+        let steep = &self.builder.factory.steep;
+        if steep.kind(receiver) != steep.k.name_instance {
+            return false;
+        }
+        let name = steep.types.text(steep.atom(receiver)).to_string();
+        let defining = match self.resolved_body(&name, false, called) {
+            Some((owner, _)) if !self.builder.factory.builder.env().is_module(&owner) => owner,
+            _ => name,
+        };
+        let subclasses = self.descendants.primary_subclasses(&defining);
+        let mut sent = reach.methods.iter().filter(|m| *m != called);
+        sent.any(|method| {
+            let own = self.resolved_body(&defining, false, method).map(|(o, _)| o);
+            subclasses
+                .iter()
+                .any(|subclass| self.resolved_body(subclass, false, method).map(|(o, _)| o) != own)
+        })
     }
 
     /// Whether a subclass of `receiver`'s class defines a method.
