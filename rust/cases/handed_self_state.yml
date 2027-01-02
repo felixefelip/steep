@@ -659,8 +659,16 @@
         Association#load_target:
           "() with {@klass: singleton(::Comment), @proxy: nil}": "::Array[::Comment]"
           "() with {@klass: singleton(::Comment)}": "::Array[::Comment]"
-          "() with {@klass: singleton(::Tag)}": "::Array[::Tag]"
+          "() with {@klass: singleton(::Tag), @proxy: nil}": "::Array[::Tag]"
         Association#reader:
+          "() with {@klass: singleton(::Comment), @proxy: nil}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+                  "@proxy": nil
           "() with {@klass: singleton(::Comment)}":
             class: "::Proxy"
             ivars:
@@ -668,6 +676,14 @@
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag), @proxy: nil}":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+                  "@proxy": nil
           "() with {@klass: singleton(::Tag)}":
             class: "::Proxy"
             ivars:
@@ -687,12 +703,20 @@
               "@klass": singleton(::Tag)
               "@proxy": nil
         Proxy#first:
-          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Comment"
-          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Tag"
+          "() with {@association: ::Association{@klass: singleton(::Comment), @proxy: nil}}": "::Comment"
+          "() with {@association: ::Association{@klass: singleton(::Tag), @proxy: nil}}": "::Tag"
         Proxy#records:
-          "() with {@association: ::Association{@klass: singleton(::Comment)}}": "::Array[::Comment]"
-          "() with {@association: ::Association{@klass: singleton(::Tag)}}": "::Array[::Tag]"
+          "() with {@association: ::Association{@klass: singleton(::Comment), @proxy: nil}}": "::Array[::Comment]"
+          "() with {@association: ::Association{@klass: singleton(::Tag), @proxy: nil}}": "::Array[::Tag]"
         Proxy.create:
+          "(::Association{@klass: singleton(::Comment), @proxy: nil})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+                  "@proxy": nil
           "(::Association{@klass: singleton(::Comment)})":
             class: "::Proxy"
             ivars:
@@ -700,6 +724,14 @@
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Comment)
+          "(::Association{@klass: singleton(::Tag), @proxy: nil})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+                  "@proxy": nil
           "(::Association{@klass: singleton(::Tag)})":
             class: "::Proxy"
             ivars:
@@ -708,6 +740,14 @@
                 ivars:
                   "@klass": singleton(::Tag)
         Proxy.new:
+          "(::Association{@klass: singleton(::Comment), @proxy: nil})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Comment)
+                  "@proxy": nil
           "(::Association{@klass: singleton(::Comment)})":
             class: "::Proxy"
             ivars:
@@ -715,6 +755,14 @@
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Comment)
+          "(::Association{@klass: singleton(::Tag), @proxy: nil})":
+            class: "::Proxy"
+            ivars:
+              "@association":
+                class: "::Association"
+                ivars:
+                  "@klass": singleton(::Tag)
+                  "@proxy": nil
           "(::Association{@klass: singleton(::Tag)})":
             class: "::Proxy"
             ivars:
@@ -748,10 +796,22 @@
           "() with {@klass: singleton(::Comment)}":
             ivars:
               "@klass": singleton(::Comment)
-          "() with {@klass: singleton(::Tag)}":
+          "() with {@klass: singleton(::Tag), @proxy: nil}":
             ivars:
               "@klass": singleton(::Tag)
+              "@proxy": nil
         Association#reader:
+          "() with {@klass: singleton(::Comment), @proxy: nil}":
+            ivars:
+              "@klass": singleton(::Comment)
+              "@proxy":
+                class: "::Proxy"
+                ivars:
+                  "@association":
+                    class: "::Association"
+                    ivars:
+                      "@klass": singleton(::Comment)
+                      "@proxy": nil
           "() with {@klass: singleton(::Comment)}":
             ivars:
               "@proxy":
@@ -762,6 +822,17 @@
                     ivars:
                       "@klass": singleton(::Comment)
               "@klass": singleton(::Comment)
+          "() with {@klass: singleton(::Tag), @proxy: nil}":
+            ivars:
+              "@klass": singleton(::Tag)
+              "@proxy":
+                class: "::Proxy"
+                ivars:
+                  "@association":
+                    class: "::Association"
+                    ivars:
+                      "@klass": singleton(::Tag)
+                      "@proxy": nil
           "() with {@klass: singleton(::Tag)}":
             ivars:
               "@proxy":
@@ -773,38 +844,42 @@
                       "@klass": singleton(::Tag)
               "@klass": singleton(::Tag)
         Proxy#first:
-          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+          "() with {@association: ::Association{@klass: singleton(::Comment), @proxy: nil}}":
             ivars:
               "@association":
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Comment)
-          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+                  "@proxy": nil
+          "() with {@association: ::Association{@klass: singleton(::Tag), @proxy: nil}}":
             ivars:
               "@association":
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Tag)
+                  "@proxy": nil
         Proxy#records:
-          "() with {@association: ::Association{@klass: singleton(::Comment)}}":
+          "() with {@association: ::Association{@klass: singleton(::Comment), @proxy: nil}}":
             ivars:
               "@association":
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Comment)
-          "() with {@association: ::Association{@klass: singleton(::Tag)}}":
+                  "@proxy": nil
+          "() with {@association: ::Association{@klass: singleton(::Tag), @proxy: nil}}":
             ivars:
               "@association":
                 class: "::Association"
                 ivars:
                   "@klass": singleton(::Tag)
+                  "@proxy": nil
     found by postconditions
       Association#initialize [["@proxy", "nil"]]
       Association#reader []
       Proxy#initialize []
     found by specializations
       evals []
-      tuples ["Association#load_target() with {@klass: singleton(::Comment), @proxy: nil}", "Association#load_target() with {@klass: singleton(::Comment)}", "Association#load_target() with {@klass: singleton(::Tag)}", "Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy#first() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#first() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Comment)}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Tag)}}", "Proxy.create(::Association{@klass: singleton(::Comment)})", "Proxy.create(::Association{@klass: singleton(::Tag)})", "Proxy.new(::Association{@klass: singleton(::Comment)})", "Proxy.new(::Association{@klass: singleton(::Tag)})"]
+      tuples ["Association#load_target() with {@klass: singleton(::Comment), @proxy: nil}", "Association#load_target() with {@klass: singleton(::Comment)}", "Association#load_target() with {@klass: singleton(::Tag), @proxy: nil}", "Association#reader() with {@klass: singleton(::Comment), @proxy: nil}", "Association#reader() with {@klass: singleton(::Comment)}", "Association#reader() with {@klass: singleton(::Tag), @proxy: nil}", "Association#reader() with {@klass: singleton(::Tag)}", "Association.new(singleton(::Comment))", "Association.new(singleton(::Tag))", "Proxy#first() with {@association: ::Association{@klass: singleton(::Comment), @proxy: nil}}", "Proxy#first() with {@association: ::Association{@klass: singleton(::Tag), @proxy: nil}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Comment), @proxy: nil}}", "Proxy#records() with {@association: ::Association{@klass: singleton(::Tag), @proxy: nil}}", "Proxy.create(::Association{@klass: singleton(::Comment), @proxy: nil})", "Proxy.create(::Association{@klass: singleton(::Comment)})", "Proxy.create(::Association{@klass: singleton(::Tag), @proxy: nil})", "Proxy.create(::Association{@klass: singleton(::Tag)})", "Proxy.new(::Association{@klass: singleton(::Comment), @proxy: nil})", "Proxy.new(::Association{@klass: singleton(::Comment)})", "Proxy.new(::Association{@klass: singleton(::Tag), @proxy: nil})", "Proxy.new(::Association{@klass: singleton(::Tag)})"]
       unrecorded []
     types
       app/app.rb
@@ -1020,6 +1095,13 @@
                 class: "::Owner"
                 ivars:
                   "@kind": ":a"
+          "() with {@kind: :b, @mode: :first}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
           "() with {@kind: :b}":
             class: "::Proxy"
             ivars:
@@ -1080,6 +1162,10 @@
           "() with {@kind: :a}":
             ivars:
               "@kind": ":a"
+          "() with {@kind: :b, @mode: :first}":
+            ivars:
+              "@kind": ":b"
+              "@mode": ":first"
           "() with {@kind: :b}":
             ivars:
               "@kind": ":b"
@@ -1118,7 +1204,7 @@
       Proxy#initialize []
     found by specializations
       evals []
-      tuples ["Owner#proxy() with {@kind: :a, @mode: :first}", "Owner#proxy() with {@kind: :a}", "Owner#proxy() with {@kind: :b}", "Owner.new(:a, :first)", "Owner.new(:b, :first)", "Proxy#kind() with {@owner: ::Owner{@kind: :a}}", "Proxy#kind() with {@owner: ::Owner{@kind: :b}}", "Proxy.new(::Owner{@kind: :a})", "Proxy.new(::Owner{@kind: :b})"]
+      tuples ["Owner#proxy() with {@kind: :a, @mode: :first}", "Owner#proxy() with {@kind: :a}", "Owner#proxy() with {@kind: :b, @mode: :first}", "Owner#proxy() with {@kind: :b}", "Owner.new(:a, :first)", "Owner.new(:b, :first)", "Proxy#kind() with {@owner: ::Owner{@kind: :a}}", "Proxy#kind() with {@owner: ::Owner{@kind: :b}}", "Proxy.new(::Owner{@kind: :a})", "Proxy.new(::Owner{@kind: :b})"]
       unrecorded []
     types
       app/app.rb
@@ -1208,7 +1294,7 @@
       20:11-20:15 definition "::Feed.kind"
       21:11-21:17 definition "::Feed.kind_b"
       22:11-22:15 definition "::Feed.mode"
-- test: an_owner_being_built_hands_no_state
+- test: an_owner_being_built_hands_no_state_and_one_built_hands_its_own
   infer:
   - postconditions
   - specializations
@@ -1278,6 +1364,21 @@
       version: 1
       methods:
         Owner#build:
+          "() with {@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}}":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+                  "@proxy":
+                    class: "::Proxy"
+                    ivars:
+                      "@owner":
+                        class: "::Owner"
+                        ivars:
+                          "@kind": nil
+                          "@proxy": nil
           "() with {@kind: :b}":
             class: "::Proxy"
             ivars:
@@ -1318,7 +1419,24 @@
                     ivars:
                       "@kind": nil
                       "@proxy": nil
+        Proxy#kind:
+          "() with {@owner: ::Owner{@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}}}": ":b"
         Proxy.new:
+          "(::Owner{@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}})":
+            class: "::Proxy"
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+                  "@proxy":
+                    class: "::Proxy"
+                    ivars:
+                      "@owner":
+                        class: "::Owner"
+                        ivars:
+                          "@kind": nil
+                          "@proxy": nil
           "(::Owner{@kind: :b})":
             class: "::Proxy"
             ivars:
@@ -1360,6 +1478,20 @@
               "@kind": nil
               "@proxy": nil
         Proxy#kind:
+          "() with {@owner: ::Owner{@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}}}":
+            ivars:
+              "@owner":
+                class: "::Owner"
+                ivars:
+                  "@kind": ":b"
+                  "@proxy":
+                    class: "::Proxy"
+                    ivars:
+                      "@owner":
+                        class: "::Owner"
+                        ivars:
+                          "@kind": nil
+                          "@proxy": nil
           "() with {@owner: ::Owner{@kind: nil, @proxy: nil}}":
             ivars:
               "@owner":
@@ -1372,7 +1504,7 @@
       Proxy#initialize []
     found by specializations
       evals []
-      tuples ["Owner#build() with {@kind: :b}", "Owner#build() with {@kind: nil, @proxy: nil}", "Owner.new(:a)", "Owner.new(:b)", "Proxy.new(::Owner{@kind: :b})", "Proxy.new(::Owner{@kind: nil, @proxy: nil})"]
+      tuples ["Owner#build() with {@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}}", "Owner#build() with {@kind: :b}", "Owner#build() with {@kind: nil, @proxy: nil}", "Owner.new(:a)", "Owner.new(:b)", "Proxy#kind() with {@owner: ::Owner{@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}}}", "Proxy.new(::Owner{@kind: :b, @proxy: ::Proxy{@owner: ::Owner{@kind: nil, @proxy: nil}}})", "Proxy.new(::Owner{@kind: :b})", "Proxy.new(::Owner{@kind: nil, @proxy: nil})"]
       unrecorded []
     types
       app/app.rb
@@ -1419,7 +1551,7 @@
         17:20-17:25 singleton(::Owner)
         17:20-17:33 ::Owner
         17:20-17:39 ::Proxy
-        17:20-17:44 (:a | :b)
+        17:20-17:44 :b
         17:30-17:32 :b
     checked: sig/app.rbs app
     checked: app/app.rb
@@ -1487,10 +1619,48 @@
       version: 1
       methods:
         Node#child:
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+          ? "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name:
+            :leaf, @parent: ::Node{@name: :root, @parent: nil}}}}"
+          : class: "::Node"
+            ivars:
+              "@name": ":leaf"
           "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}":
             class: "::Node"
             ivars:
               "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":leaf"
+                      "@parent":
+                        class: "::Node"
+                        ivars:
+                          "@name": ":leaf"
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":leaf"
+                      "@parent":
+                        class: "::Node"
+                        ivars:
+                          "@name": ":root"
+                          "@parent": nil
           "() with {@name: :leaf, @parent: ::Node{@name: :leaf}}":
             class: "::Node"
             ivars:
@@ -1507,6 +1677,15 @@
             class: "::Node"
             ivars:
               "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":root"
+                      "@parent": nil
           "() with {@name: :leaf}":
             class: "::Node"
             ivars:
@@ -1531,6 +1710,39 @@
             class: "::Node"
             ivars:
               "@name": ":leaf"
+          "(::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":leaf"
+                      "@parent":
+                        class: "::Node"
+                        ivars:
+                          "@name": ":leaf"
+          "(::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":leaf"
+                      "@parent":
+                        class: "::Node"
+                        ivars:
+                          "@name": ":root"
+                          "@parent": nil
           "(::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}, :leaf)":
             class: "::Node"
             ivars:
@@ -1543,6 +1755,19 @@
                     class: "::Node"
                     ivars:
                       "@name": ":leaf"
+          "(::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}, :leaf)":
+            class: "::Node"
+            ivars:
+              "@name": ":leaf"
+              "@parent":
+                class: "::Node"
+                ivars:
+                  "@name": ":leaf"
+                  "@parent":
+                    class: "::Node"
+                    ivars:
+                      "@name": ":root"
+                      "@parent": nil
           "(::Node{@name: :leaf}, :leaf)":
             class: "::Node"
             ivars:
@@ -1578,7 +1803,17 @@
         - "::Node"
       exits:
         Node#child:
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}}":
+            ivars:
+              "@name": ":leaf"
+          ? "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name:
+            :leaf, @parent: ::Node{@name: :root, @parent: nil}}}}"
+          : ivars:
+              "@name": ":leaf"
           "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}":
+            ivars:
+              "@name": ":leaf"
+          "() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}":
             ivars:
               "@name": ":leaf"
           "() with {@name: :leaf, @parent: ::Node{@name: :leaf}}":
@@ -1595,7 +1830,17 @@
               "@name": ":root"
               "@parent": nil
         Node#down:
+          "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}}":
+            ivars:
+              "@name": ":leaf"
+          ? "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name:
+            :leaf, @parent: ::Node{@name: :root, @parent: nil}}}}"
+          : ivars:
+              "@name": ":leaf"
           "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}":
+            ivars:
+              "@name": ":leaf"
+          "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}":
             ivars:
               "@name": ":leaf"
           "(::Integer) with {@name: :leaf, @parent: ::Node{@name: :leaf}}":
@@ -1615,7 +1860,7 @@
       Node#initialize []
     found by specializations
       evals []
-      tuples ["Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}", "Node#child() with {@name: :leaf}", "Node#child() with {@name: :root, @parent: nil}", "Node#down(::Integer) with {@name: :root, @parent: nil}", "Node.new(::Node, :leaf)", "Node.new(::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}, :leaf)", "Node.new(::Node{@name: :leaf}, :leaf)", "Node.new(::Node{@name: :root, @parent: nil}, :leaf)", "Node.new(nil, :root)"]
+      tuples ["Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :leaf}}", "Node#child() with {@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}", "Node#child() with {@name: :leaf}", "Node#child() with {@name: :root, @parent: nil}", "Node#down(::Integer) with {@name: :root, @parent: nil}", "Node.new(::Node, :leaf)", "Node.new(::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}}, :leaf)", "Node.new(::Node{@name: :leaf, @parent: ::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}}, :leaf)", "Node.new(::Node{@name: :leaf, @parent: ::Node{@name: :leaf}}, :leaf)", "Node.new(::Node{@name: :leaf, @parent: ::Node{@name: :root, @parent: nil}}, :leaf)", "Node.new(::Node{@name: :leaf}, :leaf)", "Node.new(::Node{@name: :root, @parent: nil}, :leaf)", "Node.new(nil, :root)"]
       unrecorded []
     types
       app/app.rb

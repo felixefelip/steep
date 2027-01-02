@@ -89,6 +89,9 @@ pub type ClassStates = Vec<(String, Vec<(String, Value)>)>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Exit {
     pub ivars: Vec<(String, Value)>,
+    /// The type of each ivar the body was entered knowing and leaves with a
+    /// value that is not known, where it says more than the declaration.
+    pub typed: Vec<(String, Value)>,
     pub classes: ClassStates,
     pub params: Vec<(String, Value)>,
     pub keeps_self: bool,
@@ -124,6 +127,7 @@ pub(crate) fn exit_equality(steep: &mut crate::types::Steep, exit: &Exit) -> Exi
     };
     Exit {
         ivars: values(&exit.ivars),
+        typed: values(&exit.typed),
         classes: exit
             .classes
             .iter()
@@ -475,6 +479,9 @@ impl Parser<'_, '_> {
         let Some(params) = self.values(key, raw.get("params"))? else {
             return Ok(None);
         };
+        let Some(typed) = self.values(key, raw.get("typed"))? else {
+            return Ok(None);
+        };
         let name_error = raw
             .get("name_error")
             .str()
@@ -482,6 +489,7 @@ impl Parser<'_, '_> {
             .map(str::to_string);
         Ok(Some(Exit {
             ivars,
+            typed,
             classes,
             params,
             keeps_self: matches!(raw.get("keeps_self"), Raw::Bool(true)),

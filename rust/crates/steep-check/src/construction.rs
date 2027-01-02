@@ -140,6 +140,8 @@ pub struct CallRecord {
     pub initializes: bool,
     /// Every decl is an attribute.
     pub attrs: bool,
+    /// A decl is annotated `implicitly-returns-nil`.
+    pub leaves_nil_out: bool,
     /// `MethodCall::Typed#actual_method_type`, as the port records it.
     pub actual_method_type: Option<TypeId>,
     /// `MethodCall::Special`.
@@ -159,6 +161,7 @@ pub(crate) struct CallDecls {
     pub names: Vec<String>,
     pub initializes: bool,
     pub attrs: bool,
+    pub leaves_nil_out: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

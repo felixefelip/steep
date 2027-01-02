@@ -108,12 +108,18 @@
       version: 1
       methods:
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Comment"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Tag"
           "() with {@model: singleton(::Comment)}": "::Comment"
           "() with {@model: singleton(::Tag)}": "::Tag"
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
           "() with {@model: singleton(::Comment)}": self
           "() with {@model: singleton(::Tag)}": self
         Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}": "::Array[::Comment]"
           "() with {@model: singleton(::Tag)}": "::Array[::Tag]"
         Relation.new:
@@ -148,6 +154,14 @@
         - "::Relation"
       exits:
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Tag)
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -162,6 +176,18 @@
             ivars:
               "@model": "(singleton(::Comment) | singleton(::Tag))"
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -169,6 +195,18 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -182,7 +220,7 @@
       Relation#records []
     found by specializations
       evals []
-      tuples ["Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      tuples ["Relation#first() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#first() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
       unrecorded []
     types
       app/app.rb
@@ -387,15 +425,23 @@
       version: 1
       methods:
         Relation#find_nth:
+          "(0) with {@loaded: false, @model: singleton(::Comment), @offsets: nil, @records: nil}": "::Comment"
+          "(0) with {@loaded: false, @model: singleton(::Tag), @offsets: nil, @records: nil}": "::Tag"
           "(0) with {@model: singleton(::Comment)}": "::Comment"
           "(0) with {@model: singleton(::Tag)}": "::Tag"
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @offsets: nil, @records: nil}": "::Comment"
+          "() with {@loaded: false, @model: singleton(::Tag), @offsets: nil, @records: nil}": "::Tag"
           "() with {@model: singleton(::Comment)}": "::Comment"
           "() with {@model: singleton(::Tag)}": "::Tag"
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
           "() with {@model: singleton(::Comment)}": self
           "() with {@model: singleton(::Tag)}": self
         Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}": "::Array[::Comment]"
           "() with {@model: singleton(::Tag)}": "::Array[::Tag]"
         Relation.new:
@@ -435,19 +481,41 @@
         - "::Relation"
       exits:
         Relation#find_nth:
+          "(0) with {@loaded: false, @model: singleton(::Comment), @offsets: nil, @records: nil}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@model": singleton(::Comment)
+          "(0) with {@loaded: false, @model: singleton(::Tag), @offsets: nil, @records: nil}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@model": singleton(::Tag)
           "(0) with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
           "(0) with {@model: singleton(::Tag)}":
             ivars:
               "@model": singleton(::Tag)
+          "(::Integer) with {@model: singleton(::Comment), @offsets: nil}":
+            ivars:
+              "@model": singleton(::Comment)
           "(::Integer) with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
+          "(::Integer) with {@model: singleton(::Tag), @offsets: nil}":
+            ivars:
+              "@model": singleton(::Tag)
           "(::Integer) with {@model: singleton(::Tag)}":
             ivars:
               "@model": singleton(::Tag)
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @offsets: nil, @records: nil}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @offsets: nil, @records: nil}":
+            ivars:
+              "@loaded": "(false | true)"
+              "@model": singleton(::Tag)
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -455,13 +523,33 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#initialize:
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Comment), @offsets: nil}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+              "@offsets": nil
           "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Comment)}":
             ivars:
               "@model": "(singleton(::Comment) | singleton(::Tag))"
+          "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Tag), @offsets: nil}":
+            ivars:
+              "@model": "(singleton(::Comment) | singleton(::Tag))"
+              "@offsets": nil
           "((singleton(::Comment) | singleton(::Tag))) with {@model: singleton(::Tag)}":
             ivars:
               "@model": "(singleton(::Comment) | singleton(::Tag))"
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -469,6 +557,18 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -483,7 +583,7 @@
       Relation#records []
     found by specializations
       evals []
-      tuples ["Relation#find_nth(0) with {@model: singleton(::Comment)}", "Relation#find_nth(0) with {@model: singleton(::Tag)}", "Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      tuples ["Relation#find_nth(0) with {@loaded: false, @model: singleton(::Comment), @offsets: nil, @records: nil}", "Relation#find_nth(0) with {@loaded: false, @model: singleton(::Tag), @offsets: nil, @records: nil}", "Relation#find_nth(0) with {@model: singleton(::Comment)}", "Relation#find_nth(0) with {@model: singleton(::Tag)}", "Relation#first() with {@loaded: false, @model: singleton(::Comment), @offsets: nil, @records: nil}", "Relation#first() with {@loaded: false, @model: singleton(::Tag), @offsets: nil, @records: nil}", "Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#records() with {@model: singleton(::Comment)}", "Relation#records() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
       unrecorded []
     types
       app/app.rb
@@ -578,7 +678,7 @@
       32:6-32:10 definition "::Feed"
       33:11-33:18 definition "::Feed.comment"
       34:11-34:14 definition "::Feed.tag"
-- test: an_element_put_in_keeps_the_declaration
+- test: an_element_put_in_another_object_leaves_what_this_one_loads
   infer:
   - postconditions
   - specializations
@@ -692,11 +792,18 @@
       version: 1
       methods:
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Comment"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Tag"
           "() with {@model: singleton(::Comment)}": "(::Comment | ::Tag)"
           "() with {@model: singleton(::Tag)}": "(::Comment | ::Tag)"
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
           "() with {@model: singleton(::Comment)}": self
           "() with {@model: singleton(::Tag)}": self
+        Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
         Relation.new:
           "(singleton(::Comment))":
             class: "::Relation"
@@ -739,6 +846,14 @@
             ivars:
               "@model": singleton(::Comment)
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Tag)
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -746,6 +861,18 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -753,6 +880,18 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -766,7 +905,7 @@
       Relation#records []
     found by specializations
       evals []
-      tuples ["Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      tuples ["Relation#first() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#first() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
       unrecorded []
     types
       app/app.rb
@@ -827,13 +966,13 @@
         31:6-31:10 self
         31:21-31:29 singleton(::Relation)
         31:21-31:42 ::Relation
-        31:21-31:48 (::Comment | ::Tag)
+        31:21-31:48 ::Comment
         31:34-31:41 singleton(::Comment)
         32:2-32:40 ::Symbol
         32:6-32:10 self
         32:17-32:25 singleton(::Relation)
         32:17-32:34 ::Relation
-        32:17-32:40 (::Comment | ::Tag)
+        32:17-32:40 ::Tag
         32:30-32:33 singleton(::Tag)
         34:0-34:8 singleton(::Relation)
         34:0-34:21 ::Relation
@@ -859,7 +998,7 @@
       30:6-30:10 definition "::Feed"
       31:11-31:18 definition "::Feed.comment"
       32:11-32:14 definition "::Feed.tag"
-- test: an_ivar_handed_to_a_call_keeps_the_declaration
+- test: an_ivar_handed_to_a_call_nothing_makes_leaves_what_an_object_loads
   infer:
   - postconditions
   - specializations
@@ -978,11 +1117,18 @@
       version: 1
       methods:
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Comment"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Tag"
           "() with {@model: singleton(::Comment)}": "(::Comment | ::Tag)"
           "() with {@model: singleton(::Tag)}": "(::Comment | ::Tag)"
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
           "() with {@model: singleton(::Comment)}": self
           "() with {@model: singleton(::Tag)}": self
+        Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
         Relation.new:
           "(singleton(::Comment))":
             class: "::Relation"
@@ -1017,6 +1163,14 @@
         - "::Relation"
       exits:
         Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Tag)
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -1024,6 +1178,18 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -1031,6 +1197,18 @@
             ivars:
               "@model": singleton(::Tag)
         Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -1044,7 +1222,7 @@
       Relation#records []
     found by specializations
       evals []
-      tuples ["Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      tuples ["Relation#first() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#first() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#first() with {@model: singleton(::Comment)}", "Relation#first() with {@model: singleton(::Tag)}", "Relation#load() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() with {@model: singleton(::Comment)}", "Relation#load() with {@model: singleton(::Tag)}", "Relation#records() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
       unrecorded []
     types
       app/app.rb
@@ -1112,13 +1290,13 @@
         34:6-34:10 self
         34:21-34:29 singleton(::Relation)
         34:21-34:42 ::Relation
-        34:21-34:48 (::Comment | ::Tag)
+        34:21-34:48 ::Comment
         34:34-34:41 singleton(::Comment)
         35:2-35:40 ::Symbol
         35:6-35:10 self
         35:17-35:25 singleton(::Relation)
         35:17-35:34 ::Relation
-        35:17-35:40 (::Comment | ::Tag)
+        35:17-35:40 ::Tag
         35:30-35:33 singleton(::Tag)
     checked: sig/app.rbs app
     checked: app/app.rb
@@ -1138,7 +1316,7 @@
       33:6-33:10 definition "::Feed"
       34:11-34:18 definition "::Feed.comment"
       35:11-35:14 definition "::Feed.tag"
-- test: a_second_writer_adds_what_it_stores
+- test: a_second_writer_run_on_another_object_leaves_what_this_one_holds
   infer:
   - postconditions
   - specializations
@@ -1267,6 +1445,8 @@
       version: 1
       methods:
         Relation#held:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": nil
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": nil
           "() with {@model: singleton(::Comment)}": "(nil | ::Array[::Comment] | ::Array[::String])"
           "() with {@model: singleton(::Tag)}": "(nil | ::Array[::Tag] | ::Array[::String])"
         Relation.new:
@@ -1283,7 +1463,7 @@
               "@model": singleton(::Tag)
               "@records": nil
       declarations:
-        Relation#held: "(nil | ::Array[::Comment] | ::Array[::String] | ::Array[::Tag])"
+        Relation#held: nil
       receivers:
         app/app.rb:16:17:
         - "::Relation"
@@ -1303,6 +1483,16 @@
         - "::Relation"
       exits:
         Relation#held:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Comment)
+              "@records": nil
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'false'
+              "@model": singleton(::Tag)
+              "@records": nil
           "() with {@model: singleton(::Comment)}":
             ivars:
               "@model": singleton(::Comment)
@@ -1341,7 +1531,7 @@
       Relation#reset [["@records", "::Array[::String]"]]
     found by specializations
       evals []
-      tuples ["Relation#held() with {@model: singleton(::Comment)}", "Relation#held() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      tuples ["Relation#held() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#held() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#held() with {@model: singleton(::Comment)}", "Relation#held() with {@model: singleton(::Tag)}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
       unrecorded []
     types
       app/app.rb
@@ -1395,7 +1585,7 @@
         27:15-27:23 ::Array[::String]
         27:16-27:22 ::String
         29:2-29:21 ::Symbol
-        29:13-29:21 (nil | ::Array[::Comment] | ::Array[::String] | ::Array[::Tag])
+        29:13-29:21 nil
         31:0-31:8 singleton(::Relation)
         31:0-31:21 ::Relation
         31:0-31:27 untyped
@@ -1407,13 +1597,13 @@
         33:6-33:10 self
         33:21-33:29 singleton(::Relation)
         33:21-33:42 ::Relation
-        33:21-33:47 (nil | ::Array[::Comment] | ::Array[::String])
+        33:21-33:47 nil
         33:34-33:41 singleton(::Comment)
         34:2-34:39 ::Symbol
         34:6-34:10 self
         34:17-34:25 singleton(::Relation)
         34:17-34:34 ::Relation
-        34:17-34:39 (nil | ::Array[::Tag] | ::Array[::String])
+        34:17-34:39 nil
         34:30-34:33 singleton(::Tag)
     checked: sig/app.rbs app
     checked: app/app.rb
@@ -1432,7 +1622,7 @@
       32:6-32:10 definition "::Feed"
       33:11-33:18 definition "::Feed.comment"
       34:11-34:14 definition "::Feed.tag"
-- test: a_model_written_again_keeps_the_declaration
+- test: a_model_written_again_on_another_object_leaves_what_this_one_loads
   infer:
   - postconditions
   - specializations
@@ -1550,8 +1740,17 @@
       ---
       version: 1
       methods:
+        Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Comment"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Tag"
+        Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": self
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": self
         Relation#model!:
           "(singleton(::Tag))": singleton(::Tag)
+        Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}": "::Array[::Tag]"
         Relation.new:
           "(singleton(::Comment))":
             class: "::Relation"
@@ -1566,6 +1765,7 @@
               "@model": singleton(::Tag)
               "@records": nil
       declarations:
+        Relation#first: "(::Comment | ::Tag)"
         Relation#model!: singleton(::Tag)
       receivers:
         app/app.rb:16:17:
@@ -1584,6 +1784,42 @@
         - "::Relation"
         app/app.rb:34:22:
         - "::Relation"
+      exits:
+        Relation#first:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Comment)
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": "(true | false)"
+              "@model": singleton(::Tag)
+        Relation#load:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
+        Relation#records:
+          "() with {@loaded: false, @model: singleton(::Comment), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Comment)
+            typed:
+              "@records": "::Array[::Comment]"
+          "() with {@loaded: false, @model: singleton(::Tag), @records: nil}":
+            ivars:
+              "@loaded": 'true'
+              "@model": singleton(::Tag)
+            typed:
+              "@records": "::Array[::Tag]"
     found by postconditions
       Relation#first []
       Relation#initialize [["@loaded", "false"], ["@records", "nil"]]
@@ -1592,7 +1828,7 @@
       Relation#records []
     found by specializations
       evals []
-      tuples ["Relation#model!(singleton(::Tag))", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
+      tuples ["Relation#first() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#first() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#load() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation#model!(singleton(::Tag))", "Relation#records() with {@loaded: false, @model: singleton(::Comment), @records: nil}", "Relation#records() with {@loaded: false, @model: singleton(::Tag), @records: nil}", "Relation.new(singleton(::Comment))", "Relation.new(singleton(::Tag))"]
       unrecorded []
     types
       app/app.rb
@@ -1640,7 +1876,7 @@
         23:4-23:12 (::Array[::Comment] | ::Array[::Tag])
         25:2-25:28 ::Symbol
         25:14-25:21 (::Array[untyped] | nil)
-        25:14-25:28 (untyped | nil)
+        25:14-25:28 (::Comment | ::Tag)
         26:2-28:5 ::Symbol
         26:13-26:18 (singleton(::Comment) | singleton(::Tag))
         27:4-27:18 singleton(::Tag)
@@ -1652,13 +1888,13 @@
         31:6-31:10 self
         31:21-31:29 singleton(::Relation)
         31:21-31:42 ::Relation
-        31:21-31:48 untyped
+        31:21-31:48 ::Comment
         31:34-31:41 singleton(::Comment)
         32:2-32:40 ::Symbol
         32:6-32:10 self
         32:17-32:25 singleton(::Relation)
         32:17-32:34 ::Relation
-        32:17-32:40 untyped
+        32:17-32:40 ::Tag
         32:30-32:33 singleton(::Tag)
         34:0-34:8 singleton(::Relation)
         34:0-34:21 ::Relation

@@ -61461,6 +61461,9 @@
         Inflector::Rules#maybe:
           '(/x\z/, "z", untyped) with {@singulars: [[/ies\z/, "y"], [/s\z/, ""]]}':
             ivars: {}
+            typed:
+              "@singulars": ([[::Regexp, "y"], [::Regexp, ""], [::Regexp, "z"]] | [[::Regexp,
+                "y"], [::Regexp, ""]])
         Inflector::Rules#singular:
           '(/ies\z/, "y") with {@singulars: [[/s\z/, ""]]}':
             ivars:

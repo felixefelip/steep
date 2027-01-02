@@ -118,6 +118,40 @@ impl Construction<'_, '_> {
         left
     }
 
+    /// What each of `envs` types the ivars of an object the body was entered
+    /// knowing, for those not among the `known` ones it leaves.
+    fn exit_typed(
+        &mut self,
+        ctx: &Context,
+        envs: &[Rc<TypeEnv>],
+        arguments: &Arguments,
+        known: &[(String, TypeId)],
+    ) -> Res<Vec<(String, TypeId)>> {
+        let mut typed = Vec::new();
+        if envs.is_empty() || !self.is_kind(ctx.self_type(), |k| k.name_instance) {
+            return Ok(typed);
+        }
+        for (ivar, _) in &arguments.self_ivars {
+            if known.iter().any(|(name, _)| name == ivar) {
+                continue;
+            }
+            let Some(declared) = ctx.env.declared_ivar(ivar) else {
+                continue;
+            };
+            let left: Option<Vec<TypeId>> = envs.iter().map(|env| env.name(ivar)).collect();
+            let Some(left) = left else { continue };
+            let ty = self.builder.factory.steep.union(&left);
+            let ty = self.settled(ctx, ty)?;
+            if !self.builder.factory.steep.mentions_self(ty)
+                && self.check_relation(ctx, ty, declared)?.success()
+                && self.check_relation(ctx, declared, ty)?.failure()
+            {
+                typed.push((ivar.clone(), ty));
+            }
+        }
+        Ok(typed)
+    }
+
     /// `ObjectStates.record_exit`: what a body checked under its receiver's
     /// contents, or handed records, leaves them holding.
     pub(crate) fn record_exit(&mut self, new: &Context, def_node: &Tree, pair: &Pair) -> Res<()> {
@@ -146,6 +180,7 @@ impl Construction<'_, '_> {
                         def_node,
                         Exit {
                             ivars: Vec::new(),
+                            typed: Vec::new(),
                             classes: Vec::new(),
                             params: Vec::new(),
                             keeps_self: false,
@@ -175,6 +210,7 @@ impl Construction<'_, '_> {
             .map(|left| self.exit_left_values(left, &arguments))
             .collect();
         let ivars = common(&left);
+        let typed = self.exit_typed(new, &envs, &arguments, &ivars)?;
         let mut classes = Vec::new();
         for (name, _) in &arguments.class_states {
             let states: Vec<Vec<(String, TypeId)>> = envs
@@ -190,6 +226,7 @@ impl Construction<'_, '_> {
             def_node,
             Exit {
                 ivars: values(ivars),
+                typed: values(typed),
                 classes,
                 params: params
                     .into_iter()
@@ -306,6 +343,7 @@ impl Construction<'_, '_> {
             def_node,
             Exit {
                 ivars: values(assigned),
+                typed: Vec::new(),
                 classes: Vec::new(),
                 params: params
                     .into_iter()

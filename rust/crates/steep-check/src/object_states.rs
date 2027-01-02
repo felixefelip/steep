@@ -685,30 +685,49 @@ impl Construction<'_, '_> {
             let members = steep.kids(ty).to_vec();
             let mut left = Vec::new();
             for member in members {
-                left.push(self.state_left(ctx, member, None, method_name, arguments, node)?);
+                left.push(self.state_left(ctx, member, current, method_name, arguments, node)?);
             }
             return Ok(self.builder.factory.steep.union(&left));
         }
         let Some(state) = crate::types::state_in(steep, ty) else {
             return Ok(ty);
         };
+        let back = steep.kids(state)[0];
         let changed = self.changed(ctx, state, method_name, arguments, node)?;
-        let steep = &self.builder.factory.steep;
-        let markers: Vec<TypeId> = match current {
-            Some(current) if steep.kind(current) == steep.k.intersection => steep
-                .kids(current)
-                .iter()
-                .copied()
-                .filter(|&m| steep.kind(m) != steep.k.object_state && m != steep.kids(state)[0])
-                .collect(),
-            _ => Vec::new(),
-        };
+        let markers = current.map_or_else(Vec::new, |current| self.markers_beside(current, back));
         if markers.is_empty() {
             return Ok(changed);
         }
         let mut members = vec![changed];
         members.extend(markers);
         Ok(self.builder.factory.steep.intersection(&members))
+    }
+
+    /// The markers `current` holds beside an object of the class `back`,
+    /// those every object it may be has.
+    fn markers_beside(&self, current: TypeId, back: TypeId) -> Vec<TypeId> {
+        let steep = &self.builder.factory.steep;
+        let kind = steep.kind(current);
+        if kind == steep.k.union {
+            let mut each = steep
+                .kids(current)
+                .iter()
+                .map(|&member| self.markers_beside(member, back));
+            let first = each.next().unwrap_or_default();
+            return each.fold(first, |kept, markers| {
+                kept.into_iter().filter(|m| markers.contains(m)).collect()
+            });
+        }
+        if kind != steep.k.intersection {
+            return Vec::new();
+        }
+        let objects = [steep.k.object_state, steep.k.union];
+        steep
+            .kids(current)
+            .iter()
+            .copied()
+            .filter(|&m| !objects.contains(&steep.kind(m)) && m != back)
+            .collect()
     }
 
     /// `Yields.frame_reader`: a call without a receiver to

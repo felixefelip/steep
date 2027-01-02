@@ -160,7 +160,6 @@
               "@content": ":b"
       declarations:
         Box#content: "(:a | :b)"
-        Feed.content: "(:a | :b)"
       receivers:
         app/app.rb:10:62:
         - "::Box"

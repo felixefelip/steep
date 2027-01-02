@@ -227,7 +227,15 @@
             ivars: {}
           "(:missing) with {@backend: ::Hash[untyped, untyped]{}}":
             ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{3e9d881bd89d10d0})}}":
+            ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars: {}
         Forwarding#put:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{3e9d881bd89d10d0})}}":
+            ivars: {}
+          "() with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars: {}
           "() with {@backend: nil}":
             ivars:
               "@backend": nil
@@ -245,6 +253,18 @@
                         proc: "^(untyped, untyped) -> untyped"
                         block: "{ |map, key| map.put }"
                       self: "::Forwarding"
+                contents: "{  }"
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{3e9d881bd89d10d0})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars: {}
+                contents: "{  }"
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars: {}
                 contents: "{  }"
     found by postconditions
       Exposed#backend []
@@ -810,6 +830,31 @@
             ivars: {}
           "(:a) with {@backend: ::Hash[untyped, untyped]{}}":
             ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars: {}
+        Labels#initialize:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
+          "() with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
         Labels#put:
           "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
@@ -3324,6 +3369,19 @@
         Labels#[]:
           "(:a) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars: {}
+        Labels#initialize:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
         Labels#put:
           "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
@@ -5707,6 +5765,31 @@
             ivars: {}
           "(:a) with {@backend: ::Hash[untyped, untyped]{}}":
             ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars: {}
+        Labels#initialize:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
+          "() with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
         Labels#put:
           "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
@@ -6393,6 +6476,19 @@
         Labels#[]:
           "(:a) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars: {}
+        Labels#initialize:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
         Labels#put:
           "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
@@ -6893,6 +6989,31 @@
             ivars: {}
           "(:a) with {@backend: ::Hash[untyped, untyped]{}}":
             ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars: {}
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars: {}
+        Labels#initialize:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
+          "() with {@backend: ::Hash[untyped, untyped]{}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
         Labels#put:
           "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}
@@ -7645,6 +7766,20 @@
           : ivars: {}
           "() with {@cache: ::Labels{@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}}":
             ivars: {}
+        Labels#[]:
+          "(untyped) with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars: {}
+        Labels#initialize:
+          "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
+            ivars:
+              "@backend":
+                class: "::Hash[untyped, untyped]"
+                ivars:
+                  "@__rbs_infer__default_proc":
+                    proc: "^(instance, ::Hash::_Key) -> V"
+                    block: "{ |_hash, key| key.to_s }"
+                contents: "{  }"
+            keeps_self: true
         Labels#put:
           "() with {@backend: ::Hash[untyped, untyped]{@__rbs_infer__default_proc: proc(&{939eb0f200ceb408})}}":
             ivars: {}

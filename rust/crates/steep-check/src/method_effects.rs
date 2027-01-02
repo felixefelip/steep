@@ -255,7 +255,7 @@ impl Construction<'_, '_> {
     ) -> Res<TypeId> {
         let back = self.builder.factory.steep.kids(state)[0];
         let instance = self.atom_text(back);
-        if let Some(exit) = self.exit_of(ctx, node)? {
+        if let Some(exit) = self.exit_on(ctx, node, state)? {
             let Some(ivars) = crate::call_arguments::exit_types(&exit.ivars) else {
                 return Err(format!(
                     "{} a closed block in an exit",
